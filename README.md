@@ -1,3 +1,5 @@
+[![Deploy to GitHub Pages](https://github.com/frannunpal/fran-desktop/actions/workflows/deploy.yml/badge.svg)](https://github.com/frannunpal/fran-desktop/actions/workflows/deploy.yml)[![Build electron release](https://github.com/frannunpal/fran-desktop/actions/workflows/electron-release.yml/badge.svg)](https://github.com/frannunpal/fran-desktop/actions/workflows/electron-release.yml)[![Dependabot Updates](https://github.com/frannunpal/fran-desktop/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/frannunpal/fran-desktop/actions/workflows/dependabot/dependabot-updates)
+
 # Web Desktop Environment
 
 Since a few years back, I wanted to recreate the feeling of a real desktop inside a browser. Not just draggable divs—actual windows that behave like you expect: bring to front when clicked, minimize to a taskbar, snap to edges, etc.
