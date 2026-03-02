@@ -4,8 +4,7 @@
 
 Since a few years back, I wanted to recreate the feeling of a real desktop inside a browser. Not just draggable divs—actual windows that behave like you expect: bring to front when clicked, minimize to a taskbar, snap to edges, etc.
 
-Built this with React and TypeScript because I needed the type safety for the window state management. The dragging and resizing comes from react-rnd, which saved me weeks of writing that logic from scratch also zustand, becasuse that's what __we__ the cool guys use nowadays :D.
-
+Built this with React and TypeScript because I needed the type safety for the window state management. The dragging and resizing comes from react-rnd, which saved me weeks of writing that logic from scratch also zustand, becasuse that's what **we** the cool guys use nowadays :D.
 
 You can access the app RIGHT NOW(!!!) as a website hosted in **[github-pages](https://frannunpal.github.io/fran-desktop/)** or **[Download the latest release](https://github.com/frannunpal/fran-desktop/releases)** for your operating system
 
@@ -14,35 +13,39 @@ You can access the app RIGHT NOW(!!!) as a website hosted in **[github-pages](ht
 You get a working desktop in the browser in which everything works as you expect:
 
 - **Drag windows around** - Click the title bar, move them anywhere
-- **Resize from any edge** - Just like real OS windows  
+- **Resize from any edge** - Just like real OS windows
 - **Click to focus** - Windows stack properly with z-index
 - **Minimize and restore** - They go to the taskbar, not limbo
 - **Right-click menus** - Context menus that actually work
 - **Desktop icons** - Double-click to open apps
 
-It also remembers your layout and preferences, such as color mode. Close the tab, come back later—your windows are where you left them (stored in localStorage, wihtout cookies or privacy concerns, __everything you do, stays in your machine__).
+It also remembers your layout and preferences, such as color mode. Close the tab, come back later—your windows are where you left them (stored in localStorage, wihtout cookies or privacy concerns, **everything you do, stays in your machine**).
 
 ## The apps it includes
 
-I built four basic apps so far to prove the system works:
+I built a handful of apps to prove the system works:
 
-- **Notepad** - Plain text editing with auto-save
-- **Terminal** - Fake shell that runs... well, fake commands
-- **File Explorer** - Browse the virtual file system
-- **Calendar** - Just a calendar for now
+- **Notepad** - Markdown editor with rich text toolbar, file picker, and save dialogs
+- **File Explorer** - Browse the virtual file system with folder tree and file list
+- **Image Viewer** - View images with File > Open menu
+- **PDF Viewer** - View PDF documents with file picker
+- **Calendar** - Calendar view
+- **Settings** - Customize wallpaper, launcher icon, font, and theme colors
+- **Storybook** - Storybook playground for component development
+- **Terminal** - Placeholder (coming soon)
 
 ## Tech choices
 
 I picked these tools because I've never used many of them before and they don't fight each other (AFAIK):
 
-| What | Why |
-|------|-----|
-| **React 18** | I know it, it works |
-| **TypeScript** | Window state is complex—types catch bugs |
-| **react-rnd** | 170k downloads/week, handles the hard drag/resize math |
-| **Zustand** | State management without the boilerplate |
-| **Mantine** | Good-looking components out of the box |
-| **Framer Motion** | Animations that don't tank performance |
+| What              | Why                                                    |
+| ----------------- | ------------------------------------------------------ |
+| **React 18**      | I know it, it works                                    |
+| **TypeScript**    | Window state is complex—types catch bugs               |
+| **react-rnd**     | 170k downloads/week, handles the hard drag/resize math |
+| **Zustand**       | State management without the boilerplate               |
+| **Mantine**       | Good-looking components out of the box                 |
+| **Framer Motion** | Animations that don't tank performance                 |
 
 ## Architecture
 
@@ -58,7 +61,7 @@ Infrastructure (react-rnd adapter, localStorage)
 Presentation (React components)
 ```
 
-This means I could theoretically port this to Vue or even native desktop without touching the business logic. Probably won't, but I *could*.
+This means I could theoretically port this to Vue or even native desktop without touching the business logic. Probably won't, but I _could_.
 
 ## Quick start
 
@@ -74,26 +77,33 @@ Goes live on `http://localhost:5173`.
 ## How to use it
 
 **Window controls:**
+
 - Drag: Grab the title bar
 - Resize: Any edge or corner
 - Focus: Just click anywhere on the window
-- Minimize: Hit the _ button (goes to taskbar)
+- Minimize: Hit the \_ button (goes to taskbar)
 - Close: X button or right-click → close
 
 ## Current state
 
-I'm honestly not sure if anyone should use this for production. It's more of a proof-of-concept for my personal website. That said, here's where we are:
+It's a solid proof-of-concept with production-like patterns. Here's where we are:
 
 - [x] Project scaffolding done
 - [x] Core domain entities (Window, DesktopIcon, FileSystem)
 - [x] Application layer (ports + use cases)
 - [x] Infrastructure adapters (WindowManagerAdapter, LocalStorageFileSystem, DefaultThemeProvider)
-- [x] Global Zustand store with localStorage persistence
+- [x] Multiple Zustand stores with localStorage persistence (desktop, settings, close modal)
 - [x] ESLint + Prettier configured
-- [x] unit tests passing (Vitest)
-- [x] UI components
-- [ ] Full feature set
-- [ ] Built-in apps
+- [x] Unit tests passing (Vitest + React Testing Library)
+- [x] UI components (Mantine + Framer Motion)
+- [x] Centralized app registry with menu bar support
+- [x] File picker and save dialogs
+- [x] Custom font system with Google Fonts integration
+- [x] Streaming download hook with progress tracking
+- [x] Taskbar context menu (minimize, maximize, restore, close)
+- [ ] More built-in apps (Terminal, etc.)
+- [ ] E2E tests
+- [ ] Mobile/touch support
 
 ## Contributing
 
@@ -115,8 +125,8 @@ MIT. Do whatever you want with it. I'd appreciate credit but won't sue you if yo
 - [react-rnd](https://github.com/bokuweb/react-rnd) - Literally couldn't have built this without it
 - [Alistair Cockburn's Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/) - Made me think harder about code organization
 - [Mantine](https://mantine.dev/) - Made it look okay without design skills
-- [Wallpaper 1](https://images.pexels.com/photos/1103970/pexels-photo-1103970.jpeg?cs=srgb&dl=pexels-jplenio-1103970.jpg&fm=jpg&w=5363&h=3575) 
-- [Wallpaper 2](https://www.pexels.com/photo/multicolored-abstract-painting-1509534/) 
+- [Wallpaper 1](https://images.pexels.com/photos/1103970/pexels-photo-1103970.jpeg?cs=srgb&dl=pexels-jplenio-1103970.jpg&fm=jpg&w=5363&h=3575)
+- [Wallpaper 2](https://www.pexels.com/photo/multicolored-abstract-painting-1509534/)
 
 ---
 

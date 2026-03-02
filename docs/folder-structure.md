@@ -75,26 +75,48 @@ Presentation/
 │ ├── Apps/ # Desktop apps
 │ │ ├── CalendarApp/ # Calendar app
 │ │ ├── FilesApp/ # File explorer
+│ │ ├── ImageViewerApp/ # Image viewer with file picker
+│ │ ├── NotesApp/ # Markdown editor (Notepad)
 │ │ ├── PdfApp/ # PDF viewer
-│ │ └── StorybookApp/ # Storybook viewer
+│ │ ├── SettingsApp/ # Settings app (appearance, launcher, font)
+│ │ ├── StorybookApp/ # Storybook viewer
+│ │ └── ImageViewerApp/, NotesApp/, SettingsApp/ # Menu bar builders
+│ ├── AppMenuBar/ # Menu bar component for apps
 │ ├── ContextMenu/ # Context menu
 │ ├── DesktopArea/ # Main desktop area
 │ ├── DesktopIcon/ # Desktop icons
-│ ├── Launcher/ # Start menu
+│ ├── Launcher/ # Start menu (settings sections: Appearance, Font, Wallpaper)
 │ ├── Shared/ # Reusable components
+│ │ ├── AppEmptyState/ # Empty state for apps
 │ │ ├── AppIcon/ # App icon
-│ │ ├── CreateItemApp/ # Create files/folders
+│ │ ├── CreateItemApp/ # Create files/folders modal
+│ │ ├── FilePickerApp/ # File picker and save modals
 │ │ └── IconColorPicker/ # Color picker
 │ ├── SystemTray/ # System tray
-│ ├── Taskbar/ # Taskbar
-│ ├── TaskbarContextMenu/ # Taskbar menu
-│ └── Window/ # Window component
+│ ├── Taskbar/ # Taskbar with window buttons
+│ ├── TaskbarContextMenu/ # Right-click menu (minimize, maximize, restore, close)
+│ └── Window/ # Draggable/resizable window
+│     ├── AppRegistry.tsx # Central app registration
+│     ├── AppReadyContext.tsx # Context for notifyReady
+│     └── useAppReady.ts # Hook to access context
 │
-├── Hooks/ # Custom hooks (full list below)
+├── Hooks/ # Custom hooks (see hooks.md for full list)
+│ ├── useOpenApp.ts # Open apps
+│ ├── useClock.ts # Format current time
+│ ├── useSystemTheme.ts # Detect/change system theme
+│ ├── useNotifications.ts # System notifications
+│ ├── useFcIcon.ts # Load react-icons/fc icons
+│ ├── useContextMenu.ts # Local context menus
+│ ├── useAppVersion.ts # Version update detection
+│ ├── useWindowButtonRegistry.ts # Taskbar button positions
+│ ├── useDownload.ts # Streaming downloads with progress
+│ └── useApplyFont.ts # Apply font globally
 │
 ├── Store/
-│ ├── desktopStore.ts # Main Zustand store
-│ └── fsInitFlag.ts # FS init flag
+│ ├── desktopStore.ts # Main desktop state (windows, icons, fs)
+│ ├── settingsStore.ts # User settings (theme, wallpaper, font)
+│ ├── closeModalStore.ts # Close confirmation dialogs
+│ └── fsInitFlag.ts # FS initialization flag
 │
 └── Utils/
 └── (presentation utilities)
@@ -105,32 +127,35 @@ Presentation/
 Code used across multiple layers. Types, interfaces, constants, utilities.
 
 ```
-
 Shared/
 ├── Constants/
-│ ├── apps.ts # Available apps registry
-│ ├── Animations.ts # Framer Motion variants
+│ ├── apps.ts # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
+│ ├── Animations.ts # Framer Motion variants (window animations)
 │ ├── Colors.ts # Color palette
+│ ├── Fonts.ts # Font stacks and Google Fonts URLs
 │ └── Icons.ts # Icon mappings
 │
 ├── Interfaces/
-│ ├── AppEntry.ts # App interface
-│ ├── DesktopIconEntity.ts # Desktop icon
-│ ├── FileNode.ts # File node
-│ ├── FolderNode.ts # Folder node
-│ ├── FileSystemNode.ts # Base FS node
+│ ├── AppEntry.ts # App interface (id, name, icon, fcIcon, dimensions)
+│ ├── DesktopIconEntity.ts # Desktop icon entity
+│ ├── FileNode.ts # File node interface
+│ ├── FolderNode.ts # Folder node interface
+│ ├── FileSystemNode.ts # Base FS node interface
 │ ├── IDesktopState.ts # Complete desktop state
 │ ├── IFileSystem.ts # File system interface
 │ ├── IWindowManager.ts # Window manager interface
 │ ├── IThemeProvider.ts # Theme provider interface
-│ ├── WindowEntity.ts # Window entity
+│ ├── ISettingsState.ts # Settings state (wallpaper, font, theme, custom colors)
+│ ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, AppRegistration
+│ ├── IAppMenuElement.ts # Menu bar element types
+│ ├── WindowEntity.ts # Window entity with contentData
 │ └── ... (others)
 │
 ├── Styles/
 │ └── variables.css # Global CSS variables
 │
 ├── Testing/
-│ ├── **mocks**/ # Global mocks
+│ ├── __mocks__/ # Global mocks
 │ │ ├── framer-motion.mock.tsx
 │ │ ├── jsdom-setup.ts
 │ │ ├── localStorage.mock.ts
@@ -138,6 +163,7 @@ Shared/
 │ └── Utils/
 │ ├── makeWindow.ts # Helper for creating windows in tests
 │ ├── makeWindowInput.ts # Input for creating windows
+│ ├── makeWindowEntity.ts # Mock window entity factory
 │ ├── resetDesktopStore.ts # Store reset for tests
 │ └── renderWithMantine.tsx # Render with Mantine provider
 │
@@ -147,36 +173,41 @@ Shared/
 │ └── WindowTypes.ts
 │
 └── Utils/
-├── getFileExtension.ts
-└── sortNodes.ts
+├── getFileExtension.ts # Extract file extension
+├── sortNodes.ts # Sort file/folder nodes
+└── getAppIdForMime.ts # Map MIME types to app IDs
 
 ```
 
 ## Where to Find Common Things
 
-| What you're looking for | Where it is |
-|-------------------------|-------------|
-| How to register a new app | `src/Shared/Constants/apps.ts` |
-| The main store | `src/Presentation/Store/desktopStore.ts` |
-| Window component | `src/Presentation/Components/Window/Window.tsx` |
-| Hook for opening apps | `src/Presentation/Hooks/useOpenApp.ts` |
-| Theme (colors) | `src/Infrastructure/Adapters/DefaultThemeProvider.ts` |
-| File system | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts` |
-| Window types | `src/Shared/Interfaces/WindowEntity.ts` |
-| Global styles | `src/index.css` and `src/Shared/Styles/variables.css` |
+| What you're looking for   | Where it is                                                          |
+| ------------------------- | -------------------------------------------------------------------- |
+| How to register a new app | `src/Shared/Constants/apps.ts`                                       |
+| Menu bar builders         | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
+| App registry              | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
+| The main store            | `src/Presentation/Store/desktopStore.ts`                             |
+| Settings store            | `src/Presentation/Store/settingsStore.ts`                            |
+| Window component          | `src/Presentation/Components/Window/Window.tsx`                      |
+| Hook for opening apps     | `src/Presentation/Hooks/useOpenApp.ts`                               |
+| File picker modal         | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx` |
+| Theme (colors)            | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                |
+| File system               | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`              |
+| Window types              | `src/Shared/Interfaces/WindowEntity.ts`                              |
+| Font constants            | `src/Shared/Constants/Fonts.ts`                                      |
+| Global styles             | `src/index.css` and `src/Shared/Styles/variables.css`                |
 
 ## Important Root Files
 
-| File | What it's for |
-|------|---------------|
-| `vite.config.ts` | Vite config |
-| `tsconfig.json` | TypeScript config |
+| File               | What it's for         |
+| ------------------ | --------------------- |
+| `vite.config.ts`   | Vite config           |
+| `tsconfig.json`    | TypeScript config     |
 | `vitest.config.ts` | Vitest config (tests) |
-| `.storybook/` | Storybook config |
-| `eslint.config.js` | ESLint config |
-| `.prettierrc` | Prettier config |
+| `.storybook/`      | Storybook config      |
+| `eslint.config.js` | ESLint config         |
+| `.prettierrc`      | Prettier config       |
 
 ## Next Step
 
 Now that you know where everything is, check out [hooks.md](./hooks.md) to see all available hooks and what each one does.
-```

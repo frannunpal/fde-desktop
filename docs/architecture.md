@@ -63,15 +63,17 @@ This is where all the React stuff lives:
 
 - **Components/**: UI components (Window, Taskbar, DesktopIcon, Apps, etc.)
   - **Taskbar/**: The bottom bar showing open windows and system controls
-  - **TaskbarContextMenu/**: Right-click menu for taskbar items (window controls, exit)
-  - **Launcher/**: Start menu / app launcher
+  - **TaskbarContextMenu/**: Right-click menu for taskbar items (window controls: minimize, maximize, restore, exit)
+  - **Launcher/**: Start menu / app launcher with settings sections
   - **Window/**: Draggable, resizable window component using react-rnd
     - **AppRegistry.tsx**: Central registry that maps app IDs to components and menu bar builders
     - **AppReadyContext.tsx**: React context for app-window communication
+    - **useAppReady.ts**: Hook to access notifyReady and getContentData from context
   - **DesktopIcon/**: Icons on the desktop that open apps
-  - **Apps/**: Built-in applications (Files, Terminal, Settings, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme...)
-- **Store/**: The Zustand store (desktopStore.ts)
+  - **Apps/**: Built-in applications (Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook)
+  - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, etc.)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useNotifications, useFcIcon, useContextMenu, useWindowButtonRegistry, useAppVersion)
+- **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
 
@@ -79,12 +81,14 @@ Code shared across all layers:
 
 - **Interfaces/**: TypeScript contracts (IWindowManager, IFileSystem, AppEntry, etc.)
   - **IComponentProps.ts**: Props interfaces for all presentation components
-  - **IWindowContentProps.ts**: Interface for app components (`WindowContentProps`)
+  - **IWindowContentProps.ts**: Interface for app components (`WindowContentProps`, `MenuBarBuilder`)
   - **WindowEntity.ts**: Window entity type with contentData
+  - **ISettingsState.ts**: Settings state interface (wallpaper, font, theme, custom colors)
+  - **IAppMenuElement.ts**: Menu bar element types (menu, item, divider, combobox, switch, slider, text-input)
 - **Types/**: Utility types
-- **Constants/**: Global constants (APPS, Colors, Icons, Animations)
-- **Utils/**: Utility functions
-- **Testing/**: Test utilities (mocks, helpers)
+- **Constants/**: Global constants (APPS, Colors, Icons, Animations, Fonts)
+- **Utils/**: Utility functions (getFileExtension, sortNodes, getAppIdForMime)
+- **Testing/**: Test utilities (mocks, helpers: makeWindow, makeWindowEntity, resetDesktopStore, renderWithMantine)
 
 ## Window Component Architecture
 
@@ -170,26 +174,49 @@ This decoupling means:
 
 ## State Management with Zustand
 
-The main store (`desktopStore.ts`) is a Zustand store with persist middleware. Everything is saved to localStorage so when you close the tab and come back, everything is where you left it.
+The project uses multiple Zustand stores with persist middleware. Everything is saved to localStorage so when you close the tab and come back, everything is where you left it.
 
-### State slices:
+### desktopStore (`src/Presentation/Store/desktopStore.ts`)
 
-- **windows**: Array of all open windows
+Main store for desktop state:
+
+- **windows**: Array of all open windows with contentData
 - **icons**: Desktop icons
-- **fsNodes**: File system nodes
-- **clipboard**: Clipboard content (copy/cut)
+- **fsNodes**: File system nodes (virtual file system)
+- **clipboard**: Clipboard content (copy/cut operations)
 - **filesCurrentFolderId**: Current folder in Files app
-- **contextMenu**: Context menu state
-- **theme**: Current theme (light/dark)
+- **contextMenu**: Context menu state (position, items, target)
 - **notifications**: System notifications
+
+### settingsStore (`src/Presentation/Store/settingsStore.ts`)
+
+User preferences and theme settings:
+
+- **wallpaper**: Background image URL
+- **launcherIcon**: Icon for the start menu button
+- **font**: Selected font family
+- **downloadedFonts**: Array of downloaded Google Fonts
+- **theme**: Current theme (light/dark mode with color values)
+- **themeSetManually**: Whether user manually set theme (vs system)
+- **customThemeColors**: Custom color overrides for taskbar, window, accent
+
+### closeModalStore (`src/Presentation/Store/closeModalStore.ts`)
+
+Handles close confirmation dialogs:
+
+- **isModalOpen**: Whether a close confirmation modal is displayed
+- **setIsModalOpen**: Toggle modal visibility
+
+All stores persist to localStorage automatically.
 
 ## What's Saved to localStorage
 
-| Key                       | What it saves                                  |
-| ------------------------- | ---------------------------------------------- |
-| `fran-desktop`            | Complete desktop state (windows, icons, theme) |
-| `fran-desktop:filesystem` | Virtual file system                            |
-| `fran-desktop:version`    | App version (for detecting updates)            |
+| Key                       | What it saves                               |
+| ------------------------- | ------------------------------------------- |
+| `fran-desktop`            | Complete desktop state (windows, icons, fs) |
+| `fran-desktop:filesystem` | Virtual file system (separate store)        |
+| `fran-desktop:settings`   | User settings (theme, wallpaper, font)      |
+| `fran-desktop:version`    | App version (for detecting updates)         |
 
 Everything stays on your machine. No cookies, no servers, no tracking. Total privacy.
 
@@ -206,62 +233,75 @@ Now that you know how the architecture works, check out [folder-structure.md](./
 
 ## Recent Changes
 
-### New App Component API (WindowContentProps)
+### New Stores (2024-2025)
 
-The app component API has been redesigned for better communication between apps and windows:
+Split global state into multiple focused stores:
 
-- **Before**: Apps received individual props like `pickerOpen`, `onPickerClose`, etc.
-- **After**: Apps receive `WindowContentProps` with `window` entity and `notifyReady` callback
+- **settingsStore**: Separated user preferences (wallpaper, font, theme, custom colors) from desktop state
+- **closeModalStore**: Dedicated store for close confirmation dialogs
 
-```tsx
-// Before
-const ImageViewerApp: FC<ImageViewerAppProps> = ({ src, pickerOpen, onPickerClose }) => { ... }
+### Enhanced Menu Bar System
 
-// After
-const ImageViewerApp: FC<WindowContentProps> = ({ window, notifyReady }) => { ... }
-```
+All apps with menus now use the centralized `AppRegistry` pattern:
 
-Benefits:
+- **NotesApp**: Full-featured markdown editor with New, Save, Save As, Exit menu
+- **ImageViewerApp**: Simple File > Open/Exit menu
+- **PdfApp**: File > Open/Exit menu
+- **SettingsApp**: Edit > Discard changes, File > Exit menu
 
-- Apps can read initial data from `window.contentData`
-- Apps can push data back via `notifyReady` (actions, state, callbacks)
-- Menu bars are automatically updated when apps push new data
-- Centralized registration in `AppRegistry.tsx`
+### Window Content Data Pattern
 
-### AppRegistry Centralization
-
-All apps are now registered in `Window/AppRegistry.tsx`:
-
-- Maps app ID to component
-- Optional `buildMenuBar` function for apps with menus
-- Menu bar builders receive the full `WindowEntity` with updated `contentData`
-
-### FileSaveModal Added
-
-Added `FileSaveModal` component for apps that need to save files (like NotesApp):
+成熟 production-ready pattern for app-window communication:
 
 ```tsx
-<FileSaveModal
-  opened={saveModalOpen}
-  initialName="untitled.md"
-  onConfirm={({ parentId, name }) => { ... }}
-  onCancel={() => setSaveModalOpen(false)}
-/>
+// App pushes data via notifyReady
+notifyReady?.({
+  actions: { new: handleNew, save: handleSave },
+  isDirty,
+  setPickerOpen: () => setPickerOpen(true),
+});
+
+// Menu bar reads from window.contentData
+const actions = window.contentData?.actions as { save: () => void } | undefined;
 ```
 
-### Commit "TLC for taskbar part 1" (b84c2df)
+### TaskbarContextMenu Enhancements
 
-Added tests and CSS for the Taskbar/Launcher components:
+Right-click menu on taskbar buttons now includes:
 
-- **Launcher.test.tsx**: Added 3 new tests for panel behavior (close on outside click, close on Escape, stay open on inside click)
-- **TaskbarContextMenu.module.css**: New CSS module with `.menuItem` class for menu item layout
+- **Minimize**: Minimize window to taskbar
+- **Maximize**: Maximize window to full screen
+- **Restore**: Restore minimized/maximized window
+- **Close**: Close the window
+- Window state-aware options (only shows applicable actions)
 
-### Working Directory Changes (uncommitted)
+### Font System
 
-Enhanced TaskbarContextMenu with window state controls:
+New font management system with Google Fonts integration:
 
-- **IComponentProps.ts**: Added `targetWindowState`, `onMinimizeWindow`, `onMaximizeWindow`, `onRestoreWindow` props
-- **TaskbarContextMenu.tsx**: Added Minimize, Maximize, and Restore menu options based on window state. Removed "Pin window (coming soon)" placeholder
-- **TaskbarContextMenu.stories.tsx**: Updated stories to reflect new props
-- **TaskbarContextMenu.test.tsx**: Added 138 new lines of tests for the new functionality
-- **Taskbar.tsx**: Minor additions (8 lines)
+- User can select from multiple font families
+- Automatic Google Fonts loading and persistence
+- `useApplyFont` hook applies font globally
+- Downloaded fonts persist across sessions
+
+### Download Hook
+
+Added `useDownload` hook for streaming HTTP downloads:
+
+- Real-time progress tracking (bytes loaded, percent complete)
+- Handles Content-Length headers
+- Fallback for environments without ReadableStream
+- Used by version update system
+
+### Built-in Apps
+
+Current app lineup:
+
+- **Calendar**: Calendar view
+- **Files**: File explorer with folder tree and file list
+- **Image Viewer**: Image viewer with file picker
+- **Notes**: Markdown editor with rich text toolbar
+- **PDF Viewer**: PDF document viewer
+- **Settings**: Appearance, launcher, font settings
+- **Storybook**: Storybook playground
+- **Terminal**: Placeholder (coming soon)

@@ -86,6 +86,37 @@ describe('CalendarApp', () => {
 });
 ```
 
+```tsx
+// src/Presentation/Components/Taskbar/Taskbar.test.tsx
+import { render, screen, fireEvent } from '@testing-library/react';
+import { Taskbar } from './Taskbar';
+import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
+import { renderWithMantine } from '@/Shared/Testing/Utils/renderWithMantine';
+
+const wrapper = renderWithMantine();
+
+describe('Taskbar', () => {
+  beforeEach(() => {
+    resetDesktopStore();
+  });
+
+  it('opens launcher when clicking the launcher button', () => {
+    render(<Taskbar />, { wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Launcher' }));
+    expect(screen.getByTestId('launcher-panel')).toBeInTheDocument();
+  });
+
+  it('closes the launcher when clicking outside', () => {
+    render(<Taskbar />, { wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Launcher' }));
+    fireEvent.click(document.body);
+    expect(screen.queryByTestId('launcher-panel')).not.toBeInTheDocument();
+  });
+});
+```
+
 ### 3. App Component Tests (with WindowContentProps)
 
 Since apps receive `WindowContentProps`, you need to mock the `window` entity and `notifyReady` callback:
@@ -160,12 +191,30 @@ describe('buildMyAppMenuBar', () => {
     items.find(i => i.label === 'Open')?.onClick?.();
     expect(onOpen).toHaveBeenCalledOnce();
   });
+
+  it('disables Save when isDirty is false', () => {
+    const onSave = vi.fn();
+    const menuBar = buildMyAppMenuBar(vi.fn(), onSave, vi.fn(), false);
+    const items = menuBar[0].items;
+    const saveItem = items.find(i => i.label === 'Save');
+    expect(saveItem?.disabled).toBe(true);
+  });
 });
 ```
 
+#### Real Examples
+
+Check these files for real-world test patterns:
+
+- `src/Presentation/Components/Apps/NotesApp/NotesApp.test.tsx` - Full app with notifyReady pattern
+- `src/Presentation/Components/Apps/ImageViewerApp/ImageViewerApp.test.tsx` - App with file picker
+- `src/Presentation/Components/Apps/SettingsApp/SettingsApp.test.tsx` - Multi-section settings app
+- `src/Presentation/Components/Apps/NotesApp/buildNotesMenuBar.test.tsx` - Menu bar builder tests
+- `src/Presentation/Components/Apps/SettingsApp/buildSettingsMenuBar.test.tsx` - Menu bar tests
+
 ### 4. Store Tests
 
-The Zustand store is tested directly.
+The Zustand stores are tested directly. Remember to reset stores before each test.
 
 ```typescript
 // src/Presentation/Store/desktopStore.test.ts
@@ -190,6 +239,27 @@ describe('desktopStore', () => {
     });
 
     expect(desktopStore.getState().windows).toHaveLength(1);
+  });
+});
+```
+
+```typescript
+// src/Presentation/Store/settingsStore.test.ts
+import { describe, it, expect } from 'vitest';
+import { useSettingsStore } from './settingsStore';
+
+describe('settingsStore', () => {
+  it('sets wallpaper', () => {
+    const store = useSettingsStore.getState();
+    store.setWallpaper('/path/to/wallpaper.jpg');
+    expect(useSettingsStore.getState().wallpaper).toBe('/path/to/wallpaper.jpg');
+  });
+
+  it('toggles theme', () => {
+    const store = useSettingsStore.getState();
+    const initialMode = store.theme.mode;
+    store.toggleTheme();
+    expect(useSettingsStore.getState().theme.mode).not.toBe(initialMode);
   });
 });
 ```

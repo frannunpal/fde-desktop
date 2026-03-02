@@ -120,6 +120,43 @@ useAppVersion(); // Used in the root component, doesn't return anything useful
 
 ---
 
+### useDownload
+
+Hook for tracking streamed HTTP downloads with real-time progress. Returns status, loaded/total bytes, percent complete, and error state.
+
+```typescript
+const { status, loaded, total, percent, error, download, reset } = useDownload();
+
+// Start download
+const text = await download('https://example.com/file.txt');
+
+// status: 'idle' | 'downloading' | 'done' | 'error'
+// percent: 0-100 or null if Content-Length unknown
+```
+
+Useful for downloading version.json or other resources with progress tracking.
+
+**Location**: `src/Presentation/Hooks/useDownload.ts`
+
+---
+
+### useApplyFont
+
+Applies the currently selected font stack to the document root and manages Google Fonts loading. Automatically re-injects font links when downloaded fonts change.
+
+```typescript
+useApplyFont(); // No return value, applies side effects
+
+// Also exports:
+import { FONT_STACKS, GOOGLE_FONTS_HREF } from '@/Shared/Constants/Fonts';
+```
+
+Used in the root component to apply user-selected fonts globally.
+
+**Location**: `src/Presentation/Hooks/useApplyFont.ts`
+
+---
+
 ### useWindowButtonRegistry
 
 It's a Context Provider that stores the position of taskbar buttons. This enables smooth "flying" animations from the window to the button when minimizing.
@@ -194,6 +231,41 @@ export function useMyNewHook() {
   return { state, action };
 }
 ```
+
+## Related Stores
+
+Besides hooks, the project has Zustand stores for global state:
+
+### useSettingsStore
+
+Central store for user preferences: wallpaper, launcher icon, font, theme, and custom colors.
+
+```typescript
+const {
+  wallpaper,
+  setWallpaper,
+  font,
+  setFont,
+  theme,
+  setThemeMode,
+  customThemeColors,
+  setCustomThemeColors,
+} = useSettingsStore();
+```
+
+**Location**: `src/Presentation/Store/settingsStore.ts`
+
+### useDesktopStore
+
+Main store for desktop state: windows, icons, file system, clipboard, context menu.
+
+```typescript
+const { windows, openWindow, closeWindow, fsNodes, createFile } = useDesktopStore();
+```
+
+**Location**: `src/Presentation/Store/desktopStore.ts`
+
+---
 
 ## Next Step
 

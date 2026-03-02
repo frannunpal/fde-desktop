@@ -4,7 +4,7 @@ Want to add your own application to the desktop? Great, it's easier than you thi
 
 ## The Complete Flow
 
-Creating an app has five steps:
+Creating an app has four steps:
 
 1. **Register the app** in `src/Shared/Constants/apps.ts`
 2. **Create the component** in `src/Presentation/Components/Apps/` using `WindowContentProps`
@@ -23,14 +23,15 @@ Open `src/Shared/Constants/apps.ts` and add your app to the `APPS` array. Each e
   name: 'My App',           // Display name
   icon: '🎮',               // Emoji icon (used as fallback)
   fcIcon: 'FcGamepad',      // react-icons/fc icon name
-  defaultWidth: 600,        // Default window width
-  defaultHeight: 400,       // Default window height
-  minWidth: 300,            // Minimum width
-  minHeight: 200,           // Minimum height
-  canMaximize: true,        // Whether it can be maximized
-  alwaysOnTop: false,       // Whether it stays above others
+  defaultWidth: 800,        // Default window width (uses DEFAULT_WINDOW_DIMENSIONS)
+  defaultHeight: 600,       // Default window height
+  minWidth: 640,            // Minimum width
+  minHeight: 480,           // Minimum height
+  canMaximize: true,        // Whether it can be maximized (defaults to true)
 }
 ```
+
+Most apps use `DEFAULT_WINDOW_DIMENSIONS` which provides sensible defaults (800x600, min 640x480).
 
 ### Where to Find Icons
 
@@ -114,13 +115,28 @@ After creating your component, register it in `src/Presentation/Components/Windo
 ```tsx
 // In AppRegistry.tsx
 import MyApp from '@presentation/Components/Apps/MyApp/MyApp';
+import { buildMyAppMenuBar } from '@presentation/Components/Apps/MyApp/buildMyAppMenuBar';
+import { useDesktopStore } from '@presentation/Store/desktopStore';
+import type { MenuBarBuilder } from '@/Shared/Interfaces/IWindowContentProps';
+
+const buildMyAppMenuBarFn: MenuBarBuilder = window => {
+  const closeWindow = useDesktopStore.getState().closeWindow;
+  const actions = window.contentData?.actions as { save: () => void } | undefined;
+  const isDirty = window.contentData?.isDirty as boolean | undefined;
+
+  return buildMyAppMenuBar(
+    () => actions?.save(),
+    () => closeWindow(window.id),
+    isDirty ?? false,
+  );
+};
 
 const registry: Record<string, AppRegistryEntry> = {
   // ...existing apps...
 
   'my-app': {
     component: MyApp,
-    // buildMenuBar: buildMyAppMenuBarFn, // Optional: if you have a menu bar
+    buildMenuBar: buildMyAppMenuBarFn, // Optional: if you have a menu bar
   },
 };
 ```
@@ -183,11 +199,13 @@ openApp('my-app', {
 
 ## Things You Can Do in Your App
 
-- **Access the store**: `useDesktopStore(state => state.windows)`
-- **Manipulate files**: `useDesktopStore(state => state.createFile(...))`
+- **Access the store**: `useDesktopStore(state => state.windows)` or `useSettingsStore(state => state.theme)`
+- **Manipulate files**: `useDesktopStore(state => state.fsNodes)`
 - **Show notifications**: `useNotifications()`
-- **Use icons**: `useFcIcon('FcHome')`
+- **Use icons**: `useFcIcon('FcHome')` or `useFcIconElement('FcHome', { size: 24 })`
 - **Communicate with window**: Call `notifyReady` to push actions/state
+- **Download files**: `useDownload()` for streaming downloads with progress tracking
+- **Apply fonts**: `useApplyFont()` automatically applies selected font to document
 
 ## How to Add a Menu Bar
 
@@ -273,18 +291,13 @@ const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
 };
 ```
 
-### Menu Item Types
-
-| Type                                                 | Description          |
-| ---------------------------------------------------- | -------------------- |
-| `{ type: 'item', label, icon?, onClick, disabled? }` | Clickable menu item  |
-| `{ type: 'divider' }`                                | Horizontal separator |
-
-### Element Types Summary
+### Element Types
 
 | Type         | Props                                       |
 | ------------ | ------------------------------------------- |
 | `menu`       | `label`, `icon?`, `items[]`                 |
+| `item`       | `label`, `icon?`, `onClick`, `disabled?`    |
+| `divider`    | _(none)_                                    |
 | `combobox`   | `label?`, `options[]`, `value`, `onChange`  |
 | `switch`     | `label`, `checked`, `onChange`              |
 | `slider`     | `label?`, `min`, `max`, `value`, `onChange` |
@@ -294,9 +307,14 @@ const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
 
 Use `react-icons/fc` icon names (e.g., `'FcFile'`, `'FcPlus'`, `'FcSearch'`). Find more at [react-icons](https://react-icons.github.io/react-icons/icons/fc/).
 
-### Real Example
+### Real Examples
 
-Check `src/Presentation/Components/Window/Window.stories.tsx` for complete examples with all element types (`WithMenuBar` and `WithMenuBarAllTypes` stories).
+Check these files for complete examples:
+
+- `src/Presentation/Components/Apps/NotesApp/buildNotesMenuBar.tsx` - Menu with New, Save, Save As, Exit
+- `src/Presentation/Components/Apps/ImageViewerApp/buildImageViewerMenuBar.tsx` - Simple File > Open/Exit
+- `src/Presentation/Components/Apps/SettingsApp/buildSettingsMenuBar.tsx` - Menu with Discard and Exit
+- `src/Presentation/Components/Window/Window.stories.tsx` - Storybook stories showing all element types
 
 ## Advanced: notifyReady Pattern
 
@@ -307,23 +325,68 @@ The `notifyReady` callback is the key to communication between your app and the 
 3. **Expose callbacks** to open modals from outside (file picker, save dialog)
 
 ```tsx
-useEffect(() => {
-  notifyReady?.({
-    ...(win?.contentData ?? {}),
-    actions: {
-      new: handleNew,
-      save: handleSave,
-      saveAs: handleSaveAs,
-    },
-    isDirty,
-    setPickerOpen: () => setPickerOpen(true),
-    // Any other data the window/menu bar needs
-  });
-}, [win, notifyReady /* dependencies */]);
+const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  const [isDirty, setIsDirty] = useState(false);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+
+  useEffect(() => {
+    notifyReady?.({
+      ...(window?.contentData ?? {}),
+      actions: {
+        new: handleNew,
+        save: () => {
+          pendingSaveMode.current = 'save';
+          handleSave();
+        },
+        saveAs: () => {
+          pendingSaveMode.current = 'saveAs';
+          handleSave();
+        },
+      },
+      isDirty,
+      setPickerOpen: () => setPickerOpen(true),
+    });
+  }, [window, notifyReady, isDirty]);
+
+  return (
+    <>
+      <FilePickerModal
+        opened={pickerOpen}
+        onConfirm={handleFileSelected}
+        onCancel={() => setPickerOpen(false)}
+      />
+      <FileSaveModal
+        opened={saveModalOpen}
+        onConfirm={handleSaveConfirm}
+        onCancel={() => setSaveModalOpen(false)}
+      />
+      {/* editor content */}
+    </>
+  );
+};
 ```
 
-The menu bar builder then reads these values from `window.contentData`.
+The menu bar builder then reads these values from `window.contentData`:
+
+```tsx
+const buildNotesMenuBarFn: MenuBarBuilder = (window: WindowEntity) => {
+  const closeWindow = useDesktopStore.getState().closeWindow;
+  const actions = window.contentData?.actions as
+    | { new: () => void; save: () => void; saveAs: () => void }
+    | undefined;
+  const isDirty = window.contentData?.isDirty as boolean | undefined;
+
+  return buildNotesMenuBar(
+    () => actions?.new(),
+    () => window.contentData?.setPickerOpen?.(),
+    () => actions?.save(),
+    () => actions?.saveAs(),
+    () => closeWindow(window.id),
+    isDirty ?? false,
+  );
+};
+```
 
 ## Next Step
 
-Got your app created? Then learn [testing.md](./testing.md) to know how to test all this properly.
+Got your app created? Then learn [testing.md](./testing.md) to know how to test all this properly, or check [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md) for detailed menu bar and file picker integration.
