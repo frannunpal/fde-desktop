@@ -1,6 +1,6 @@
-import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
 import { createElement } from 'react';
-import { FcSynchronize } from 'react-icons/fc';
+import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
 
 export const buildSettingsMenuBar = (
   onDiscard: () => void,
@@ -21,21 +21,6 @@ export const buildSettingsMenuBar = (
       { type: 'divider' },
       { type: 'item', label: 'Exit', icon: 'FcLeft', onClick: onExit },
     ],
-    rightSection: isDirty
-      ? createElement(
-          'span',
-          {
-            style: {
-              color: 'orange',
-              fontWeight: 'bold',
-              marginLeft: '8px',
-              display: 'flex',
-              alignItems: 'center',
-            },
-            title: 'Unsaved changes',
-          },
-          createElement(FcSynchronize),
-        )
-      : undefined,
+    rightSection: isDirty ? createElement(DirtyIndicator) : undefined,
   },
 ];

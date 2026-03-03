@@ -24,12 +24,10 @@ describe('useCloseInterceptor with modal store', () => {
   });
 
   it('should register a close interceptor when window is mounted', () => {
-    // Arrange
     const win = makeWindow({ id: 'win1', isOpen: true });
     const windowId = win.id;
     const isDirtyGetter = vi.fn(() => true);
 
-    // Act
     renderHook(() =>
       useCloseInterceptor({
         isDirtyGetter,
@@ -38,13 +36,11 @@ describe('useCloseInterceptor with modal store', () => {
       }),
     );
 
-    // Assert
     const interceptor = getCloseInterceptor(windowId);
     expect(interceptor).toBeDefined();
   });
 
   it('should call openModal when close interceptor returns false (isDirty)', () => {
-    // Arrange
     const win = makeWindow({ id: 'win1', isOpen: true });
     useDesktopStore.getState().openWindow(win);
     const windowId = win.id;
@@ -59,15 +55,12 @@ describe('useCloseInterceptor with modal store', () => {
       }),
     );
 
-    // Act - trigger the close interceptor
     const interceptor = getCloseInterceptor(windowId);
     if (interceptor) {
       const result = interceptor();
-      // Should return false because isDirty is true
       expect(result).toBe(false);
     }
 
-    // Assert - modal should be open
     const state = useCloseModalStore.getState();
     expect(state.isOpen).toBe(true);
     expect(state.windowId).toBe(windowId);
@@ -76,7 +69,6 @@ describe('useCloseInterceptor with modal store', () => {
   });
 
   it('should not open modal when close interceptor returns true (not dirty)', () => {
-    // Arrange
     const win = makeWindow({ id: 'win1', isOpen: true });
     useDesktopStore.getState().openWindow(win);
     const windowId = win.id;
@@ -90,36 +82,144 @@ describe('useCloseInterceptor with modal store', () => {
       }),
     );
 
-    // Act - trigger the close interceptor
     const interceptor = getCloseInterceptor(windowId);
     if (interceptor) {
       const result = interceptor();
-      // Should return true because isDirty is false
       expect(result).toBe(true);
     }
 
-    // Assert - modal should NOT be open
     const state = useCloseModalStore.getState();
     expect(state.isOpen).toBe(false);
     expect(state.windowId).toBeNull();
   });
 
   it('should close modal when closeModal is called', () => {
-    // Arrange - open the modal first
     useCloseModalStore.getState().openModal(
       'win1',
       () => {},
       () => {},
     );
 
-    // Act
     useCloseModalStore.getState().closeModal();
 
-    // Assert
     const state = useCloseModalStore.getState();
     expect(state.isOpen).toBe(false);
     expect(state.windowId).toBeNull();
     expect(state.onSave).toBeNull();
     expect(state.onDiscard).toBeNull();
+  });
+
+  it('should register onSave callback and call it when modal save is triggered', () => {
+    const win = makeWindow({ id: 'win1', isOpen: true });
+    useDesktopStore.getState().openWindow(win);
+    const windowId = win.id;
+    const isDirtyGetter = vi.fn(() => true);
+    const handleDiscard = vi.fn();
+    const handleSave = vi.fn();
+
+    renderHook(() =>
+      useCloseInterceptor({
+        isDirtyGetter,
+        windowId,
+        onDiscard: handleDiscard,
+        onSave: handleSave,
+      }),
+    );
+
+    const interceptor = getCloseInterceptor(windowId);
+    if (interceptor) {
+      interceptor();
+    }
+
+    const state = useCloseModalStore.getState();
+    expect(state.onSave).toBeDefined();
+
+    state.onSave?.();
+
+    expect(handleSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('should call onDiscard when modal discard is triggered', () => {
+    const win = makeWindow({ id: 'win1', isOpen: true });
+    useDesktopStore.getState().openWindow(win);
+    const windowId = win.id;
+    const isDirtyGetter = vi.fn(() => true);
+    const handleDiscard = vi.fn();
+
+    renderHook(() =>
+      useCloseInterceptor({
+        isDirtyGetter,
+        windowId,
+        onDiscard: handleDiscard,
+      }),
+    );
+
+    const interceptor = getCloseInterceptor(windowId);
+    if (interceptor) {
+      interceptor();
+    }
+
+    const state = useCloseModalStore.getState();
+    state.onDiscard?.();
+
+    expect(handleDiscard).toHaveBeenCalledTimes(1);
+  });
+
+  it('should call onSave handler from hook when onSave callback is invoked', () => {
+    const win = makeWindow({ id: 'win1', isOpen: true });
+    useDesktopStore.getState().openWindow(win);
+    const windowId = win.id;
+    const isDirtyGetter = vi.fn(() => true);
+    const handleDiscard = vi.fn();
+    const handleSave = vi.fn();
+
+    renderHook(() =>
+      useCloseInterceptor({
+        isDirtyGetter,
+        windowId,
+        onDiscard: handleDiscard,
+        onSave: handleSave,
+      }),
+    );
+
+    const interceptor = getCloseInterceptor(windowId);
+    if (interceptor) {
+      interceptor();
+    }
+
+    const state = useCloseModalStore.getState();
+    expect(state.onSave).toBeDefined();
+
+    state.onSave?.();
+
+    expect(handleSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('should call onDiscard handler from hook when onDiscard callback is invoked', () => {
+    const win = makeWindow({ id: 'win1', isOpen: true });
+    useDesktopStore.getState().openWindow(win);
+    const windowId = win.id;
+    const isDirtyGetter = vi.fn(() => true);
+    const handleDiscard = vi.fn();
+
+    renderHook(() =>
+      useCloseInterceptor({
+        isDirtyGetter,
+        windowId,
+        onDiscard: handleDiscard,
+      }),
+    );
+
+    const interceptor = getCloseInterceptor(windowId);
+    if (interceptor) {
+      interceptor();
+    }
+
+    const state = useCloseModalStore.getState();
+    expect(state.onDiscard).toBeDefined();
+
+    state.onDiscard?.();
+
+    expect(handleDiscard).toHaveBeenCalledTimes(1);
   });
 });

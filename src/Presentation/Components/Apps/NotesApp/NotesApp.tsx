@@ -15,8 +15,8 @@ import {
   VscRedo,
   VscHorizontalRule,
 } from 'react-icons/vsc';
-import { BiStrikethrough } from 'react-icons/bi';
-import { FcSynchronize } from 'react-icons/fc';
+import { LuHeading1, LuHeading2 } from 'react-icons/lu';
+import { useBiIconElement } from '@presentation/Hooks/useBiIcon';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import {
   FilePickerModal,
@@ -24,12 +24,16 @@ import {
   type FileSaveResult,
 } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { useAppTempMemoryStore } from '@presentation/Store/AppTempMemory';
 import { TEXT_MIME_TYPES } from '@/Shared/Utils/getAppIdForMime';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import classes from './NotesApp.module.css';
-import { LuHeading1, LuHeading2 } from 'react-icons/lu';
+import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
+import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
 
 const ACCEPTED_MD_TYPES = [...TEXT_MIME_TYPES];
+
+const StrikethroughIcon: FC = () => useBiIconElement('BiStrikethrough', { size: 16 });
 
 const ClearMarksOnEnter = Extension.create({
   name: 'clearMarksOnEnter',
@@ -68,37 +72,59 @@ async function resolveContent(content: string, url?: string): Promise<string> {
 
 const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const win = window;
+  const windowId = win?.id;
+  const appId = windowId ? `notesApp-${windowId}` : 'notesApp';
   const contentData = win?.contentData as
     | { fileId?: string; initialContent?: string; initialName?: string; url?: string }
     | undefined;
   const [fileName, setFileName] = useState<string>(contentData?.initialName ?? 'untitled.md');
-  const [isDirty, setIsDirty] = useState(false);
   const welcomeLoadedRef = useRef(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const pendingSaveMode = useRef<'save' | 'saveAs'>('save');
-  const fileIdRef = useRef<string | null>(contentData?.fileId ?? null);
+  const [fileId, setFileId] = useState<string | null>(contentData?.fileId ?? null);
+  const contentSnapshotRef = useRef<string | null>(contentData?.initialContent ?? '');
+
+  const [isDirty, setIsDirty] = useState(false);
 
   const createFile = useDesktopStore(state => state.createFile);
   const updateFile = useDesktopStore(state => state.updateFile);
-
-  const setDirty = useCallback((value: boolean) => {
-    setIsDirty(value);
-  }, []);
-
-  const setDirtyRef = useRef(setDirty);
-  useEffect(() => {
-    setDirtyRef.current = setDirty;
-  }, [setDirty]);
+  const fsNodes = useDesktopStore(state => state.fsNodes);
 
   const editor = useEditor({
     extensions: [StarterKit, Markdown, ClearMarksOnEnter],
     content: contentData?.initialContent ?? '',
     contentType: 'markdown',
     shouldRerenderOnTransaction: false,
+    onCreate: () => {
+      const initial = editor?.getMarkdown() ?? '';
+      contentSnapshotRef.current = initial;
+      if (appId) {
+        useAppTempMemoryStore.getState().setSnapshot(appId, initial);
+      }
+    },
     onUpdate: () => {
-      setDirtyRef.current(true);
+      const current = editor?.getMarkdown() ?? '';
+      const dirty = current !== (contentSnapshotRef.current ?? '');
+      setIsDirty(dirty);
+      if (!dirty && appId) {
+        useAppTempMemoryStore.getState().setSnapshot(appId, current);
+      }
     },
   });
+
+  useEffect(() => {
+    if (!fileId || !editor) return;
+    const node = fsNodes.find(n => n.id === fileId);
+    if (!node || node.type !== 'file') return;
+    const persistedContent = (node as FileNode).content;
+    if (persistedContent !== (contentSnapshotRef.current ?? '')) {
+      contentSnapshotRef.current = persistedContent;
+      if (appId) {
+        useAppTempMemoryStore.getState().setSnapshot(appId, persistedContent);
+      }
+      editor.commands.setContent(persistedContent, { emitUpdate: false, contentType: 'markdown' });
+    }
+  }, [fileId, editor, appId, fsNodes]);
 
   useEffect(() => {
     if (welcomeLoadedRef.current || !editor) return;
@@ -125,22 +151,23 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const handleNew = useCallback(() => {
     welcomeLoadedRef.current = true;
     editor?.commands.setContent('', { emitUpdate: false, contentType: 'markdown' });
-    fileIdRef.current = null;
+    setFileId(null);
     setFileName('untitled.md');
-    setDirty(false);
-  }, [editor, setDirty]);
+    contentSnapshotRef.current = '';
+    setIsDirty(false);
+  }, [editor]);
 
   const handleSave = useCallback(() => {
     if (!editor) return;
-    const currentFileId = fileIdRef.current;
-    if (currentFileId) {
-      updateFile(currentFileId, getMarkdown());
-      setDirty(false);
+    if (fileId) {
+      updateFile(fileId, getMarkdown());
+      contentSnapshotRef.current = getMarkdown();
+      setIsDirty(false);
     } else {
       pendingSaveMode.current = 'save';
       setSaveModalOpen(true);
     }
-  }, [editor, getMarkdown, updateFile, setDirty]);
+  }, [editor, getMarkdown, updateFile, fileId]);
 
   const handleSaveAs = useCallback(() => {
     if (!editor) return;
@@ -152,32 +179,34 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     ({ parentId, name }: FileSaveResult) => {
       if (!editor) return;
       const content = getMarkdown();
-      if (pendingSaveMode.current === 'saveAs' || !fileIdRef.current) {
+      if (pendingSaveMode.current === 'saveAs' || !fileId) {
         const file = createFile(name, content, parentId);
-        fileIdRef.current = file.id;
+        setFileId(file.id);
         setFileName(file.name);
       } else {
-        updateFile(fileIdRef.current, content);
+        updateFile(fileId, content);
       }
-      setDirty(false);
+      contentSnapshotRef.current = content;
+      setIsDirty(false);
       setSaveModalOpen(false);
     },
-    [editor, getMarkdown, createFile, updateFile, setDirty],
+    [editor, getMarkdown, createFile, updateFile, fileId],
   );
 
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const handleFileSelected = useCallback(
     (node: FileNode) => {
-      fileIdRef.current = node.id;
+      setFileId(node.id);
       setFileName(node.name);
-      setDirty(false);
+      contentSnapshotRef.current = node.content;
+      setIsDirty(false);
       setPickerOpen(false);
       resolveContent(node.content, node.url).then(md => {
         editor?.commands.setContent(md, { emitUpdate: false, contentType: 'markdown' });
       });
     },
-    [editor, setDirty],
+    [editor],
   );
 
   useEffect(() => {
@@ -189,6 +218,23 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       setPickerOpen: () => setPickerOpen(true),
     });
   }, [handleNew, handleSave, handleSaveAs, isDirty, win, notifyReady]);
+
+  const isDirtyGetter = useCallback(() => {
+    const current = editor?.getMarkdown() ?? '';
+    return current !== (contentSnapshotRef.current ?? '');
+  }, [editor]);
+
+  useCloseInterceptor({
+    isDirtyGetter,
+    windowId,
+    onDiscard: () => {
+      if (!editor) return;
+      const snapshot = contentSnapshotRef.current ?? '';
+      editor.commands.setContent(snapshot, { emitUpdate: false, contentType: 'markdown' });
+      setIsDirty(false);
+    },
+    onSave: handleSave,
+  });
 
   const editorState = useEditorState({
     editor,
@@ -236,7 +282,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title="Strikethrough"
           aria-label="Strikethrough"
         >
-          <BiStrikethrough />
+          <StrikethroughIcon />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isCode ? classes.active : ''}`}
@@ -247,9 +293,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         >
           <VscCode />
         </button>
-
         <span className={classes.separator} />
-
         <button
           className={`${classes.toolbarBtn} ${editorState?.isH1 ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
@@ -266,9 +310,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         >
           <LuHeading2 />
         </button>
-
         <span className={classes.separator} />
-
         <button
           className={`${classes.toolbarBtn} ${editorState?.isBulletList ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
@@ -285,9 +327,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         >
           <VscListOrdered />
         </button>
-
         <span className={classes.separator} />
-
         <button
           className={`${classes.toolbarBtn} ${editorState?.isBlockquote ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleBlockquote().run()}
@@ -312,9 +352,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         >
           <VscHorizontalRule />
         </button>
-
         <span className={classes.separator} />
-
         <button
           className={classes.toolbarBtn}
           onClick={() => editor?.chain().focus().undo().run()}
@@ -333,23 +371,19 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         >
           <VscRedo />
         </button>
-
         {isDirty && (
           <span className={classes.dirtyIndicator} title="Unsaved changes">
-            <FcSynchronize />
+            <DirtyIndicator />
           </span>
         )}
       </div>
-
       <EditorContent editor={editor} className={classes.editorContent} />
-
       <FilePickerModal
         opened={pickerOpen}
         acceptedMimeTypes={ACCEPTED_MD_TYPES}
         onConfirm={handleFileSelected}
         onCancel={() => setPickerOpen(false)}
       />
-
       <FileSaveModal
         opened={saveModalOpen}
         initialName={fileName}

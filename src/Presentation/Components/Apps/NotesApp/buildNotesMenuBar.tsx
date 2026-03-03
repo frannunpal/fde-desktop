@@ -1,4 +1,6 @@
+import { createElement } from 'react';
 import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
 
 export const buildNotesMenuBar = (
   onNew: () => void,
@@ -20,5 +22,6 @@ export const buildNotesMenuBar = (
       { type: 'divider' },
       { type: 'item', label: 'Exit', icon: 'FcLeft', onClick: onExit },
     ],
+    rightSection: isDirty ? createElement(DirtyIndicator) : undefined,
   },
 ];

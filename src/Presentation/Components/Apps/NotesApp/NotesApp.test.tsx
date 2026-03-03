@@ -118,6 +118,10 @@ vi.mock('react-icons/lu', () => ({
   LuHeading2: () => <svg />,
 }));
 
+vi.mock('@presentation/Components/Shared/DirtyIndicator/DirtyIndicator', () => ({
+  default: () => <span title="Unsaved changes">dirty</span>,
+}));
+
 // ── FilePickerApp mock ────────────────────────────────────────────────────────
 // Capture onConfirm so tests can simulate a file being selected in the picker.
 let capturedPickerConfirm: ((node: unknown) => void) | undefined;
@@ -163,15 +167,26 @@ vi.mock('@presentation/Components/Shared/FilePickerApp/FilePickerApp', () => ({
 // ── Store mock ────────────────────────────────────────────────────────────────
 const mockCreateFile = vi.fn(() => ({ id: 'new-file', name: 'untitled.md' }));
 const mockUpdateFile = vi.fn();
+const mockCloseWindow = vi.fn();
 
 const mockStore = {
   fsNodes: [],
   createFile: mockCreateFile,
   updateFile: mockUpdateFile,
+  closeWindow: mockCloseWindow,
 };
 
 vi.mock('@presentation/Store/desktopStore', () => ({
   useDesktopStore: (selector: (s: typeof mockStore) => unknown) => selector(mockStore),
+}));
+
+vi.mock('@presentation/Store/AppTempMemory', () => ({
+  useAppTempMemoryStore: {
+    getState: () => ({
+      setSnapshot: vi.fn(),
+      getSnapshot: vi.fn(() => null),
+    }),
+  },
 }));
 
 const { default: NotesApp } = await import('./NotesApp');
@@ -260,7 +275,7 @@ describe('NotesApp', () => {
       act(() => capturedOnUpdate?.());
 
       // Assert
-      expect(screen.getByTitle('Unsaved changes')).toBeInTheDocument();
+      expect(screen.getAllByTitle('Unsaved changes').length).toBeGreaterThan(0);
     });
 
     it('should expose isDirty in contentData when the editor content changes', () => {
@@ -566,6 +581,73 @@ describe('NotesApp', () => {
         menuBar[0] as { items: Array<{ type: string; label?: string; disabled?: boolean }> }
       ).items;
       expect(items.find(i => i.label === 'Save')?.disabled).toBe(false);
+    });
+  });
+
+  describe('useCloseInterceptor integration', () => {
+    it('should register a close interceptor on mount', async () => {
+      const { getCloseInterceptor } = await import('@presentation/Hooks/useCloseInterceptor');
+      const { win } = renderNotesApp();
+
+      const interceptor = getCloseInterceptor(win.id!);
+      expect(interceptor).toBeDefined();
+    });
+
+    it('should return false from interceptor when editor has unsaved changes', async () => {
+      const { getCloseInterceptor } = await import('@presentation/Hooks/useCloseInterceptor');
+      const { win } = renderNotesApp({ initialContent: '# Initial' });
+
+      await act(async () => {
+        capturedOnUpdate?.();
+      });
+
+      const interceptor = getCloseInterceptor(win.id!);
+      const result = interceptor?.();
+
+      expect(result).toBe(false);
+    });
+
+    it('should call handleSave when onSave callback is triggered', async () => {
+      const { getCloseInterceptor } = await import('@presentation/Hooks/useCloseInterceptor');
+      const { useCloseModalStore } = await import('@presentation/Store/closeModalStore');
+      const { win } = renderNotesApp({ fileId: 'existing-file', initialContent: '# Content' });
+
+      await act(async () => {
+        capturedOnUpdate?.();
+      });
+
+      const interceptor = getCloseInterceptor(win.id!);
+      interceptor?.();
+
+      await act(async () => {
+        useCloseModalStore.getState().onSave?.();
+      });
+
+      expect(mockUpdateFile).toHaveBeenCalledWith('existing-file', expect.any(String));
+    });
+
+    it('should reset editor content when onDiscard callback is triggered', async () => {
+      const { getCloseInterceptor } = await import('@presentation/Hooks/useCloseInterceptor');
+      const { useCloseModalStore } = await import('@presentation/Store/closeModalStore');
+      const { win } = renderNotesApp({ initialContent: '# Original' });
+
+      await act(async () => {
+        capturedOnUpdate?.();
+      });
+
+      const interceptor = getCloseInterceptor(win.id!);
+      interceptor?.();
+
+      mockEditor.commands.setContent.mockClear();
+
+      await act(async () => {
+        useCloseModalStore.getState().onDiscard?.();
+      });
+
+      expect(mockEditor.commands.setContent).toHaveBeenCalledWith(
+        '# Original',
+        expect.objectContaining({ contentType: 'markdown' }),
+      );
     });
   });
 });

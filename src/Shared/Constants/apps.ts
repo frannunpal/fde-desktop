@@ -65,6 +65,22 @@ export const APPS: AppEntry[] = [
     minHeight: 480,
   },
   {
+    id: 'linkedin',
+    name: 'LinkedinApp',
+    icon: '🔗',
+    fcIcon: 'BiLogoLinkedinSquare',
+    defaultWidth: 1100,
+    defaultHeight: 700,
+  },
+  {
+    id: 'github',
+    name: 'GithubApp',
+    icon: '🔗',
+    fcIcon: 'BiLogoGithub',
+    defaultWidth: 640,
+    defaultHeight: 480,
+  },
+  {
     id: 'image-viewer',
     name: 'Image Viewer',
     icon: '🖼️',

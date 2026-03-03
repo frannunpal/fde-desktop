@@ -9,8 +9,8 @@ export const resetDesktopStore = (
   localStorageMock: LocalStorageMock,
   extraReset?: () => void,
 ) => {
-  localStorageMock.clear();
   vi.clearAllMocks();
   extraReset?.();
+  localStorageMock.clear();
   store.setState({ windows: [], icons: [], fsNodes: [] });
 };

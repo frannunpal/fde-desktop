@@ -20,12 +20,14 @@ export interface UseCloseInterceptorOptions {
   isDirtyGetter: () => boolean;
   windowId?: string;
   onDiscard?: () => void;
+  onSave?: () => void;
 }
 
 export function useCloseInterceptor({
   isDirtyGetter,
   windowId,
   onDiscard,
+  onSave,
 }: UseCloseInterceptorOptions) {
   const windows = useDesktopStore(state => state.windows);
   const closeWindow = useDesktopStore(state => state.closeWindow);
@@ -35,6 +37,15 @@ export function useCloseInterceptor({
   const isDirtyGetterRef = useRef(isDirtyGetter);
   const isActiveRef = useRef(false);
   const onDiscardRef = useRef(onDiscard);
+  const onSaveRef = useRef(onSave);
+
+  useEffect(() => {
+    onDiscardRef.current = onDiscard;
+  }, [onDiscard]);
+
+  useEffect(() => {
+    onSaveRef.current = onSave;
+  }, [onSave]);
 
   const handleDiscard = useCallback(() => {
     if (!activeWindowId) return;
@@ -44,6 +55,7 @@ export function useCloseInterceptor({
 
   const handleSave = useCallback(() => {
     if (!activeWindowId) return;
+    onSaveRef.current?.();
     closeWindow(activeWindowId);
   }, [activeWindowId, closeWindow]);
 

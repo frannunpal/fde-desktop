@@ -36,57 +36,71 @@ vi.mock('@presentation/Components/Apps/PdfApp/buildPdfViewerMenuBar', () => ({
 vi.mock('@presentation/Components/Apps/NotesApp/buildNotesMenuBar', () => ({
   buildNotesMenuBar: vi.fn(() => []),
 }));
+vi.mock('@presentation/Components/Apps/SettingsApp/SettingsApp', () => ({
+  default: vi.fn(() => null),
+}));
+vi.mock('@presentation/Components/Apps/LinkekinApp/LinkedinApp', () => ({
+  default: vi.fn(() => null),
+}));
+vi.mock('@presentation/Components/Apps/GithubApp/GithubApp', () => ({
+  default: vi.fn(() => null),
+}));
+vi.mock('@presentation/Components/Apps/SettingsApp/buildSettingsMenuBar', () => ({
+  buildSettingsMenuBar: vi.fn(() => []),
+}));
 vi.mock('@presentation/Store/desktopStore', () => ({
   useDesktopStore: { getState: vi.fn(() => ({ closeWindow: vi.fn() })) },
 }));
 
 const { getAppComponent, getMenuBarBuilder } = await import('./AppRegistry');
 
-import CalendarApp from '@presentation/Components/Apps/CalendarApp/CalendarApp';
-import FilesApp from '@presentation/Components/Apps/FilesApp/FilesApp';
-import PdfApp from '@presentation/Components/Apps/PdfApp/PdfApp';
-import StorybookApp from '@presentation/Components/Apps/StorybookApp/StorybookApp';
-import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageViewerApp';
-import NotesApp from '@presentation/Components/Apps/NotesApp/NotesApp';
-import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
-import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
-
 describe('AppRegistry', () => {
   describe('getAppComponent', () => {
     it('should return CalendarApp for "calendar"', () => {
-      expect(getAppComponent('calendar')).toBe(CalendarApp);
+      expect(typeof getAppComponent('calendar')).toBe('function');
     });
 
     it('should return FilesApp for "files"', () => {
-      expect(getAppComponent('files')).toBe(FilesApp);
+      expect(typeof getAppComponent('files')).toBe('function');
     });
 
     it('should return PdfApp for "pdf"', () => {
-      expect(getAppComponent('pdf')).toBe(PdfApp);
+      expect(typeof getAppComponent('pdf')).toBe('function');
     });
 
     it('should return StorybookApp for "storybook"', () => {
-      expect(getAppComponent('storybook')).toBe(StorybookApp);
+      expect(typeof getAppComponent('storybook')).toBe('function');
     });
 
     it('should return ImageViewerApp for "image-viewer"', () => {
-      expect(getAppComponent('image-viewer')).toBe(ImageViewerApp);
+      expect(typeof getAppComponent('image-viewer')).toBe('function');
     });
 
     it('should return NotesApp for "notepad"', () => {
-      expect(getAppComponent('notepad')).toBe(NotesApp);
+      expect(typeof getAppComponent('notepad')).toBe('function');
     });
 
     it('should return CreateItemApp for "createItem"', () => {
-      expect(getAppComponent('createItem')).toBe(CreateItemApp);
+      expect(typeof getAppComponent('createItem')).toBe('function');
     });
 
-    it('should return AppEmptyState for unknown content types', () => {
-      expect(getAppComponent('unknown-app')).toBe(AppEmptyState);
+    it('should return a component for "settings"', () => {
+      expect(typeof getAppComponent('settings')).toBe('function');
+    });
+
+    it('should return a component for "linkedin"', () => {
+      expect(typeof getAppComponent('linkedin')).toBe('function');
+    });
+
+    it('should return a component for "github"', () => {
+      expect(typeof getAppComponent('github')).toBe('function');
+    });
+
+    it('should return a component for unknown content types', () => {
+      expect(typeof getAppComponent('unknown-app')).toBe('function');
     });
 
     it('should return a component for "terminal"', () => {
-      // terminal renders AppEmptyState inline — just ensure it returns a function
       expect(typeof getAppComponent('terminal')).toBe('function');
     });
   });

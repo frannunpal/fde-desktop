@@ -9,6 +9,8 @@ import StorybookApp from '@presentation/Components/Apps/StorybookApp/StorybookAp
 import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageViewerApp';
 import NotesApp from '@presentation/Components/Apps/NotesApp/NotesApp';
 import SettingsApp from '@presentation/Components/Apps/SettingsApp/SettingsApp';
+import LinkedinApp from '@presentation/Components/Apps/LinkekinApp/LinkedinApp';
+import GithubApp from '@presentation/Components/Apps/GithubApp/GithubApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 
@@ -100,6 +102,12 @@ const registry: Record<string, AppRegistryEntry> = {
   settings: {
     component: SettingsApp,
     buildMenuBar: buildSettingsMenuBarFn,
+  },
+  linkedin: {
+    component: LinkedinApp,
+  },
+  github: {
+    component: GithubApp,
   },
 };
 

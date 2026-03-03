@@ -184,6 +184,10 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
   const handleModalDiscard = () => {
     onDiscard?.();
     closeModal();
+    const activeWindowId = win.id;
+    if (activeWindowId) {
+      closeWindow(activeWindowId);
+    }
   };
 
   const handleModalCancel = () => {

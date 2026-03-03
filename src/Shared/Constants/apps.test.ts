@@ -12,7 +12,9 @@ describe('APPS constant', () => {
     expect(ids).toContain('pdf');
     expect(ids).toContain('storybook');
     expect(ids).toContain('image-viewer');
-    expect(ids).toHaveLength(8);
+    expect(ids).toContain('linkedin');
+    expect(ids).toContain('github');
+    expect(ids).toHaveLength(10);
   });
 
   it('should have unique ids', () => {
