@@ -3,6 +3,7 @@ import { Menu } from '@mantine/core';
 import type { TaskbarContextMenuProps } from '@/Shared/Interfaces/IComponentProps';
 import ContextMenuAnchor from '@presentation/Components/ContextMenu/ContextMenuAnchor';
 import { useFcIconElement } from '@/Presentation/Hooks/useFcIcon';
+import { useOpenApp } from '@/Presentation/Hooks/useOpenApp';
 
 import styles from './TaskbarContextMenu.module.css';
 
@@ -24,7 +25,9 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   const MinimizeRow: FC = () => useFcIconElement('FcMinus', ICON_PROPS);
   const MaximizeRow: FC = () => useFcIconElement('FcTemplate', ICON_PROPS);
   const RestoreRow: FC = () => useFcIconElement('FcUndo', ICON_PROPS);
+  const SettingsRow: FC = () => useFcIconElement('FcSettings', ICON_PROPS);
 
+  const openApp = useOpenApp();
   const isMinimized = targetWindowState === 'minimized';
   const isMaximized = targetWindowState === 'maximized';
 
@@ -95,7 +98,15 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
       >
         <ContextMenuAnchor x={menuPosition.x} y={menuPosition.y} />
         <Menu.Dropdown>
-          <Menu.Item disabled>Show panel configuration (coming soon)</Menu.Item>
+          <Menu.Item
+            onClick={() => {
+              openApp('settings');
+            }}
+          >
+            <div className={styles.menuItem}>
+              <SettingsRow /> Settings
+            </div>
+          </Menu.Item>
         </Menu.Dropdown>
       </Menu>
     </>

@@ -1,5 +1,5 @@
 export interface SettingsSection {
-  id: 'wallpaper' | 'appearance' | 'launcher' | 'font';
+  id: 'wallpaper' | 'appearance' | 'launcher' | 'font' | 'reset';
   label: string;
   fcIcon: string;
   description: string;
@@ -29,5 +29,11 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Font',
     fcIcon: 'FcEditImage',
     description: 'Select the system font family.',
+  },
+  {
+    id: 'reset',
+    label: 'Reset to Default',
+    fcIcon: 'FcDisclaimer',
+    description: 'Reset all settings and data to defaults.',
   },
 ];

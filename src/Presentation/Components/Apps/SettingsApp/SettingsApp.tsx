@@ -11,6 +11,7 @@ import WallpaperSettings from './sections/WallpaperSettings';
 import AppearanceSettings from './sections/AppearanceSettings';
 import LauncherSettings from './sections/LauncherSettings';
 import FontSettings from './sections/FontSettings';
+import ResetSettings from './sections/ResetSettings';
 import classes from './SettingsApp.module.css';
 
 type SectionId = SettingsSection['id'];
@@ -20,6 +21,7 @@ const SECTION_COMPONENTS: Record<SectionId, FC> = {
   appearance: AppearanceSettings,
   launcher: LauncherSettings,
   font: FontSettings,
+  reset: ResetSettings,
 };
 
 interface SettingsSnapshot {
