@@ -21,6 +21,9 @@ vi.mock('./sections/LauncherSettings', () => ({
 vi.mock('./sections/FontSettings', () => ({
   default: () => <div data-testid="font-section" />,
 }));
+vi.mock('./sections/ResetSettings', () => ({
+  default: () => <div data-testid="reset-section" />,
+}));
 vi.mock('@presentation/Components/Shared/AppIcon/AppIcon', () => ({
   default: ({ fcIcon }: { fcIcon: string }) => <span data-testid={`icon-${fcIcon}`} />,
 }));
@@ -45,6 +48,7 @@ describe('SettingsApp', () => {
     expect(screen.getByRole('button', { name: 'Appearance' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Launcher' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Font' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset to Default' })).toBeInTheDocument();
   });
 
   it('should show the overview grid when no section is active', () => {

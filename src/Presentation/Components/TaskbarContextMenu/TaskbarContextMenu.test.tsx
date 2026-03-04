@@ -5,6 +5,11 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import TaskbarContextMenu from './TaskbarContextMenu';
 
+const mockOpenApp = vi.fn();
+vi.mock('@/Presentation/Hooks/useOpenApp', () => ({
+  useOpenApp: () => mockOpenApp,
+}));
+
 const baseProps = {
   windowMenuOpened: false,
   panelMenuOpened: false,
@@ -43,7 +48,7 @@ describe('TaskbarContextMenu', () => {
     render(<TaskbarContextMenu {...baseProps} panelMenuOpened={true} />, { wrapper });
 
     // Assert
-    expect(screen.getByText('Show panel configuration (coming soon)')).toBeInTheDocument();
+    expect(screen.getByText('Settings')).toBeInTheDocument();
   });
 
   it('should call onCloseWindow with targetWindowId when Close window is clicked', () => {
@@ -216,5 +221,15 @@ describe('TaskbarContextMenu', () => {
 
     // Assert
     expect(handleRestore).toHaveBeenCalledWith('win-1');
+  });
+
+  it('should call openApp with settings when Settings is clicked in panel menu', () => {
+    // Act
+    render(<TaskbarContextMenu {...baseProps} panelMenuOpened={true} />, { wrapper });
+    mockOpenApp.mockClear();
+    fireEvent.click(screen.getByText('Settings'));
+
+    // Assert
+    expect(mockOpenApp).toHaveBeenCalledWith('settings');
   });
 });
