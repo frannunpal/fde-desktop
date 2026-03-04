@@ -10,6 +10,7 @@
   border-radius: var(--radius-md);
   user-select: none;
   outline: none;
+  touch-action: manipulation;
 }
 
 .root:hover,
