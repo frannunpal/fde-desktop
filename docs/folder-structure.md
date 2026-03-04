@@ -6,7 +6,6 @@ Here's the complete breakdown of how the project is organized. You should be abl
 
 ```
 src/
-├── Application/           # Use cases (business logic)
 ├── Domain/                # Pure entities (no dependencies)
 ├── Infrastructure/        # External adapters
 ├── Presentation/          # UI layer (React)
@@ -39,21 +38,6 @@ Domain/
 └── index.ts               # Public exports
 ```
 
-## Application Layer (`src/Application/`)
-
-Use cases. Each folder is an atomic operation.
-
-```
-Application/
-└── UseCases/
-    ├── CloseWindow/        # Logic for closing windows
-    ├── CreateDesktopIcon/ # Logic for creating icons
-    ├── MinimizeWindow/     # Logic for minimizing
-    ├── MoveWindow/        # Logic for moving
-    ├── OpenWindow/        # Logic for opening
-    └── ResizeWindow/      # Logic for resizing
-```
-
 ## Infrastructure Layer (`src/Infrastructure/`)
 
 Adapters that connect to the outside world (localStorage, browser, etc).
@@ -72,63 +56,66 @@ Infrastructure/
 ```
 Presentation/
 ├── Components/
-│ ├── Apps/ # Desktop apps
-│ │ ├── CalendarApp/ # Calendar app
-│ │ ├── FilesApp/ # File explorer
-│ │ ├── GithubApp/ # GitHub link app
-│ │ ├── ImageViewerApp/ # Image viewer with file picker
-│ │ ├── LinkedinApp/ # LinkedIn link app
-│ │ ├── NotesApp/ # Markdown editor (Notepad)
-│ │ ├── PdfApp/ # PDF viewer
-│ │ ├── SettingsApp/ # Settings app (appearance, launcher, font, reset)
-│ │ │ └── sections/ # Settings sections (Appearance, Font, Reset, etc.)
-│ │ ├── StorybookApp/ # Storybook viewer
-│ │ └── ImageViewerApp/, NotesApp/, SettingsApp/ # Menu bar builders
-│ ├── AppMenuBar/ # Menu bar component for apps
-│ ├── ContextMenu/ # Context menu
-│ ├── DesktopArea/ # Main desktop area
-│ ├── DesktopIcon/ # Desktop icons
-│ ├── Launcher/ # Start menu (settings sections: Appearance, Font, Wallpaper)
-│ ├── Shared/ # Reusable components
-│ │ ├── AppEmptyState/ # Empty state for apps
-│ │ ├── AppIcon/ # App icon
-│ │ ├── BiIcon/ # BoxIcons loader component
-│ │ ├── CreateItemApp/ # Create files/folders modal
-│ │ ├── DirtyIndicator/ # Unsaved changes indicator
-│ │ ├── FilePickerApp/ # File picker and save modals
-│ │ └── IconColorPicker/ # Color picker
-│ ├── SystemTray/ # System tray
-│ ├── Taskbar/ # Taskbar with window buttons
-│ ├── TaskbarContextMenu/ # Right-click menu (minimize, maximize, restore, close)
-│ └── Window/ # Draggable/resizable window
-│     ├── AppRegistry.tsx # Central app registration
-│     ├── AppReadyContext.tsx # Context for notifyReady
-│     └── useAppReady.ts # Hook to access context
+│   ├── Apps/               # Desktop apps
+│   │   ├── CalendarApp/    # Calendar app
+│   │   ├── FilesApp/       # File explorer
+│   │   ├── GithubApp/      # GitHub link app
+│   │   ├── ImageViewerApp/ # Image viewer with file picker
+│   │   ├── LinkedinApp/    # LinkedIn link app
+│   │   ├── NotesApp/       # Markdown editor (Notepad)
+│   │   ├── PdfApp/         # PDF viewer
+│   │   ├── SettingsApp/    # Settings app (appearance, launcher, font, reset)
+│   │   │   └── sections/   # Settings sections (Appearance, Font, Reset, etc.)
+│   │   ├── StorybookApp/   # Storybook viewer
+│   │   └── ImageViewerApp/, NotesApp/, SettingsApp/ # Menu bar builders
+│   ├── AppMenuBar/         # Menu bar component for apps
+│   ├── ContextMenu/        # Context menu
+│   ├── DesktopArea/        # Main desktop area
+│   ├── DesktopIcon/        # Desktop icons
+│   ├── Launcher/           # Start menu (settings sections: Appearance, Font, Wallpaper)
+│   ├── Shared/             # Reusable components
+│   │   ├── AppEmptyState/  # Empty state for apps
+│   │   ├── AppIcon/        # App icon
+│   │   ├── BiIcon/         # BoxIcons loader component
+│   │   ├── CreateItemApp/  # Create files/folders modal
+│   │   ├── DirtyIndicator/ # Unsaved changes indicator
+│   │   ├── ExternalLinkApp/# Reusable external link app component
+│   │   ├── FilePickerApp/  # File picker and save modals
+│   │   ├── SettingsSection/# Reusable settings section wrapper
+│   │   └── IconColorPicker/ # Color picker
+│   ├── SystemTray/         # System tray
+│   ├── Taskbar/            # Taskbar with window buttons
+│   ├── TaskbarContextMenu/ # Right-click menu (minimize, maximize, restore, close)
+│   └── Window/             # Draggable/resizable window
+│       ├── AppRegistry.tsx # Central app registration
+│       ├── AppReadyContext.tsx # Context for notifyReady
+│       └── useAppReady.ts  # Hook to access context
 │
-├── Hooks/ # Custom hooks (see hooks.md for full list)
-│ ├── useOpenApp.ts # Open apps
-│ ├── useClock.ts # Format current time
-│ ├── useSystemTheme.ts # Detect/change system theme
-│ ├── useNotifications.ts # System notifications
-│ ├── useFcIcon.ts # Load react-icons/fc icons
-│ ├── useBiIcon.ts # Load react-icons/bi icons
-│ ├── useContextMenu.ts # Local context menus
-│ ├── useAppVersion.ts # Version update detection
-│ ├── useWindowButtonRegistry.ts # Taskbar button positions
-│ ├── useDownload.ts # Streaming downloads with progress
-│ ├── useApplyFont.ts # Apply font globally
-│ ├── useIsDirty.ts # Track unsaved changes
-│ └── useCloseInterceptor.tsx # Intercept window close for dirty state
+├── Hooks/                  # Custom hooks (see hooks.md for full list)
+│   ├── useOpenApp.ts       # Open apps
+│   ├── useClock.ts         # Format current time
+│   ├── useSystemTheme.ts   # Detect/change system theme
+│   ├── useFcIcon.ts        # Load react-icons/fc icons
+│   ├── useDynamicIcon.ts   # Generic icon loader (used by useFcIcon, useBiIcon)
+│   ├── useBiIcon.ts        # Load react-icons/bi icons
+│   ├── useNotifications.ts # System notifications
+│   ├── useContextMenu.ts   # Local context menus
+│   ├── useAppVersion.ts    # Version update detection
+│   ├── useWindowButtonRegistry.ts # Taskbar button positions
+│   ├── useDownload.ts      # Streaming downloads with progress
+│   ├── useApplyFont.ts     # Apply font globally
+│   ├── useIsDirty.ts       # Track unsaved changes
+│   └── useCloseInterceptor.tsx # Intercept window close for dirty state
 │
 ├── Store/
-│ ├── desktopStore.ts # Main desktop state (windows, icons, fs)
-│ ├── settingsStore.ts # User settings (theme, wallpaper, font)
-│ ├── closeModalStore.ts # Close confirmation dialogs
-│ ├── AppTempMemory.ts # Temporary snapshots for useIsDirty
-│ └── fsInitFlag.ts # FS initialization flag
+│   ├── desktopStore.ts     # Main desktop state (windows, icons, fs)
+│   ├── settingsStore.ts    # User settings (theme, wallpaper, font)
+│   ├── closeModalStore.ts  # Close confirmation dialogs
+│   ├── AppTempMemory.ts    # Temporary snapshots for useIsDirty
+│   └── fsInitFlag.ts       # FS initialization flag
 │
 └── Utils/
-└── (presentation utilities)
+    └── (presentation utilities)
 ```
 
 ## Shared Layer (`src/Shared/`)
@@ -138,54 +125,55 @@ Code used across multiple layers. Types, interfaces, constants, utilities.
 ```
 Shared/
 ├── Constants/
-│ ├── apps.ts # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
-│ ├── Animations.ts # Framer Motion variants (window animations)
-│ ├── Colors.ts # Color palette
-│ ├── Fonts.ts # Font stacks and Google Fonts URLs
-│ └── Icons.ts # Icon mappings
+│   ├── apps.ts             # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
+│   ├── Animations.ts       # Framer Motion variants (window animations)
+│   ├── Colors.ts           # Color palette
+│   ├── Fonts.ts            # Font stacks and Google Fonts URLs
+│   └── Icons.ts            # Icon mappings
 │
 ├── Interfaces/
-│ ├── AppEntry.ts # App interface (id, name, icon, fcIcon, dimensions)
-│ ├── DesktopIconEntity.ts # Desktop icon entity
-│ ├── FileNode.ts # File node interface
-│ ├── FolderNode.ts # Folder node interface
-│ ├── FileSystemNode.ts # Base FS node interface
-│ ├── IDesktopState.ts # Complete desktop state
-│ ├── IFileSystem.ts # File system interface
-│ ├── IWindowManager.ts # Window manager interface
-│ ├── IThemeProvider.ts # Theme provider interface
-│ ├── ISettingsState.ts # Settings state (wallpaper, font, theme, custom colors)
-│ ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, AppRegistration
-│ ├── IAppMenuElement.ts # Menu bar element types
-│ ├── WindowEntity.ts # Window entity with contentData
-│ └── ... (others)
+│   ├── AppEntry.ts         # App interface (id, name, icon, fcIcon, dimensions)
+│   ├── IDesktopIcon.ts     # Desktop icon entity interface (DesktopIconEntity)
+│   ├── FileNode.ts         # File node interface
+│   ├── FolderNode.ts       # Folder node interface
+│   ├── FileSystemNode.ts   # Base FS node interface
+│   ├── IDesktopState.ts    # Complete desktop state
+│   ├── IFileSystem.ts      # File system interface
+│   ├── IWindowManager.ts   # Window manager interface
+│   ├── IThemeProvider.ts   # Theme provider interface
+│   ├── ISettingsState.ts   # Settings state (wallpaper, font, theme, custom colors)
+│   ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, AppRegistration
+│   ├── IAppMenuElement.ts  # Menu bar element types
+│   ├── WindowEntity.ts     # Window entity with contentData
+│   └── ... (others)
 │
 ├── Styles/
-│ └── variables.css # Global CSS variables
+│   └── variables.css       # Global CSS variables
 │
 ├── Testing/
-│ ├── __mocks__/ # Global mocks
-│ │ ├── framer-motion.mock.tsx
-│ │ ├── jsdom-setup.ts
-│ │ ├── localStorage.mock.ts
-│ │ └── react-rnd.mock.tsx
-│ └── Utils/
-│ ├── makeWindow.ts # Helper for creating windows in tests
-│ ├── makeWindowInput.ts # Input for creating windows
-│ ├── makeWindowEntity.ts # Mock window entity factory
-│ ├── resetDesktopStore.ts # Store reset for tests
-│ └── renderWithMantine.tsx # Render with Mantine provider
+│   ├── __mocks__/          # Global mocks
+│   │   ├── framer-motion.mock.tsx
+│   │   ├── jsdom-setup.tsx
+│   │   ├── localStorage.mock.ts
+│   │   └── react-rnd.mock.tsx
+│   └── Utils/
+│       ├── makeWindow.ts   # Helper for creating windows in tests
+│       ├── makeWindowInput.ts # Input for creating windows
+│       ├── makeWindowEntity.ts # Mock window entity factory
+│       ├── resetDesktopStore.ts # Store reset for tests
+│       └── renderWithMantine.tsx # Render with Mantine provider
 │
 ├── Types/
-│ ├── DesktopIconTypes.ts
-│ ├── FileSystemTypes.ts
-│ └── WindowTypes.ts
+│   ├── DesktopIconTypes.ts
+│   ├── FileSystemTypes.ts
+│   └── WindowTypes.ts
 │
 └── Utils/
-├── getFileExtension.ts # Extract file extension
-├── sortNodes.ts # Sort file/folder nodes
-└── getAppIdForMime.ts # Map MIME types to app IDs
-
+    ├── getFileExtension.ts # Extract file extension
+    ├── sortNodes.ts        # Sort file/folder nodes
+    ├── buildBreadcrumbs.ts # Build breadcrumb paths
+    ├── getFourRandomColors.ts # Generate random colors
+    └── getAppIdForMime.ts  # Map MIME types to app IDs
 ```
 
 ## Where to Find Common Things
