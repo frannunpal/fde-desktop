@@ -1,0 +1,39 @@
+import { useState, useEffect, createElement } from 'react';
+import type { ReactElement } from 'react';
+import type { IconType, IconBaseProps } from 'react-icons';
+
+type IconLibrary = 'bi' | 'fc';
+
+export const useDynamicIcon = (name: string, library: IconLibrary): IconType | null => {
+  const [Icon, setIcon] = useState<IconType | null>(null);
+
+  useEffect(() => {
+    if (!name || typeof window === 'undefined') return;
+    const importPath = library === 'bi' ? 'react-icons/bi' : 'react-icons/fc';
+    import(importPath).then(mod => {
+      setIcon(() => (mod as unknown as Record<string, IconType>)[name] ?? null);
+    });
+  }, [name, library]);
+
+  return Icon;
+};
+
+export const useDynamicIconElement = (
+  name: string,
+  library: IconLibrary,
+  props?: IconBaseProps,
+): ReactElement | null => {
+  const Icon = useDynamicIcon(name, library);
+  if (!Icon) return null;
+  return createElement(Icon, props);
+};
+
+export const useBiIcon = (name: string): IconType | null => useDynamicIcon(name, 'bi');
+
+export const useFcIcon = (name: string): IconType | null => useDynamicIcon(name, 'fc');
+
+export const useBiIconElement = (name: string, props?: IconBaseProps): ReactElement | null =>
+  useDynamicIconElement(name, 'bi', props);
+
+export const useFcIconElement = (name: string, props?: IconBaseProps): ReactElement | null =>
+  useDynamicIconElement(name, 'fc', props);

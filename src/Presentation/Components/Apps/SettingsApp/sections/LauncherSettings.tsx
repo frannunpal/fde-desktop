@@ -1,15 +1,8 @@
 import { type FC, useCallback, useDeferredValue, useEffect, useState } from 'react';
-import {
-  ScrollArea,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  Tooltip,
-  UnstyledButton,
-} from '@mantine/core';
+import { ScrollArea, SimpleGrid, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
+import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 
 const LauncherSettings: FC = () => {
   const launcherIcon = useSettingsStore(state => state.launcherIcon);
@@ -39,20 +32,14 @@ const LauncherSettings: FC = () => {
   );
 
   return (
-    <Stack gap="md" p="md" style={{ height: '100%' }}>
-      <Text fw={600} size="lg">
-        Launcher Icon
-      </Text>
-      <Text size="sm" c="dimmed">
-        Selected: <strong>{launcherIcon}</strong>
-      </Text>
+    <SettingsSection title="Launcher Icon" description={`Selected: ${launcherIcon}`}>
       <TextInput
         placeholder="Search icons..."
         value={search}
         onChange={e => setSearch(e.currentTarget.value)}
         aria-label="Search icons"
       />
-      <ScrollArea style={{ flex: 1 }}>
+      <ScrollArea style={{ flex: 1, height: 300 }}>
         <SimpleGrid cols={8} spacing={4}>
           {filtered.map(name => (
             <Tooltip key={name} label={name} withArrow openDelay={400}>
@@ -76,7 +63,7 @@ const LauncherSettings: FC = () => {
           ))}
         </SimpleGrid>
       </ScrollArea>
-    </Stack>
+    </SettingsSection>
   );
 };
 

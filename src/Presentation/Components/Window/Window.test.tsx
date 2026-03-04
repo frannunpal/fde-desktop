@@ -16,6 +16,9 @@ vi.mock('@presentation/Hooks/useWindowButtonRegistry', () => ({
 vi.mock('@presentation/Hooks/useFcIcon', () => ({
   useFcIconElement: (name: string) => (name ? <svg data-testid="fc-icon" /> : null),
 }));
+vi.mock('@presentation/Hooks/useBiIcon', () => ({
+  useBiIconElement: (name: string) => (name ? <svg data-testid={`icon-${name}`} /> : null),
+}));
 
 const localStorageMock = createLocalStorageMock();
 vi.stubGlobal('localStorage', localStorageMock);
@@ -36,41 +39,41 @@ describe('Window component', () => {
     });
   });
 
-  it('should render the window title', () => {
+  it('should render the window title', async () => {
     // Act
     render(<Window window={makeWindow()} />, { wrapper });
 
     // Assert
-    expect(screen.getByText('Test Window')).toBeInTheDocument();
+    expect(await screen.findByText('Test Window')).toBeInTheDocument();
   });
 
-  it('should render the emoji icon in the titlebar when icon is provided', () => {
+  it('should render the emoji icon in the titlebar when icon is provided', async () => {
     // Act
     render(<Window window={makeWindow({ icon: '📝' })} />, { wrapper });
 
     // Assert
-    expect(screen.getByText('📝')).toBeInTheDocument();
+    expect(await screen.findByText('📝')).toBeInTheDocument();
   });
 
-  it('should render minimize, maximize and close buttons', () => {
+  it('should render minimize, maximize and close buttons', async () => {
     // Act
     render(<Window window={makeWindow()} />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('Minimize')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Minimize')).toBeInTheDocument();
     expect(screen.getByLabelText('Maximize')).toBeInTheDocument();
     expect(screen.getByLabelText('Close')).toBeInTheDocument();
   });
 
-  it('should render the window title bar for any content type', () => {
+  it('should render the window title bar for any content type', async () => {
     // Act — window with content type that has no complex dependencies
     render(<Window window={makeWindow({ content: 'calendar' })} />, { wrapper });
 
     // Assert — title bar is present
-    expect(screen.getByText('Test Window')).toBeInTheDocument();
+    expect(await screen.findByText('Test Window')).toBeInTheDocument();
   });
 
-  it('should not render when isOpen is false', () => {
+  it('should not render when isOpen is false', async () => {
     // Act
     render(<Window window={makeWindow({ isOpen: false })} />, { wrapper });
 
@@ -78,21 +81,21 @@ describe('Window component', () => {
     expect(screen.queryByText('Test Window')).not.toBeInTheDocument();
   });
 
-  it('should be hidden (not visible) when state is minimized', () => {
+  it('should be hidden (not visible) when state is minimized', async () => {
     // Act
     render(<Window window={makeWindow({ state: 'minimized' })} />, { wrapper });
 
     // Assert — window stays in DOM but the Rnd wrapper is hidden via visibility:hidden
-    const rndContainer = screen.getByTestId('rnd-container');
+    const rndContainer = await screen.findByTestId('rnd-container');
     expect(rndContainer).toHaveStyle({ visibility: 'hidden' });
   });
 
-  it('should show Restore button when maximized', () => {
+  it('should show Restore button when maximized', async () => {
     // Act
     render(<Window window={makeWindow({ state: 'maximized' })} />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('Restore')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Restore')).toBeInTheDocument();
     expect(screen.queryByLabelText('Maximize')).not.toBeInTheDocument();
   });
 
