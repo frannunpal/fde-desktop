@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { APPS, DEFAULT_WINDOW_DIMENSIONS } from '@shared/Constants/apps';
+import { APPS } from '@shared/Constants/apps';
 import { randomWindowPosition } from '@shared/Constants/Animations';
+import { useAdaptiveDimensions } from './useAdaptiveDimensions';
 
 export type OpenAppOptions = {
   /** Extra data passed to the window's content component. */
@@ -17,6 +18,7 @@ export type OpenAppOptions = {
  */
 export const useOpenApp = () => {
   const openWindow = useDesktopStore(state => state.openWindow);
+  const adaptiveDimensions = useAdaptiveDimensions();
 
   return useCallback(
     (appId: string, { contentData, position }: OpenAppOptions = {}) => {
@@ -30,13 +32,13 @@ export const useOpenApp = () => {
         canMaximize: app?.canMaximize,
         x,
         y,
-        width: app?.defaultWidth ?? DEFAULT_WINDOW_DIMENSIONS.defaultWidth,
-        height: app?.defaultHeight ?? DEFAULT_WINDOW_DIMENSIONS.defaultHeight,
-        minWidth: app?.minWidth ?? DEFAULT_WINDOW_DIMENSIONS.minWidth,
-        minHeight: app?.minHeight ?? DEFAULT_WINDOW_DIMENSIONS.minHeight,
+        width: app?.defaultWidth ?? adaptiveDimensions.defaultWidth,
+        height: app?.defaultHeight ?? adaptiveDimensions.defaultHeight,
+        minWidth: app?.minWidth ?? adaptiveDimensions.minWidth,
+        minHeight: app?.minHeight ?? adaptiveDimensions.minHeight,
         contentData,
       });
     },
-    [openWindow],
+    [openWindow, adaptiveDimensions],
   );
 };

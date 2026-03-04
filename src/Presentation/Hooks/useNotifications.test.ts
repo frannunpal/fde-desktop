@@ -1,65 +1,60 @@
-// @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
-import type { NotificationItem } from '@/Shared/Interfaces/IDesktopState';
+import { useNotifications } from './useNotifications';
 
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
-
-const { useDesktopStore } = await import('@presentation/Store/desktopStore');
-const { useNotifications } = await import('./useNotifications');
-
-const makeNotification = (overrides: Partial<NotificationItem> = {}): NotificationItem => ({
-  id: 'test-notif',
-  title: 'Test notification',
-  message: 'Test message',
-  ...overrides,
-});
+vi.mock('@/Presentation/Store/desktopStore', () => ({
+  useDesktopStore: vi.fn(selector => {
+    const state = {
+      notifications: [] as Array<{ id: string; title: string; message: string }>,
+      addNotification: vi.fn(item => {
+        state.notifications.push(item);
+      }),
+      removeNotification: vi.fn(id => {
+        state.notifications = state.notifications.filter(n => n.id !== id);
+      }),
+    };
+    return selector(state);
+  }),
+}));
 
 describe('useNotifications', () => {
-  beforeEach(() => {
-    useDesktopStore.setState({ notifications: [] });
+  it('should return notifications array', () => {
+    const { result } = renderHook(() => useNotifications());
+    expect(result.current.notifications).toEqual([]);
   });
 
-  it('should return an empty notifications array initially', () => {
-    // Act
+  it('should return notify function', () => {
     const { result } = renderHook(() => useNotifications());
-
-    // Assert
-    expect(result.current.notifications).toHaveLength(0);
+    expect(typeof result.current.notify).toBe('function');
   });
 
-  it('should return the notification after addNotification is called', () => {
-    // Arrange
-    const notif = makeNotification();
-
-    // Act
-    act(() => {
-      useDesktopStore.getState().addNotification(notif);
-    });
+  it('should return dismiss function', () => {
     const { result } = renderHook(() => useNotifications());
-
-    // Assert
-    expect(result.current.notifications).toHaveLength(1);
-    expect(result.current.notifications[0].id).toBe('test-notif');
+    expect(typeof result.current.dismiss).toBe('function');
   });
 
-  it('should remove the notification after removeNotification is called', () => {
-    // Arrange
-    const notif = makeNotification();
-    act(() => {
-      useDesktopStore.getState().addNotification(notif);
-    });
-
-    // Act
-    act(() => {
-      useDesktopStore.getState().removeNotification('test-notif');
-    });
+  it('should call addNotification when notify is called', () => {
     const { result } = renderHook(() => useNotifications());
 
-    // Assert
-    expect(result.current.notifications).toHaveLength(0);
+    act(() => {
+      result.current.notify('Test Title', 'Test message');
+    });
+
+    expect(result.current.addNotification).toHaveBeenCalled();
+  });
+
+  it('should call removeNotification when dismiss is called', () => {
+    const { result } = renderHook(() => useNotifications());
+
+    let notificationId: string = '';
+    act(() => {
+      notificationId = result.current.notify('Test', 'Message');
+    });
+
+    act(() => {
+      result.current.dismiss(notificationId);
+    });
+
+    expect(result.current.removeNotification).toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 
 const localStorageMock = createLocalStorageMock();
@@ -72,7 +72,9 @@ describe('useAnimationDuration', () => {
 
     expect(result.current.duration).toBe(0.3);
 
-    useSettingsStore.getState().setAnimationDuration(0.6);
+    act(() => {
+      useSettingsStore.getState().setAnimationDuration(0.6);
+    });
     rerender();
 
     expect(result.current.duration).toBe(0.6);

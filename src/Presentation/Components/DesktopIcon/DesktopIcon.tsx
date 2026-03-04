@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { type FC, useRef } from 'react';
 import { Text } from '@mantine/core';
 import type { DesktopIconProps } from '@/Shared/Interfaces/IComponentProps';
 import FileIcon from '@/Presentation/Components/Apps/FilesApp/components/FileIcon';
@@ -11,6 +11,7 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
   const hasCustomIcon = icon.iconName !== undefined;
   const isFileIcon = icon.nodeId !== undefined;
   const isPdf = icon.appId === 'pdf';
+  const lastTapRef = useRef<number>(0);
 
   const renderIcon = () => {
     if (hasCustomIcon) {
@@ -41,11 +42,21 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
     return <AppIcon fcIcon={app?.fcIcon} fallback={icon.icon as string} size={32} />;
   };
 
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    e.preventDefault();
+    const now = Date.now();
+    if (now - lastTapRef.current < 300) {
+      onDoubleClick(icon.appId ?? '', icon.nodeId);
+    }
+    lastTapRef.current = now;
+  };
+
   return (
     <div
       className={classes.root}
       style={{ left: icon.x, top: icon.y }}
       onDoubleClick={() => onDoubleClick(icon.appId ?? '', icon.nodeId)}
+      onTouchEnd={handleTouchEnd}
       onContextMenu={icon.nodeId ? e => onContextMenu(e, icon.nodeId!) : undefined}
       role="button"
       aria-label={icon.name}

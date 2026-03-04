@@ -6,11 +6,11 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     isolate: true,
-    setupFiles: ['src/Shared/Testing/__mocks__/jsdom-setup.ts'],
+    setupFiles: ['src/Shared/Testing/__mocks__/jsdom-setup.tsx'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      include: ['src/Domain/**', 'src/Application/**'],
+      include: ['src/Domain/**'],
       exclude: ['src/**/*.d.ts', 'src/**/index.ts'],
       thresholds: {
         branches: 80,
@@ -24,7 +24,6 @@ export default defineConfig({
     alias: {
       '@': resolve(__dirname, 'src'),
       '@domain': resolve(__dirname, 'src/Domain'),
-      '@application': resolve(__dirname, 'src/Application'),
       '@infrastructure': resolve(__dirname, 'src/Infrastructure'),
       '@presentation': resolve(__dirname, 'src/Presentation'),
       '@shared': resolve(__dirname, 'src/Shared'),

@@ -57,7 +57,13 @@ Listens to the browser's `prefers-color-scheme` event. If the user manually chan
 Manages system notifications. Returns the notifications array and functions to add/remove.
 
 ```typescript
-const { notifications, addNotification, removeNotification } = useNotifications();
+const { notifications, notify, dismiss } = useNotifications();
+
+// Add a notification
+const id = notify('Title', 'Message', { fcIcon: 'FcInfo' });
+
+// Dismiss a notification
+dismiss(id);
 ```
 
 Notifications appear somewhere in the UI and can be closed manually or automatically.

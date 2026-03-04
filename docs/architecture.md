@@ -17,21 +17,19 @@ Before diving into the details, here's what it's built with:
 
 ## Hexagonal Architecture (Ports & Adapters)
 
-Yeah, I used hexagonal architecture. Not because it's strictly necessary for this particular project, but because one day I might want to port this to Vue or even native desktop, and with this structure I can do it without touching the business logic.
+The project uses a simplified hexagonal architecture, balancing clean separation with practical simplicity:
 
 ```
-Domain (pure logic)
-  ↓
-Application (ports + use cases)
-  ↓
+Domain (pure entities/factories)
+   ↓
 Infrastructure (adapters: react-rnd, localStorage)
-  ↓
-Presentation (React components)
+   ↓
+Presentation (React components + Zustand stores)
 ```
 
 ### Domain Layer (`src/Domain/`)
 
-Pure business logic lives here. No external dependencies, no React, nothing. Just plain TypeScript.
+Pure business entities live here. No external dependencies, no React, nothing. Just plain TypeScript factories:
 
 - **Window.ts**: Factory for creating window entities
 - **FileSystem.ts**: Factories for file system nodes (files and folders)
@@ -39,14 +37,13 @@ Pure business logic lives here. No external dependencies, no React, nothing. Jus
 
 ### Application Layer (`src/Application/`)
 
-Contains the use cases. Each use case is an atomic operation:
+Contains the interface contracts (ports) that adapters implement:
 
-- **OpenWindow/**: Opens a new window
-- **CloseWindow/**: Closes a window
-- **MinimizeWindow/**: Minimizes to taskbar
-- **MoveWindow/**: Moves the window
-- **ResizeWindow/**: Resizes the window
-- **CreateDesktopIcon/**: Creates a desktop icon
+- **IWindowManager**: Interface for window operations
+- **IFileSystem**: Interface for file system operations
+- **IThemeProvider**: Interface for theme management
+
+The use cases were intentionally removed as they added unnecessary indirection. The stores call adapters directly, keeping the architecture simple and practical.
 
 ### Infrastructure Layer (`src/Infrastructure/`)
 

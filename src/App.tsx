@@ -1,5 +1,5 @@
 import '@mantine/core/styles.css';
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MantineProvider } from '@mantine/core';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
@@ -10,10 +10,12 @@ import Window from '@presentation/Components/Window/Window';
 import Taskbar from '@presentation/Components/Taskbar/Taskbar';
 import DesktopIcon from '@presentation/Components/DesktopIcon/DesktopIcon';
 import CreateItemContextMenu from '@presentation/Components/ContextMenu/CreateItemContextMenu';
+import PortraitWarning from '@presentation/Components/PortraitWarning/PortraitWarning';
 import { useSystemTheme } from '@presentation/Hooks/useSystemTheme';
 import { useAppVersion } from '@presentation/Hooks/useAppVersion';
 import { useApplyFont } from '@presentation/Hooks/useApplyFont';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
+import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
 import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
 
 let seedStarted = false;
@@ -28,6 +30,8 @@ function App() {
   const filesCurrentFolderId = useDesktopStore(state => state.filesCurrentFolderId);
   const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
   const openApp = useOpenApp();
+  const { shouldShowWarning } = useDeviceDetection();
+  const [userDismissed, setUserDismissed] = useState(false);
 
   const handleDesktopContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -101,6 +105,9 @@ function App() {
   return (
     <WindowButtonRegistryProvider>
       <MantineProvider theme={toMantineTheme(theme)} forceColorScheme={theme.mode}>
+        {shouldShowWarning && !userDismissed && (
+          <PortraitWarning onDismiss={() => setUserDismissed(true)} />
+        )}
         <DesktopArea onContextMenu={handleDesktopContextMenu}>
           {icons.map(icon => (
             <DesktopIcon

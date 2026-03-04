@@ -165,7 +165,10 @@ describe('PdfApp', () => {
 
   describe('buildPdfViewerMenuBar', () => {
     it('should export a menu with File label', () => {
-      const menuBar = buildPdfViewerMenuBar(vi.fn(), vi.fn());
+      const menuBar = buildPdfViewerMenuBar(
+        () => {},
+        () => {},
+      );
 
       expect(menuBar).toHaveLength(1);
       expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'File' });

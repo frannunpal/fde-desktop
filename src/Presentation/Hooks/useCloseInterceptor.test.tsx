@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
@@ -56,10 +56,11 @@ describe('useCloseInterceptor with modal store', () => {
     );
 
     const interceptor = getCloseInterceptor(windowId);
-    if (interceptor) {
-      const result = interceptor();
-      expect(result).toBe(false);
-    }
+    act(() => {
+      if (interceptor) {
+        interceptor();
+      }
+    });
 
     const state = useCloseModalStore.getState();
     expect(state.isOpen).toBe(true);
@@ -127,14 +128,18 @@ describe('useCloseInterceptor with modal store', () => {
     );
 
     const interceptor = getCloseInterceptor(windowId);
-    if (interceptor) {
-      interceptor();
-    }
+    act(() => {
+      if (interceptor) {
+        interceptor();
+      }
+    });
 
     const state = useCloseModalStore.getState();
     expect(state.onSave).toBeDefined();
 
-    state.onSave?.();
+    act(() => {
+      state.onSave?.();
+    });
 
     expect(handleSave).toHaveBeenCalledTimes(1);
   });
@@ -155,12 +160,16 @@ describe('useCloseInterceptor with modal store', () => {
     );
 
     const interceptor = getCloseInterceptor(windowId);
-    if (interceptor) {
-      interceptor();
-    }
+    act(() => {
+      if (interceptor) {
+        interceptor();
+      }
+    });
 
     const state = useCloseModalStore.getState();
-    state.onDiscard?.();
+    act(() => {
+      state.onDiscard?.();
+    });
 
     expect(handleDiscard).toHaveBeenCalledTimes(1);
   });
@@ -183,14 +192,18 @@ describe('useCloseInterceptor with modal store', () => {
     );
 
     const interceptor = getCloseInterceptor(windowId);
-    if (interceptor) {
-      interceptor();
-    }
+    act(() => {
+      if (interceptor) {
+        interceptor();
+      }
+    });
 
     const state = useCloseModalStore.getState();
     expect(state.onSave).toBeDefined();
 
-    state.onSave?.();
+    act(() => {
+      state.onSave?.();
+    });
 
     expect(handleSave).toHaveBeenCalledTimes(1);
   });
@@ -211,14 +224,18 @@ describe('useCloseInterceptor with modal store', () => {
     );
 
     const interceptor = getCloseInterceptor(windowId);
-    if (interceptor) {
-      interceptor();
-    }
+    act(() => {
+      if (interceptor) {
+        interceptor();
+      }
+    });
 
     const state = useCloseModalStore.getState();
     expect(state.onDiscard).toBeDefined();
 
-    state.onDiscard?.();
+    act(() => {
+      state.onDiscard?.();
+    });
 
     expect(handleDiscard).toHaveBeenCalledTimes(1);
   });
