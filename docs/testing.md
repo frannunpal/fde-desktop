@@ -15,13 +15,13 @@ Tests are important. Yeah, I know nobody likes writing them, but this project ha
 
 ```bash
 # Run tests in watch mode
-npm run test
+bun run test
 
 # Run tests once (for CI)
-npm run test:run
+bun run test:run
 
 # Run tests with coverage
-npm run test:coverage
+bun run test:coverage
 ```
 
 ## Test File Structure
@@ -449,7 +449,7 @@ Object.defineProperty(window, 'localStorage', { value: localStorageMock });
 
 ## Coverage
 
-Run `npm run test:coverage` to see what percentage of the code is tested. The goal is to keep it as high as possible, but prioritize tests for business logic.
+Run `bun run test:coverage` to see what percentage of the code is tested. The goal is to keep it as high as possible, but prioritize tests for business logic.
 
 ## Next Step
 

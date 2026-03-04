@@ -62,8 +62,11 @@ describe('useAppVersion', () => {
       renderHook(() => useAppVersion());
     });
 
-    // Assert
-    expect(useDesktopStore.getState().notifications.some(n => n.id === 'app-update')).toBe(true);
+    // Assert — notification should be added via useNotifications
+    const notifications = useDesktopStore.getState().notifications;
+    expect(notifications.length).toBeGreaterThan(0);
+    expect(notifications[0].title).toBe('New version available!');
+    expect(notifications[0].fcIcon).toBe('FcEngineering');
   });
 
   it('should add update notification when sha differs from stored version', async () => {
@@ -79,8 +82,10 @@ describe('useAppVersion', () => {
       renderHook(() => useAppVersion());
     });
 
-    // Assert
-    expect(useDesktopStore.getState().notifications.some(n => n.id === 'app-update')).toBe(true);
+    // Assert — notification should be added via useNotifications
+    const notifications = useDesktopStore.getState().notifications;
+    expect(notifications.length).toBeGreaterThan(0);
+    expect(notifications[0].title).toBe('New version available!');
   });
 
   it('should not fetch fs-manifest when sha matches', async () => {
@@ -102,7 +107,7 @@ describe('useAppVersion', () => {
     expect(calls.some(url => url.includes('fs-manifest.json'))).toBe(false);
   });
 
-  it('should call mergeSeed and mergeDesktopApps when sha differs', async () => {
+  it('should call mergeSeed and mergeDesktopApps and add notification when sha differs', async () => {
     // Arrange
     localStorageMock.setItem(
       VERSION_KEY,
@@ -127,6 +132,11 @@ describe('useAppVersion', () => {
     expect(mergeSeedSpy).toHaveBeenCalledOnce();
     expect(mergeDesktopAppsSpy).toHaveBeenCalledOnce();
     expect(addNotificationSpy).toHaveBeenCalledOnce();
+    const notificationCall = addNotificationSpy.mock.calls[0][0];
+    expect(notificationCall.title).toBe('New version available!');
+    expect(notificationCall.message).toBe('Close this notification to install it.');
+    expect(notificationCall.fcIcon).toBe('FcEngineering');
+    expect(typeof notificationCall.onClose).toBe('function');
   });
 
   it('should write the new version to localStorage after a successful update', async () => {

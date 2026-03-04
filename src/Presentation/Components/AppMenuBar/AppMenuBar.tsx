@@ -4,7 +4,7 @@ import type { AppMenuElement, MenuItem } from '@/Shared/Interfaces/IAppMenuEleme
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import classes from './AppMenuBar.module.css';
 
-const ICON_PROPS = { size: 14, style: { display: 'block' } };
+const ICON_PROPS = { size: 16, style: { display: 'block' } };
 
 interface FcIconProps {
   name: string;
@@ -82,7 +82,7 @@ const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => (
                 value={el.value}
                 onChange={v => v && el.onChange(v)}
                 placeholder={el.label}
-                size="xs"
+                size="sm"
                 className={classes.select}
                 comboboxProps={{ withinPortal: true }}
               />
@@ -95,7 +95,7 @@ const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => (
                 label={el.label}
                 checked={el.checked}
                 onChange={e => el.onChange(e.currentTarget.checked)}
-                size="xs"
+                size="sm"
               />
             </div>
           );
@@ -108,7 +108,7 @@ const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => (
                 max={el.max}
                 value={el.value}
                 onChange={el.onChange}
-                size="xs"
+                size="sm"
                 className={classes.slider}
               />
             </div>
@@ -120,7 +120,7 @@ const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => (
                 placeholder={el.placeholder}
                 value={el.value}
                 onChange={e => el.onChange(e.currentTarget.value)}
-                size="xs"
+                size="sm"
                 className={classes.textInput}
               />
             </div>

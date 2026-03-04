@@ -17,6 +17,9 @@ import { useApplyFont } from '@presentation/Hooks/useApplyFont';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
 import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
 import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
+import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
+import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import { useNotifications } from '@presentation/Hooks/useNotifications';
 
 let seedStarted = false;
 
@@ -31,6 +34,7 @@ function App() {
   const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
   const openApp = useOpenApp();
   const { shouldShowWarning } = useDeviceDetection();
+  const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
 
   const handleDesktopContextMenu = useCallback(
@@ -67,26 +71,47 @@ function App() {
   const handleOpenApp = useCallback(
     (appId: string, nodeId?: string) => {
       let contentData: Record<string, unknown> | undefined;
+
       if (nodeId) {
         const node = fsNodes.find(n => n.id === nodeId);
+
         if (node?.type === 'folder') {
           contentData = { initialFolderId: nodeId };
         } else if (node?.type === 'file') {
-          if (appId === 'notepad') {
-            contentData = {
-              fileId: node.id,
-              initialContent: node.content ?? '',
-              initialName: node.name,
-              url: node.url,
-            };
-          } else {
-            contentData = { src: node.url ?? node.name };
+          const result = getAppIdForMime(node as FileNode);
+
+          if (!result) {
+            console.warn(
+              `[handleOpenApp] Unsupported mimeType="${node.mimeType}" for file "${node.name}"`,
+            );
+            notify(
+              'Unsupported file type',
+              'The type of file you are trying to open is not supported currently',
+              { fcIcon: 'FcWarning' },
+            );
+            return;
           }
+
+          if (result.appId !== appId) {
+            console.warn(
+              `[handleOpenApp] AppId mismatch: icon.appId="${appId}", calculated="${result.appId}". ` +
+                `File: "${node.name}", mimeType: "${node.mimeType}". Using calculated appId.`,
+            );
+            notify(
+              'File type mismatch',
+              `Opening "${node.name}" as ${result.appId} instead of ${appId}`,
+              { fcIcon: 'FcWarning' },
+            );
+          }
+
+          openApp(result.appId, { contentData: result.contentData });
+          return;
         }
       }
+
       openApp(appId, { contentData });
     },
-    [openApp, fsNodes],
+    [openApp, fsNodes, notify],
   );
 
   const buildFilesPath = (): string => {

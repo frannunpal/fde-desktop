@@ -70,9 +70,9 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
 
   const handleOpenFile = useCallback(
     (node: FileNode) => {
-      const appId = getAppIdForMime(node.mimeType);
-      if (appId !== 'files') {
-        openApp(appId, { contentData: { src: node.url ?? node.name } });
+      const result = getAppIdForMime(node);
+      if (result) {
+        openApp(result.appId, { contentData: result.contentData });
       }
     },
     [openApp],

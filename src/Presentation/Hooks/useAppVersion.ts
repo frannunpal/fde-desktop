@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { useNotifications } from '@presentation/Hooks/useNotifications';
 
 const VERSION_STORAGE_KEY = 'fran-desktop:version';
 const DESKTOP_APPS = ['notepad', 'terminal', 'files', 'storybook'];
@@ -18,7 +19,7 @@ export const resetAppVersionFlag = (): void => {
 export const useAppVersion = (): void => {
   const mergeSeed = useDesktopStore(state => state.mergeSeed);
   const mergeDesktopApps = useDesktopStore(state => state.mergeDesktopApps);
-  const addNotification = useDesktopStore(state => state.addNotification);
+  const { notify } = useNotifications();
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -43,12 +44,9 @@ export const useAppVersion = (): void => {
         mergeSeed(manifest);
         mergeDesktopApps(DESKTOP_APPS);
         localStorage.setItem(VERSION_STORAGE_KEY, JSON.stringify(fetched));
-        addNotification({
-          id: 'app-update',
-          title: 'New version available!',
-          message: 'Close this notification to install it.',
-          onClose: () => window.location.reload(),
+        notify('New version available!', 'Close this notification to install it.', {
           fcIcon: 'FcEngineering',
+          onClose: () => window.location.reload(),
         });
       } catch {
         appVersionCheckStarted = false;
@@ -56,5 +54,5 @@ export const useAppVersion = (): void => {
     };
 
     check();
-  }, [mergeSeed, mergeDesktopApps, addNotification]);
+  }, [mergeSeed, mergeDesktopApps, notify]);
 };

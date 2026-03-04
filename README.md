@@ -131,3 +131,25 @@ MIT. Do whatever you want with it. I'd appreciate credit but won't sue you if yo
 ---
 
 Built partly out of curiosity, partly to see if I could. React + TypeScript. That's it.
+
+## 📸 Visual Testing
+
+This project includes **visual testing with Playwright** to detect UI regressions..
+
+### run visual tests
+
+```bash
+bun run test:visual
+```
+
+### Ver documentación completa
+
+Ver [VISUAL_TESTING.md](./VISUAL_TESTING.md) para más detalles.
+
+### Scripts disponibles
+
+- `bun run test:visual` - run visual tests
+- `bun run test:visual:update` - Update snapshots
+- `bun run test:visual:ui` - Interactive mode
+- `bun run test:visual:debug` - Debug tests
+- `bun run test:visual:report` - See HTML report

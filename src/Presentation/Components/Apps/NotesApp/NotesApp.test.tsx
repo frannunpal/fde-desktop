@@ -173,7 +173,19 @@ const mockCreateFile = vi.fn(() => ({ id: 'new-file', name: 'untitled.md' }));
 const mockUpdateFile = vi.fn();
 const mockCloseWindow = vi.fn();
 
-const mockStore = {
+const mockStore: {
+  fsNodes: Array<{
+    id: string;
+    name: string;
+    type: string;
+    parentId: string | null;
+    content?: string;
+    mimeType?: string;
+  }>;
+  createFile: typeof mockCreateFile;
+  updateFile: typeof mockUpdateFile;
+  closeWindow: typeof mockCloseWindow;
+} = {
   fsNodes: [],
   createFile: mockCreateFile,
   updateFile: mockUpdateFile,
@@ -375,6 +387,105 @@ describe('NotesApp', () => {
 
       // Assert — FileSaveModal opens (save dialog visible)
       expect(screen.getByRole('dialog', { name: 'Save file' })).toBeInTheDocument();
+    });
+
+    it('should load content from fileId when fileId is provided without initialContent', async () => {
+      // Arrange - simulate opening a file from FilesApp
+      const fileContent = '# File from fsNodes';
+      const fileId = 'file-123';
+      mockStore.fsNodes.push({
+        id: fileId,
+        name: 'document.md',
+        type: 'file',
+        parentId: null,
+        content: fileContent,
+        mimeType: 'text/markdown',
+      });
+
+      // Act
+      renderNotesApp({ fileId, initialContent: '' });
+
+      // Assert - editor should load content from fsNodes
+      await vi.waitFor(() => {
+        expect(mockEditor.commands.setContent).toHaveBeenCalledWith(
+          fileContent,
+          expect.objectContaining({ contentType: 'markdown' }),
+        );
+      });
+    });
+
+    it('should fetch from URL when both url and fileId are provided', async () => {
+      // Arrange
+      mockFetch.mockReturnValueOnce(makeFetchResponse('# From URL'));
+      mockStore.fsNodes.push({
+        id: 'file-123',
+        name: 'from-fsnodes.md',
+        type: 'file',
+        parentId: null,
+        content: '# From fsNodes',
+        mimeType: 'text/markdown',
+      });
+
+      // Act - url takes precedence over fileId
+      renderNotesApp({ fileId: 'file-123', url: 'Desktop/note.md', initialContent: '' });
+
+      // Assert - should fetch from URL, not from fsNodes
+      await vi.waitFor(() => {
+        expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('Desktop/note.md'));
+        expect(mockEditor.commands.setContent).toHaveBeenCalledWith(
+          '# From URL',
+          expect.objectContaining({ contentType: 'markdown' }),
+        );
+      });
+    });
+
+    it('should fetch from URL when only url is provided (no fileId, no initialContent)', async () => {
+      // Arrange
+      mockFetch.mockReturnValueOnce(makeFetchResponse('# From URL'));
+
+      // Act
+      renderNotesApp({ url: 'Desktop/note.md', initialContent: '' });
+
+      // Assert
+      await vi.waitFor(() => {
+        expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('Desktop/note.md'));
+        expect(mockEditor.commands.setContent).toHaveBeenCalledWith(
+          '# From URL',
+          expect.objectContaining({ contentType: 'markdown' }),
+        );
+      });
+    });
+
+    it('should prefer initialContent over url and fileId', async () => {
+      // Arrange
+      mockFetch.mockReturnValueOnce(makeFetchResponse('# From URL'));
+      mockStore.fsNodes.push({
+        id: 'file-123',
+        name: 'from-fsnodes.md',
+        type: 'file',
+        parentId: null,
+        content: '# From fsNodes',
+        mimeType: 'text/markdown',
+      });
+
+      // Act
+      renderNotesApp({
+        fileId: 'file-123',
+        url: 'Desktop/note.md',
+        initialContent: '# Initial',
+      });
+
+      // Assert - useEditor receives initialContent
+      const { useEditor } = await import('@tiptap/react');
+      expect(vi.mocked(useEditor)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: '# Initial',
+        }),
+      );
+
+      // Should not fetch
+      await new Promise(r => setTimeout(r, 20));
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 

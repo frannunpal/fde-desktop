@@ -496,4 +496,79 @@ describe('desktopStore', () => {
       expect(newFolderNode?.children).toContain(file.id);
     });
   });
+
+  // ── initFs - file icon appId assignment ───────────────────────────────────────
+  describe('initFs - file icon appId assignment', () => {
+    beforeEach(async () => {
+      clearFileSystem();
+      resetFsInitFlag();
+      useDesktopStore.setState({ icons: [] });
+
+      const manifest = {
+        folders: ['Desktop'],
+        files: [
+          {
+            name: 'README.md',
+            folder: 'Desktop',
+            mimeType: 'text/markdown',
+            url: 'Desktop/README.md',
+          },
+          {
+            name: 'notes.txt',
+            folder: 'Desktop',
+            mimeType: 'text/plain',
+            url: 'Desktop/notes.txt',
+          },
+          {
+            name: 'photo.jpg',
+            folder: 'Desktop',
+            mimeType: 'image/jpeg',
+            url: 'Desktop/photo.jpg',
+          },
+          {
+            name: 'document.pdf',
+            folder: 'Desktop',
+            mimeType: 'application/pdf',
+            url: 'Desktop/document.pdf',
+          },
+        ],
+      };
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
+
+      await useDesktopStore.getState().initFs();
+    });
+
+    it('should assign correct appId based on mimeType for markdown files', () => {
+      const { icons } = useDesktopStore.getState();
+      const mdIcon = icons.find(ic => ic.name.endsWith('.md'));
+
+      expect(mdIcon).toBeDefined();
+      expect(mdIcon?.appId).toBe('notepad');
+    });
+
+    it('should assign correct appId based on mimeType for text files', () => {
+      const { icons } = useDesktopStore.getState();
+      const txtIcon = icons.find(ic => ic.name.endsWith('.txt'));
+
+      expect(txtIcon).toBeDefined();
+      expect(txtIcon?.appId).toBe('notepad');
+    });
+
+    it('should assign correct appId based on mimeType for image files', () => {
+      const { icons } = useDesktopStore.getState();
+      const jpgIcon = icons.find(ic => ic.name.endsWith('.jpg'));
+
+      expect(jpgIcon).toBeDefined();
+      expect(jpgIcon?.appId).toBe('image-viewer');
+    });
+
+    it('should assign correct appId based on mimeType for PDF files', () => {
+      const { icons } = useDesktopStore.getState();
+      const pdfIcon = icons.find(ic => ic.name.endsWith('.pdf'));
+
+      expect(pdfIcon).toBeDefined();
+      expect(pdfIcon?.appId).toBe('pdf');
+    });
+  });
 });

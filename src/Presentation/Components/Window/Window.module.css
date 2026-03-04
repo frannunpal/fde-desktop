@@ -15,7 +15,7 @@
   justify-content: space-between;
   gap: 6px;
   padding: 0 8px;
-  height: 36px;
+  height: 48px;
   cursor: grab;
   user-select: none;
   background: var(--color-surface-subtle);

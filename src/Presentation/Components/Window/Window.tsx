@@ -231,13 +231,13 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
             <Text size="sm" fw={500} truncate className={classes.title}>
               {win.title}
             </Text>
-            <Group gap={4} wrap="nowrap">
-              <ActionIcon size="xs" variant="subtle" aria-label="Minimize" onClick={handleMinimize}>
+            <Group gap={2} wrap="nowrap">
+              <ActionIcon size="lg" variant="subtle" aria-label="Minimize" onClick={handleMinimize}>
                 <VscChromeMinimize />
               </ActionIcon>
               {canMaximize && (
                 <ActionIcon
-                  size="xs"
+                  size="lg"
                   variant="subtle"
                   aria-label={isMaximized ? 'Restore' : 'Maximize'}
                   onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
@@ -246,7 +246,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
                 </ActionIcon>
               )}
               <ActionIcon
-                size="xs"
+                size="lg"
                 variant="subtle"
                 color="red"
                 aria-label="Close"

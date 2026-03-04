@@ -9,10 +9,18 @@ export const useDynamicIcon = (name: string, library: IconLibrary): IconType | n
 
   useEffect(() => {
     if (!name || typeof window === 'undefined') return;
-    const importPath = library === 'bi' ? 'react-icons/bi' : 'react-icons/fc';
-    import(importPath).then(mod => {
+
+    const loadIcon = async () => {
+      let mod;
+      if (library === 'bi') {
+        mod = await import('react-icons/bi');
+      } else {
+        mod = await import('react-icons/fc');
+      }
       setIcon(() => (mod as unknown as Record<string, IconType>)[name] ?? null);
-    });
+    };
+
+    loadIcon();
   }, [name, library]);
 
   return Icon;

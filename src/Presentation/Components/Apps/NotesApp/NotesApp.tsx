@@ -129,19 +129,43 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   useEffect(() => {
     if (welcomeLoadedRef.current || !editor) return;
     welcomeLoadedRef.current = true;
-    let src: string | null = null;
-    if (!contentData) src = WELCOME_URL;
-    else if (contentData.url && !contentData.initialContent) src = contentData.url;
-    if (!src) return;
+
+    if (contentData?.initialContent) {
+      editor.commands.setContent(contentData.initialContent, {
+        emitUpdate: false,
+        contentType: 'markdown',
+      });
+      return;
+    }
+
+    if (contentData?.url) {
+      const url = contentData.url;
+      const base = import.meta.env.BASE_URL as string;
+      const fullUrl = url.startsWith('http') ? url : `${base}${url}`;
+      fetch(fullUrl)
+        .then(r => (r.ok ? r.text() : ''))
+        .then(md => {
+          if (md) editor.commands.setContent(md, { emitUpdate: false, contentType: 'markdown' });
+        })
+        .catch(() => {});
+      return;
+    }
+
+    // If we have fileId but no url, content will be loaded from fsNodes via the fileId effect
+    if (fileId) {
+      return;
+    }
+
+    // No contentData - load welcome file
     const base = import.meta.env.BASE_URL as string;
-    const fullUrl = src.startsWith('http') ? src : `${base}${src}`;
+    const fullUrl = `${base}${WELCOME_URL}`;
     fetch(fullUrl)
       .then(r => (r.ok ? r.text() : ''))
       .then(md => {
         if (md) editor.commands.setContent(md, { emitUpdate: false, contentType: 'markdown' });
       })
       .catch(() => {});
-  }, [editor, contentData]);
+  }, [editor, contentData, fileId]);
 
   const getMarkdown = useCallback((): string => {
     if (!editor) return '';
