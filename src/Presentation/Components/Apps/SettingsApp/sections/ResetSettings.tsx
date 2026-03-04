@@ -1,6 +1,6 @@
 import { type FC, useState, useCallback } from 'react';
-import { Stack, Text, Button, Group } from '@mantine/core';
-import classes from '@presentation/Components/Shared/FilePickerApp/FilePickerApp.module.css';
+import { Text, Button, Group, Stack, Box } from '@mantine/core';
+import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 
 const ResetSettings: FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
@@ -19,22 +19,40 @@ const ResetSettings: FC = () => {
   }, []);
 
   return (
-    <>
-      <Stack gap="md" p="md">
-        <Text fw={600} size="lg">
-          Reset to Default
-        </Text>
-        <Text size="sm" c="dimmed">
-          Reset all settings and data to their default values. This action cannot be undone.
-        </Text>
-        <Button color="red" onClick={handleOpenModal} style={{ alignSelf: 'flex-start' }}>
-          ⚠️ Reset app to defaults?
-        </Button>
-      </Stack>
+    <SettingsSection
+      title="Reset to Default"
+      description="Reset all settings and data to their default values. This action cannot be undone."
+    >
+      <Button color="red" onClick={handleOpenModal} style={{ alignSelf: 'flex-start' }}>
+        ⚠️ Reset app to defaults?
+      </Button>
 
       {modalOpen && (
-        <div className={classes.overlay} role="dialog" aria-label="Confirm reset">
-          <div className={classes.panel} style={{ height: 'auto', minHeight: 140, padding: 24 }}>
+        <Box
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+          }}
+          role="dialog"
+          aria-label="Confirm reset"
+        >
+          <Box
+            style={{
+              background: 'var(--mantine-color-default)',
+              borderRadius: 8,
+              padding: 24,
+              maxWidth: 400,
+              width: '100%',
+            }}
+          >
             <Stack gap="md">
               <Text fw={600} size="lg" ta="center">
                 Are you sure?
@@ -51,10 +69,10 @@ const ResetSettings: FC = () => {
                 </Button>
               </Group>
             </Stack>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </>
+    </SettingsSection>
   );
 };
 

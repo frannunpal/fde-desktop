@@ -113,6 +113,10 @@ vi.mock('react-icons/bi', () => ({
   BiStrikethrough: () => <svg data-testid="icon-strike" />,
 }));
 
+vi.mock('@presentation/Hooks/useBiIcon', () => ({
+  useBiIconElement: (name: string) => <svg data-testid={`icon-${name}`} />,
+}));
+
 vi.mock('react-icons/lu', () => ({
   LuHeading1: () => <svg />,
   LuHeading2: () => <svg />,

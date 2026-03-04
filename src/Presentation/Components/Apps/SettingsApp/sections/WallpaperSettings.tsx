@@ -1,7 +1,8 @@
 import { type FC, useCallback, useRef, useState } from 'react';
-import { Button, TextInput, Stack, Text, Group, SegmentedControl } from '@mantine/core';
+import { Button, TextInput, Group, SegmentedControl } from '@mantine/core';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
+import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import defaultWallpaperSrc from '/Images/wallpaper.jpg';
 
@@ -54,15 +55,15 @@ const WallpaperSettings: FC = () => {
   );
 
   return (
-    <Stack gap="md" p="md">
-      <Text fw={600} size="lg">
-        Wallpaper
-      </Text>
-
+    <SettingsSection title="Wallpaper">
       <div>
-        <Text size="sm" c="dimmed" mb="xs">
-          Wallpaper Type
-        </Text>
+        <TextInput
+          label="Wallpaper Type"
+          size="sm"
+          mb="xs"
+          readOnly
+          value={WALLPAPER_MODULES.find(m => m.value === wallpaperModule)?.label ?? 'Static Image'}
+        />
         <SegmentedControl
           value={wallpaperModule}
           onChange={setWallpaperModule}
@@ -116,7 +117,7 @@ const WallpaperSettings: FC = () => {
         onConfirm={handleFsImageSelect}
         onCancel={() => setPickerOpen(false)}
       />
-    </Stack>
+    </SettingsSection>
   );
 };
 

@@ -173,7 +173,10 @@ describe('ImageViewerApp', () => {
 
   describe('buildImageViewerMenuBar', () => {
     it('should export a menu with File label', () => {
-      const menuBar = buildImageViewerMenuBar(vi.fn(), vi.fn());
+      const menuBar = buildImageViewerMenuBar(
+        () => {},
+        () => {},
+      );
 
       expect(menuBar).toHaveLength(1);
       expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'File' });
@@ -182,7 +185,7 @@ describe('ImageViewerApp', () => {
     it('should include Open and Exit items', () => {
       const onOpen = vi.fn();
       const onExit = vi.fn();
-      const menuBar = buildImageViewerMenuBar(onOpen, onExit);
+      const menuBar = buildImageViewerMenuBar(onOpen as () => void, onExit as () => void);
       const items = (
         menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
       ).items;
