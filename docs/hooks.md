@@ -157,6 +157,44 @@ Used in the root component to apply user-selected fonts globally.
 
 ---
 
+### useIsDirty
+
+Reusable hook for tracking unsaved changes. Compares current state against a stored snapshot and persists the snapshot to `AppTempMemory` store.
+
+```typescript
+const { isDirty, takeSnapshot, reset } = useIsDirty({
+  snapshotRef: myRef,
+  getCurrentState: () => myState,
+  initialSnapshot: initialValue,
+  onChange: dirty => console.log(dirty),
+  appId: 'my-app', // Optional: persists snapshot across sessions
+});
+```
+
+- **isDirty**: Boolean indicating whether state has changed from the snapshot
+- **takeSnapshot()**: Save current state as the clean baseline
+- **reset()**: Clear dirty flag without changing the snapshot
+
+**Location**: `src/Presentation/Hooks/useIsDirty.ts`
+
+---
+
+### useBiIcon / useBiIconElement
+
+Similar to `useFcIcon` but loads icons from `react-icons/bi` (BoxIcons) instead of `react-icons/fc`.
+
+```typescript
+const IconComponent = useBiIcon('BiHome');
+// Returns the component, use it like: <IconComponent size={24} />
+
+const iconElement = useBiIconElement('BiHome', { size: 24 });
+// Returns the already rendered element
+```
+
+**Location**: `src/Presentation/Hooks/useBiIcon.ts`
+
+---
+
 ### useWindowButtonRegistry
 
 It's a Context Provider that stores the position of taskbar buttons. This enables smooth "flying" animations from the window to the button when minimizing.
@@ -254,6 +292,25 @@ const {
 ```
 
 **Location**: `src/Presentation/Store/settingsStore.ts`
+
+### useAppTempMemoryStore
+
+Store for temporary snapshots used by `useIsDirty`. Persists snapshots to localStorage so they survive page reloads.
+
+```typescript
+const { setSnapshot, getSnapshot, clearSnapshot } = useAppTempMemoryStore();
+
+// Store a snapshot
+setSnapshot('my-app', { data: 'current state' });
+
+// Retrieve a snapshot
+const snapshot = getSnapshot('my-app');
+
+// Clear a snapshot
+clearSnapshot('my-app');
+```
+
+**Location**: `src/Presentation/Store/AppTempMemory.ts`
 
 ### useDesktopStore
 

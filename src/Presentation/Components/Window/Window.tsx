@@ -13,16 +13,11 @@ import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useCloseModalStore } from '@presentation/Store/closeModalStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useWindowButtonRegistry } from '@presentation/Hooks/useWindowButtonRegistry';
+import { useAnimationDuration } from '@presentation/Hooks/useAnimationDuration';
 import type { WindowProps } from '@/Shared/Interfaces/IComponentProps';
 import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
-import {
-  windowVariants,
-  minimizeVariant,
-  restoreVariant,
-  maximizeTransition,
-  EASE_IN,
-} from '@shared/Constants/Animations';
+import { minimizeVariant, restoreVariant, maximizeTransition } from '@shared/Constants/Animations';
 import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
 import classes from './Window.module.css';
 import { getAppComponent, getMenuBarBuilder } from './AppRegistry';
@@ -103,6 +98,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
   const onSave = useCloseModalStore(state => state.onSave);
   const onDiscard = useCloseModalStore(state => state.onDiscard);
   const closeModal = useCloseModalStore(state => state.closeModal);
+  const { windowVariants, easeIn } = useAnimationDuration();
 
   // A window is focused when it has the highest zIndex within its own group
   // (normal windows vs alwaysOnTop windows), ignoring minimized windows.
@@ -162,7 +158,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
       const btnCenterY = rect.top + rect.height / 2;
       await controls.start(minimizeVariant(btnCenterX - winCenterX, btnCenterY - winCenterY));
     } else {
-      await controls.start({ ...windowVariants.exit, transition: EASE_IN });
+      await controls.start({ ...windowVariants.exit, transition: easeIn });
     }
     minimizeWindow(win.id);
   };
@@ -172,7 +168,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     if (closeInterceptor && !closeInterceptor()) {
       return;
     }
-    await controls.start({ ...windowVariants.exit, transition: EASE_IN });
+    await controls.start({ ...windowVariants.exit, transition: easeIn });
     closeWindow(win.id);
   };
 

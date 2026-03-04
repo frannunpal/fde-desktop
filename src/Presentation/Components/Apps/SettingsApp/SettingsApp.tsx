@@ -26,10 +26,13 @@ const SECTION_COMPONENTS: Record<SectionId, FC> = {
 
 interface SettingsSnapshot {
   wallpaper: string | null;
+  wallpaperModule: string;
   themeMode: 'light' | 'dark';
   font: string;
+  fontSize: number;
   launcherIcon: string;
   customThemeColors: { taskbar: string; window: string; accent: string } | null;
+  animationDuration: number;
 }
 
 const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
@@ -39,23 +42,32 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const windowId = window?.id ?? windows.find(w => w.content === 'settings')?.id;
 
   const wallpaper = useSettingsStore(state => state.wallpaper);
+  const wallpaperModule = useSettingsStore(state => state.wallpaperModule);
   const theme = useSettingsStore(state => state.theme);
   const font = useSettingsStore(state => state.font);
+  const fontSize = useSettingsStore(state => state.fontSize);
   const launcherIcon = useSettingsStore(state => state.launcherIcon);
   const customThemeColors = useSettingsStore(state => state.customThemeColors);
+  const animationDuration = useSettingsStore(state => state.animationDuration);
   const setWallpaper = useSettingsStore(state => state.setWallpaper);
+  const setWallpaperModule = useSettingsStore(state => state.setWallpaperModule);
   const setFont = useSettingsStore(state => state.setFont);
+  const setFontSize = useSettingsStore(state => state.setFontSize);
   const setLauncherIcon = useSettingsStore(state => state.setLauncherIcon);
   const setThemeMode = useSettingsStore(state => state.setThemeMode);
   const setCustomThemeColors = useSettingsStore(state => state.setCustomThemeColors);
   const setThemeAutomatic = useSettingsStore(state => state.setThemeAutomatic);
+  const setAnimationDuration = useSettingsStore(state => state.setAnimationDuration);
 
   const initialSnapshot: SettingsSnapshot = {
     wallpaper,
+    wallpaperModule,
     themeMode: theme.mode,
     font,
+    fontSize,
     launcherIcon,
     customThemeColors,
+    animationDuration,
   };
 
   const snapshotRef = useRef<SettingsSnapshot | null>(null);
@@ -63,10 +75,13 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const getCurrentState = useCallback(
     (): SettingsSnapshot => ({
       wallpaper: useSettingsStore.getState().wallpaper,
+      wallpaperModule: useSettingsStore.getState().wallpaperModule,
       themeMode: useSettingsStore.getState().theme.mode,
       font: useSettingsStore.getState().font,
+      fontSize: useSettingsStore.getState().fontSize,
       launcherIcon: useSettingsStore.getState().launcherIcon,
       customThemeColors: useSettingsStore.getState().customThemeColors,
+      animationDuration: useSettingsStore.getState().animationDuration,
     }),
     [],
   );
@@ -88,10 +103,13 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     if (!snapshotRef.current) return false;
     const current: SettingsSnapshot = {
       wallpaper: useSettingsStore.getState().wallpaper,
+      wallpaperModule: useSettingsStore.getState().wallpaperModule,
       themeMode: useSettingsStore.getState().theme.mode,
       font: useSettingsStore.getState().font,
+      fontSize: useSettingsStore.getState().fontSize,
       launcherIcon: useSettingsStore.getState().launcherIcon,
       customThemeColors: useSettingsStore.getState().customThemeColors,
+      animationDuration: useSettingsStore.getState().animationDuration,
     };
     return JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
   }, []);
@@ -100,8 +118,11 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     const snapshot = snapshotRef.current;
     if (!snapshot) return;
     setWallpaper(snapshot.wallpaper);
+    setWallpaperModule(snapshot.wallpaperModule);
     setFont(snapshot.font);
+    setFontSize(snapshot.fontSize);
     setLauncherIcon(snapshot.launcherIcon);
+    setAnimationDuration(snapshot.animationDuration);
     if (snapshot.customThemeColors) {
       setCustomThemeColors(snapshot.customThemeColors);
     } else {
@@ -111,8 +132,11 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     setThemeMode(snapshot.themeMode);
   }, [
     setWallpaper,
+    setWallpaperModule,
     setFont,
+    setFontSize,
     setLauncherIcon,
+    setAnimationDuration,
     setThemeMode,
     setCustomThemeColors,
     setThemeAutomatic,

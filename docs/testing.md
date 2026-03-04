@@ -170,6 +170,59 @@ describe('MyApp', () => {
 });
 ```
 
+#### Testing useIsDirty Hook
+
+When testing apps that use `useIsDirty`, mock the `AppTempMemory` store:
+
+```tsx
+import { useAppTempMemoryStore } from '@presentation/Store/AppTempMemory';
+
+describe('MyApp with useIsDirty', () => {
+  beforeEach(() => {
+    useAppTempMemoryStore.setState({ snapshots: {} });
+  });
+
+  it('tracks dirty state changes', async () => {
+    const { result } = renderHook(() =>
+      useIsDirty({
+        snapshotRef: { current: 'initial' },
+        getCurrentState: () => 'changed',
+      }),
+    );
+
+    expect(result.current.isDirty).toBe(true);
+  });
+});
+```
+
+#### Testing useCloseInterceptor
+
+For components using `useCloseInterceptor`, test that the close is intercepted:
+
+```tsx
+import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
+import { useCloseModalStore } from '@presentation/Store/closeModalStore';
+
+describe('useCloseInterceptor', () => {
+  it('opens modal when dirty', () => {
+    const openModal = vi.fn();
+    vi.spyOn(useCloseModalStore.getState(), 'openModal', 'get').mockReturnValue(openModal);
+
+    const { rerender } = renderHook(() =>
+      useCloseInterceptor({
+        isDirtyGetter: () => true,
+        windowId: 'win-1',
+      }),
+    );
+
+    // Trigger close interceptor
+    const interceptor = getCloseInterceptor('win-1');
+    expect(interceptor?.()).toBe(false); // Should block close
+    expect(openModal).toHaveBeenCalled();
+  });
+});
+```
+
 #### Testing Menu Bar Builders
 
 Menu bar builders are pure functions — test them directly without React:

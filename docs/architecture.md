@@ -72,7 +72,7 @@ This is where all the React stuff lives:
   - **DesktopIcon/**: Icons on the desktop that open apps
   - **Apps/**: Built-in applications (Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook)
   - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useNotifications, useFcIcon, useContextMenu, useWindowButtonRegistry, useAppVersion)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useContextMenu, useWindowButtonRegistry, useAppVersion)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
@@ -207,16 +207,26 @@ Handles close confirmation dialogs:
 - **isModalOpen**: Whether a close confirmation modal is displayed
 - **setIsModalOpen**: Toggle modal visibility
 
+### AppTempMemory (`src/Presentation/Store/AppTempMemory.ts`)
+
+Temporary snapshots for `useIsDirty` hook:
+
+- **snapshots**: Record of appId → snapshot data
+- **setSnapshot**: Store a snapshot for an app
+- **getSnapshot**: Retrieve a snapshot for an app
+- **clearSnapshot**: Remove a snapshot
+
 All stores persist to localStorage automatically.
 
 ## What's Saved to localStorage
 
-| Key                       | What it saves                               |
-| ------------------------- | ------------------------------------------- |
-| `fran-desktop`            | Complete desktop state (windows, icons, fs) |
-| `fran-desktop:filesystem` | Virtual file system (separate store)        |
-| `fran-desktop:settings`   | User settings (theme, wallpaper, font)      |
-| `fran-desktop:version`    | App version (for detecting updates)         |
+| Key                          | What it saves                               |
+| ---------------------------- | ------------------------------------------- |
+| `fran-desktop`               | Complete desktop state (windows, icons, fs) |
+| `fran-desktop:filesystem`    | Virtual file system (separate store)        |
+| `fran-desktop:settings`      | User settings (theme, wallpaper, font)      |
+| `fran-desktop:appTempMemory` | Temporary snapshots for useIsDirty hook     |
+| `fran-desktop:version`       | App version (for detecting updates)         |
 
 Everything stays on your machine. No cookies, no servers, no tracking. Total privacy.
 
@@ -299,9 +309,11 @@ Current app lineup:
 
 - **Calendar**: Calendar view
 - **Files**: File explorer with folder tree and file list
+- **Github**: GitHub profile link
 - **Image Viewer**: Image viewer with file picker
+- **LinkedIn**: LinkedIn profile link
 - **Notes**: Markdown editor with rich text toolbar
 - **PDF Viewer**: PDF document viewer
-- **Settings**: Appearance, launcher, font settings
+- **Settings**: Appearance, launcher, font, and reset settings
 - **Storybook**: Storybook playground
 - **Terminal**: Placeholder (coming soon)

@@ -1,5 +1,5 @@
 import { type FC, useCallback } from 'react';
-import { Stack, Text, SegmentedControl, Box } from '@mantine/core';
+import { Stack, Text, SegmentedControl, Box, Slider, Group } from '@mantine/core';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import ColorPicker from '@presentation/Components/Shared/ColorPicker/ColorPicker';
 import type { ThemeMode } from '@/Shared/Interfaces/IThemeProvider';
@@ -10,9 +10,11 @@ const AppearanceSettings: FC = () => {
   const themeMode = useSettingsStore(state => state.theme.mode);
   const themeSetManually = useSettingsStore(state => state.themeSetManually);
   const customThemeColors = useSettingsStore(state => state.customThemeColors);
+  const animationDuration = useSettingsStore(state => state.animationDuration);
   const setThemeMode = useSettingsStore(state => state.setThemeMode);
   const setThemeAutomatic = useSettingsStore(state => state.setThemeAutomatic);
   const setCustomThemeColors = useSettingsStore(state => state.setCustomThemeColors);
+  const setAnimationDuration = useSettingsStore(state => state.setAnimationDuration);
 
   const currentValue: ThemeValue = customThemeColors
     ? 'custom'
@@ -46,6 +48,13 @@ const AppearanceSettings: FC = () => {
       }
     },
     [customThemeColors, setCustomThemeColors],
+  );
+
+  const handleAnimationChange = useCallback(
+    (value: number) => {
+      setAnimationDuration(value);
+    },
+    [setAnimationDuration],
   );
 
   const isCustom = currentValue === 'custom';
@@ -101,6 +110,34 @@ const AppearanceSettings: FC = () => {
           />
         </Box>
       </Stack>
+
+      <Box mt="md">
+        <Text size="sm" fw={500} mb="xs">
+          Animation Duration
+        </Text>
+        <Text size="xs" c="dimmed" mb="sm">
+          Controls the speed of window open/close animations (0.1s - 1.0s) must save to see changes.
+        </Text>
+        <Group align="center" gap="md">
+          <Slider
+            value={animationDuration}
+            onChange={handleAnimationChange}
+            min={0.1}
+            max={1}
+            step={0.1}
+            style={{ flex: 1 }}
+            marks={[
+              { value: 0.1, label: '0.1s' },
+              { value: 0.5, label: '0.5s' },
+              { value: 1, label: '1.0s' },
+            ]}
+            aria-label="Animation duration"
+          />
+          <Text size="sm" fw={500} style={{ minWidth: 40 }}>
+            {animationDuration.toFixed(1)}s
+          </Text>
+        </Group>
+      </Box>
     </Stack>
   );
 };

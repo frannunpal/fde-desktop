@@ -202,10 +202,12 @@ openApp('my-app', {
 - **Access the store**: `useDesktopStore(state => state.windows)` or `useSettingsStore(state => state.theme)`
 - **Manipulate files**: `useDesktopStore(state => state.fsNodes)`
 - **Show notifications**: `useNotifications()`
-- **Use icons**: `useFcIcon('FcHome')` or `useFcIconElement('FcHome', { size: 24 })`
+- **Use icons**: `useFcIcon('FcHome')`, `useFcIconElement('FcHome', { size: 24 })`, or `useBiIcon('BiHome')` for BoxIcons
 - **Communicate with window**: Call `notifyReady` to push actions/state
 - **Download files**: `useDownload()` for streaming downloads with progress tracking
 - **Apply fonts**: `useApplyFont()` automatically applies selected font to document
+- **Track unsaved changes**: `useIsDirty()` to detect and persist dirty state
+- **Intercept window close**: `useCloseInterceptor()` to show confirmation when closing with unsaved changes
 
 ## How to Add a Menu Bar
 
@@ -386,6 +388,74 @@ const buildNotesMenuBarFn: MenuBarBuilder = (window: WindowEntity) => {
   );
 };
 ```
+
+## Advanced: Tracking Unsaved Changes
+
+Apps like NotesApp and SettingsApp track unsaved changes and show a confirmation dialog when the user tries to close with pending changes.
+
+### Using useIsDirty
+
+The `useIsDirty` hook compares current state against a stored snapshot:
+
+```tsx
+import { useRef } from 'react';
+import { useIsDirty } from '@presentation/Hooks/useIsDirty';
+
+const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
+  const [content, setContent] = useState('');
+  const snapshotRef = useRef<string | null>(null);
+
+  const { isDirty, takeSnapshot } = useIsDirty({
+    snapshotRef,
+    getCurrentState: () => content,
+    initialSnapshot: '',
+    appId: win?.id, // Persists snapshot across sessions
+  });
+
+  useEffect(() => {
+    notifyReady?.({
+      ...(win?.contentData ?? {}),
+      isDirty,
+    });
+  }, [win, notifyReady, isDirty]);
+
+  const handleSave = () => {
+    // ... save logic
+    takeSnapshot(); // Mark current state as clean
+  };
+
+  // ...
+};
+```
+
+### Using useCloseInterceptor
+
+Combine with `useCloseInterceptor` to show a confirmation dialog:
+
+```tsx
+import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
+
+const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
+  const [isDirty, setIsDirty] = useState(false);
+
+  useCloseInterceptor({
+    isDirtyGetter: () => isDirty,
+    windowId: win?.id,
+    onDiscard: () => {
+      // Called when user clicks "Discard" in the modal
+      console.log('Changes discarded');
+    },
+    onSave: () => {
+      // Called when user clicks "Save" in the modal
+      handleSave();
+    },
+  });
+
+  // ...
+};
+```
+
+When `isDirty` is true and the user tries to close the window, a modal appears with Save/Discard options.
 
 ## Next Step
 

@@ -1,12 +1,20 @@
 import { type FC, useCallback, useRef, useState } from 'react';
-import { Button, TextInput, Stack, Text, Group } from '@mantine/core';
+import { Button, TextInput, Stack, Text, Group, SegmentedControl } from '@mantine/core';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
+import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import defaultWallpaperSrc from '/Images/wallpaper.jpg';
+
+const WALLPAPER_MODULES = [{ value: 'default', label: 'Static Image' }];
 
 const WallpaperSettings: FC = () => {
   const wallpaper = useSettingsStore(state => state.wallpaper);
+  const wallpaperModule = useSettingsStore(state => state.wallpaperModule);
   const setWallpaper = useSettingsStore(state => state.setWallpaper);
+  const setWallpaperModule = useSettingsStore(state => state.setWallpaperModule);
+
   const [urlInput, setUrlInput] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewSrc = wallpaper ?? defaultWallpaperSrc;
 
@@ -34,16 +42,41 @@ const WallpaperSettings: FC = () => {
     setUrlInput('');
   }, [setWallpaper]);
 
+  const handleFsImageSelect = useCallback(
+    (node: FileNode) => {
+      const imageUrl = node.url ? `${import.meta.env.BASE_URL}${node.url}` : null;
+      if (imageUrl) {
+        setWallpaper(imageUrl);
+      }
+      setPickerOpen(false);
+    },
+    [setWallpaper],
+  );
+
   return (
     <Stack gap="md" p="md">
       <Text fw={600} size="lg">
         Wallpaper
       </Text>
+
+      <div>
+        <Text size="sm" c="dimmed" mb="xs">
+          Wallpaper Type
+        </Text>
+        <SegmentedControl
+          value={wallpaperModule}
+          onChange={setWallpaperModule}
+          data={WALLPAPER_MODULES}
+          fullWidth
+        />
+      </div>
+
       <img
         src={previewSrc}
         alt="Wallpaper preview"
         style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 8 }}
       />
+
       <Group>
         <input
           ref={fileInputRef}
@@ -53,6 +86,9 @@ const WallpaperSettings: FC = () => {
           onChange={handleFileChange}
           aria-label="Upload wallpaper file"
         />
+        <Button variant="light" onClick={() => setPickerOpen(true)}>
+          Choose from Images
+        </Button>
         <Button variant="light" onClick={() => fileInputRef.current?.click()}>
           Upload from disk
         </Button>
@@ -60,6 +96,7 @@ const WallpaperSettings: FC = () => {
           Reset to default
         </Button>
       </Group>
+
       <Group align="flex-end">
         <TextInput
           label="Or enter a URL"
@@ -72,6 +109,13 @@ const WallpaperSettings: FC = () => {
           Apply
         </Button>
       </Group>
+
+      <FilePickerModal
+        opened={pickerOpen}
+        acceptedMimeTypes={['image/*']}
+        onConfirm={handleFsImageSelect}
+        onCancel={() => setPickerOpen(false)}
+      />
     </Stack>
   );
 };

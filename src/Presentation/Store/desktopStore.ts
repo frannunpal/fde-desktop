@@ -24,12 +24,23 @@ const getDesktopFolderId = (): string | null => {
 const ICON_COL_W = 80;
 const ICON_ROW_H = 80;
 const ICON_MARGIN = 20;
+const DEFAULT_VIEWPORT_HEIGHT = 800;
 
-const nextFreeIconSlot = (icons: { x: number; y: number }[]): { x: number; y: number } => {
+interface IconPosition {
+  x: number;
+  y: number;
+}
+
+const calculateNextFreeSlot = (
+  icons: IconPosition[],
+  viewportHeight: number,
+): { x: number; y: number } => {
   const occupied = new Set(icons.map(ic => `${ic.x},${ic.y}`));
+  const maxRows = Math.max(1, Math.floor((viewportHeight - ICON_MARGIN) / ICON_ROW_H));
+
   for (let col = 0; ; col++) {
     const x = ICON_MARGIN + col * ICON_COL_W;
-    for (let row = 0; row < 8; row++) {
+    for (let row = 0; row < maxRows; row++) {
       const y = ICON_MARGIN + row * ICON_ROW_H;
       if (!occupied.has(`${x},${y}`)) return { x, y };
     }
@@ -39,16 +50,12 @@ const nextFreeIconSlot = (icons: { x: number; y: number }[]): { x: number; y: nu
 type DesktopIconEntity = ReturnType<typeof createDesktopIcon>;
 type DesktopIconInput = Omit<Parameters<typeof createDesktopIcon>[0], 'x' | 'y'>;
 
-/**
- * Pure helper: returns a new icons array with one icon appended at the next
- * free grid slot. Does not call `set` directly — call sites decide when to
- * commit to the store, keeping the helper testable and side-effect free.
- */
 const appendDesktopIcon = (
   current: DesktopIconEntity[],
   input: DesktopIconInput,
+  viewportHeight: number,
 ): DesktopIconEntity[] => {
-  const pos = nextFreeIconSlot(current);
+  const pos = calculateNextFreeSlot(current, viewportHeight);
   return [...current, createDesktopIcon({ ...input, ...pos })];
 };
 
@@ -154,7 +161,11 @@ export const useDesktopStore = create<DesktopState>()(
             if (!app) return;
             if (!get().icons.some(ic => ic.appId === appId)) {
               set({
-                icons: appendDesktopIcon(get().icons, { name: app.name, icon: app.icon, appId }),
+                icons: appendDesktopIcon(
+                  get().icons,
+                  { name: app.name, icon: app.icon, appId },
+                  get().viewportHeight,
+                ),
               });
             }
           });
@@ -167,12 +178,16 @@ export const useDesktopStore = create<DesktopState>()(
             if (node.type !== 'file') return;
             if (!get().icons.some(ic => ic.name === node.name)) {
               set({
-                icons: appendDesktopIcon(get().icons, {
-                  name: node.name,
-                  icon: '📄',
-                  appId: getAppIdForMime(node.mimeType),
-                  nodeId: node.id,
-                }),
+                icons: appendDesktopIcon(
+                  get().icons,
+                  {
+                    name: node.name,
+                    icon: '📄',
+                    appId: getAppIdForMime(node.mimeType),
+                    nodeId: node.id,
+                  },
+                  get().viewportHeight,
+                ),
               });
             }
           });
@@ -191,12 +206,16 @@ export const useDesktopStore = create<DesktopState>()(
           const { icons } = get();
           if (!icons.some(ic => ic.name === file.name)) {
             set({
-              icons: appendDesktopIcon(icons, {
-                name: file.name,
-                icon: '📄',
-                appId: getAppIdForMime(file.mimeType),
-                nodeId: file.id,
-              }),
+              icons: appendDesktopIcon(
+                icons,
+                {
+                  name: file.name,
+                  icon: '📄',
+                  appId: getAppIdForMime(file.mimeType),
+                  nodeId: file.id,
+                },
+                get().viewportHeight,
+              ),
             });
           }
         }
@@ -214,14 +233,18 @@ export const useDesktopStore = create<DesktopState>()(
           const { icons } = get();
           if (!icons.some(ic => ic.name === folder.name)) {
             set({
-              icons: appendDesktopIcon(icons, {
-                name: folder.name,
-                icon: '📁',
-                iconName: folder.iconName,
-                iconColor: folder.iconColor,
-                appId: 'files',
-                nodeId: folder.id,
-              }),
+              icons: appendDesktopIcon(
+                icons,
+                {
+                  name: folder.name,
+                  icon: '📁',
+                  iconName: folder.iconName,
+                  iconColor: folder.iconColor,
+                  appId: 'files',
+                  nodeId: folder.id,
+                },
+                get().viewportHeight,
+              ),
             });
           }
         }
@@ -299,7 +322,13 @@ export const useDesktopStore = create<DesktopState>()(
           const app = APPS.find(a => a.id === appId);
           if (!app) continue;
           if (get().icons.some(ic => ic.appId === appId)) continue;
-          set({ icons: appendDesktopIcon(get().icons, { name: app.name, icon: app.icon, appId }) });
+          set({
+            icons: appendDesktopIcon(
+              get().icons,
+              { name: app.name, icon: app.icon, appId },
+              get().viewportHeight,
+            ),
+          });
         }
         const desktopFolderId = getDesktopFolderId();
         if (!desktopFolderId) return;
@@ -307,12 +336,16 @@ export const useDesktopStore = create<DesktopState>()(
           if (node.type !== 'file') continue;
           if (get().icons.some(ic => ic.name === node.name)) continue;
           set({
-            icons: appendDesktopIcon(get().icons, {
-              name: node.name,
-              icon: '📄',
-              appId: getAppIdForMime(node.mimeType),
-              nodeId: node.id,
-            }),
+            icons: appendDesktopIcon(
+              get().icons,
+              {
+                name: node.name,
+                icon: '📄',
+                appId: getAppIdForMime(node.mimeType),
+                nodeId: node.id,
+              },
+              get().viewportHeight,
+            ),
           });
         }
       },
@@ -326,6 +359,34 @@ export const useDesktopStore = create<DesktopState>()(
 
       removeNotification: id => {
         set(state => ({ notifications: state.notifications.filter(n => n.id !== id) }));
+      },
+
+      // ── Viewport ────────────────────────────────────────────────────────────
+      viewportHeight: DEFAULT_VIEWPORT_HEIGHT,
+
+      setViewportHeight: height => {
+        const currentHeight = get().viewportHeight;
+        if (currentHeight === height) return;
+
+        set({ viewportHeight: height });
+
+        // Recalculate icon positions if the number of rows changed
+        const currentMaxRows = Math.max(1, Math.floor((currentHeight - ICON_MARGIN) / ICON_ROW_H));
+        const newMaxRows = Math.max(1, Math.floor((height - ICON_MARGIN) / ICON_ROW_H));
+
+        if (currentMaxRows !== newMaxRows) {
+          const icons = get().icons;
+          const repositioned = icons.map((icon, index) => {
+            const col = Math.floor(index / newMaxRows);
+            const row = index % newMaxRows;
+            return {
+              ...icon,
+              x: ICON_MARGIN + col * ICON_COL_W,
+              y: ICON_MARGIN + row * ICON_ROW_H,
+            };
+          });
+          set({ icons: repositioned });
+        }
       },
     }),
     {

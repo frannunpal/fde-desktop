@@ -19,14 +19,18 @@ export const useSettingsStore = create<ISettingsState>()(
   persist(
     set => ({
       wallpaper: null as string | null,
+      wallpaperModule: 'default',
       launcherIcon: 'FcElectronics',
       font: 'system-ui',
       downloadedFonts: [] as string[],
+      fontSize: 14,
+      animationDuration: 0.3,
       theme: themeProvider.getTheme(),
       themeSetManually: persistedMode !== null,
       customThemeColors: null as CustomThemeColors | null,
 
       setWallpaper: url => set({ wallpaper: url }),
+      setWallpaperModule: module => set({ wallpaperModule: module }),
       setLauncherIcon: icon => set({ launcherIcon: icon }),
       setFont: font => set({ font }),
       markFontDownloaded: fontName =>
@@ -35,6 +39,8 @@ export const useSettingsStore = create<ISettingsState>()(
             ? state.downloadedFonts
             : [...state.downloadedFonts, fontName],
         })),
+      setFontSize: size => set({ fontSize: size }),
+      setAnimationDuration: duration => set({ animationDuration: duration }),
       setThemeMode: mode => {
         themeProvider.setMode(mode);
         set({ theme: themeProvider.getTheme(), themeSetManually: true });

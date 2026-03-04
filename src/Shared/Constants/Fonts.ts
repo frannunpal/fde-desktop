@@ -4,7 +4,7 @@ export const AVAILABLE_FONTS: { value: string; label: string; stack: string }[] 
     label: 'System Default',
     stack: 'system-ui, Avenir, Helvetica, Arial, sans-serif',
   },
-  { value: 'Courier New', label: 'Hack', stack: '"Courier New", monospace' },
+  { value: 'Courier New', label: 'Courier New', stack: '"Courier New", monospace' },
   { value: 'Source Code Pro', label: 'Source Code Pro', stack: '"Source Code Pro", monospace' },
   { value: 'Open Sans', label: 'Open Sans', stack: '"Open Sans", monospace' },
 ];

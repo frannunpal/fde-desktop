@@ -75,10 +75,13 @@ Presentation/
 │ ├── Apps/ # Desktop apps
 │ │ ├── CalendarApp/ # Calendar app
 │ │ ├── FilesApp/ # File explorer
+│ │ ├── GithubApp/ # GitHub link app
 │ │ ├── ImageViewerApp/ # Image viewer with file picker
+│ │ ├── LinkedinApp/ # LinkedIn link app
 │ │ ├── NotesApp/ # Markdown editor (Notepad)
 │ │ ├── PdfApp/ # PDF viewer
-│ │ ├── SettingsApp/ # Settings app (appearance, launcher, font)
+│ │ ├── SettingsApp/ # Settings app (appearance, launcher, font, reset)
+│ │ │ └── sections/ # Settings sections (Appearance, Font, Reset, etc.)
 │ │ ├── StorybookApp/ # Storybook viewer
 │ │ └── ImageViewerApp/, NotesApp/, SettingsApp/ # Menu bar builders
 │ ├── AppMenuBar/ # Menu bar component for apps
@@ -89,7 +92,9 @@ Presentation/
 │ ├── Shared/ # Reusable components
 │ │ ├── AppEmptyState/ # Empty state for apps
 │ │ ├── AppIcon/ # App icon
+│ │ ├── BiIcon/ # BoxIcons loader component
 │ │ ├── CreateItemApp/ # Create files/folders modal
+│ │ ├── DirtyIndicator/ # Unsaved changes indicator
 │ │ ├── FilePickerApp/ # File picker and save modals
 │ │ └── IconColorPicker/ # Color picker
 │ ├── SystemTray/ # System tray
@@ -106,16 +111,20 @@ Presentation/
 │ ├── useSystemTheme.ts # Detect/change system theme
 │ ├── useNotifications.ts # System notifications
 │ ├── useFcIcon.ts # Load react-icons/fc icons
+│ ├── useBiIcon.ts # Load react-icons/bi icons
 │ ├── useContextMenu.ts # Local context menus
 │ ├── useAppVersion.ts # Version update detection
 │ ├── useWindowButtonRegistry.ts # Taskbar button positions
 │ ├── useDownload.ts # Streaming downloads with progress
-│ └── useApplyFont.ts # Apply font globally
+│ ├── useApplyFont.ts # Apply font globally
+│ ├── useIsDirty.ts # Track unsaved changes
+│ └── useCloseInterceptor.tsx # Intercept window close for dirty state
 │
 ├── Store/
 │ ├── desktopStore.ts # Main desktop state (windows, icons, fs)
 │ ├── settingsStore.ts # User settings (theme, wallpaper, font)
 │ ├── closeModalStore.ts # Close confirmation dialogs
+│ ├── AppTempMemory.ts # Temporary snapshots for useIsDirty
 │ └── fsInitFlag.ts # FS initialization flag
 │
 └── Utils/
@@ -181,21 +190,24 @@ Shared/
 
 ## Where to Find Common Things
 
-| What you're looking for   | Where it is                                                          |
-| ------------------------- | -------------------------------------------------------------------- |
-| How to register a new app | `src/Shared/Constants/apps.ts`                                       |
-| Menu bar builders         | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
-| App registry              | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
-| The main store            | `src/Presentation/Store/desktopStore.ts`                             |
-| Settings store            | `src/Presentation/Store/settingsStore.ts`                            |
-| Window component          | `src/Presentation/Components/Window/Window.tsx`                      |
-| Hook for opening apps     | `src/Presentation/Hooks/useOpenApp.ts`                               |
-| File picker modal         | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx` |
-| Theme (colors)            | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                |
-| File system               | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`              |
-| Window types              | `src/Shared/Interfaces/WindowEntity.ts`                              |
-| Font constants            | `src/Shared/Constants/Fonts.ts`                                      |
-| Global styles             | `src/index.css` and `src/Shared/Styles/variables.css`                |
+| What you're looking for     | Where it is                                                          |
+| --------------------------- | -------------------------------------------------------------------- |
+| How to register a new app   | `src/Shared/Constants/apps.ts`                                       |
+| Menu bar builders           | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
+| App registry                | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
+| The main store              | `src/Presentation/Store/desktopStore.ts`                             |
+| Settings store              | `src/Presentation/Store/settingsStore.ts`                            |
+| Temp memory store           | `src/Presentation/Store/AppTempMemory.ts`                            |
+| Window component            | `src/Presentation/Components/Window/Window.tsx`                      |
+| Hook for opening apps       | `src/Presentation/Hooks/useOpenApp.ts`                               |
+| Hook for tracking changes   | `src/Presentation/Hooks/useIsDirty.ts`                               |
+| Hook for closing intercepts | `src/Presentation/Hooks/useCloseInterceptor.tsx`                     |
+| File picker modal           | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx` |
+| Theme (colors)              | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                |
+| File system                 | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`              |
+| Window types                | `src/Shared/Interfaces/WindowEntity.ts`                              |
+| Font constants              | `src/Shared/Constants/Fonts.ts`                                      |
+| Global styles               | `src/index.css` and `src/Shared/Styles/variables.css`                |
 
 ## Important Root Files
 

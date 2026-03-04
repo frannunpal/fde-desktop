@@ -1,26 +1,15 @@
 import { useEffect } from 'react';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { FONT_STACKS, GOOGLE_FONTS_HREF } from '@/Shared/Constants/Fonts';
+import { FONT_STACKS, GOOGLE_FONTS_HREF, AVAILABLE_FONTS } from '@/Shared/Constants/Fonts';
 
 export { FONT_STACKS, GOOGLE_FONTS_HREF };
 
 /**
- * Applies the currently selected font stack to the document root.
- * Also re-injects <link> tags for all previously downloaded fonts on mount.
+ * Builds a Google Fonts URL for a custom font name.
  */
-export const useApplyFont = (): void => {
-  const font = useSettingsStore(state => state.font);
-  const downloadedFonts = useSettingsStore(state => state.downloadedFonts);
-
-  useEffect(() => {
-    downloadedFonts.forEach(injectFontLink);
-  }, [downloadedFonts]);
-
-  useEffect(() => {
-    const stack = FONT_STACKS[font] ?? FONT_STACKS['system-ui'];
-    document.documentElement.style.setProperty('font-family', stack);
-    document.documentElement.style.setProperty('--mantine-font-family', stack);
-  }, [font]);
+const buildGoogleFontsUrl = (fontName: string): string => {
+  const familyParam = fontName.replace(/\s+/g, '+');
+  return `https://fonts.googleapis.com/css2?family=${familyParam}&display=swap`;
 };
 
 /**
@@ -37,4 +26,52 @@ export const injectFontLink = (font: string): void => {
   link.href = href;
   link.setAttribute('data-font', font);
   document.head.appendChild(link);
+};
+
+/**
+ * Applies the currently selected font stack to the document root.
+ * Also re-injects <link> tags for all previously downloaded fonts on mount.
+ */
+export const useApplyFont = (): void => {
+  const font = useSettingsStore(state => state.font);
+  const fontSize = useSettingsStore(state => state.fontSize);
+  const downloadedFonts = useSettingsStore(state => state.downloadedFonts);
+
+  useEffect(() => {
+    downloadedFonts.forEach(fontName => {
+      // For custom fonts not in GOOGLE_FONTS_HREF, build the URL dynamically
+      if (!GOOGLE_FONTS_HREF[fontName]) {
+        (GOOGLE_FONTS_HREF as Record<string, string>)[fontName] = buildGoogleFontsUrl(fontName);
+      }
+      injectFontLink(fontName);
+    });
+  }, [downloadedFonts]);
+
+  useEffect(() => {
+    const presetFonts = AVAILABLE_FONTS.map(f => f.value);
+    const isPresetFont = presetFonts.includes(font);
+
+    // Inject font link for custom downloaded fonts when selected
+    if (!isPresetFont && downloadedFonts.includes(font)) {
+      // Ensure URL exists for custom fonts
+      if (!GOOGLE_FONTS_HREF[font]) {
+        (GOOGLE_FONTS_HREF as Record<string, string>)[font] = buildGoogleFontsUrl(font);
+      }
+      injectFontLink(font);
+    }
+
+    let stack: string;
+    if (isPresetFont) {
+      stack = FONT_STACKS[font] ?? FONT_STACKS['system-ui'];
+    } else if (downloadedFonts.includes(font)) {
+      // Custom downloaded font - use it directly
+      stack = `"${font}", sans-serif`;
+    } else {
+      stack = FONT_STACKS['system-ui'];
+    }
+
+    document.documentElement.style.setProperty('font-family', stack);
+    document.documentElement.style.setProperty('--mantine-font-family', stack);
+    document.documentElement.style.setProperty('font-size', `${fontSize}px`);
+  }, [font, fontSize, downloadedFonts]);
 };

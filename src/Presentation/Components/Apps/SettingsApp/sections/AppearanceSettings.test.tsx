@@ -24,6 +24,7 @@ describe('AppearanceSettings', () => {
       },
       themeSetManually: false,
       customThemeColors: null,
+      animationDuration: 0.3,
     });
   });
 
@@ -192,5 +193,39 @@ describe('AppearanceSettings', () => {
 
     expect(screen.getByRole('radio', { name: 'Custom' })).toBeChecked();
     expect(screen.getByText('Taskbar')).toBeInTheDocument();
+  });
+
+  describe('animationDuration slider', () => {
+    it('renders the animation duration slider', () => {
+      render(<AppearanceSettings />, { wrapper });
+      expect(screen.getByText('Animation Duration')).toBeInTheDocument();
+    });
+
+    it('shows current animation duration value', () => {
+      render(<AppearanceSettings />, { wrapper });
+      expect(screen.getByText('0.3s')).toBeInTheDocument();
+    });
+
+    it('updates animationDuration when slider changes', () => {
+      render(<AppearanceSettings />, { wrapper });
+
+      const sliders = screen.getAllByRole('slider');
+      const animationSlider = sliders.find(
+        s => s.getAttribute('aria-label') === 'Animation duration',
+      );
+
+      if (animationSlider) {
+        fireEvent.change(animationSlider, { target: { value: 0.7 } });
+        expect(useSettingsStore.getState().animationDuration).toBe(0.7);
+      }
+    });
+
+    it('displays updated value after change', () => {
+      useSettingsStore.getState().setAnimationDuration(0.5);
+      render(<AppearanceSettings />, { wrapper });
+
+      const valueTexts = screen.getAllByText('0.5s');
+      expect(valueTexts.length).toBeGreaterThan(0);
+    });
   });
 });

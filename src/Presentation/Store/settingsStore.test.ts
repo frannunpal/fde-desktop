@@ -11,10 +11,13 @@ const reset = () => {
   vi.clearAllMocks();
   useSettingsStore.setState({
     wallpaper: null,
+    wallpaperModule: 'default',
     launcherIcon: 'FcElectronics',
     font: 'system-ui',
     downloadedFonts: [],
+    fontSize: 14,
     themeSetManually: false,
+    animationDuration: 0.3,
   });
   useSettingsStore.getState().setThemeMode('light');
   useSettingsStore.setState({ themeSetManually: false });
@@ -26,6 +29,10 @@ describe('settingsStore', () => {
   describe('initial state', () => {
     it('wallpaper is null', () => {
       expect(useSettingsStore.getState().wallpaper).toBeNull();
+    });
+
+    it('wallpaperModule is default', () => {
+      expect(useSettingsStore.getState().wallpaperModule).toBe('default');
     });
 
     it('launcherIcon is FcElectronics', () => {
@@ -47,6 +54,14 @@ describe('settingsStore', () => {
     it('theme mode is light', () => {
       expect(useSettingsStore.getState().theme.mode).toBe('light');
     });
+
+    it('animationDuration is 0.3', () => {
+      expect(useSettingsStore.getState().animationDuration).toBe(0.3);
+    });
+
+    it('fontSize is 14', () => {
+      expect(useSettingsStore.getState().fontSize).toBe(14);
+    });
   });
 
   describe('setWallpaper', () => {
@@ -67,6 +82,27 @@ describe('settingsStore', () => {
 
       // Assert
       expect(useSettingsStore.getState().wallpaper).toBeNull();
+    });
+  });
+
+  describe('setWallpaperModule', () => {
+    it('updates wallpaperModule', () => {
+      // Act
+      useSettingsStore.getState().setWallpaperModule('dynamic');
+
+      // Assert
+      expect(useSettingsStore.getState().wallpaperModule).toBe('dynamic');
+    });
+
+    it('can set back to default', () => {
+      // Arrange
+      useSettingsStore.getState().setWallpaperModule('dynamic');
+
+      // Act
+      useSettingsStore.getState().setWallpaperModule('default');
+
+      // Assert
+      expect(useSettingsStore.getState().wallpaperModule).toBe('default');
     });
   });
 
@@ -119,6 +155,66 @@ describe('settingsStore', () => {
       // Assert
       expect(useSettingsStore.getState().downloadedFonts).toContain('Hack');
       expect(useSettingsStore.getState().downloadedFonts).toContain('Fira Code');
+    });
+  });
+
+  describe('setAnimationDuration', () => {
+    it('updates animationDuration', () => {
+      // Act
+      useSettingsStore.getState().setAnimationDuration(0.5);
+
+      // Assert
+      expect(useSettingsStore.getState().animationDuration).toBe(0.5);
+    });
+
+    it('accepts minimum value', () => {
+      // Act
+      useSettingsStore.getState().setAnimationDuration(0.1);
+
+      // Assert
+      expect(useSettingsStore.getState().animationDuration).toBe(0.1);
+    });
+
+    it('accepts maximum value', () => {
+      // Act
+      useSettingsStore.getState().setAnimationDuration(1.0);
+
+      // Assert
+      expect(useSettingsStore.getState().animationDuration).toBe(1.0);
+    });
+
+    it('accepts intermediate values', () => {
+      // Act
+      useSettingsStore.getState().setAnimationDuration(0.7);
+
+      // Assert
+      expect(useSettingsStore.getState().animationDuration).toBe(0.7);
+    });
+  });
+
+  describe('setFontSize', () => {
+    it('updates fontSize', () => {
+      // Act
+      useSettingsStore.getState().setFontSize(16);
+
+      // Assert
+      expect(useSettingsStore.getState().fontSize).toBe(16);
+    });
+
+    it('accepts minimum value', () => {
+      // Act
+      useSettingsStore.getState().setFontSize(10);
+
+      // Assert
+      expect(useSettingsStore.getState().fontSize).toBe(10);
+    });
+
+    it('accepts maximum value', () => {
+      // Act
+      useSettingsStore.getState().setFontSize(24);
+
+      // Assert
+      expect(useSettingsStore.getState().fontSize).toBe(24);
     });
   });
 

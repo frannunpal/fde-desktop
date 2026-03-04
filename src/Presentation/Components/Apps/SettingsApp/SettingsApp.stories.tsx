@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import SettingsApp from './SettingsApp';
 
 const meta: Meta<typeof SettingsApp> = {
-  title: 'Apps/SettingsApp',
+  title: 'Settings/SettingsApp',
   component: SettingsApp,
   parameters: { layout: 'fullscreen' },
 };

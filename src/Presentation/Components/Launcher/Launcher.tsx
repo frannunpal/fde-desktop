@@ -2,9 +2,9 @@ import { type FC, useState, useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Text } from '@mantine/core';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useAnimationDuration } from '@presentation/Hooks/useAnimationDuration';
 import { APPS } from '@shared/Constants/apps';
 import type { LauncherProps } from '@/Shared/Interfaces/IComponentProps';
-import { panelVariants } from '@shared/Constants/Animations';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
@@ -15,6 +15,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian' }) => {
   const [open, setOpen] = useState(false);
   const openApp = useOpenApp();
   const taskbar = useSettingsStore(state => state.theme.taskbar);
+  const { panelVariants } = useAnimationDuration();
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

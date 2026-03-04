@@ -69,6 +69,10 @@ export interface DesktopState {
   notifications: NotificationItem[];
   addNotification: (item: NotificationItem) => void;
   removeNotification: (id: string) => void;
+
+  // Viewport slice
+  viewportHeight: number;
+  setViewportHeight: (height: number) => void;
 }
 
 export interface NotificationItem {

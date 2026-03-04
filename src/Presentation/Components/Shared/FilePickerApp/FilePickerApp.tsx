@@ -236,17 +236,6 @@ const FolderTreeItem: FC<FolderTreeItemProps> = ({
   );
 };
 
-/* ── FilePickerModal ──────────────────────────────────────────────────────
- * Drop-in overlay for any app content area (requires position:relative on
- * the parent container). Usage:
- *
- *   <FilePickerModal
- *     opened={pickerOpen}
- *     acceptedMimeTypes={['image/*']}
- *     onConfirm={node => { ... }}
- *     onCancel={() => setPickerOpen(false)}
- *   />
- * ─────────────────────────────────────────────────────────────────────── */
 export interface FilePickerModalProps extends FilePickerAppProps {
   opened: boolean;
 }
@@ -263,11 +252,6 @@ export const FilePickerModal: FC<FilePickerModalProps> = ({ opened, ...pickerPro
 };
 
 export default FilePickerApp;
-
-/* ── FileSaveApp ──────────────────────────────────────────────────────────
- * Like FilePickerApp but for saving: lets the user pick a destination folder
- * and type a filename, then calls onConfirm({ parentId, name }).
- * ─────────────────────────────────────────────────────────────────────── */
 
 export interface FileSaveResult {
   parentId: string | null;
