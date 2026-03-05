@@ -170,9 +170,13 @@ describe('SettingsApp', () => {
       const notifyReady = vi.fn();
       const initialWallpaper = useSettingsStore.getState().wallpaper;
 
-      render(<SettingsApp window={win} notifyReady={notifyReady} />, { wrapper });
-
+      // Render component (causes useEffect to run)
       await act(async () => {
+        render(<SettingsApp window={win} notifyReady={notifyReady} />, { wrapper });
+      });
+
+      // Change setting to mark as dirty (causes isDirty to update, which triggers notifyReady)
+      act(() => {
         useSettingsStore.getState().setWallpaper('new-wallpaper.png');
       });
 
@@ -181,7 +185,10 @@ describe('SettingsApp', () => {
 
       expect(result).toBe(false);
 
-      useSettingsStore.getState().setWallpaper(initialWallpaper);
+      // Cleanup
+      act(() => {
+        useSettingsStore.getState().setWallpaper(initialWallpaper);
+      });
     });
 
     it('should revert settings to snapshot when onDiscard is called', async () => {

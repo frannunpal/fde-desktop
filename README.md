@@ -2,9 +2,9 @@
 
 # Web Desktop Environment
 
-Since a few years back, I wanted to recreate the feeling of a real desktop inside a browser. Not just draggable divs—actual windows that behave like you expect: bring to front when clicked, minimize to a taskbar, snap to edges, etc.
+Since a few years back, I wanted to recreate the feeling of a real desktop inside a browser. Not just draggable divs but actual windows that behave like you expect: bring to front when clicked, minimize to a taskbar, snap to edges, etc.
 
-Built this with React and TypeScript because I needed the type safety for the window state management. The dragging and resizing comes from react-rnd, which saved me weeks of writing that logic from scratch also zustand, becasuse that's what **we** the cool guys use nowadays :D.
+Built this with React and TypeScript because I needed the type safety for the window state management. Drag and drop and resizing comes from [react-rnd](https://github.com/bokuweb/react-rnd), which saved me weeks of writing that logic from scratch also [zustand](https://github.com/pmndrs/zustand), because that's what **we** the cool guys use nowadays :D.
 
 You can access the app RIGHT NOW(!!!) as a website hosted in **[github-pages](https://frannunpal.github.io/fran-desktop/)** or **[Download the latest release](https://github.com/frannunpal/fran-desktop/releases)** for your operating system
 
@@ -102,7 +102,7 @@ It's a solid proof-of-concept with production-like patterns. Here's where we are
 - [x] Streaming download hook with progress tracking
 - [x] Taskbar context menu (minimize, maximize, restore, close)
 - [ ] More built-in apps (Terminal, etc.)
-- [ ] E2E tests
+- [ ] E2E tests (WIP)
 - [ ] Mobile/touch support
 
 ## Contributing
@@ -142,13 +142,13 @@ This project includes **visual testing with Playwright** to detect UI regression
 bun run test:visual
 ```
 
-### Ver documentación completa
+### See ful docs
 
-Ver [VISUAL_TESTING.md](./VISUAL_TESTING.md) para más detalles.
+Read [VISUAL_TESTING.md](./VISUAL_TESTING.md) for more details.
 
-### Scripts disponibles
+### Available scripts
 
-- `bun run test:visual` - run visual tests
+- `bun run test:visual` - Run visual tests
 - `bun run test:visual:update` - Update snapshots
 - `bun run test:visual:ui` - Interactive mode
 - `bun run test:visual:debug` - Debug tests

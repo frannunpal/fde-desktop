@@ -1,20 +1,20 @@
 # 📸 Visual Testing Implementation
 
-## ✅ IMPLEMENTACIÓN COMPLETADA
+## ✅ IMPLEMENTATION COMPLETED
 
-### 📁 Archivos Creados
+### 📁 Files Created
 
-| Archivo                                              | Descripción                                              |
-| ---------------------------------------------------- | -------------------------------------------------------- |
-| `playwright.config.ts`                               | Configuración de Playwright (solo Chromium, local)       |
-| `tests/visual/desktop/desktop-layout.visual.spec.ts` | Tests visuales del Desktop                               |
-| `tests/visual/desktop/file-opening.visual.spec.ts`   | Tests visuales de apertura de archivos                   |
-| `tests/visual/apps/notepad.visual.spec.ts`           | Tests visuales de Notepad                                |
-| `tests/visual/apps/image-viewer.visual.spec.ts`      | Tests visuales de ImageViewer                            |
-| `tests/visual/README.md`                             | Documentación completa                                   |
-| `.gitignore`                                         | Actualizado para ignorar reportes pero guardar snapshots |
+| File                                                 | Description                                     |
+| ---------------------------------------------------- | ----------------------------------------------- |
+| `playwright.config.ts`                               | Playwright configuration (Chromium only, local) |
+| `tests/visual/desktop/desktop-layout.visual.spec.ts` | Desktop visual tests                            |
+| `tests/visual/desktop/file-opening.visual.spec.ts`   | File opening visual tests                       |
+| `tests/visual/apps/notepad.visual.spec.ts`           | Notepad visual tests                            |
+| `tests/visual/apps/image-viewer.visual.spec.ts`      | ImageViewer visual tests                        |
+| `tests/visual/README.md`                             | Complete documentation                          |
+| `.gitignore`                                         | Updated to ignore reports but keep snapshots    |
 
-### 📦 Dependencias Instaladas
+### 📦 Dependencies Installed
 
 ```json
 {
@@ -24,13 +24,13 @@
 }
 ```
 
-### 🚀 Scripts Disponibles
+### 🚀 Available Scripts
 
 ```bash
-# run visual tests
+# Run visual tests
 bun run test:visual
 
-# Update snapshots cuando cambie la UI
+# Update snapshots when UI changes
 bun run test:visual:update
 
 # Interactive mode (UI)
@@ -43,16 +43,16 @@ bun run test:visual:debug
 bun run test:visual:report
 ```
 
-### ⚙️ Configuración
+### ⚙️ Configuration
 
-- **Browser**: Solo Chromium (Desktop Chrome)
+- **Browser**: Chromium only (Desktop Chrome)
 - **Viewport**: 1280x720
-- **Tolerancia**: 100px máximo, 2% ratio
-- **Animaciones**: Desactivadas
-- **Cursor**: Oculto
-- **Solo local**: NO corre en CI/GitHub Actions
+- **Tolerance**: 100px max, 2% ratio
+- **Animations**: Disabled
+- **Cursor**: Hidden
+- **Local only**: Does NOT run in CI/GitHub Actions
 
-### 📊 Tests Creados
+### 📊 Tests Created
 
 #### Desktop Layout (3 tests)
 
@@ -81,21 +81,21 @@ bun run test:visual:report
 
 ---
 
-## 🎯 PRÓXIMOS PASOS
+## 🎯 NEXT STEPS
 
-### 1. Instalar Chromium (si no se instaló)
+### 1. Install Chromium (if not installed)
 
 ```bash
 npx playwright install chromium
 ```
 
-### 2. Ejecutar tests por primera vez
+### 2. Run tests for the first time
 
 ```bash
 bun run test:visual
 ```
 
-Esto creará los **baseline snapshots** en:
+This will create **baseline snapshots** in:
 
 ```
 tests/visual/desktop/desktop-layout.visual.spec.ts-snapshots/
@@ -104,9 +104,9 @@ tests/visual/apps/notepad.visual.spec.ts-snapshots/
 tests/visual/apps/image-viewer.visual.spec.ts-snapshots/
 ```
 
-### 3. Commit de snapshots
+### 3. Commit snapshots
 
-Los snapshots deben ir en git:
+Snapshots should be committed to git:
 
 ```bash
 git add tests-visual-snapshots/
@@ -115,21 +115,21 @@ git commit -m "chore: add visual testing baselines"
 
 ---
 
-## 📚 Uso Diario
+## 📚 Daily Usage
 
-### Durante desarrollo normal
+### During normal development
 
-Los tests visuales NO corren automáticamente con `npm test`. Debes ejecutarlos manualmente:
+Visual tests do NOT run automatically with `bun test`. You must run them manually:
 
 ```bash
 bun run test:visual
 ```
 
-### Antes de cada commit
+### Before each commit
 
-Recomendado ejecutar `bun run test:visual` para detectar regresiones.
+Recommended to run `bun run test:visual` to detect regressions.
 
-### Si hay cambios intencionales en UI
+### If there are intentional UI changes
 
 ```bash
 bun run test:visual:update
@@ -137,7 +137,7 @@ git add tests-visual-snapshots/
 git commit -m "chore: update visual baselines for [feature]"
 ```
 
-### Si un test falla
+### If a test fails
 
 1. See HTML report:
 
@@ -145,11 +145,11 @@ git commit -m "chore: update visual baselines for [feature]"
    bun run test:visual:report
    ```
 
-2. Ver diferencias lado a lado en el reporte
+2. View side-by-side differences in the report
 
-3. Decidir:
-   - **Es un bug**: Corregir código
-   - **Es un cambio intencional**: Actualizar snapshot
+3. Decide:
+   - **It's a bug**: Fix the code
+   - **It's intentional**: Update the snapshot
 
 ---
 
@@ -163,32 +163,32 @@ npx playwright install chromium
 
 ### Error: "Expected page.goto to be called"
 
-El servidor de desarrollo debe estar corriendo. Playwright lo inicia automáticamente, pero puedes usar uno existente:
+The development server must be running. Playwright starts it automatically, but you can use an existing one:
 
 ```bash
-# Terminal 1: Iniciar servidor
-npm run dev
+# Terminal 1: Start server
+bun run dev
 
-# Terminal 2: Ejecutar tests
+# Terminal 2: Run tests
 bun run test:visual
 ```
 
-### Los tests fallan por diferencias mínimas
+### Tests fail due to minimal differences
 
-Ajustar tolerancia en `playwright.config.ts`:
+Adjust tolerance in `playwright.config.ts`:
 
 ```typescript
 expect: {
   toHaveScreenshot: {
-    maxDiffPixels: 200,    // Aumentar de 100 a 200
-    maxDiffPixelRatio: 0.05, // Aumentar de 0.02 a 0.05
+    maxDiffPixels: 200,    // Increase from 100 to 200
+    maxDiffPixelRatio: 0.05, // Increase from 0.02 to 0.05
   },
 },
 ```
 
-### Tests funcionan en local pero fallan en CI
+### Tests work locally but fail in CI
 
-Los tests NO están configurados para correr en CI. Si necesitas CI en el futuro:
+Tests are NOT configured to run in CI. If you need CI in the future:
 
 1. Actualizar `playwright.config.ts`:
 
@@ -207,30 +207,28 @@ Los tests NO están configurados para correr en CI. Si necesitas CI en el futuro
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v4
-         - run: npm ci
+         - run: bun ci
          - run: npx playwright install --with-deps chromium
          - run: bun run test:visual
    ```
 
 ---
 
-## ✅ CHECKLIST FINAL
+## ✅ FINAL CHECKLIST
 
-- [x] Instalar `@playwright/test`
-- [x] Crear `playwright.config.ts`
-- [x] Crear tests visuales (11 tests)
-- [x] Actualizar `package.json` con scripts
-- [x] Actualizar `.gitignore`
-- [x] Excluir tests de Playwright de Vitest
-- [x] Crear README de visual testing
-- [x] Verificar que tests unitarios sigan pasando (765/765)
+- [x] Install `@playwright/test`
+- [x] Create `playwright.config.ts`
+- [x] Create visual tests (11 tests)
+- [x] Update `package.json` with scripts
+- [x] Update `.gitignore`
+- [x] Exclude Playwright tests from Vitest
+- [x] Create visual testing README
+- [x] Verify unit tests still pass (765/765)
 
-### Pendiente (manual):
+### Pending (manual):
 
-- [ ] Instalar Chromium: `npx playwright install chromium`
-- [ ] Ejecutar primera vez: `bun run test:visual`
-- [ ] Commit de snapshots iniciales
+- [ ] Install Chromium: `npx playwright install chromium`
+- [ ] Run first time: `bun run test:visual`
+- [ ] Commit initial snapshots
 
 ---
-
-**Nota**: Los tests visuales han sido configurados siguiendo las mejores prácticas del `programming_rules.md` secciones 9.13.

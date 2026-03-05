@@ -9,7 +9,7 @@ vi.mock('@presentation/Hooks/useFcIcon', () => ({
 }));
 
 vi.mock('@presentation/Hooks/useBiIcon', () => ({
-  useBiIconElement: (name: string, props?: { size?: number }) =>
+  useBiIconElement: (name: string, props?: { size?: number; color?: string }) =>
     name ? <svg data-testid="bi-icon" {...props} /> : null,
 }));
 
@@ -40,5 +40,19 @@ describe('AppIcon', () => {
     const { container } = render(<AppIcon />);
 
     expect(container.firstChild).toBeNull();
+  });
+
+  it('should pass color prop to bi icon', () => {
+    render(<AppIcon fcIcon="BiLogoLinkedin" fallback="🔗" color="#0A66C2" />);
+
+    const biIcon = screen.getByTestId('bi-icon');
+    expect(biIcon).toHaveAttribute('color', '#0A66C2');
+  });
+
+  it('should pass size prop to icons', () => {
+    render(<AppIcon fcIcon="BiLogoLinkedin" fallback="🔗" size={32} />);
+
+    const biIcon = screen.getByTestId('bi-icon');
+    expect(biIcon).toHaveAttribute('size', '32');
   });
 });

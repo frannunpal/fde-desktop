@@ -5,18 +5,7 @@ import {
   IMAGE_MIME_TYPES,
   TEXT_MIME_TYPES,
 } from './getAppIdForMime';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-
-function createFileNode(overrides: Partial<FileNode>): FileNode {
-  return {
-    id: 'test-id',
-    name: 'test.txt',
-    type: 'file',
-    content: 'test content',
-    mimeType: 'text/plain',
-    ...overrides,
-  } as FileNode;
-}
+import { createMockFileNode } from '@/Shared/Testing/Utils/testFactories';
 
 describe('getAppIdForMime (mimeType overload)', () => {
   it('should return "pdf" for application/pdf', () => {
@@ -54,7 +43,7 @@ describe('getAppIdForMime (mimeType overload)', () => {
 
 describe('getAppIdForMime (FileNode overload)', () => {
   it('should return correct contentData for PDF files', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       id: 'pdf-123',
       name: 'document.pdf',
       mimeType: 'application/pdf',
@@ -71,7 +60,7 @@ describe('getAppIdForMime (FileNode overload)', () => {
   });
 
   it('should return correct contentData for image files', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       id: 'img-456',
       name: 'photo.jpg',
       mimeType: 'image/jpeg',
@@ -88,7 +77,7 @@ describe('getAppIdForMime (FileNode overload)', () => {
   });
 
   it('should return correct contentData for text/markdown files', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       id: 'md-789',
       name: 'readme.md',
       mimeType: 'text/markdown',
@@ -107,7 +96,7 @@ describe('getAppIdForMime (FileNode overload)', () => {
   });
 
   it('should return correct contentData for text/plain files', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       id: 'txt-001',
       name: 'notes.txt',
       mimeType: 'text/plain',
@@ -126,7 +115,7 @@ describe('getAppIdForMime (FileNode overload)', () => {
   });
 
   it('should use node.name as fallback when url is undefined', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       name: 'local-image.png',
       mimeType: 'image/png',
       url: undefined,
@@ -138,7 +127,7 @@ describe('getAppIdForMime (FileNode overload)', () => {
   });
 
   it('should return null for unsupported file types', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       mimeType: 'video/mp4',
     });
 
@@ -148,7 +137,7 @@ describe('getAppIdForMime (FileNode overload)', () => {
   });
 
   it('should return null for application/zip', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       mimeType: 'application/zip',
     });
 
@@ -158,7 +147,7 @@ describe('getAppIdForMime (FileNode overload)', () => {
   });
 
   it('should return null for audio files', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       mimeType: 'audio/mpeg',
     });
 
@@ -167,8 +156,19 @@ describe('getAppIdForMime (FileNode overload)', () => {
     expect(result).toBeNull();
   });
 
+  it('should return null when mimeType is undefined', () => {
+    const node = createMockFileNode({
+      name: 'unknown.xyz',
+      mimeType: undefined,
+    });
+
+    const result = getAppIdForMime(node);
+
+    expect(result).toBeNull();
+  });
+
   it('should handle undefined url in notepad contentData', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       id: 'file-id',
       name: 'untitled.txt',
       mimeType: 'text/plain',
@@ -207,7 +207,7 @@ describe('registerAppFileHandler', () => {
       }),
     });
 
-    const node = createFileNode({
+    const node = createMockFileNode({
       id: 'custom-001',
       name: 'custom.file',
       mimeType: 'application/x-custom',
@@ -271,7 +271,7 @@ describe('overload consistency', () => {
 
     mimeTypes.forEach(mimeType => {
       const appId = getAppIdForMime(mimeType);
-      const node = createFileNode({ mimeType, url: 'test.file' });
+      const node = createMockFileNode({ mimeType, url: 'test.file' });
       const result = getAppIdForMime(node);
 
       expect(result?.appId).toBe(appId);
@@ -281,7 +281,7 @@ describe('overload consistency', () => {
 
 describe('getAppIdForMime - edge cases', () => {
   it('should handle files with url as undefined', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       name: 'file.txt',
       mimeType: 'text/plain',
       url: undefined,
@@ -302,14 +302,13 @@ describe('getAppIdForMime - edge cases', () => {
   });
 
   it('should handle files with mimeType containing charset', () => {
-    // 'text/plain; charset=utf-8' starts with 'text/', so it matches
     const result = getAppIdForMime('text/plain; charset=utf-8');
 
     expect(result).toBe('notepad');
   });
 
   it('should handle files with mimeType as undefined in FileNode', () => {
-    const node = createFileNode({
+    const node = createMockFileNode({
       name: 'unknown-file',
       mimeType: undefined,
     });

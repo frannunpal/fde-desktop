@@ -12,7 +12,7 @@ vi.mock('@presentation/Hooks/useBiIcon', () => ({
 
 const defaultConfig: ExternalLinkAppConfig = {
   icon: 'BiLogoGithub',
-  iconColor: '#333',
+  iconColor: '#000',
   title: 'Test App',
   url: 'https://example.com',
   buttonLabel: 'Open Test Profile',

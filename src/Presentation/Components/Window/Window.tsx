@@ -199,8 +199,8 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
             ? { width: '100vw', height: '100vh' }
             : { width: win.width, height: win.height }
         }
-        minWidth={win.minWidth}
-        minHeight={win.minHeight}
+        minWidth={win.minWidth ?? 0}
+        minHeight={win.minHeight ?? 0}
         style={{
           zIndex: win.zIndex,
           visibility: isMinimized ? 'hidden' : 'visible',
@@ -218,6 +218,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
       >
         <motion.div
           className={classes.root}
+          data-testid={`window-${win.content}`}
           style={{ background: windowColor }}
           variants={windowVariants}
           initial="hidden"
@@ -227,7 +228,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
           transition={maximizeTransition}
         >
           <div className={classes.titleBar}>
-            <AppIcon fcIcon={win.fcIcon} fallback={win.icon} size={14} />
+            <AppIcon fcIcon={win.fcIcon} fallback={win.icon} size={14} color={win.iconColor} />
             <Text size="sm" fw={500} truncate className={classes.title}>
               {win.title}
             </Text>

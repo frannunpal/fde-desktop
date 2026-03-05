@@ -87,7 +87,7 @@ function App() {
             notify(
               'Unsupported file type',
               'The type of file you are trying to open is not supported currently',
-              { fcIcon: 'FcWarning' },
+              { fcIcon: 'FcDeleteRow' },
             );
             return;
           }
@@ -100,7 +100,7 @@ function App() {
             notify(
               'File type mismatch',
               `Opening "${node.name}" as ${result.appId} instead of ${appId}`,
-              { fcIcon: 'FcWarning' },
+              { fcIcon: 'FcDeleteRow' },
             );
           }
 

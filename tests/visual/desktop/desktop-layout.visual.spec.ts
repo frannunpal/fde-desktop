@@ -1,35 +1,32 @@
 import { test, expect } from '@playwright/test';
+import { closeDefaultPdfWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
 
 test.describe('Desktop Layout Visual', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-
-    // Wait for desktop icons to load
+    await page.reload();
+    await page.waitForLoadState('networkidle');
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
+
+    await closeDefaultPdfWindow(page);
   });
 
   test('desktop baseline with icons', async ({ page }) => {
-    // Take screenshot of entire desktop
-    await expect(page).toHaveScreenshot('desktop-fullpage.png', {
-      fullPage: true,
-    });
+    await page.waitForTimeout(500);
+    await expect(page).toHaveScreenshot('desktop-baseline.png');
   });
 
   test('desktop icons visible', async ({ page }) => {
-    // Take screenshot of just the desktop area
-    const desktopArea = page.locator('[data-testid="desktop-area"]');
-    if ((await desktopArea.count()) > 0) {
-      await expect(desktopArea).toHaveScreenshot('desktop-icons.png');
-    } else {
-      // Fallback: take screenshot of the main area
-      await expect(page.locator('body')).toHaveScreenshot('desktop-icons-fallback.png');
-    }
+    const icons = page.locator('[role="button"][aria-label]');
+    const count = await icons.count();
+    expect(count).toBeGreaterThan(0);
+    await expect(icons.first()).toHaveScreenshot('desktop-icon.png');
   });
 
   test('taskbar visible at bottom', async ({ page }) => {
     const taskbar = page.locator('[aria-label="Taskbar"]');
     await expect(taskbar).toBeVisible();
-    await expect(taskbar).toHaveScreenshot('taskbar.png');
+    await expect(taskbar).toHaveScreenshot('taskbar-bottom.png');
   });
 });

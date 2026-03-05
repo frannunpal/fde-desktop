@@ -10,7 +10,7 @@ export default defineConfig({
     exclude: [
       '**/node_modules/**',
       '**/dist/**',
-      '**/tests/visual/**', // Exclude Playwright visual tests
+      '**/tests/**', // Exclude all Playwright tests
     ],
     coverage: {
       provider: 'v8',

@@ -1,20 +1,20 @@
 # Playwright Visual Testing
 
-Este directorio contiene los **tests visuales** de la aplicación usando Playwright.
+This directory contains the application's **visual tests** using Playwright.
 
-## 📋 ¿Qué son los tests visuales?
+## 📋 What are visual tests?
 
-Los tests visuales capturan screenshots de la aplicación y los comparan con una versión "baseline" (referencia). Si hay diferencias visuales (regresiones), el test falla.
+Visual tests capture screenshots of the application and compare them with a "baseline" version (reference). If there are visual differences (regressions), the test fails.
 
-## 🚀 Cómo usar
+## 🚀 How to use
 
-### run visual tests
+### Run visual tests
 
 ```bash
-# Ejecutar todos los tests visuales
+# Run all visual tests
 bun run test:visual
 
-# Ejecutar con UI interactiva
+# Run with interactive UI
 bun run test:visual:ui
 
 # Debug tests
@@ -24,15 +24,15 @@ bun run test:visual:debug
 bun run test:visual:report
 ```
 
-### Actualizar baselines
+### Update baselines
 
-Cuando cambias la UI intencionalmente, necesitas actualizar los snapshots:
+When you intentionally change the UI, you need to update the snapshots:
 
 ```bash
-# Actualizar todos los snapshots
+# Update all snapshots
 bun run test:visual:update
 
-# Actualizar solo un archivo específico
+# Update only a specific file
 npx playwright test tests/visual/desktop/file-opening.visual.spec.ts --update-snapshots
 ```
 
@@ -48,49 +48,48 @@ tests/visual/
     └── image-viewer.visual.spec.ts
 ```
 
-## 🔧 Configuración
+## 🔧 Configuration
 
-Los tests usan:
+Tests use:
 
-- **Chromium** (solo navegador Desktop Chrome)
+- **Chromium** (Desktop Chrome browser only)
 - **Viewport**: 1280x720
-- **Tolerancia**: 100px diferentes máximo, 2% de diferencia
+- **Tolerance**: 100px max difference, 2% difference
 
-Ver `playwright.config.ts` para más detalles.
+See `playwright.config.ts` for more details.
 
-## 🎨 Workflow de desarrollo
+## 🎨 Development workflow
 
-1. **Desarrollo normal**: Los tests visuales no se ejecutan automáticamente con `npm test`
-2. **Antes de commit**: Ejecuta `bun run test:visual` manualmente
-3. **Si falla**: Revisa el reporte HTML (`bun run test:visual:report`)
-4. **Si el cambio es intencional**: Actualiza snapshots (`bun run test:visual:update`)
-5. **Commit de snapshots**: Los archivos en `tests-visual-snapshots/` deben ir en git
+1. **Normal development**: Visual tests don't run automatically with `bun test`
+2. **Before commit**: Run `bun run test:visual` manually
+3. **If it fails**: Check the HTML report (`bun run test:visual:report`)
+4. **If the change is intentional**: Update snapshots (`bun run test:visual:update`)
+5. **Commit snapshots**: Files in `tests-visual-snapshots/` should be committed to git
 
-## ⚠️ Importante
+## ⚠️ Important
 
-- **Baselines en git**: Los snapshots deben versionarse
-- **Solo local**: Estos tests NO corren en CI/GitHub Actions
-- **OS específico**: Los screenshots pueden variar entre sistemas operativos
-- **Determinismo**: Desactivamos animaciones y ocultamos el cursor
+- **Baselines in git**: Snapshots must be versioned
+- **Local only**: These tests do NOT run in CI/GitHub Actions
+- **OS specific**: Screenshots may vary between operating systems
+- **Determinism**: We disable animations and hide the cursor
 
 ## 🐛 Debugging
 
-Si un test visual falla:
+If a visual test fails:
 
-1. Revisar el reporte HTML:
+1. Check the HTML report:
 
    ```bash
    bun run test:visual:report
    ```
 
-2. Ver las diferencias lado a lado en el reporte
+2. View side-by-side differences in the report
 
-3. Si es un cambio intencional, actualizar snapshot
+3. If it's intentional, update the snapshot
 
-4. Si es un bug, corregir el código y re-ejecutar
+4. If it's a bug, fix the code and re-run
 
 ## 📚 Recursos
 
 - [Playwright Documentation](https://playwright.dev/docs/)
 - [Visual Testing Guide](https://playwright.dev/docs/test-snapshots)
-- [Programming Rules - Visual Testing](../../home/francisque/Nextcloud/Gepeto/programming_rules.md#913-visual-testing-con-playwright-self-hosted)

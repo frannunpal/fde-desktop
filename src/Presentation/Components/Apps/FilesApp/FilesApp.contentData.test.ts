@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import { createMockFileNode } from '@/Shared/Testing/Utils/testFactories';
 
 /**
  * Mapping of MIME types to app IDs.
@@ -42,20 +42,6 @@ export const APP_CONTENT_DATA_FIELDS: Record<string, string[]> = {
   'image-viewer': ['src'],
   notepad: ['url', 'initialName', 'fileId'],
 };
-
-/**
- * Create a mock FileNode for testing.
- */
-function createMockFileNode(overrides: Partial<FileNode>): FileNode {
-  return {
-    id: 'test-file-id',
-    name: 'test-file.ext',
-    type: 'file',
-    content: 'test content',
-    mimeType: 'text/plain',
-    ...overrides,
-  } as FileNode;
-}
 
 describe('FilesApp to App contentData integration', () => {
   it.each(Object.entries(MIME_TO_APP_MAP))(

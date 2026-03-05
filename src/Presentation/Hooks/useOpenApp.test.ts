@@ -72,4 +72,67 @@ describe('useOpenApp', () => {
     expect(windows[0].x).toBe(50);
     expect(windows[0].y).toBe(75);
   });
+
+  it('should pass iconColor from app definition', () => {
+    // Arrange
+    const { result } = renderHook(() => useOpenApp());
+
+    // Act
+    act(() => result.current('linkedin'));
+
+    // Assert
+    const windows = useDesktopStore.getState().windows;
+    expect(windows[0].iconColor).toBe('#0A66C2');
+  });
+
+  it('should have undefined iconColor when app does not define it', () => {
+    // Arrange
+    const { result } = renderHook(() => useOpenApp());
+
+    // Act
+    act(() => result.current('notepad'));
+
+    // Assert
+    const windows = useDesktopStore.getState().windows;
+    expect(windows[0].iconColor).toBeUndefined();
+  });
+
+  it('should set minWidth/minHeight to undefined when app defines minWidth: false', () => {
+    // Arrange
+    const { result } = renderHook(() => useOpenApp());
+
+    // Act
+    act(() => result.current('calendar'));
+
+    // Assert
+    const windows = useDesktopStore.getState().windows;
+    expect(windows[0].minWidth).toBeUndefined();
+    expect(windows[0].minHeight).toBeUndefined();
+  });
+
+  it('should use provided minWidth/minHeight when app defines numeric values', () => {
+    // Arrange
+    const { result } = renderHook(() => useOpenApp());
+
+    // Act
+    act(() => result.current('pdf'));
+
+    // Assert
+    const windows = useDesktopStore.getState().windows;
+    expect(windows[0].minWidth).toBe(640);
+    expect(windows[0].minHeight).toBe(480);
+  });
+
+  it('should use default dimensions when app does not define minWidth/minHeight', () => {
+    // Arrange
+    const { result } = renderHook(() => useOpenApp());
+
+    // Act
+    act(() => result.current('linkedin'));
+
+    // Assert
+    const windows = useDesktopStore.getState().windows;
+    expect(windows[0].minWidth).toBeGreaterThan(0);
+    expect(windows[0].minHeight).toBeGreaterThan(0);
+  });
 });

@@ -29,13 +29,16 @@ export const useOpenApp = () => {
         content: appId,
         icon: app?.icon,
         fcIcon: app?.fcIcon,
+        iconColor: app?.iconColor,
         canMaximize: app?.canMaximize,
         x,
         y,
         width: app?.defaultWidth ?? adaptiveDimensions.defaultWidth,
         height: app?.defaultHeight ?? adaptiveDimensions.defaultHeight,
-        minWidth: app?.minWidth ?? adaptiveDimensions.minWidth,
-        minHeight: app?.minHeight ?? adaptiveDimensions.minHeight,
+        minWidth:
+          app?.minWidth === false ? undefined : (app?.minWidth ?? adaptiveDimensions.minWidth),
+        minHeight:
+          app?.minHeight === false ? undefined : (app?.minHeight ?? adaptiveDimensions.minHeight),
         contentData,
       });
     },

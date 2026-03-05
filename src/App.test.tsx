@@ -4,7 +4,14 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import {
+  setTestState,
+  createTestFileState,
+  createTestFolderState,
+  createDefaultTestState,
+  createMockFileNode,
+  createMockFolderNode,
+} from '@/Shared/Testing/Utils/testHelpers';
 
 const localStorageMock = createLocalStorageMock();
 vi.stubGlobal('localStorage', localStorageMock);
@@ -37,65 +44,31 @@ const mockNotify = vi.fn();
 const { useDesktopStore } = await import('@presentation/Store/desktopStore');
 const { default: App } = await import('./App');
 
-const createMockFile = (overrides: Partial<FileNode>): FileNode => ({
-  id: 'file-test',
-  name: 'test.txt',
-  type: 'file',
-  content: 'hello',
-  mimeType: 'text/plain',
-  url: 'Desktop/test.txt',
-  parentId: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-  ...overrides,
-});
-
-const createMockFolder = (id: string) => ({
-  id,
-  name: 'Desktop',
-  type: 'folder' as const,
-  parentId: null,
-  children: [],
-  createdAt: new Date(),
-  updatedAt: new Date(),
-});
-
 describe('App.tsx - handleOpenApp', () => {
   beforeEach(() => {
     resetDesktopStore(useDesktopStore, localStorageMock);
     mockOpenApp.mockClear();
     mockNotify.mockClear();
 
-    useDesktopStore.setState({
-      windows: [],
-      icons: [],
-      fsNodes: [createMockFolder('folder-desktop')],
-    } as any);
+    setTestState(useDesktopStore, createDefaultTestState());
   });
 
   describe('when opening a .md file from desktop icon', () => {
     it('should call openApp with correct appId and contentData for markdown files', async () => {
-      const mdFile = createMockFile({
+      const mdFile = createMockFileNode({
         id: 'file-notes',
         name: 'notes.md',
         mimeType: 'text/markdown',
         url: 'Desktop/notes.md',
       });
 
-      useDesktopStore.setState({
-        fsNodes: [createMockFolder('folder-desktop'), mdFile],
-        icons: [
-          {
-            id: 'icon-notes',
-            name: 'notes.md',
-            icon: '📄',
-            appId: 'notepad',
-            nodeId: 'file-notes',
-            x: 20,
-            y: 20,
-          },
-        ],
-      } as any);
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: mdFile,
+          appId: 'notepad',
+        }),
+      );
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'notes.md' });
@@ -118,27 +91,20 @@ describe('App.tsx - handleOpenApp', () => {
 
   describe('when opening a .jpg file from desktop icon', () => {
     it('should call openApp with image-viewer and correct contentData', async () => {
-      const jpgFile = createMockFile({
+      const jpgFile = createMockFileNode({
         id: 'file-photo',
         name: 'photo.jpg',
         mimeType: 'image/jpeg',
         url: 'Images/photo.jpg',
       });
 
-      useDesktopStore.setState({
-        fsNodes: [createMockFolder('folder-desktop'), jpgFile],
-        icons: [
-          {
-            id: 'icon-photo',
-            name: 'photo.jpg',
-            icon: '📄',
-            appId: 'image-viewer',
-            nodeId: 'file-photo',
-            x: 20,
-            y: 20,
-          },
-        ],
-      } as any);
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: jpgFile,
+          appId: 'image-viewer',
+        }),
+      );
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'photo.jpg' });
@@ -157,27 +123,20 @@ describe('App.tsx - handleOpenApp', () => {
 
   describe('when opening a .pdf file from desktop icon', () => {
     it('should call openApp with pdf app and correct contentData', async () => {
-      const pdfFile = createMockFile({
+      const pdfFile = createMockFileNode({
         id: 'file-cv',
         name: 'CV_2026.pdf',
         mimeType: 'application/pdf',
         url: 'Desktop/CV_2026.pdf',
       });
 
-      useDesktopStore.setState({
-        fsNodes: [createMockFolder('folder-desktop'), pdfFile],
-        icons: [
-          {
-            id: 'icon-cv',
-            name: 'CV_2026.pdf',
-            icon: '📄',
-            appId: 'pdf',
-            nodeId: 'file-cv',
-            x: 20,
-            y: 20,
-          },
-        ],
-      } as any);
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: pdfFile,
+          appId: 'pdf',
+        }),
+      );
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'CV_2026.pdf' });
@@ -196,27 +155,20 @@ describe('App.tsx - handleOpenApp', () => {
 
   describe('when appId mismatch occurs', () => {
     it('should use calculated appId from getAppIdForMime and show notification', async () => {
-      const mdFile = createMockFile({
+      const mdFile = createMockFileNode({
         id: 'file-notes',
         name: 'notes.md',
         mimeType: 'text/markdown',
         url: 'Desktop/notes.md',
       });
 
-      useDesktopStore.setState({
-        fsNodes: [createMockFolder('folder-desktop'), mdFile],
-        icons: [
-          {
-            id: 'icon-notes',
-            name: 'notes.md',
-            icon: '📄',
-            appId: 'image-viewer',
-            nodeId: 'file-notes',
-            x: 20,
-            y: 20,
-          },
-        ],
-      } as any);
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: mdFile,
+          appId: 'image-viewer',
+        }),
+      );
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'notes.md' });
@@ -236,7 +188,7 @@ describe('App.tsx - handleOpenApp', () => {
         expect(mockNotify).toHaveBeenCalledWith(
           'File type mismatch',
           expect.stringContaining('notepad'),
-          { fcIcon: 'FcWarning' },
+          { fcIcon: 'FcDeleteRow' },
         );
       });
     });
@@ -244,27 +196,20 @@ describe('App.tsx - handleOpenApp', () => {
 
   describe('when file type is not supported', () => {
     it('should show notification and not open any app for .zip files', async () => {
-      const zipFile = createMockFile({
+      const zipFile = createMockFileNode({
         id: 'file-archive',
         name: 'archive.zip',
         mimeType: 'application/zip',
         url: 'Desktop/archive.zip',
       });
 
-      useDesktopStore.setState({
-        fsNodes: [createMockFolder('folder-desktop'), zipFile],
-        icons: [
-          {
-            id: 'icon-archive',
-            name: 'archive.zip',
-            icon: '📄',
-            appId: 'files',
-            nodeId: 'file-archive',
-            x: 20,
-            y: 20,
-          },
-        ],
-      } as any);
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: zipFile,
+          appId: 'files',
+        }),
+      );
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'archive.zip' });
@@ -276,7 +221,7 @@ describe('App.tsx - handleOpenApp', () => {
         expect(mockNotify).toHaveBeenCalledWith(
           'Unsupported file type',
           'The type of file you are trying to open is not supported currently',
-          { fcIcon: 'FcWarning' },
+          { fcIcon: 'FcDeleteRow' },
         );
       });
     });
@@ -284,22 +229,15 @@ describe('App.tsx - handleOpenApp', () => {
 
   describe('when opening a folder', () => {
     it('should open FilesApp with initialFolderId', async () => {
-      const folder = createMockFolder('folder-documents');
+      const folder = createMockFolderNode('folder-documents', { name: 'Documents' });
 
-      useDesktopStore.setState({
-        fsNodes: [folder],
-        icons: [
-          {
-            id: 'icon-documents',
-            name: 'Documents',
-            icon: '📁',
-            appId: 'files',
-            nodeId: 'folder-documents',
-            x: 20,
-            y: 20,
-          },
-        ],
-      } as any);
+      setTestState(
+        useDesktopStore,
+        createTestFolderState({
+          folder,
+          appId: 'files',
+        }),
+      );
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'Documents' });
@@ -318,27 +256,20 @@ describe('App.tsx - handleOpenApp', () => {
 
   describe('edge cases', () => {
     it('should handle file without url by using name as fallback', async () => {
-      const fileWithoutUrl = createMockFile({
+      const fileWithoutUrl = createMockFileNode({
         id: 'file-test',
         name: 'test.txt',
         url: undefined,
         mimeType: 'text/plain',
       });
 
-      useDesktopStore.setState({
-        fsNodes: [createMockFolder('folder-desktop'), fileWithoutUrl],
-        icons: [
-          {
-            id: 'icon-test',
-            name: 'test.txt',
-            icon: '📄',
-            appId: 'notepad',
-            nodeId: 'file-test',
-            x: 20,
-            y: 20,
-          },
-        ],
-      } as any);
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: fileWithoutUrl,
+          appId: 'notepad',
+        }),
+      );
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'test.txt' });
@@ -358,8 +289,9 @@ describe('App.tsx - handleOpenApp', () => {
     });
 
     it('should not crash when node is undefined', async () => {
-      useDesktopStore.setState({
-        fsNodes: [createMockFolder('folder-desktop')],
+      setTestState(useDesktopStore, {
+        windows: [],
+        fsNodes: [createMockFolderNode('folder-desktop', { name: 'Desktop' })],
         icons: [
           {
             id: 'icon-missing',
@@ -371,7 +303,7 @@ describe('App.tsx - handleOpenApp', () => {
             y: 20,
           },
         ],
-      } as any);
+      });
 
       render(<App />);
       const icon = screen.getByRole('button', { name: 'MissingFile.txt' });

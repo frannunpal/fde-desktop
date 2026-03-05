@@ -3,6 +3,7 @@ import type { FSNode } from '@domain/Entities/FileSystem';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 import type { IFileSystem } from '@/Shared/Interfaces/IFileSystem';
+import { getMimeTypeFromExtension } from '@/Shared/Utils/getMimeTypeFromExtension';
 
 const STORAGE_KEY = 'fran-desktop:filesystem';
 
@@ -121,7 +122,8 @@ export class LocalStorageFileSystem implements IFileSystem {
   }
 
   createFile(name: string, content: string, parentId: string | null): FileNode {
-    const file = createFile(name, content, parentId);
+    const mimeType = getMimeTypeFromExtension(name);
+    const file = createFile(name, content, parentId, mimeType);
     this.nodes.set(file.id, file);
     if (parentId) this.addChildToFolder(parentId, file.id);
     this.persist();

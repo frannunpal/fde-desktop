@@ -22,7 +22,7 @@ export const createFile = (
   name: string,
   content: string,
   parentId: string | null = null,
-  mimeType = 'text/plain',
+  mimeType?: string,
   url?: string,
 ): FileNode => ({
   id: crypto.randomUUID(),

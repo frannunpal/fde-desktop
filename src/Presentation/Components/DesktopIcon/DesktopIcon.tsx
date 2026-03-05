@@ -39,7 +39,14 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
       return <FileIcon type="file" name={icon.name} size={32} />;
     }
 
-    return <AppIcon fcIcon={app?.fcIcon} fallback={icon.icon as string} size={32} />;
+    return (
+      <AppIcon
+        fcIcon={app?.fcIcon}
+        fallback={icon.icon as string}
+        size={32}
+        color={app?.iconColor}
+      />
+    );
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {

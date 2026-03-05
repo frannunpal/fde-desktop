@@ -28,7 +28,7 @@ const AppEmptyState: FC<AppEmptyStateProps> = ({ label = 'Work In Progress' }) =
   }, [order]);
 
   return (
-    <div className={classes.root}>
+    <div className={classes.root} data-testid="app-empty-state">
       <ul className={classes.container}>
         {order.map(color => (
           <motion.li

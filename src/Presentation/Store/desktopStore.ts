@@ -4,7 +4,7 @@ import { WindowManagerAdapter } from '@infrastructure/Adapters/WindowManagerAdap
 import { LocalStorageFileSystem } from '@infrastructure/Adapters/LocalStorageFileSystem';
 import { createDesktopIcon } from '@domain/Entities/DesktopIcon';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
-import { APPS } from '@shared/Constants/apps';
+import { APPS, DEFAULT_WINDOW_DIMENSIONS } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { getFsInitStarted, setFsInitStarted } from './fsInitFlag';
 export { resetFsInitFlag } from './fsInitFlag';
@@ -404,10 +404,18 @@ export const useDesktopStore = create<DesktopState>()(
             ...w,
             icon: w.icon ?? app?.icon,
             fcIcon: w.fcIcon ?? app?.fcIcon,
+            iconColor: app?.iconColor,
             canMaximize: app?.canMaximize,
+            minWidth:
+              app?.minWidth === false
+                ? undefined
+                : (app?.minWidth ?? DEFAULT_WINDOW_DIMENSIONS.minWidth),
+            minHeight:
+              app?.minHeight === false
+                ? undefined
+                : (app?.minHeight ?? DEFAULT_WINDOW_DIMENSIONS.minHeight),
           };
         });
-        // Restore the adapter state so the counter starts above all persisted zIndex values
         windowManager.loadWindows(mergedWindows);
         return { ...current, ...p, windows: mergedWindows };
       },

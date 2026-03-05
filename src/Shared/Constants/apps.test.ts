@@ -33,17 +33,23 @@ describe('APPS constant', () => {
     for (const app of APPS) {
       if (app.defaultWidth !== undefined) expect(app.defaultWidth).toBeGreaterThan(0);
       if (app.defaultHeight !== undefined) expect(app.defaultHeight).toBeGreaterThan(0);
-      if (app.minWidth !== undefined) expect(app.minWidth).toBeGreaterThan(0);
-      if (app.minHeight !== undefined) expect(app.minHeight).toBeGreaterThan(0);
+      if (app.minWidth !== undefined && app.minWidth !== false)
+        expect(app.minWidth).toBeGreaterThan(0);
+      if (app.minHeight !== undefined && app.minHeight !== false)
+        expect(app.minHeight).toBeGreaterThan(0);
     }
   });
 
   it('min dimensions should not exceed default dimensions', () => {
     for (const app of APPS) {
-      if (app.defaultWidth !== undefined && app.minWidth !== undefined) {
+      if (app.defaultWidth !== undefined && app.minWidth !== undefined && app.minWidth !== false) {
         expect(app.minWidth).toBeLessThanOrEqual(app.defaultWidth);
       }
-      if (app.defaultHeight !== undefined && app.minHeight !== undefined) {
+      if (
+        app.defaultHeight !== undefined &&
+        app.minHeight !== undefined &&
+        app.minHeight !== false
+      ) {
         expect(app.minHeight).toBeLessThanOrEqual(app.defaultHeight);
       }
     }

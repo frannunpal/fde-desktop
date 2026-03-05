@@ -49,7 +49,10 @@ const ExternalLinkApp: FC<WindowContentProps & { config: ExternalLinkAppConfig }
           <br />
           Click below to go to my {config.title} profile.
         </Text>
-        <Button leftSection={<BiIcon name={config.icon} size={16} />} onClick={handleOpenInBrowser}>
+        <Button
+          leftSection={<BiIcon name={config.icon} size={16} color={config.iconColor} />}
+          onClick={handleOpenInBrowser}
+        >
           {config.buttonLabel}
         </Button>
       </Stack>

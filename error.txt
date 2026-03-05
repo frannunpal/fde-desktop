@@ -1,0 +1,658 @@
+
+Running 17 tests using 12 workers
+
+  -   1 [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:86:8 › Apps Visual Tests › context menu visual snapshot
+  ✓   4 [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:79:3 › Apps Visual Tests › taskbar visual snapshot (3.7s)
+  ✓   7 [chromium-visual] › tests/visual/desktop/desktop-layout.visual.spec.ts:20:3 › Desktop Layout Visual › desktop icons visible (3.8s)
+  ✓  13 [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:68:3 › Apps Visual Tests › launcher menu visual snapshot (4.4s)
+  ✓   9 [chromium-visual] › tests/visual/desktop/desktop-layout.visual.spec.ts:15:3 › Desktop Layout Visual › desktop baseline with icons (4.6s)
+  ✓  12 [chromium-visual] › tests/visual/apps/image-viewer.visual.spec.ts:38:3 › Image Viewer Visual › image viewer controls (4.7s)
+  ✘   3 [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:49:3 › Apps Visual Tests › terminal app visual snapshot (4.9s)
+  ✘   5 [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:15:3 › Notepad Visual › empty notepad window (4.9s)
+  ✘   8 [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:48:3 › Notepad Visual › notepad toolbar buttons (4.9s)
+  ✘   6 [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:15:3 › Apps Visual Tests › settings app visual snapshot (5.3s)
+  ✘  10 [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:34:3 › Apps Visual Tests › files app visual snapshot (5.2s)
+  ✘   2 [chromium-visual] › tests/visual/apps/image-viewer.visual.spec.ts:15:3 › Image Viewer Visual › image viewer with image loaded (5.6s)
+  ✘  11 [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:30:3 › Notepad Visual › notepad with content loaded from file (5.8s)
+  ✓  14 [chromium-visual] › tests/visual/desktop/desktop-layout.visual.spec.ts:27:3 › Desktop Layout Visual › taskbar visible at bottom (3.0s)
+  ✘  17 [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:55:3 › File Opening Visual › opening PDF file shows PDF viewer (3.8s)
+  ✘  16 [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:34:3 › File Opening Visual › opening image file shows image viewer (4.0s)
+  ✘  15 [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:15:3 › File Opening Visual › opening markdown file shows notepad with content (4.7s)
+
+
+  1) [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:15:3 › Apps Visual Tests › settings app visual snapshot 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-settings"]')
+      102 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: settings-app.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(settings-app.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-settings"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-settings">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 102 pixels (ratio 0.01 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-settings"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-settings">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 102 pixels (ratio 0.01 of all image pixels) are different.[22m
+
+
+      29 |     await page.waitForTimeout(500);
+      30 |
+    > 31 |     await expect(settingsWindow).toHaveScreenshot('settings-app.png');
+         |                                  ^
+      32 |   });
+      33 |
+      34 |   test('files app visual snapshot', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/apps/apps.visual.spec.ts:31:34
+
+    attachment #1: settings-app (image/png) ────────────────────────────────────────────────────────
+    Expected: tests/visual/apps/apps.visual.spec.ts-snapshots/settings-app-chromium-visual-linux.png
+    Received: test-results/apps-apps.visual-Apps-Visu-9ed9d-ettings-app-visual-snapshot-chromium-visual/settings-app-actual.png
+    Diff:     test-results/apps-apps.visual-Apps-Visu-9ed9d-ettings-app-visual-snapshot-chromium-visual/settings-app-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/apps-apps.visual-Apps-Visu-9ed9d-ettings-app-visual-snapshot-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/apps-apps.visual-Apps-Visu-9ed9d-ettings-app-visual-snapshot-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/apps-apps.visual-Apps-Visu-9ed9d-ettings-app-visual-snapshot-chromium-visual/error-context.md
+
+  2) [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:34:3 › Apps Visual Tests › files app visual snapshot 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-files"]')
+      776 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: files-app.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(files-app.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-files"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-files">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 776 pixels (ratio 0.01 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-files"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-files">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 776 pixels (ratio 0.01 of all image pixels) are different.[22m
+
+
+      44 |     await page.waitForTimeout(500);
+      45 |
+    > 46 |     await expect(filesWindow).toHaveScreenshot('files-app.png');
+         |                               ^
+      47 |   });
+      48 |
+      49 |   test('terminal app visual snapshot', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/apps/apps.visual.spec.ts:46:31
+
+    attachment #1: files-app (image/png) ───────────────────────────────────────────────────────────
+    Expected: tests/visual/apps/apps.visual.spec.ts-snapshots/files-app-chromium-visual-linux.png
+    Received: test-results/apps-apps.visual-Apps-Visual-Tests-files-app-visual-snapshot-chromium-visual/files-app-actual.png
+    Diff:     test-results/apps-apps.visual-Apps-Visual-Tests-files-app-visual-snapshot-chromium-visual/files-app-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/apps-apps.visual-Apps-Visual-Tests-files-app-visual-snapshot-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/apps-apps.visual-Apps-Visual-Tests-files-app-visual-snapshot-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/apps-apps.visual-Apps-Visual-Tests-files-app-visual-snapshot-chromium-visual/error-context.md
+
+  3) [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:49:3 › Apps Visual Tests › terminal app visual snapshot 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-terminal"]')
+      10157 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: terminal-app.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(terminal-app.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-terminal"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-terminal">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 10157 pixels (ratio 0.03 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-terminal"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-terminal">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 10157 pixels (ratio 0.03 of all image pixels) are different.[22m
+
+
+      63 |     await expect(emptyState).toBeVisible({ timeout: 3000 });
+      64 |
+    > 65 |     await expect(terminalWindow).toHaveScreenshot('terminal-app.png');
+         |                                  ^
+      66 |   });
+      67 |
+      68 |   test('launcher menu visual snapshot', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/apps/apps.visual.spec.ts:65:34
+
+    attachment #1: terminal-app (image/png) ────────────────────────────────────────────────────────
+    Expected: tests/visual/apps/apps.visual.spec.ts-snapshots/terminal-app-chromium-visual-linux.png
+    Received: test-results/apps-apps.visual-Apps-Visu-a15fd-erminal-app-visual-snapshot-chromium-visual/terminal-app-actual.png
+    Diff:     test-results/apps-apps.visual-Apps-Visu-a15fd-erminal-app-visual-snapshot-chromium-visual/terminal-app-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/apps-apps.visual-Apps-Visu-a15fd-erminal-app-visual-snapshot-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/apps-apps.visual-Apps-Visu-a15fd-erminal-app-visual-snapshot-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/apps-apps.visual-Apps-Visu-a15fd-erminal-app-visual-snapshot-chromium-visual/error-context.md
+
+  4) [chromium-visual] › tests/visual/apps/image-viewer.visual.spec.ts:15:3 › Image Viewer Visual › image viewer with image loaded 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-image-viewer"]')
+      1655 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: image-viewer-loaded.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(image-viewer-loaded.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-image-viewer"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-image-viewer">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 1655 pixels (ratio 0.01 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-image-viewer"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-image-viewer">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 1655 pixels (ratio 0.01 of all image pixels) are different.[22m
+
+
+      33 |     await page.waitForTimeout(1000);
+      34 |
+    > 35 |     await expect(imageWindow).toHaveScreenshot('image-viewer-loaded.png');
+         |                               ^
+      36 |   });
+      37 |
+      38 |   test('image viewer controls', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/apps/image-viewer.visual.spec.ts:35:31
+
+    attachment #1: image-viewer-loaded (image/png) ─────────────────────────────────────────────────
+    Expected: tests/visual/apps/image-viewer.visual.spec.ts-snapshots/image-viewer-loaded-chromium-visual-linux.png
+    Received: test-results/apps-image-viewer.visual-I-56fed-ge-viewer-with-image-loaded-chromium-visual/image-viewer-loaded-actual.png
+    Diff:     test-results/apps-image-viewer.visual-I-56fed-ge-viewer-with-image-loaded-chromium-visual/image-viewer-loaded-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/apps-image-viewer.visual-I-56fed-ge-viewer-with-image-loaded-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/apps-image-viewer.visual-I-56fed-ge-viewer-with-image-loaded-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/apps-image-viewer.visual-I-56fed-ge-viewer-with-image-loaded-chromium-visual/error-context.md
+
+  5) [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:15:3 › Notepad Visual › empty notepad window 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-notepad"]')
+      3466 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: notepad-empty.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(notepad-empty.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-notepad">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    2 × waiting for element to be stable[22m
+    [2m      - element is not stable[22m
+    [2m    - retrying scroll into view action[22m
+    [2m    - waiting 20ms[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 3466 pixels (ratio 0.01 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-notepad">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 3466 pixels (ratio 0.01 of all image pixels) are different.[22m
+
+
+      25 |     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+      26 |
+    > 27 |     await expect(notepadWindow).toHaveScreenshot('notepad-empty.png');
+         |                                 ^
+      28 |   });
+      29 |
+      30 |   test('notepad with content loaded from file', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/apps/notepad.visual.spec.ts:27:33
+
+    attachment #1: notepad-empty (image/png) ───────────────────────────────────────────────────────
+    Expected: tests/visual/apps/notepad.visual.spec.ts-snapshots/notepad-empty-chromium-visual-linux.png
+    Received: test-results/apps-notepad.visual-Notepad-Visual-empty-notepad-window-chromium-visual/notepad-empty-actual.png
+    Diff:     test-results/apps-notepad.visual-Notepad-Visual-empty-notepad-window-chromium-visual/notepad-empty-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/apps-notepad.visual-Notepad-Visual-empty-notepad-window-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/apps-notepad.visual-Notepad-Visual-empty-notepad-window-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/apps-notepad.visual-Notepad-Visual-empty-notepad-window-chromium-visual/error-context.md
+
+  6) [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:30:3 › Notepad Visual › notepad with content loaded from file 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-notepad"]')
+      6732 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: notepad-with-content.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(notepad-with-content.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-notepad">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 6732 pixels (ratio 0.02 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-notepad">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 6732 pixels (ratio 0.02 of all image pixels) are different.[22m
+
+
+      43 |     await page.waitForTimeout(1500);
+      44 |
+    > 45 |     await expect(notepadWindow).toHaveScreenshot('notepad-with-content.png');
+         |                                 ^
+      46 |   });
+      47 |
+      48 |   test('notepad toolbar buttons', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/apps/notepad.visual.spec.ts:45:33
+
+    attachment #1: notepad-with-content (image/png) ────────────────────────────────────────────────
+    Expected: tests/visual/apps/notepad.visual.spec.ts-snapshots/notepad-with-content-chromium-visual-linux.png
+    Received: test-results/apps-notepad.visual-Notepa-d6acb-th-content-loaded-from-file-chromium-visual/notepad-with-content-actual.png
+    Diff:     test-results/apps-notepad.visual-Notepa-d6acb-th-content-loaded-from-file-chromium-visual/notepad-with-content-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/apps-notepad.visual-Notepa-d6acb-th-content-loaded-from-file-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/apps-notepad.visual-Notepa-d6acb-th-content-loaded-from-file-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/apps-notepad.visual-Notepa-d6acb-th-content-loaded-from-file-chromium-visual/error-context.md
+
+  7) [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:48:3 › Notepad Visual › notepad toolbar buttons 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-notepad"]').locator('nav, [role="toolbar"]').first()
+      359 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: notepad-toolbar.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(notepad-toolbar.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]').locator('nav, [role="toolbar"]').first()[22m
+    [2m    - locator resolved to <div role="toolbar" class="_toolbar_1spnn_11" aria-label="Text formatting">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    2 × waiting for element to be stable[22m
+    [2m      - element is not stable[22m
+    [2m    - retrying scroll into view action[22m
+    [2m    - waiting 20ms[22m
+    [2m    - waiting for element to be stable[22m
+    [2m    - element is not stable[22m
+    [2m  - retrying scroll into view action[22m
+    [2m    - waiting 100ms[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 359 pixels (ratio 0.02 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]').locator('nav, [role="toolbar"]').first()[22m
+    [2m    - locator resolved to <div role="toolbar" class="_toolbar_1spnn_11" aria-label="Text formatting">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 359 pixels (ratio 0.02 of all image pixels) are different.[22m
+
+
+      59 |     const toolbar = notepadWindow.locator('nav, [role="toolbar"]').first();
+      60 |     if ((await toolbar.count()) > 0) {
+    > 61 |       await expect(toolbar).toHaveScreenshot('notepad-toolbar.png');
+         |                             ^
+      62 |     }
+      63 |   });
+      64 | });
+        at /home/francisque/repos/fran-desktop/tests/visual/apps/notepad.visual.spec.ts:61:29
+
+    attachment #1: notepad-toolbar (image/png) ─────────────────────────────────────────────────────
+    Expected: tests/visual/apps/notepad.visual.spec.ts-snapshots/notepad-toolbar-chromium-visual-linux.png
+    Received: test-results/apps-notepad.visual-Notepad-Visual-notepad-toolbar-buttons-chromium-visual/notepad-toolbar-actual.png
+    Diff:     test-results/apps-notepad.visual-Notepad-Visual-notepad-toolbar-buttons-chromium-visual/notepad-toolbar-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/apps-notepad.visual-Notepad-Visual-notepad-toolbar-buttons-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/apps-notepad.visual-Notepad-Visual-notepad-toolbar-buttons-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/apps-notepad.visual-Notepad-Visual-notepad-toolbar-buttons-chromium-visual/error-context.md
+
+  8) [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:15:3 › File Opening Visual › opening markdown file shows notepad with content 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-notepad"]')
+      3786 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: notepad-with-markdown-content.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(notepad-with-markdown-content.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-notepad">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 3786 pixels (ratio 0.01 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-notepad"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-notepad">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 3786 pixels (ratio 0.01 of all image pixels) are different.[22m
+
+
+      29 |     await page.waitForTimeout(1000);
+      30 |
+    > 31 |     await expect(notepadWindow).toHaveScreenshot('notepad-with-markdown-content.png');
+         |                                 ^
+      32 |   });
+      33 |
+      34 |   test('opening image file shows image viewer', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/desktop/file-opening.visual.spec.ts:31:33
+
+    attachment #1: notepad-with-markdown-content (image/png) ───────────────────────────────────────
+    Expected: tests/visual/desktop/file-opening.visual.spec.ts-snapshots/notepad-with-markdown-content-chromium-visual-linux.png
+    Received: test-results/desktop-file-opening.visua-7fcc6--shows-notepad-with-content-chromium-visual/notepad-with-markdown-content-actual.png
+    Diff:     test-results/desktop-file-opening.visua-7fcc6--shows-notepad-with-content-chromium-visual/notepad-with-markdown-content-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/desktop-file-opening.visua-7fcc6--shows-notepad-with-content-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/desktop-file-opening.visua-7fcc6--shows-notepad-with-content-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/desktop-file-opening.visua-7fcc6--shows-notepad-with-content-chromium-visual/error-context.md
+
+  9) [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:34:3 › File Opening Visual › opening image file shows image viewer 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-image-viewer"]')
+      2065 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: image-viewer-with-image.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(image-viewer-with-image.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-image-viewer"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-image-viewer">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    2 × waiting for element to be stable[22m
+    [2m      - element is not stable[22m
+    [2m    - retrying scroll into view action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be stable[22m
+    [2m      - element is not stable[22m
+    [2m    - retrying scroll into view action[22m
+    [2m      - waiting 100ms[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 2065 pixels (ratio 0.01 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-image-viewer"]')[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-image-viewer">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 2065 pixels (ratio 0.01 of all image pixels) are different.[22m
+
+
+      50 |     await expect(imageWindow).toBeVisible({ timeout: 5000 });
+      51 |
+    > 52 |     await expect(imageWindow).toHaveScreenshot('image-viewer-with-image.png');
+         |                               ^
+      53 |   });
+      54 |
+      55 |   test('opening PDF file shows PDF viewer', async ({ page }) => {
+        at /home/francisque/repos/fran-desktop/tests/visual/desktop/file-opening.visual.spec.ts:52:31
+
+    attachment #1: image-viewer-with-image (image/png) ─────────────────────────────────────────────
+    Expected: tests/visual/desktop/file-opening.visual.spec.ts-snapshots/image-viewer-with-image-chromium-visual-linux.png
+    Received: test-results/desktop-file-opening.visua-9652e-age-file-shows-image-viewer-chromium-visual/image-viewer-with-image-actual.png
+    Diff:     test-results/desktop-file-opening.visua-9652e-age-file-shows-image-viewer-chromium-visual/image-viewer-with-image-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/desktop-file-opening.visua-9652e-age-file-shows-image-viewer-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/desktop-file-opening.visua-9652e-age-file-shows-image-viewer-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/desktop-file-opening.visua-9652e-age-file-shows-image-viewer-chromium-visual/error-context.md
+
+  10) [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:55:3 › File Opening Visual › opening PDF file shows PDF viewer 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveScreenshot[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-testid="window-pdf"]').first()
+      2475 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: pdf-viewer.png
+
+    Call log:
+    [2m  - Expect "toHaveScreenshot(pdf-viewer.png)" with timeout 5000ms[22m
+    [2m    - verifying given screenshot expectation[22m
+    [2m  - waiting for locator('[data-testid="window-pdf"]').first()[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-pdf">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    2 × waiting for element to be stable[22m
+    [2m      - element is not stable[22m
+    [2m    - retrying scroll into view action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be stable[22m
+    [2m      - element is not stable[22m
+    [2m    - retrying scroll into view action[22m
+    [2m      - waiting 100ms[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - 2475 pixels (ratio 0.01 of all image pixels) are different.[22m
+    [2m  - waiting 100ms before taking screenshot[22m
+    [2m  - waiting for locator('[data-testid="window-pdf"]').first()[22m
+    [2m    - locator resolved to <div class="_root_c8ds4_1" data-testid="window-pdf">…</div>[22m
+    [2m  - taking element screenshot[22m
+    [2m    - disabled all CSS animations[22m
+    [2m  - waiting for fonts to load...[22m
+    [2m  - fonts loaded[22m
+    [2m  - attempting scroll into view action[22m
+    [2m    - waiting for element to be stable[22m
+    [2m  - captured a stable screenshot[22m
+    [2m  - 2475 pixels (ratio 0.01 of all image pixels) are different.[22m
+
+
+      67 |     await expect(pdfWindow).toBeVisible({ timeout: 5000 });
+      68 |
+    > 69 |     await expect(pdfWindow).toHaveScreenshot('pdf-viewer.png');
+         |                             ^
+      70 |   });
+      71 | });
+      72 |
+        at /home/francisque/repos/fran-desktop/tests/visual/desktop/file-opening.visual.spec.ts:69:29
+
+    attachment #1: pdf-viewer (image/png) ──────────────────────────────────────────────────────────
+    Expected: tests/visual/desktop/file-opening.visual.spec.ts-snapshots/pdf-viewer-chromium-visual-linux.png
+    Received: test-results/desktop-file-opening.visua-fb4b4-g-PDF-file-shows-PDF-viewer-chromium-visual/pdf-viewer-actual.png
+    Diff:     test-results/desktop-file-opening.visua-fb4b4-g-PDF-file-shows-PDF-viewer-chromium-visual/pdf-viewer-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/desktop-file-opening.visua-fb4b4-g-PDF-file-shows-PDF-viewer-chromium-visual/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/desktop-file-opening.visua-fb4b4-g-PDF-file-shows-PDF-viewer-chromium-visual/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/desktop-file-opening.visua-fb4b4-g-PDF-file-shows-PDF-viewer-chromium-visual/error-context.md
+
+  10 failed
+    [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:15:3 › Apps Visual Tests › settings app visual snapshot 
+    [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:34:3 › Apps Visual Tests › files app visual snapshot 
+    [chromium-visual] › tests/visual/apps/apps.visual.spec.ts:49:3 › Apps Visual Tests › terminal app visual snapshot 
+    [chromium-visual] › tests/visual/apps/image-viewer.visual.spec.ts:15:3 › Image Viewer Visual › image viewer with image loaded 
+    [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:15:3 › Notepad Visual › empty notepad window 
+    [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:30:3 › Notepad Visual › notepad with content loaded from file 
+    [chromium-visual] › tests/visual/apps/notepad.visual.spec.ts:48:3 › Notepad Visual › notepad toolbar buttons 
+    [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:15:3 › File Opening Visual › opening markdown file shows notepad with content 
+    [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:34:3 › File Opening Visual › opening image file shows image viewer 
+    [chromium-visual] › tests/visual/desktop/file-opening.visual.spec.ts:55:3 › File Opening Visual › opening PDF file shows PDF viewer 
+  1 skipped
+  6 passed (9.6s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

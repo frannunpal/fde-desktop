@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 import { makeWindowInput } from '@/Shared/Testing/Utils/makeWindowInput';
@@ -106,10 +106,12 @@ describe('Window component', () => {
     render(<Window window={win} />, { wrapper });
 
     // Act
-    fireEvent.click(screen.getByLabelText('Close'));
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Close'));
+    });
 
     // Assert — animation is mocked (controls.start resolves instantly)
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(useDesktopStore.getState().windows).toHaveLength(0);
     });
   });
@@ -121,10 +123,12 @@ describe('Window component', () => {
     render(<Window window={win} />, { wrapper });
 
     // Act
-    fireEvent.click(screen.getByLabelText('Minimize'));
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Minimize'));
+    });
 
     // Assert
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(useDesktopStore.getState().windows[0].state).toBe('minimized');
     });
   });
@@ -320,13 +324,14 @@ it('should show modal when closeInterceptor returns false and modal matches curr
   registerCloseInterceptor(win.id, interceptor);
 
   // Act - try to close the window
-  fireEvent.click(screen.getByLabelText('Close'));
-
-  // Wait for modal to appear
-  await screen.findByText('Unsaved Changes');
+  await act(async () => {
+    fireEvent.click(screen.getByLabelText('Close'));
+  });
 
   // Assert - modal should be visible (interceptor prevented close)
-  expect(screen.getByText('Unsaved Changes')).toBeInTheDocument();
+  await waitFor(async () => {
+    expect(await screen.findByText('Unsaved Changes')).toBeInTheDocument();
+  });
 });
 
 it('should not show modal when closeInterceptor returns true (not dirty)', async () => {
@@ -342,10 +347,12 @@ it('should not show modal when closeInterceptor returns true (not dirty)', async
   registerCloseInterceptor(win.id, interceptor);
 
   // Act - try to close the window
-  fireEvent.click(screen.getByLabelText('Close'));
+  await act(async () => {
+    fireEvent.click(screen.getByLabelText('Close'));
+  });
 
   // Assert - window should be closed, no modal visible
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument();
     expect(useCloseModalStore.getState().isOpen).toBe(false);
   });

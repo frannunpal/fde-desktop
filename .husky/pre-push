@@ -1,3 +1,3 @@
 #!/bin/bash
 bun run lint || exit 1
-bun run test:run || exit 1
+bun run test:all || exit 1

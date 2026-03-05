@@ -15,9 +15,15 @@
     },
     {
       "name": "wallpaper.jpg",
-      "folder": "Images",
+      "folder": "Desktop",
       "mimeType": "image/jpg",
-      "url": "Images/wallpaper.jpg"
+      "url": "Desktop/wallpaper.jpg"
+    },
+    {
+      "name": "sample-image.png",
+      "folder": "Desktop",
+      "mimeType": "image/png",
+      "url": "Desktop/sample-image.png"
     },
     {
       "name": "wallpaper2.jpg",

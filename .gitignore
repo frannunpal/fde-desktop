@@ -44,7 +44,7 @@ dist-electron
 /blob-report/
 /playwright/.cache/
 
-# Playwright visual snapshots (local only, not in git)
+# Playwright visual snapshots (local test failures, baselines are committed)
 **/*-snapshots/
 **/*.png
 !**/test-assets/**/*.png

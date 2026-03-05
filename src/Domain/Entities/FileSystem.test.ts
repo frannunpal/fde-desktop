@@ -69,12 +69,12 @@ describe('FileSystem Entities', () => {
       expect(file.type).toBe('file');
     });
 
-    it('should set mimeType to "text/plain" by default', () => {
+    it('should allow undefined mimeType by default', () => {
       // Arrange & Act
-      const file = createFile('notes.txt', 'content');
+      const file = createFile('file.xyz', 'content');
 
       // Assert
-      expect(file.mimeType).toBe('text/plain');
+      expect(file.mimeType).toBeUndefined();
     });
 
     it('should accept a custom mimeType', () => {

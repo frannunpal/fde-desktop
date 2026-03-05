@@ -1,86 +1,71 @@
 import { test, expect } from '@playwright/test';
+import { closeDefaultPdfWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
 
 test.describe('File Opening Visual', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-
-    // Wait for desktop icons to load
+    await page.reload();
+    await page.waitForLoadState('networkidle');
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
+
+    await closeDefaultPdfWindow(page);
   });
 
   test('opening markdown file shows notepad with content', async ({ page }) => {
-    // Find a markdown file icon on desktop
-    const mdIcon = page.locator('[aria-label*=".md"]').first();
+    const mdIcon = page.locator('[role="button"][aria-label*=".md"]').first();
 
-    if ((await mdIcon.count()) > 0) {
-      // Double-click to open
-      await mdIcon.dblclick();
-
-      // Wait for window to appear
-      await page.waitForSelector('[data-testid="window-notepad"], [aria-label*="Notepad"]', {
-        timeout: 5000,
-      });
-
-      // Wait for content to load
-      await page.waitForTimeout(1000);
-
-      // Take screenshot of the window
-      const notepadWindow = page
-        .locator('[data-testid="window-notepad"], [aria-label*="Notepad"]')
-        .first();
-      await expect(notepadWindow).toHaveScreenshot('notepad-with-markdown-content.png');
-    } else {
-      // Skip if no markdown file exists
+    if ((await mdIcon.count()) === 0) {
       test.skip();
+      return;
     }
+
+    await page.waitForTimeout(500);
+    await mdIcon.dblclick();
+
+    const notepadWindow = page.locator('[data-testid="window-notepad"]');
+    await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+
+    await page.waitForTimeout(1000);
+
+    await expect(notepadWindow).toHaveScreenshot('notepad-with-markdown-content.png');
   });
 
   test('opening image file shows image viewer', async ({ page }) => {
-    // Find an image file icon on desktop
     const imageIcon = page
-      .locator('[aria-label*=".jpg"], [aria-label*=".png"], [aria-label*=".jpeg"]')
+      .locator(
+        '[role="button"][aria-label*=".jpg"], [role="button"][aria-label*=".png"], [role="button"][aria-label*=".jpeg"]',
+      )
       .first();
 
-    if ((await imageIcon.count()) > 0) {
-      // Double-click to open
-      await imageIcon.dblclick();
-
-      // Wait for window to appear
-      await page.waitForSelector('[data-testid="window-image-viewer"], [aria-label*="Image"]', {
-        timeout: 5000,
-      });
-
-      // Take screenshot
-      const imageWindow = page
-        .locator('[data-testid="window-image-viewer"], [aria-label*="Image"]')
-        .first();
-      await expect(imageWindow).toHaveScreenshot('image-viewer-with-image.png');
-    } else {
-      // Skip if no image file exists
+    if ((await imageIcon.count()) === 0) {
       test.skip();
+      return;
     }
+
+    await page.waitForTimeout(500);
+    await imageIcon.dblclick();
+
+    const imageWindow = page.locator('[data-testid="window-image-viewer"]');
+    await expect(imageWindow).toBeVisible({ timeout: 5000 });
+
+    await expect(imageWindow).toHaveScreenshot('image-viewer-with-image.png');
   });
 
   test('opening PDF file shows PDF viewer', async ({ page }) => {
-    // Find a PDF file icon on desktop
-    const pdfIcon = page.locator('[aria-label*=".pdf"]').first();
+    const pdfIcon = page.locator('[role="button"][aria-label*=".pdf"]').first();
 
-    if ((await pdfIcon.count()) > 0) {
-      // Double-click to open
-      await pdfIcon.dblclick();
-
-      // Wait for window to appear
-      await page.waitForSelector('[data-testid="window-pdf"], [aria-label*="PDF"]', {
-        timeout: 5000,
-      });
-
-      // Take screenshot
-      const pdfWindow = page.locator('[data-testid="window-pdf"], [aria-label*="PDF"]').first();
-      await expect(pdfWindow).toHaveScreenshot('pdf-viewer.png');
-    } else {
-      // Skip if no PDF file exists
+    if ((await pdfIcon.count()) === 0) {
       test.skip();
+      return;
     }
+
+    await page.waitForTimeout(500);
+    await pdfIcon.dblclick();
+
+    const pdfWindow = page.locator('[data-testid="window-pdf"]').first();
+    await expect(pdfWindow).toBeVisible({ timeout: 5000 });
+
+    await expect(pdfWindow).toHaveScreenshot('pdf-viewer.png');
   });
 });
