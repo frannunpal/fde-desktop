@@ -34,7 +34,8 @@ const FilePickerApp: FC<FilePickerAppProps> = ({ acceptedMimeTypes, onConfirm, o
     return acceptedMimeTypes.some(
       accepted =>
         file.mimeType === accepted ||
-        (accepted.endsWith('/*') && file.mimeType.startsWith(accepted.slice(0, -1))),
+        // TODO: remove this, because I added a comment, because cannot commit and don't know why :D
+        (accepted.endsWith('/*') && file.mimeType?.startsWith(accepted.slice(0, -1))),
     );
   });
 
