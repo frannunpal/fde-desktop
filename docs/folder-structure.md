@@ -48,7 +48,8 @@ Infrastructure/
     ├── DefaultThemeProvider.ts   # Theme provider
     ├── LocalStorageFileSystem.ts # FS persistence
     ├── MantineThemeAdapter.ts    # Mantine adapter
-    └── WindowManagerAdapter.ts   # Window manager
+    ├── WindowManagerAdapter.ts   # Window manager
+    └── i18n.ts                   # Internationalization config
 ```
 
 ## Presentation Layer (`src/Presentation/`)
@@ -105,7 +106,8 @@ Presentation/
 │   ├── useDownload.ts      # Streaming downloads with progress
 │   ├── useApplyFont.ts     # Apply font globally
 │   ├── useIsDirty.ts       # Track unsaved changes
-│   └── useCloseInterceptor.tsx # Intercept window close for dirty state
+│   ├── useCloseInterceptor.tsx # Intercept window close for dirty state
+│   └── useI18n.ts          # Internationalization hook
 │
 ├── Store/
 │   ├── desktopStore.ts     # Main desktop state (windows, icons, fs)
@@ -130,6 +132,17 @@ Shared/
 │   ├── Colors.ts           # Color palette
 │   ├── Fonts.ts            # Font stacks and Google Fonts URLs
 │   └── Icons.ts            # Icon mappings
+│
+├── Locales/                # Translation files
+│   ├── en/                 # English translations
+│   │   ├── common.json     # Common UI strings
+│   │   ├── apps.json       # App names and descriptions
+│   │   ├── settings.json   # Settings sections
+│   │   ├── window.json     # Window-related strings
+│   │   ├── contextMenu.json # Context menu strings
+│   │   └── notifications.json # Notification strings
+│   └── es/                 # Spanish translations
+│       └── ...             # Same structure as en/
 │
 ├── Interfaces/
 │   ├── AppEntry.ts         # App interface (id, name, icon, fcIcon, dimensions)
@@ -186,6 +199,9 @@ Shared/
 | The main store              | `src/Presentation/Store/desktopStore.ts`                             |
 | Settings store              | `src/Presentation/Store/settingsStore.ts`                            |
 | Temp memory store           | `src/Presentation/Store/AppTempMemory.ts`                            |
+| i18n configuration          | `src/Infrastructure/i18n.ts`                                         |
+| Translation files           | `src/Shared/Locales/`                                                |
+| useI18n hook                | `src/Presentation/Hooks/useI18n.ts`                                  |
 | Window component            | `src/Presentation/Components/Window/Window.tsx`                      |
 | Hook for opening apps       | `src/Presentation/Hooks/useOpenApp.ts`                               |
 | Hook for tracking changes   | `src/Presentation/Hooks/useIsDirty.ts`                               |

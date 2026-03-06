@@ -105,3 +105,24 @@
 .notifButton:hover {
   background: var(--color-surface-hover);
 }
+
+.langButton {
+  height: 28px;
+  width: 28px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-bg);
+  color: inherit;
+  overflow: visible;
+  padding: 0;
+  line-height: 0;
+}
+
+.langButton:hover {
+  background: var(--color-surface-hover);
+}

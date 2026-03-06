@@ -1,5 +1,5 @@
 export interface SettingsSection {
-  id: 'wallpaper' | 'appearance' | 'launcher' | 'font' | 'reset';
+  id: 'wallpaper' | 'appearance' | 'launcher' | 'font' | 'language' | 'reset';
   label: string;
   fcIcon: string;
   description: string;
@@ -29,6 +29,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Font',
     fcIcon: 'FcEditImage',
     description: 'Select the system font family.',
+  },
+  {
+    id: 'language',
+    label: 'Language',
+    fcIcon: 'FcGlobe',
+    description: 'Choose your preferred language.',
   },
   {
     id: 'reset',

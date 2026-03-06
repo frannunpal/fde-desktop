@@ -1,5 +1,6 @@
 import { type FC, useCallback, useState, useEffect } from 'react';
 import { Badge, Button, Group, Paper, Radio, Slider, Stack, Text, TextInput } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { AVAILABLE_FONTS, GOOGLE_FONTS_HREF } from '@/Shared/Constants/Fonts';
 import { useFontDownload } from '@presentation/Hooks/useFontDownload';
@@ -14,13 +15,13 @@ const FontDownloadStatus: FC<{
   error: string | null;
   onDownload: () => void;
   isDownloaded: boolean;
-}> = ({ fontLabel, status, error, onDownload, isDownloaded }) => {
-  if (isDownloaded || status === 'done') return null;
+}> = ({ status, error, onDownload }) => {
+  const { t } = useTranslation('settings');
 
   if (error) {
     return (
       <Badge color={ERROR_COLOR} variant="filled" size="sm" aria-label={`Download error: ${error}`}>
-        error
+        {t('common:status.error')}
       </Badge>
     );
   }
@@ -31,14 +32,15 @@ const FontDownloadStatus: FC<{
       variant="light"
       onClick={onDownload}
       loading={status === 'downloading'}
-      aria-label={`Download ${fontLabel}`}
+      aria-label={t('font.download')}
     >
-      Download
+      {t('font.download')}
     </Button>
   );
 };
 
 const FontSettings: FC = () => {
+  const { t } = useTranslation('settings');
   const font = useSettingsStore(state => state.font);
   const setFont = useSettingsStore(state => state.setFont);
   const fontSize = useSettingsStore(state => state.fontSize);
@@ -49,7 +51,6 @@ const FontSettings: FC = () => {
   const [activeDownload, setActiveDownload] = useState<string | null>(null);
   const fontDownload = useFontDownload(activeDownload);
 
-  // Sync successful downloads to the settings store
   useEffect(() => {
     if (fontDownload.isSuccess && fontDownload.data?.success && activeDownload) {
       if (!downloadedFonts.includes(activeDownload)) {
@@ -88,7 +89,6 @@ const FontSettings: FC = () => {
     if (!trimmed) return;
     const familyParam = trimmed.replace(/\s+/g, '+');
     const href = `https://fonts.googleapis.com/css2?family=${familyParam}&display=swap`;
-    // Store with the actual font name (no prefix)
     (GOOGLE_FONTS_HREF as Record<string, string>)[trimmed] = href;
     setActiveDownload(trimmed);
   }, []);
@@ -99,13 +99,17 @@ const FontSettings: FC = () => {
   return (
     <Stack gap="md" p="md">
       <Text fw={600} size="lg">
-        Font
+        {t('font.title')}
       </Text>
       <Text size="sm" c="dimmed">
-        Changes the font across the entire desktop interface. Fonts must be downloaded before use.
+        {t('font.description')}
       </Text>
 
-      <Radio.Group value={font} onChange={setFont} aria-label="Font selection">
+      <Radio.Group
+        value={font}
+        onChange={setFont}
+        aria-label={t('font.selectionAria', { defaultValue: 'Font selection' })}
+      >
         <Stack gap="xs">
           {AVAILABLE_FONTS.map(f => {
             const hasGoogleFont = !!GOOGLE_FONTS_HREF[f.value];
@@ -165,7 +169,7 @@ const FontSettings: FC = () => {
         <Stack gap="xs">
           <Group justify="space-between">
             <Text size="sm" fw={500}>
-              Font Size
+              {t('font.fontSize')}
             </Text>
             <Text size="sm" c="dimmed">
               {fontSize}px
@@ -178,7 +182,7 @@ const FontSettings: FC = () => {
             max={24}
             step={1}
             marks={[{ value: 10 }, { value: 14 }, { value: 18 }, { value: 20 }, { value: 24 }]}
-            aria-label="Font size"
+            aria-label={t('font.fontSizeAria', { defaultValue: 'Font size' })}
           />
         </Stack>
       </Paper>
@@ -203,6 +207,7 @@ const CustomFontDownloader: FC<CustomFontDownloaderProps> = ({
   activeDownload,
   fontDownload,
 }) => {
+  const { t } = useTranslation('settings');
   const [customFontName, setCustomFontName] = useState('');
 
   const isActive = activeDownload === customFontName.trim();
@@ -229,38 +234,34 @@ const CustomFontDownloader: FC<CustomFontDownloaderProps> = ({
     <Paper p="sm" withBorder radius="md">
       <Stack gap="xs">
         <Text size="sm" fw={500}>
-          Download a font by name{' '}
+          {t('font.downloadByName')}{' '}
           <a href="https://fonts.google.com/" target="_blank" rel="noreferrer">
-            (From Google Fonts)
+            {t('font.fromGoogleFonts')}
           </a>
         </Text>
         <Group gap="xs" align="flex-start">
           <TextInput
-            placeholder="e.g. Open Sans"
+            placeholder={t('font.namePlaceholder', { defaultValue: 'e.g. Open Sans' })}
             value={customFontName}
             onChange={e => handleNameChange(e.currentTarget.value)}
             style={{ flex: 1 }}
-            aria-label="Custom font name"
-            error={
-              hasError
-                ? "Font didn't download successfully. Try again with the correct name"
-                : undefined
-            }
+            aria-label={t('font.customNameAria', { defaultValue: 'Custom font name' })}
+            error={hasError ? t('font.downloadError') : undefined}
           />
           <Button
             onClick={handleDownloadClick}
             disabled={!customFontName.trim() || status === 'downloading'}
             loading={status === 'downloading'}
-            aria-label="Download custom font"
+            aria-label={t('font.downloadCustomAria', { defaultValue: 'Download custom font' })}
             style={{ marginTop: hasError ? 0 : undefined }}
           >
-            Download
+            {t('font.download')}
           </Button>
         </Group>
         {status === 'downloading' && <DownloadProgress state={fontDownload.progress} />}
         {isSuccess && (
           <Text size="xs" c="dimmed">
-            Downloaded successfully.
+            {t('font.downloadSuccess')}
           </Text>
         )}
       </Stack>

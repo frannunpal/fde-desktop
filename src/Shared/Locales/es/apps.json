@@ -1,0 +1,37 @@
+{
+  "names": {
+    "notepad": "Bloc de notas",
+    "terminal": "Terminal",
+    "filesApp": "Archivos",
+    "files": "Archivos",
+    "settings": "Ajustes",
+    "pdfViewer": "Visor PDF",
+    "calendar": "Calendario",
+    "storybook": "Storybook",
+    "linkedin": "LinkedIn",
+    "github": "GitHub",
+    "imageViewer": "Visor de imágenes"
+  },
+  "descriptions": {
+    "notepad": "Editor Markdown con barra de herramientas",
+    "terminal": "Emulador de terminal",
+    "filesApp": "Explorador de archivos",
+    "settings": "Ajustes del sistema",
+    "pdfViewer": "Visor de documentos PDF",
+    "calendar": "Vista de calendario",
+    "storybook": "Zona de pruebas Storybook",
+    "linkedin": "Enlace al perfil de LinkedIn",
+    "github": "Enlace al perfil de GitHub",
+    "imageViewer": "Visor de imágenes con selector de archivos"
+  },
+  "launcher": {
+    "label": "Lanzador",
+    "ariaLabel": "Lanzador de aplicaciones"
+  },
+  "imageViewer": {
+    "noImage": "Sin imagen para mostrar. Por favor, abre una."
+  },
+  "pdf": {
+    "viewer": "Visor PDF"
+  }
+}

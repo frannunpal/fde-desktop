@@ -101,6 +101,10 @@ It's a solid proof-of-concept with production-like patterns. Here's where we are
 - [x] Custom font system with Google Fonts integration
 - [x] Streaming download hook with progress tracking
 - [x] Taskbar context menu (minimize, maximize, restore, close)
+- [x] Internationalization (i18n) with English and Spanish support
+
+> **Note:** Current translations are machine-generated. If you find any translation errors, please report them in [Issues](https://github.com/frannunpal/fran-desktop/issues).
+
 - [ ] More built-in apps (Terminal, etc.)
 - [ ] E2E tests (WIP)
 - [ ] Mobile/touch support

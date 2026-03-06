@@ -368,7 +368,85 @@ In `src/Shared/Testing/__mocks__/` there are mocks for:
 - **localStorage.mock.ts**: localStorage mock
 - **react-rnd.mock.tsx**: react-rnd mock
 - **framer-motion.mock.tsx**: framer-motion mock
-- **jsdom-setup.ts**: jsdom setup
+- **jsdom-setup.ts**: jsdom setup with i18n mock
+
+## Testing with i18n
+
+The test setup includes mocks for both `react-i18next` and `i18next` in `src/Shared/Testing/__mocks__/jsdom-setup.tsx`:
+
+```typescript
+// The mock returns translation keys as values with namespace support
+vi.mock('react-i18next', () => ({
+  useTranslation: (defaultNs?: string) => ({
+    t: (key: string, options?: Record<string, unknown>) => {
+      if (options?.defaultValue) return options.defaultValue as string;
+      const ns = (options?.ns as string | undefined) ?? defaultNs;
+      let result = key;
+      if (ns && !result.includes(':')) {
+        result = `${ns}:${result}`;
+      }
+      // Interpolation support: {{name}} -> value
+      if (options) {
+        Object.entries(options).forEach(([k, v]) => {
+          if (k !== 'ns' && k !== 'defaultValue') {
+            result = result.replace(new RegExp(`{{\\s*${k}\\s*}}`, 'g'), String(v));
+          }
+        });
+      }
+      return result;
+    },
+    i18n: { changeLanguage: vi.fn(), language: 'en' },
+  }),
+  Trans: ({ children }) => children,
+  initReactI18next: { type: '3rdParty', init: vi.fn() },
+}));
+
+// For files that import i18next directly (menu bar builders, etc.)
+vi.mock('i18next', () => ({
+  default: {
+    t: (key: string) => key,
+    use: vi.fn(() => mockI18n),
+    init: vi.fn(() => mockI18n),
+    changeLanguage: vi.fn(),
+    language: 'en',
+  },
+}));
+```
+
+For tests, prefer using translation keys or aria-labels:
+
+```typescript
+// Good: using translation key directly
+expect(screen.getByLabelText('window.ariaLabels.close')).toBeInTheDocument();
+
+// Good: using role-based queries with translation keys
+expect(screen.getByRole('button', { name: 'common:actions.save' })).toBeInTheDocument();
+
+// Good: testing that a translatable element exists
+expect(screen.getByText('apps:notes.title')).toBeInTheDocument();
+```
+
+If a test file needs its own i18n mock (e.g., `useLanguageSync.test.ts`):
+
+```typescript
+// src/Presentation/Hooks/useLanguageSync.test.ts
+const mockChangeLanguage = vi.fn();
+const mockI18n = {
+  changeLanguage: mockChangeLanguage,
+  language: 'en',
+};
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: mockI18n,
+  }),
+  initReactI18next: {
+    type: '3rdParty',
+    init: vi.fn(),
+  },
+}));
+```
 
 ## AAA Pattern
 

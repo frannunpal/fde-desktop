@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Menu } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import type { TaskbarContextMenuProps } from '@/Shared/Interfaces/IComponentProps';
 import ContextMenuAnchor from '@presentation/Components/ContextMenu/ContextMenuAnchor';
 import { useFcIconElement } from '@/Presentation/Hooks/useFcIcon';
@@ -20,6 +21,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   onWindowMenuClose,
   onPanelMenuClose,
 }) => {
+  const { t } = useTranslation('contextMenu');
   const ICON_PROPS = { size: 14, style: { display: 'block' } };
   const DeleteRow: FC = () => useFcIconElement('FcCancel', ICON_PROPS);
   const MinimizeRow: FC = () => useFcIconElement('FcMinus', ICON_PROPS);
@@ -50,7 +52,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
               }}
             >
               <div className={styles.menuItem}>
-                <MinimizeRow /> Minimize
+                <MinimizeRow /> {t('window.minimize')}
               </div>
             </Menu.Item>
           )}
@@ -61,7 +63,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
               }}
             >
               <div className={styles.menuItem}>
-                <RestoreRow /> Restore
+                <RestoreRow /> {t('window.restore')}
               </div>
             </Menu.Item>
           ) : (
@@ -71,7 +73,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
               }}
             >
               <div className={styles.menuItem}>
-                <MaximizeRow /> Maximize
+                <MaximizeRow /> {t('window.maximize')}
               </div>
             </Menu.Item>
           )}
@@ -82,7 +84,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
             }}
           >
             <div className={styles.menuItem}>
-              <DeleteRow /> Close window
+              <DeleteRow /> {t('window.close')}
             </div>
           </Menu.Item>
         </Menu.Dropdown>
@@ -104,7 +106,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
             }}
           >
             <div className={styles.menuItem}>
-              <SettingsRow /> Settings
+              <SettingsRow /> {t('apps:names.settings')}
             </div>
           </Menu.Item>
         </Menu.Dropdown>

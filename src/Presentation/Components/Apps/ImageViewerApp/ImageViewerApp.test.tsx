@@ -75,7 +75,7 @@ describe('ImageViewerApp', () => {
       renderImageViewer();
 
       // Assert
-      expect(screen.getByText('No image to display. Please open one.')).toBeInTheDocument();
+      expect(screen.getByText('apps:imageViewer.noImage')).toBeInTheDocument();
     });
 
     it('should render an img element when src is provided in contentData', () => {
@@ -115,7 +115,9 @@ describe('ImageViewerApp', () => {
       renderImageViewer({ src: 'Desktop/photo.jpg' });
 
       // Assert
-      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).not.toBeInTheDocument();
     });
 
     it('should show the picker modal after calling setPickerOpen', () => {
@@ -126,7 +128,9 @@ describe('ImageViewerApp', () => {
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
       // Assert
-      expect(screen.getByRole('dialog', { name: 'Open file' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).toBeInTheDocument();
     });
 
     it('should show the FilePicker inside the modal when open', () => {
@@ -136,21 +140,25 @@ describe('ImageViewerApp', () => {
       // Act
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      // Assert — FilePicker renders its file grid
-      expect(screen.getByRole('listbox', { name: 'Files' })).toBeInTheDocument();
+      // Assert — FilePicker renders with Home in breadcrumb
+      expect(screen.getAllByText('common:labels.home').length).toBeGreaterThan(0);
     });
 
     it('should close the picker when Cancel is clicked', () => {
       // Arrange
       const { win } = renderImageViewer({ src: 'Desktop/photo.jpg' });
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
-      expect(screen.getByRole('dialog', { name: 'Open file' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).toBeInTheDocument();
 
       // Act
-      fireEvent.click(screen.getByLabelText('Cancel'));
+      fireEvent.click(screen.getByLabelText('common:filePicker.cancelAria'));
 
       // Assert
-      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).not.toBeInTheDocument();
     });
 
     it('should update the displayed image and close picker after a file is selected', () => {
@@ -159,14 +167,18 @@ describe('ImageViewerApp', () => {
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
       // Navigate into Desktop and select photo.jpg
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
-      fireEvent.click(screen.getByLabelText('Select file photo.jpg'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
+      fireEvent.click(screen.getByText('photo.jpg'));
 
       // Act
-      fireEvent.click(screen.getByLabelText('Open selected file'));
+      fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
 
       // Assert
-      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).not.toBeInTheDocument();
       expect(screen.getByRole('img')).toHaveAttribute('src', 'Desktop/photo.jpg');
     });
   });
@@ -179,7 +191,7 @@ describe('ImageViewerApp', () => {
       );
 
       expect(menuBar).toHaveLength(1);
-      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'File' });
+      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'common:menu.file' });
     });
 
     it('should include Open and Exit items', () => {
@@ -190,8 +202,8 @@ describe('ImageViewerApp', () => {
         menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
       ).items;
 
-      const openItem = items.find(i => i.type === 'item' && i.label === 'Open');
-      const exitItem = items.find(i => i.type === 'item' && i.label === 'Exit');
+      const openItem = items.find(i => i.type === 'item' && i.label === 'common:actions.open');
+      const exitItem = items.find(i => i.type === 'item' && i.label === 'common:actions.exit');
 
       expect(openItem).toBeDefined();
       expect(exitItem).toBeDefined();

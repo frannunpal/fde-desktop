@@ -44,42 +44,50 @@ describe('WallpaperSettings', () => {
 
   it('renders wallpaper module selector', () => {
     render(<WallpaperSettings />, { wrapper });
-    expect(screen.getByText('Wallpaper Type')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Static Image' })).toBeInTheDocument();
+    expect(screen.getByText('settings:wallpaper.wallpaperType')).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: 'settings:wallpaper.staticImage' }),
+    ).toBeInTheDocument();
   });
 
   it('shows current wallpaper module', () => {
     render(<WallpaperSettings />, { wrapper });
-    expect(screen.getByRole('radio', { name: 'Static Image' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'settings:wallpaper.staticImage' })).toBeChecked();
   });
 
   it('renders preview image', () => {
     render(<WallpaperSettings />, { wrapper });
-    const preview = screen.getByAltText('Wallpaper preview');
+    const preview = screen.getByAltText('settings:wallpaper.wallpaperPreview');
     expect(preview).toBeInTheDocument();
   });
 
   it('renders upload button', () => {
     render(<WallpaperSettings />, { wrapper });
-    expect(screen.getByRole('button', { name: /upload from disk/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /settings:wallpaper.uploadFromDisk/i }),
+    ).toBeInTheDocument();
   });
 
   it('renders choose from images button', () => {
     render(<WallpaperSettings />, { wrapper });
-    expect(screen.getByRole('button', { name: /choose from images/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /settings:wallpaper.chooseFromImages/i }),
+    ).toBeInTheDocument();
   });
 
   it('renders reset button', () => {
     render(<WallpaperSettings />, { wrapper });
-    expect(screen.getByRole('button', { name: /reset to default/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /settings:wallpaper.resetToDefault/i }),
+    ).toBeInTheDocument();
   });
 
   it('opens file picker when choosing from images', () => {
     render(<WallpaperSettings />, { wrapper });
 
-    fireEvent.click(screen.getByRole('button', { name: /choose from images/i }));
+    fireEvent.click(screen.getByRole('button', { name: /settings:wallpaper.chooseFromImages/i }));
 
-    expect(screen.getByRole('dialog', { name: /open file/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /window:fileDialog.openFile/i })).toBeInTheDocument();
   });
 
   it('calls setWallpaper with URL input', () => {
@@ -87,7 +95,7 @@ describe('WallpaperSettings', () => {
 
     const input = screen.getByPlaceholderText('https://example.com/image.jpg');
     fireEvent.change(input, { target: { value: 'https://example.com/test.jpg' } });
-    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+    fireEvent.click(screen.getByRole('button', { name: /common:actions.apply/i }));
 
     expect(useSettingsStore.getState().wallpaper).toBe('https://example.com/test.jpg');
   });
@@ -96,7 +104,7 @@ describe('WallpaperSettings', () => {
     useSettingsStore.getState().setWallpaper('https://example.com/test.jpg');
     render(<WallpaperSettings />, { wrapper });
 
-    fireEvent.click(screen.getByRole('button', { name: /reset to default/i }));
+    fireEvent.click(screen.getByRole('button', { name: /settings:wallpaper.resetToDefault/i }));
 
     expect(useSettingsStore.getState().wallpaper).toBeNull();
   });
@@ -105,7 +113,7 @@ describe('WallpaperSettings', () => {
     useSettingsStore.getState().setWallpaper('https://example.com/custom.jpg');
     render(<WallpaperSettings />, { wrapper });
 
-    const preview = screen.getByAltText('Wallpaper preview') as HTMLImageElement;
+    const preview = screen.getByAltText('settings:wallpaper.wallpaperPreview') as HTMLImageElement;
     expect(preview.src).toBe('https://example.com/custom.jpg');
   });
 });

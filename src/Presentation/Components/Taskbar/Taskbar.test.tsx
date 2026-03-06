@@ -48,7 +48,7 @@ describe('Taskbar component', () => {
     render(<Taskbar />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('clock')).toHaveTextContent('10:30');
+    expect(screen.getByLabelText('notifications:taskbar.clock')).toHaveTextContent('10:30');
   });
 
   it('should render a button for each open window', () => {
@@ -122,8 +122,8 @@ describe('Taskbar component', () => {
     render(<Taskbar />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('Switch to dark mode')).toBeInTheDocument();
-    expect(screen.getByLabelText('Switch to dark mode')).toHaveTextContent('🌙');
+    expect(screen.getByLabelText('common:theme.switchToDark')).toBeInTheDocument();
+    expect(screen.getByLabelText('common:theme.switchToDark')).toHaveTextContent('🌙');
   });
 
   it('should render the theme toggle button with sun icon in dark mode', () => {
@@ -134,8 +134,8 @@ describe('Taskbar component', () => {
     render(<Taskbar />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('Switch to light mode')).toBeInTheDocument();
-    expect(screen.getByLabelText('Switch to light mode')).toHaveTextContent('☀️');
+    expect(screen.getByLabelText('common:theme.switchToLight')).toBeInTheDocument();
+    expect(screen.getByLabelText('common:theme.switchToLight')).toHaveTextContent('☀️');
   });
 
   it('should toggle theme when the theme button is clicked', () => {
@@ -144,7 +144,7 @@ describe('Taskbar component', () => {
     render(<Taskbar />, { wrapper });
 
     // Act
-    fireEvent.click(screen.getByLabelText('Switch to dark mode'));
+    fireEvent.click(screen.getByLabelText('common:theme.switchToDark'));
 
     // Assert
     expect(useSettingsStore.getState().theme.mode).toBe('dark');
@@ -155,7 +155,7 @@ describe('Taskbar component', () => {
     render(<Taskbar />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('Show notifications')).toBeInTheDocument();
+    expect(screen.getByLabelText('notifications:taskbar.showNotifications')).toBeInTheDocument();
   });
 
   it('should show the empty state when opened with no notifications', () => {
@@ -164,7 +164,7 @@ describe('Taskbar component', () => {
     render(<Taskbar />, { wrapper });
 
     // Act
-    fireEvent.click(screen.getByLabelText('Show notifications'));
+    fireEvent.click(screen.getByLabelText('notifications:taskbar.showNotifications'));
 
     // Assert
     expect(document.body.querySelector('.mantine-Notification-root')).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe('Taskbar component', () => {
     render(<Taskbar />, { wrapper });
 
     // Assert — panel auto-opens because notifications.length > 0
-    expect(screen.getByLabelText('Hide notifications')).toBeInTheDocument();
+    expect(screen.getByLabelText('notifications:taskbar.hideNotifications')).toBeInTheDocument();
   });
 
   it('should call the notification onClose and remove it when closed', () => {

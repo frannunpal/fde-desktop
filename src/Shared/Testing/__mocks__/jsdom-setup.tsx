@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
 global.ResizeObserver = class ResizeObserver {
@@ -20,6 +20,50 @@ Object.defineProperty(window, 'matchMedia', {
     removeEventListener: () => {},
     dispatchEvent: () => false,
   }),
+});
+
+vi.mock('react-i18next', () => ({
+  useTranslation: (defaultNs?: string) => ({
+    t: (key: string, options?: Record<string, unknown>) => {
+      if (options?.defaultValue) return options.defaultValue as string;
+
+      const ns = (options?.ns as string | undefined) ?? defaultNs;
+      let result = key;
+
+      if (ns && !result.includes(':')) {
+        result = `${ns}:${result}`;
+      }
+
+      if (options) {
+        Object.entries(options).forEach(([k, v]) => {
+          if (k !== 'ns' && k !== 'defaultValue') {
+            result = result.replace(new RegExp(`{{\\s*${k}\\s*}}`, 'g'), String(v));
+          }
+        });
+      }
+      return result;
+    },
+    i18n: {
+      changeLanguage: vi.fn(),
+      language: 'en',
+    },
+  }),
+  Trans: ({ children }: { children: React.ReactNode }) => children,
+  initReactI18next: {
+    type: '3rdParty',
+    init: vi.fn(),
+  },
+}));
+
+vi.mock('i18next', () => {
+  const mockI18n = {
+    t: (key: string) => key,
+    use: vi.fn(() => mockI18n),
+    init: vi.fn(() => mockI18n),
+    changeLanguage: vi.fn(),
+    language: 'en',
+  };
+  return { default: mockI18n };
 });
 
 afterEach(async () => {

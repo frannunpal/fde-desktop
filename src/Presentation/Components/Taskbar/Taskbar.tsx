@@ -1,5 +1,6 @@
 import { type FC, useState, useRef, useEffect } from 'react';
 import { Text, Popover, Notification } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useClock } from '@presentation/Hooks/useClock';
@@ -9,6 +10,7 @@ import Launcher from '@presentation/Components/Launcher/Launcher';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import CalendarApp from '@/Presentation/Components/Apps/CalendarApp/CalendarApp';
 import TaskbarContextMenu from '@presentation/Components/TaskbarContextMenu/TaskbarContextMenu';
+import LanguageSelector from './LanguageSelector';
 import classes from './Taskbar.module.css';
 import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
 
@@ -48,6 +50,7 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
 };
 
 const Taskbar: FC = () => {
+  const { t } = useTranslation('notifications');
   const taskbar = useSettingsStore(state => state.theme.taskbar);
   const themeMode = useSettingsStore(state => state.theme.mode);
   const toggleTheme = useSettingsStore(state => state.toggleTheme);
@@ -125,7 +128,9 @@ const Taskbar: FC = () => {
               <button
                 className={classes.notifButton}
                 onClick={() => setNotifOpen(o => !o)}
-                aria-label={notifOpen ? 'Hide notifications' : 'Show notifications'}
+                aria-label={
+                  notifOpen ? t('taskbar.hideNotifications') : t('taskbar.showNotifications')
+                }
               >
                 <AppIcon fcIcon={notifOpen ? 'FcCollapse' : 'FcExpand'} size={18} />
               </button>
@@ -133,11 +138,8 @@ const Taskbar: FC = () => {
             <Popover.Dropdown style={{ background: 'transparent', border: 'none', padding: 0 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 300 }}>
                 {notifications.length === 0 ? (
-                  <Notification
-                    title="There are no new notifications"
-                    onClose={() => setNotifOpen(false)}
-                  >
-                    For now
+                  <Notification title={t('empty.title')} onClose={() => setNotifOpen(false)}>
+                    {t('empty.message')}
                   </Notification>
                 ) : (
                   notifications.map(n => (
@@ -158,11 +160,20 @@ const Taskbar: FC = () => {
               </div>
             </Popover.Dropdown>
           </Popover>
+          <LanguageSelector />
           <button
             className={classes.themeToggle}
             onClick={toggleTheme}
-            aria-label={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={
+              themeMode === 'dark'
+                ? t('theme.switchToLight', { ns: 'common' })
+                : t('theme.switchToDark', { ns: 'common' })
+            }
+            title={
+              themeMode === 'dark'
+                ? t('theme.switchToLight', { ns: 'common' })
+                : t('theme.switchToDark', { ns: 'common' })
+            }
           >
             {themeMode === 'dark' ? '☀️' : '🌙'}
           </button>
@@ -177,7 +188,7 @@ const Taskbar: FC = () => {
               <button
                 className={classes.clock}
                 onClick={() => setCalendarOpen(o => !o)}
-                aria-label="clock"
+                aria-label={t('taskbar.clock')}
                 aria-expanded={calendarOpen}
               >
                 <Text size="xs">{time}</Text>

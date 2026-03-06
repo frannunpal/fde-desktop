@@ -28,11 +28,11 @@ describe('AppMenuBar', () => {
   describe('given a menu dropdown element', () => {
     const menuEl: AppMenuElement = {
       type: 'menu',
-      label: 'File',
+      label: 'menu.file',
       items: [
-        { type: 'item', label: 'New file', onClick: vi.fn() },
+        { type: 'item', label: 'common:actions.new', onClick: vi.fn() },
         { type: 'divider' },
-        { type: 'item', label: 'Save', onClick: vi.fn(), disabled: true },
+        { type: 'item', label: 'common:actions.save', onClick: vi.fn(), disabled: true },
       ],
     };
 
@@ -41,7 +41,7 @@ describe('AppMenuBar', () => {
       render(<AppMenuBar elements={[menuEl]} />, { wrapper });
 
       // Assert
-      expect(screen.getByText('File')).toBeInTheDocument();
+      expect(screen.getByText('menu.file')).toBeInTheDocument();
     });
 
     it('should not show dropdown items before trigger is clicked', () => {
@@ -49,16 +49,16 @@ describe('AppMenuBar', () => {
       render(<AppMenuBar elements={[menuEl]} />, { wrapper });
 
       // Assert — keepMounted keeps items in DOM but hidden
-      expect(screen.getByText('New file')).not.toBeVisible();
+      expect(screen.getByText('common:actions.new')).not.toBeVisible();
     });
 
     it('should show dropdown items after trigger is clicked', () => {
       // Act
       render(<AppMenuBar elements={[menuEl]} />, { wrapper });
-      fireEvent.click(screen.getByText('File'));
+      fireEvent.click(screen.getByText('menu.file'));
 
       // Assert
-      expect(screen.getByText('New file')).toBeInTheDocument();
+      expect(screen.getByText('common:actions.new')).toBeInTheDocument();
     });
 
     it('should call onClick when an enabled item is clicked', () => {
@@ -66,14 +66,14 @@ describe('AppMenuBar', () => {
       const handleClick = vi.fn();
       const el: AppMenuElement = {
         type: 'menu',
-        label: 'File',
-        items: [{ type: 'item', label: 'New file', onClick: handleClick }],
+        label: 'menu.file',
+        items: [{ type: 'item', label: 'common:actions.new', onClick: handleClick }],
       };
 
       // Act
       render(<AppMenuBar elements={[el]} />, { wrapper });
-      fireEvent.click(screen.getByText('File'));
-      fireEvent.click(screen.getByText('New file'));
+      fireEvent.click(screen.getByText('menu.file'));
+      fireEvent.click(screen.getByText('common:actions.new'));
 
       // Assert
       expect(handleClick).toHaveBeenCalledOnce();
@@ -84,14 +84,16 @@ describe('AppMenuBar', () => {
       const handleClick = vi.fn();
       const el: AppMenuElement = {
         type: 'menu',
-        label: 'Edit',
-        items: [{ type: 'item', label: 'Undo', onClick: handleClick, disabled: true }],
+        label: 'menu.edit',
+        items: [
+          { type: 'item', label: 'common:actions.undo', onClick: handleClick, disabled: true },
+        ],
       };
 
       // Act
       render(<AppMenuBar elements={[el]} />, { wrapper });
-      fireEvent.click(screen.getByText('Edit'));
-      fireEvent.click(screen.getByText('Undo'));
+      fireEvent.click(screen.getByText('menu.edit'));
+      fireEvent.click(screen.getByText('common:actions.undo'));
 
       // Assert
       expect(handleClick).not.toHaveBeenCalled();
@@ -99,7 +101,7 @@ describe('AppMenuBar', () => {
 
     it('should render the trigger icon when icon prop is provided', () => {
       // Arrange
-      const el: AppMenuElement = { type: 'menu', label: 'File', icon: 'FcFile', items: [] };
+      const el: AppMenuElement = { type: 'menu', label: 'menu.file', icon: 'FcFile', items: [] };
 
       // Act
       render(<AppMenuBar elements={[el]} />, { wrapper });
@@ -114,7 +116,7 @@ describe('AppMenuBar', () => {
       // Arrange
       const el: AppMenuElement = {
         type: 'switch',
-        label: 'Word wrap',
+        label: 'common:labels.wrap',
         checked: false,
         onChange: vi.fn(),
       };
@@ -123,7 +125,7 @@ describe('AppMenuBar', () => {
       render(<AppMenuBar elements={[el]} />, { wrapper });
 
       // Assert
-      expect(screen.getByText('Word wrap')).toBeInTheDocument();
+      expect(screen.getByText('common:labels.wrap')).toBeInTheDocument();
     });
 
     it('should call onChange with true when toggled on', () => {
@@ -131,7 +133,7 @@ describe('AppMenuBar', () => {
       const handleChange = vi.fn();
       const el: AppMenuElement = {
         type: 'switch',
-        label: 'Word wrap',
+        label: 'common:labels.wrap',
         checked: false,
         onChange: handleChange,
       };
@@ -149,7 +151,7 @@ describe('AppMenuBar', () => {
       const handleChange = vi.fn();
       const el: AppMenuElement = {
         type: 'switch',
-        label: 'Word wrap',
+        label: 'common:labels.wrap',
         checked: true,
         onChange: handleChange,
       };
@@ -168,7 +170,7 @@ describe('AppMenuBar', () => {
       // Arrange
       const el: AppMenuElement = {
         type: 'slider',
-        label: 'Zoom',
+        label: 'common:labels.zoom',
         min: 50,
         max: 200,
         value: 100,
@@ -179,7 +181,7 @@ describe('AppMenuBar', () => {
       render(<AppMenuBar elements={[el]} />, { wrapper });
 
       // Assert
-      expect(screen.getByText('Zoom')).toBeInTheDocument();
+      expect(screen.getByText('common:labels.zoom')).toBeInTheDocument();
     });
 
     it('should render without label when label is absent', () => {
@@ -203,7 +205,7 @@ describe('AppMenuBar', () => {
       // Arrange
       const el: AppMenuElement = {
         type: 'slider',
-        label: 'Zoom',
+        label: 'common:labels.zoom',
         min: 50,
         max: 200,
         value: 100,
@@ -223,7 +225,7 @@ describe('AppMenuBar', () => {
       // Arrange
       const el: AppMenuElement = {
         type: 'text-input',
-        placeholder: 'Search...',
+        placeholder: 'common:labels.search',
         value: '',
         onChange: vi.fn(),
       };
@@ -232,7 +234,7 @@ describe('AppMenuBar', () => {
       render(<AppMenuBar elements={[el]} />, { wrapper });
 
       // Assert
-      expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('common:labels.search')).toBeInTheDocument();
     });
 
     it('should call onChange with the new value on input', () => {
@@ -240,14 +242,14 @@ describe('AppMenuBar', () => {
       const handleChange = vi.fn();
       const el: AppMenuElement = {
         type: 'text-input',
-        placeholder: 'Search...',
+        placeholder: 'common:labels.search',
         value: '',
         onChange: handleChange,
       };
 
       // Act
       render(<AppMenuBar elements={[el]} />, { wrapper });
-      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+      fireEvent.change(screen.getByPlaceholderText('common:labels.search'), {
         target: { value: 'hello' },
       });
 
@@ -278,18 +280,18 @@ describe('AppMenuBar', () => {
     it('should render all elements', () => {
       // Arrange
       const elements: AppMenuElement[] = [
-        { type: 'menu', label: 'File', items: [] },
-        { type: 'switch', label: 'Wrap', checked: false, onChange: vi.fn() },
-        { type: 'text-input', placeholder: 'Search', value: '', onChange: vi.fn() },
+        { type: 'menu', label: 'menu.file', items: [] },
+        { type: 'switch', label: 'common:labels.wrap', checked: false, onChange: vi.fn() },
+        { type: 'text-input', placeholder: 'common:labels.search', value: '', onChange: vi.fn() },
       ];
 
       // Act
       render(<AppMenuBar elements={elements} />, { wrapper });
 
       // Assert
-      expect(screen.getByText('File')).toBeInTheDocument();
-      expect(screen.getByText('Wrap')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Search')).toBeInTheDocument();
+      expect(screen.getByText('menu.file')).toBeInTheDocument();
+      expect(screen.getByText('common:labels.wrap')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('common:labels.search')).toBeInTheDocument();
     });
   });
 });

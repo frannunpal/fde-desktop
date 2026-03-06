@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useEffect } from 'react';
 import Taskbar from './Taskbar';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
 
 const meta: Meta<typeof Taskbar> = {
@@ -27,6 +28,7 @@ export const Empty: Story = {
     Story => {
       useEffect(() => {
         useDesktopStore.setState({ windows: [], icons: [], notifications: [] });
+        useSettingsStore.setState({ language: 'en' });
       }, []);
       return <Story />;
     },
@@ -38,6 +40,7 @@ export const WithNotifications: Story = {
     Story => {
       useEffect(() => {
         useDesktopStore.setState({ windows: [], icons: [], notifications: [] });
+        useSettingsStore.setState({ language: 'en' });
         useDesktopStore.getState().addNotification({
           id: 'app-update',
           title: 'New version available!',
@@ -56,6 +59,7 @@ export const WithNotificationsAndWindows: Story = {
     Story => {
       useEffect(() => {
         useDesktopStore.setState({ windows: [], icons: [], notifications: [] });
+        useSettingsStore.setState({ language: 'en' });
         const open = useDesktopStore.getState().openWindow;
         open({
           title: 'Notepad',
@@ -87,6 +91,7 @@ export const WithWindows: Story = {
     Story => {
       useEffect(() => {
         useDesktopStore.setState({ windows: [], icons: [] });
+        useSettingsStore.setState({ language: 'en' });
         const open = useDesktopStore.getState().openWindow;
         open({
           title: 'Notepad',
@@ -124,6 +129,18 @@ export const WithWindows: Story = {
           minWidth: 200,
           minHeight: 150,
         });
+      }, []);
+      return <Story />;
+    },
+  ],
+};
+
+export const SpanishLanguage: Story = {
+  decorators: [
+    Story => {
+      useEffect(() => {
+        useDesktopStore.setState({ windows: [], icons: [], notifications: [] });
+        useSettingsStore.setState({ language: 'es' });
       }, []);
       return <Story />;
     },

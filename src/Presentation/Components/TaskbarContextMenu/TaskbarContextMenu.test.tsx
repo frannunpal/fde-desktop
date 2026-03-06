@@ -38,9 +38,9 @@ describe('TaskbarContextMenu', () => {
     );
 
     // Assert
-    expect(screen.getByText('Close window')).toBeInTheDocument();
-    expect(screen.getByText('Minimize')).toBeInTheDocument();
-    expect(screen.getByText('Maximize')).toBeInTheDocument();
+    expect(screen.getByText('contextMenu:window.close')).toBeInTheDocument();
+    expect(screen.getByText('contextMenu:window.minimize')).toBeInTheDocument();
+    expect(screen.getByText('contextMenu:window.maximize')).toBeInTheDocument();
   });
 
   it('should render panel menu items when panelMenuOpened is true', () => {
@@ -48,7 +48,7 @@ describe('TaskbarContextMenu', () => {
     render(<TaskbarContextMenu {...baseProps} panelMenuOpened={true} />, { wrapper });
 
     // Assert
-    expect(screen.getByText('Settings')).toBeInTheDocument();
+    expect(screen.getByText('apps:names.settings')).toBeInTheDocument();
   });
 
   it('should call onCloseWindow with targetWindowId when Close window is clicked', () => {
@@ -68,7 +68,7 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('Close window'));
+    fireEvent.click(screen.getByText('contextMenu:window.close'));
 
     // Assert
     expect(handleClose).toHaveBeenCalledWith('win-42');
@@ -90,7 +90,7 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('Close window'));
+    fireEvent.click(screen.getByText('contextMenu:window.close'));
 
     // Assert
     expect(handleClose).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe('TaskbarContextMenu', () => {
     render(<TaskbarContextMenu {...baseProps} windowMenuOpened={false} />, { wrapper });
 
     // Assert
-    expect(screen.queryByText('Close window')).not.toBeInTheDocument();
+    expect(screen.queryByText('contextMenu:window.close')).not.toBeInTheDocument();
   });
 
   it('should call onMinimizeWindow when Minimize is clicked', () => {
@@ -119,7 +119,7 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('Minimize'));
+    fireEvent.click(screen.getByText('contextMenu:window.minimize'));
 
     // Assert
     expect(handleMinimize).toHaveBeenCalledWith('win-1');
@@ -140,7 +140,7 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('Maximize'));
+    fireEvent.click(screen.getByText('contextMenu:window.maximize'));
 
     // Assert
     expect(handleMaximize).toHaveBeenCalledWith('win-1');
@@ -159,9 +159,9 @@ describe('TaskbarContextMenu', () => {
     );
 
     // Assert
-    expect(screen.getByText('Restore')).toBeInTheDocument();
-    expect(screen.queryByText('Maximize')).not.toBeInTheDocument();
-    expect(screen.queryByText('Minimize')).not.toBeInTheDocument();
+    expect(screen.getByText('contextMenu:window.restore')).toBeInTheDocument();
+    expect(screen.queryByText('contextMenu:window.maximize')).not.toBeInTheDocument();
+    expect(screen.queryByText('contextMenu:window.minimize')).not.toBeInTheDocument();
   });
 
   it('should call onRestoreWindow when Restore is clicked on a minimized window', () => {
@@ -179,7 +179,7 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('Restore'));
+    fireEvent.click(screen.getByText('contextMenu:window.restore'));
 
     // Assert
     expect(handleRestore).toHaveBeenCalledWith('win-1');
@@ -198,8 +198,8 @@ describe('TaskbarContextMenu', () => {
     );
 
     // Assert
-    expect(screen.getByText('Restore')).toBeInTheDocument();
-    expect(screen.queryByText('Maximize')).not.toBeInTheDocument();
+    expect(screen.getByText('contextMenu:window.restore')).toBeInTheDocument();
+    expect(screen.queryByText('contextMenu:window.maximize')).not.toBeInTheDocument();
   });
 
   it('should call onRestoreWindow when Restore is clicked on a maximized window', () => {
@@ -217,7 +217,7 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('Restore'));
+    fireEvent.click(screen.getByText('contextMenu:window.restore'));
 
     // Assert
     expect(handleRestore).toHaveBeenCalledWith('win-1');
@@ -227,7 +227,7 @@ describe('TaskbarContextMenu', () => {
     // Act
     render(<TaskbarContextMenu {...baseProps} panelMenuOpened={true} />, { wrapper });
     mockOpenApp.mockClear();
-    fireEvent.click(screen.getByText('Settings'));
+    fireEvent.click(screen.getByText('apps:names.settings'));
 
     // Assert
     expect(mockOpenApp).toHaveBeenCalledWith('settings');

@@ -3,6 +3,7 @@ import { useEditor, EditorContent, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { Extension } from '@tiptap/core';
+import { useTranslation } from 'react-i18next';
 import {
   VscBold,
   VscItalic,
@@ -71,13 +72,14 @@ async function resolveContent(content: string, url?: string): Promise<string> {
 }
 
 const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  const { t } = useTranslation('notes');
   const win = window;
   const windowId = win?.id;
   const appId = windowId ? `notesApp-${windowId}` : 'notesApp';
   const contentData = win?.contentData as
     | { fileId?: string; initialContent?: string; initialName?: string; url?: string }
     | undefined;
-  const [fileName, setFileName] = useState<string>(contentData?.initialName ?? 'untitled.md');
+  const [fileName, setFileName] = useState<string>(contentData?.initialName ?? t('untitled'));
   const welcomeLoadedRef = useRef(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const pendingSaveMode = useRef<'save' | 'saveAs'>('save');
@@ -280,13 +282,13 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
 
   return (
     <div className={classes.container} data-windowid={win?.id}>
-      <div className={classes.toolbar} role="toolbar" aria-label="Text formatting">
+      <div className={classes.toolbar} role="toolbar" aria-label={t('toolbar.formatting')}>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isBold ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleBold().run()}
           disabled={!editor?.can().chain().focus().toggleBold().run()}
-          title="Bold"
-          aria-label="Bold"
+          title={t('toolbar.bold')}
+          aria-label={t('toolbar.bold')}
         >
           <VscBold />
         </button>
@@ -294,8 +296,8 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           className={`${classes.toolbarBtn} ${editorState?.isItalic ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
           disabled={!editor?.can().chain().focus().toggleItalic().run()}
-          title="Italic"
-          aria-label="Italic"
+          title={t('toolbar.italic')}
+          aria-label={t('toolbar.italic')}
         >
           <VscItalic />
         </button>
@@ -303,8 +305,8 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           className={`${classes.toolbarBtn} ${editorState?.isStrike ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleStrike().run()}
           disabled={!editor?.can().chain().focus().toggleStrike().run()}
-          title="Strikethrough"
-          aria-label="Strikethrough"
+          title={t('toolbar.strikethrough')}
+          aria-label={t('toolbar.strikethrough')}
         >
           <StrikethroughIcon />
         </button>
@@ -312,8 +314,8 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           className={`${classes.toolbarBtn} ${editorState?.isCode ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleCode().run()}
           disabled={!editor?.can().chain().focus().toggleCode().run()}
-          title="Inline code"
-          aria-label="Inline code"
+          title={t('toolbar.inlineCode')}
+          aria-label={t('toolbar.inlineCode')}
         >
           <VscCode />
         </button>
@@ -321,16 +323,16 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         <button
           className={`${classes.toolbarBtn} ${editorState?.isH1 ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-          title="Heading 1"
-          aria-label="Heading 1"
+          title={t('toolbar.heading1')}
+          aria-label={t('toolbar.heading1')}
         >
           <LuHeading1 />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isH2 ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-          title="Heading 2"
-          aria-label="Heading 2"
+          title={t('toolbar.heading2')}
+          aria-label={t('toolbar.heading2')}
         >
           <LuHeading2 />
         </button>
@@ -338,16 +340,16 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         <button
           className={`${classes.toolbarBtn} ${editorState?.isBulletList ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
-          title="Bullet list"
-          aria-label="Bullet list"
+          title={t('toolbar.bulletList')}
+          aria-label={t('toolbar.bulletList')}
         >
           <VscListUnordered />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isOrderedList ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-          title="Ordered list"
-          aria-label="Ordered list"
+          title={t('toolbar.orderedList')}
+          aria-label={t('toolbar.orderedList')}
         >
           <VscListOrdered />
         </button>
@@ -355,24 +357,24 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         <button
           className={`${classes.toolbarBtn} ${editorState?.isBlockquote ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-          title="Blockquote"
-          aria-label="Blockquote"
+          title={t('toolbar.blockquote')}
+          aria-label={t('toolbar.blockquote')}
         >
           <VscQuote />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isCodeBlock ? classes.active : ''}`}
           onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
-          title="Code block"
-          aria-label="Code block"
+          title={t('toolbar.codeBlock')}
+          aria-label={t('toolbar.codeBlock')}
         >
           <VscTerminal />
         </button>
         <button
           className={classes.toolbarBtn}
           onClick={() => editor?.chain().focus().setHorizontalRule().run()}
-          title="Horizontal rule"
-          aria-label="Horizontal rule"
+          title={t('toolbar.horizontalRule')}
+          aria-label={t('toolbar.horizontalRule')}
         >
           <VscHorizontalRule />
         </button>
@@ -381,8 +383,8 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           className={classes.toolbarBtn}
           onClick={() => editor?.chain().focus().undo().run()}
           disabled={!editorState?.canUndo}
-          title="Undo"
-          aria-label="Undo"
+          title={t('common:actions.undo')}
+          aria-label={t('common:actions.undo')}
         >
           <VscDiscard />
         </button>
@@ -390,13 +392,13 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           className={classes.toolbarBtn}
           onClick={() => editor?.chain().focus().redo().run()}
           disabled={!editorState?.canRedo}
-          title="Redo"
-          aria-label="Redo"
+          title={t('common:actions.redo')}
+          aria-label={t('common:actions.redo')}
         >
           <VscRedo />
         </button>
         {isDirty && (
-          <span className={classes.dirtyIndicator} title="Unsaved changes">
+          <span className={classes.dirtyIndicator} title={t('common:labels.unsaved')}>
             <DirtyIndicator />
           </span>
         )}

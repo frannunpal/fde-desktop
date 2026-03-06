@@ -1,5 +1,6 @@
 import { type FC, useCallback, useState, useRef, useEffect } from 'react';
 import { Card, SimpleGrid, Stack, Text } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
@@ -11,6 +12,7 @@ import WallpaperSettings from './sections/WallpaperSettings';
 import AppearanceSettings from './sections/AppearanceSettings';
 import LauncherSettings from './sections/LauncherSettings';
 import FontSettings from './sections/FontSettings';
+import LanguageSettings from './sections/LanguageSettings';
 import ResetSettings from './sections/ResetSettings';
 import classes from './SettingsApp.module.css';
 
@@ -21,6 +23,7 @@ const SECTION_COMPONENTS: Record<SectionId, FC> = {
   appearance: AppearanceSettings,
   launcher: LauncherSettings,
   font: FontSettings,
+  language: LanguageSettings,
   reset: ResetSettings,
 };
 
@@ -36,6 +39,7 @@ interface SettingsSnapshot {
 }
 
 const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  const { t } = useTranslation('settings');
   const [activeSectionId, setActiveSectionId] = useState<SectionId | null>(null);
 
   const windows = useDesktopStore(state => state.windows);
@@ -172,7 +176,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           >
             <AppIcon fcIcon="FcList" size={16} />
             <Text size="xs" ml={6} truncate>
-              All Settings
+              {t('all')}
             </Text>
           </button>
           {SETTINGS_SECTIONS.map(section => (
@@ -186,7 +190,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
             >
               <AppIcon fcIcon={section.fcIcon} size={16} />
               <Text size="xs" ml={6} truncate>
-                {section.label}
+                {t(`sections.${section.id}.label`)}
               </Text>
             </button>
           ))}
@@ -199,7 +203,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         ) : (
           <div className={classes.overviewPadding}>
             <Text fw={500} mb="md" size="sm" c="dimmed">
-              Settings
+              {t('all')}
             </Text>
             <SimpleGrid cols={2} spacing="sm">
               {SETTINGS_SECTIONS.map(section => (
@@ -216,10 +220,10 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
                   <Stack gap={6} align="flex-start">
                     <AppIcon fcIcon={section.fcIcon} size={28} />
                     <Text size="sm" fw={500}>
-                      {section.label}
+                      {t(`sections.${section.id}.label`)}
                     </Text>
                     <Text size="xs" c="dimmed">
-                      {section.description}
+                      {t(`sections.${section.id}.description`)}
                     </Text>
                   </Stack>
                 </Card>

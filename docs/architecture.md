@@ -53,6 +53,7 @@ The adapters that connect the real world with our logic:
 - **LocalStorageFileSystem.ts**: Implements `IFileSystem`. Persists the file system to browser localStorage. Supports seeding from a manifest.
 - **DefaultThemeProvider.ts**: Implements `IThemeProvider`. Manages light/dark themes.
 - **MantineThemeAdapter.ts**: Converts our custom Theme object to the format Mantine expects.
+- **i18n.ts**: Internationalization configuration using react-i18next. Supports English and Spanish with automatic language detection.
 
 ### Presentation Layer (`src/Presentation/`)
 
@@ -69,7 +70,7 @@ This is where all the React stuff lives:
   - **DesktopIcon/**: Icons on the desktop that open apps
   - **Apps/**: Built-in applications (Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook)
   - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useContextMenu, useWindowButtonRegistry, useAppVersion)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
@@ -196,6 +197,7 @@ User preferences and theme settings:
 - **theme**: Current theme (light/dark mode with color values)
 - **themeSetManually**: Whether user manually set theme (vs system)
 - **customThemeColors**: Custom color overrides for taskbar, window, accent
+- **language**: Current UI language ('en' | 'es')
 
 ### closeModalStore (`src/Presentation/Store/closeModalStore.ts`)
 
@@ -226,6 +228,35 @@ All stores persist to localStorage automatically.
 | `fran-desktop:version`       | App version (for detecting updates)         |
 
 Everything stays on your machine. No cookies, no servers, no tracking. Total privacy.
+
+## Internationalization (i18n)
+
+The project uses react-i18next for internationalization:
+
+- **Infrastructure/i18n.ts**: i18n configuration with automatic language detection
+- **Shared/Locales/**: Translation files organized by language (`en/`, `es/`)
+- **useI18n hook**: Custom hook for translations and language switching
+
+Supported languages:
+
+- English (en) - default fallback
+- Spanish (es)
+
+Language detection and persistence:
+
+1. First visit: Detects browser language via `i18next-browser-languagedetector`
+2. If detected language is not supported, falls back to English
+3. User preference saved to localStorage via settingsStore
+4. Manual switch available via Settings app or Taskbar language selector
+
+Translation namespaces:
+
+- `common`: Common UI strings (buttons, labels, themes)
+- `apps`: App names and descriptions
+- `settings`: Settings sections and options
+- `window`: Window-related strings
+- `contextMenu`: Context menu strings
+- `notifications`: Notification strings
 
 ## Window Z-Index Strategy
 

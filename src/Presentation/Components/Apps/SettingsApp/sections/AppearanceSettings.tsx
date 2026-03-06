@@ -1,5 +1,6 @@
 import { type FC, useCallback } from 'react';
 import { Stack, Text, SegmentedControl, Box, Slider, Group } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import ColorPicker from '@presentation/Components/Shared/ColorPicker/ColorPicker';
 import type { ThemeMode } from '@/Shared/Interfaces/IThemeProvider';
@@ -7,6 +8,7 @@ import type { ThemeMode } from '@/Shared/Interfaces/IThemeProvider';
 type ThemeValue = ThemeMode | 'system' | 'custom';
 
 const AppearanceSettings: FC = () => {
+  const { t } = useTranslation('settings');
   const themeMode = useSettingsStore(state => state.theme.mode);
   const themeSetManually = useSettingsStore(state => state.themeSetManually);
   const customThemeColors = useSettingsStore(state => state.customThemeColors);
@@ -62,26 +64,26 @@ const AppearanceSettings: FC = () => {
   return (
     <Stack gap="md" p="md">
       <Text fw={600} size="lg">
-        Appearance
+        {t('appearance.title')}
       </Text>
       <Text size="sm" c="dimmed">
-        Choose whether the desktop uses a light or dark theme, or follows the system preference.
+        {t('appearance.description')}
       </Text>
       <SegmentedControl
         value={currentValue}
         onChange={handleChange}
         data={[
-          { label: 'Light', value: 'light' },
-          { label: 'Dark', value: 'dark' },
-          { label: 'System', value: 'system' },
-          { label: 'Custom', value: 'custom' },
+          { label: t('common:theme.light'), value: 'light' },
+          { label: t('common:theme.dark'), value: 'dark' },
+          { label: t('common:theme.system'), value: 'system' },
+          { label: t('common:theme.custom'), value: 'custom' },
         ]}
-        aria-label="Theme mode"
+        aria-label={t('appearance.themeMode', { defaultValue: 'Theme mode' })}
       />
       <Stack gap="sm" mt="md">
         <Box>
           <Text size="sm" fw={500} mb="xs" c={isCustom ? 'dark' : undefined}>
-            Taskbar
+            {t('appearance.taskbar')}
           </Text>
           <ColorPicker
             value={customThemeColors?.taskbar ?? '#339af0'}
@@ -91,7 +93,7 @@ const AppearanceSettings: FC = () => {
         </Box>
         <Box>
           <Text size="sm" fw={500} mb="xs" c={isCustom ? 'dark' : undefined}>
-            Window
+            {t('appearance.window')}
           </Text>
           <ColorPicker
             value={customThemeColors?.window ?? '#ffffff'}
@@ -101,7 +103,7 @@ const AppearanceSettings: FC = () => {
         </Box>
         <Box>
           <Text size="sm" fw={500} mb="xs" c={isCustom ? 'dark' : undefined}>
-            Accent
+            {t('appearance.accent')}
           </Text>
           <ColorPicker
             value={customThemeColors?.accent ?? '#339af0'}
@@ -113,10 +115,10 @@ const AppearanceSettings: FC = () => {
 
       <Box mt="md">
         <Text size="sm" fw={500} mb="xs">
-          Animation Duration
+          {t('appearance.animationDuration')}
         </Text>
         <Text size="xs" c="dimmed" mb="sm">
-          Controls the speed of window open/close animations (0.1s - 1.0s) must save to see changes.
+          {t('appearance.animationDescription')}
         </Text>
         <Group align="center" gap="md">
           <Slider
@@ -131,7 +133,7 @@ const AppearanceSettings: FC = () => {
               { value: 0.5, label: '0.5s' },
               { value: 1, label: '1.0s' },
             ]}
-            aria-label="Animation duration"
+            aria-label={t('appearance.animationDuration')}
           />
           <Text size="sm" fw={500} style={{ minWidth: 40 }}>
             {animationDuration.toFixed(1)}s

@@ -31,16 +31,16 @@ describe('AppearanceSettings', () => {
   it('renders all theme mode options', () => {
     render(<AppearanceSettings />, { wrapper });
 
-    expect(screen.getByRole('radio', { name: 'Light' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Dark' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'System' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Custom' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'common:theme.light' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'common:theme.dark' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'common:theme.system' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'common:theme.custom' })).toBeInTheDocument();
   });
 
   it('selects System by default when themeSetManually is false', () => {
     render(<AppearanceSettings />, { wrapper });
 
-    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'common:theme.system' })).toBeChecked();
   });
 
   it('selects Light when themeSetManually is true and mode is light', () => {
@@ -51,7 +51,7 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'common:theme.light' })).toBeChecked();
   });
 
   it('selects Dark when themeSetManually is true and mode is dark', () => {
@@ -62,7 +62,7 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'common:theme.dark' })).toBeChecked();
   });
 
   it('calls setThemeAutomatic when System is selected', () => {
@@ -73,7 +73,7 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    fireEvent.click(screen.getByRole('radio', { name: 'System' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'common:theme.system' }));
 
     expect(useSettingsStore.getState().themeSetManually).toBe(false);
   });
@@ -85,7 +85,7 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'common:theme.light' }));
 
     expect(useSettingsStore.getState().theme.mode).toBe('light');
     expect(useSettingsStore.getState().themeSetManually).toBe(true);
@@ -98,7 +98,7 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'common:theme.dark' }));
 
     expect(useSettingsStore.getState().theme.mode).toBe('dark');
     expect(useSettingsStore.getState().themeSetManually).toBe(true);
@@ -115,17 +115,17 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    expect(screen.getByText('Taskbar')).toBeInTheDocument();
-    expect(screen.getByText('Window')).toBeInTheDocument();
-    expect(screen.getByText('Accent')).toBeInTheDocument();
+    expect(screen.getByText('settings:appearance.taskbar')).toBeInTheDocument();
+    expect(screen.getByText('settings:appearance.window')).toBeInTheDocument();
+    expect(screen.getByText('settings:appearance.accent')).toBeInTheDocument();
   });
 
   it('shows color pickers but disabled when System is selected', () => {
     render(<AppearanceSettings />, { wrapper });
 
-    expect(screen.getByText('Taskbar')).toBeInTheDocument();
-    expect(screen.getByText('Window')).toBeInTheDocument();
-    expect(screen.getByText('Accent')).toBeInTheDocument();
+    expect(screen.getByText('settings:appearance.taskbar')).toBeInTheDocument();
+    expect(screen.getByText('settings:appearance.window')).toBeInTheDocument();
+    expect(screen.getByText('settings:appearance.accent')).toBeInTheDocument();
 
     const colorInputs = screen.getAllByPlaceholderText('Custom color');
     expect(colorInputs[0]).toBeDisabled();
@@ -143,7 +143,7 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'common:theme.custom' }));
 
     await vi.waitFor(() => {
       expect(setCustomThemeColors).toHaveBeenCalledWith({
@@ -191,14 +191,14 @@ describe('AppearanceSettings', () => {
 
     render(<AppearanceSettings />, { wrapper });
 
-    expect(screen.getByRole('radio', { name: 'Custom' })).toBeChecked();
-    expect(screen.getByText('Taskbar')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'common:theme.custom' })).toBeChecked();
+    expect(screen.getByText('settings:appearance.taskbar')).toBeInTheDocument();
   });
 
   describe('animationDuration slider', () => {
     it('renders the animation duration slider', () => {
       render(<AppearanceSettings />, { wrapper });
-      expect(screen.getByText('Animation Duration')).toBeInTheDocument();
+      expect(screen.getByText('settings:appearance.animationDuration')).toBeInTheDocument();
     });
 
     it('shows current animation duration value', () => {

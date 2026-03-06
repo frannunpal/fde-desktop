@@ -121,8 +121,8 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Assert
-      expect(screen.getByText('Create folder')).toBeInTheDocument();
-      expect(screen.getByText('Create new file')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:actions.createFolder')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:actions.createFile')).toBeInTheDocument();
     });
 
     it('should not show node actions when opened without target', () => {
@@ -136,8 +136,8 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Assert
-      expect(screen.queryByText('Cut')).not.toBeInTheDocument();
-      expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+      expect(screen.queryByText('contextMenu:actions.cut')).not.toBeInTheDocument();
+      expect(screen.queryByText('contextMenu:actions.delete')).not.toBeInTheDocument();
     });
 
     it('should open window when "Create folder" is clicked', () => {
@@ -149,13 +149,13 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('Create folder'));
+      fireEvent.click(screen.getByText('contextMenu:actions.createFolder'));
 
       // Assert
       expect(mockStore.openWindow).toHaveBeenCalledWith(
         expect.objectContaining({
           content: 'createItem',
-          title: 'Create Folder',
+          title: 'contextMenu:createItem.folderTitle',
         }),
       );
     });
@@ -171,7 +171,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Assert
-      expect(screen.queryByText('Create folder')).not.toBeInTheDocument();
+      expect(screen.queryByText('contextMenu:actions.createFolder')).not.toBeInTheDocument();
     });
   });
 
@@ -189,9 +189,9 @@ describe('CreateItemContextMenu', () => {
 
       // Assert
       expect(screen.getByText('notes.txt')).toBeInTheDocument();
-      expect(screen.getByText('Cut')).toBeInTheDocument();
-      expect(screen.getByText('Copy')).toBeInTheDocument();
-      expect(screen.getByText('Delete')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:actions.cut')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:actions.copy')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:actions.delete')).toBeInTheDocument();
     });
 
     it('should not show Create folder/file when target is set', () => {
@@ -205,8 +205,8 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Assert
-      expect(screen.queryByText('Create folder')).not.toBeInTheDocument();
-      expect(screen.queryByText('Create new file')).not.toBeInTheDocument();
+      expect(screen.queryByText('contextMenu:actions.createFolder')).not.toBeInTheDocument();
+      expect(screen.queryByText('contextMenu:actions.createFile')).not.toBeInTheDocument();
     });
 
     it('should call deleteNode with targetNodeId when Delete is clicked', () => {
@@ -218,7 +218,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('contextMenu:actions.delete'));
 
       // Assert
       expect(mockStore.deleteNode).toHaveBeenCalledWith('node-1');
@@ -233,7 +233,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('Cut'));
+      fireEvent.click(screen.getByText('contextMenu:actions.cut'));
 
       // Assert
       expect(mockStore.cutToClipboard).toHaveBeenCalled();
@@ -248,7 +248,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('Copy'));
+      fireEvent.click(screen.getByText('contextMenu:actions.copy'));
 
       // Assert
       expect(mockStore.copyToClipboard).toHaveBeenCalled();
@@ -279,7 +279,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Assert
-      expect(screen.getByText('Paste')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:actions.paste')).toBeInTheDocument();
     });
 
     it('should not show Paste option when clipboard is empty', () => {
@@ -294,7 +294,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Assert
-      expect(screen.queryByText('Paste')).not.toBeInTheDocument();
+      expect(screen.queryByText('contextMenu:actions.paste')).not.toBeInTheDocument();
     });
 
     it('should create copy of file when pasting from copy action', () => {
@@ -318,7 +318,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('Paste'));
+      fireEvent.click(screen.getByText('contextMenu:actions.paste'));
 
       // Assert
       expect(mockStore.createFile).toHaveBeenCalledWith(
@@ -349,7 +349,7 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('Paste'));
+      fireEvent.click(screen.getByText('contextMenu:actions.paste'));
 
       // Assert
       expect(mockStore.moveNode).toHaveBeenCalledWith('cut-node', 'folder-desktop');
@@ -400,13 +400,11 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('Paste'));
+      fireEvent.click(screen.getByText('contextMenu:actions.paste'));
 
       // Assert
-      expect(screen.getByText('Replace file?')).toBeInTheDocument();
-      expect(
-        screen.getByText('A file named "test.txt" already exists. Do you want to replace it?'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('common:messages.replaceFile')).toBeInTheDocument();
+      expect(screen.getByText('common:messages.replaceFileMessage')).toBeInTheDocument();
     });
 
     it('should replace existing file when clicking Yes, replace', () => {
@@ -453,9 +451,9 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act - click Paste to open modal
-      fireEvent.click(screen.getByText('Paste'));
+      fireEvent.click(screen.getByText('contextMenu:actions.paste'));
       // Click Yes, replace
-      fireEvent.click(screen.getByText('Yes, replace'));
+      fireEvent.click(screen.getByText('common:messages.yesReplace'));
 
       // Assert
       expect(mockStore.deleteNode).toHaveBeenCalledWith('existing-file');
@@ -510,9 +508,9 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act - click Paste to open modal
-      fireEvent.click(screen.getByText('Paste'));
+      fireEvent.click(screen.getByText('contextMenu:actions.paste'));
       // Click No
-      fireEvent.click(screen.getByText('No'));
+      fireEvent.click(screen.getByText('common:buttons.no'));
 
       // Assert - should not delete or create
       expect(mockStore.deleteNode).not.toHaveBeenCalled();

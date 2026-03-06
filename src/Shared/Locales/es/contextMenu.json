@@ -1,0 +1,32 @@
+{
+  "window": {
+    "minimize": "Minimizar",
+    "restore": "Restaurar",
+    "maximize": "Maximizar",
+    "close": "Cerrar ventana"
+  },
+  "actions": {
+    "cut": "Cortar",
+    "copy": "Copiar",
+    "paste": "Pegar",
+    "pasteItems": "Pegar ({{count}} elementos)",
+    "delete": "Eliminar",
+    "createFolder": "Crear carpeta",
+    "createFile": "Crear nuevo archivo"
+  },
+  "createItem": {
+    "folderTitle": "Crear Carpeta",
+    "fileTitle": "Crear Archivo",
+    "newFolder": "Nueva Carpeta",
+    "newFile": "Nuevo Archivo",
+    "nameError": "Ya existe un {{mode}} con ese nombre",
+    "clearNameAria": "Limpiar nombre",
+    "customIcon": "Elige icono o color personalizado",
+    "colorError": "Introduce un color hexadecimal válido (ej. #ff0000)",
+    "changeLater": "Puedes cambiar el icono más tarde en las propiedades de la carpeta."
+  },
+  "app": {
+    "open": "Abrir {{name}}",
+    "toggleTheme": "Cambiar Tema"
+  }
+}

@@ -163,6 +163,42 @@ Used in the root component to apply user-selected fonts globally.
 
 ---
 
+### useLanguageSync
+
+Keeps the Zustand store language and i18next synchronized. Used in the root App component to ensure language preferences persist correctly.
+
+```typescript
+useLanguageSync(); // No return value, applies side effects
+```
+
+**What it does:**
+
+1. Listens to language changes in the settings store
+2. Syncs i18next's language with the store
+3. Saves language to localStorage (`fran-desktop:language`) for persistence
+
+**Location**: `src/Presentation/Hooks/useLanguageSync.ts`
+
+---
+
+### useI18n
+
+Convenience hook for internationalization. Wraps `useTranslation` from react-i18next and provides easy language switching.
+
+```typescript
+const { t, language, changeLanguage } = useI18n();
+
+// Translate text
+const label = t('common:buttons.save');
+
+// Change language (updates both store and i18next)
+changeLanguage('es');
+```
+
+**Location**: `src/Presentation/Hooks/useI18n.ts`
+
+---
+
 ### useIsDirty
 
 Reusable hook for tracking unsaved changes. Compares current state against a stored snapshot and persists the snapshot to `AppTempMemory` store.

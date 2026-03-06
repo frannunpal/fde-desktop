@@ -16,6 +16,7 @@ import { useAppVersion } from '@presentation/Hooks/useAppVersion';
 import { useApplyFont } from '@presentation/Hooks/useApplyFont';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
 import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
+import { useLanguageSync } from '@presentation/Hooks/useLanguageSync';
 import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
@@ -57,6 +58,7 @@ function App() {
   useSystemTheme();
   useAppVersion();
   useApplyFont();
+  useLanguageSync();
 
   useEffect(() => {
     if (seedStarted) return;

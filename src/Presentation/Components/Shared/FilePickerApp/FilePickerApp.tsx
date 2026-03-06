@@ -1,5 +1,6 @@
 import { type FC, useCallback, useState } from 'react';
 import { Text, Breadcrumbs, Anchor, Button, Group, UnstyledButton, TextInput } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
@@ -18,6 +19,7 @@ export interface FilePickerAppProps {
 }
 
 const FilePickerApp: FC<FilePickerAppProps> = ({ acceptedMimeTypes, onConfirm, onCancel }) => {
+  const { t } = useTranslation('window');
   const fsNodes = useDesktopStore(state => state.fsNodes);
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<FileNode | null>(null);
@@ -91,18 +93,21 @@ const FilePickerApp: FC<FilePickerAppProps> = ({ acceptedMimeTypes, onConfirm, o
       <div className={classes.body}>
         {/* Sidebar */}
         <aside className={classes.sidebar}>
-          <nav className={classes.folderTree} aria-label="Folder tree">
+          <nav
+            className={classes.folderTree}
+            aria-label={t('fileDialog.folderTreeAria', { ns: 'common' })}
+          >
             <UnstyledButton
               className={classes.treeItem}
               data-active={currentFolderId === null || undefined}
               style={{ paddingLeft: 8 }}
               onClick={() => handleNavigate(null)}
-              aria-label="Home"
+              aria-label={t('common:labels.home')}
               aria-current={currentFolderId === null ? 'page' : undefined}
             >
               <FileIcon type="folder" size={14} />
               <Text size="xs" ml={6} fw={500}>
-                Home
+                {t('common:labels.home')}
               </Text>
             </UnstyledButton>
             {rootFolders.map(folder => (
@@ -123,11 +128,17 @@ const FilePickerApp: FC<FilePickerAppProps> = ({ acceptedMimeTypes, onConfirm, o
           {visibleNodes.length === 0 ? (
             <div className={classes.empty}>
               <Text size="sm" c="dimmed">
-                {currentNodes.length === 0 ? 'This folder is empty' : 'No matching files'}
+                {currentNodes.length === 0
+                  ? t('common:messages.folderEmpty')
+                  : t('common:messages.noMatchingFiles')}
               </Text>
             </div>
           ) : (
-            <div className={classes.grid} role="listbox" aria-label="Files">
+            <div
+              className={classes.grid}
+              role="listbox"
+              aria-label={t('fileDialog.filesAria', { ns: 'common' })}
+            >
               {sortNodes(visibleNodes).map(node => {
                 const isSelected = selectedNode?.id === node.id;
                 return (
@@ -140,8 +151,8 @@ const FilePickerApp: FC<FilePickerAppProps> = ({ acceptedMimeTypes, onConfirm, o
                     onDoubleClick={() => handleItemDoubleClick(node)}
                     aria-label={
                       node.type === 'folder'
-                        ? `Open folder ${node.name}`
-                        : `Select file ${node.name}`
+                        ? t('fileDialog.openFolder', { name: node.name, ns: 'window' })
+                        : t('fileDialog.selectFile', { name: node.name, ns: 'window' })
                     }
                     aria-selected={node.type === 'file' ? isSelected : undefined}
                     role="option"
@@ -168,19 +179,24 @@ const FilePickerApp: FC<FilePickerAppProps> = ({ acceptedMimeTypes, onConfirm, o
       {/* Action bar */}
       <div className={classes.actionBar}>
         <Text size="xs" c="dimmed" truncate className={classes.selectedLabel}>
-          {selectedNode ? selectedNode.name : 'No file selected'}
+          {selectedNode ? selectedNode.name : t('common:messages.noFileSelected')}
         </Text>
         <Group gap="xs">
-          <Button variant="default" size="xs" onClick={onCancel} aria-label="Cancel">
-            Cancel
+          <Button
+            variant="default"
+            size="xs"
+            onClick={onCancel}
+            aria-label={t('filePicker.cancelAria', { ns: 'common' })}
+          >
+            {t('common:actions.cancel')}
           </Button>
           <Button
             size="xs"
             disabled={!selectedNode}
             onClick={() => selectedNode && onConfirm(selectedNode)}
-            aria-label="Open selected file"
+            aria-label={t('filePicker.openSelectedAria', { ns: 'common' })}
           >
-            Open
+            {t('common:actions.open')}
           </Button>
         </Group>
       </div>
@@ -242,9 +258,10 @@ export interface FilePickerModalProps extends FilePickerAppProps {
 }
 
 export const FilePickerModal: FC<FilePickerModalProps> = ({ opened, ...pickerProps }) => {
+  const { t } = useTranslation('window');
   if (!opened) return null;
   return (
-    <div className={classes.overlay} role="dialog" aria-label="Open file">
+    <div className={classes.overlay} role="dialog" aria-label={t('fileDialog.openFile')}>
       <div className={classes.panel}>
         <FilePickerApp {...pickerProps} />
       </div>
@@ -273,6 +290,7 @@ const FileSaveApp: FC<FileSaveAppProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const { t } = useTranslation('window');
   const fsNodes = useDesktopStore(state => state.fsNodes);
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [fileName, setFileName] = useState(initialName);
@@ -323,18 +341,21 @@ const FileSaveApp: FC<FileSaveAppProps> = ({
       <div className={classes.body}>
         {/* Sidebar */}
         <aside className={classes.sidebar}>
-          <nav className={classes.folderTree} aria-label="Folder tree">
+          <nav
+            className={classes.folderTree}
+            aria-label={t('fileDialog.folderTreeAria', { ns: 'common' })}
+          >
             <UnstyledButton
               className={classes.treeItem}
               data-active={currentFolderId === null || undefined}
               style={{ paddingLeft: 8 }}
               onClick={() => handleNavigate(null)}
-              aria-label="Home"
+              aria-label={t('common:labels.home')}
               aria-current={currentFolderId === null ? 'page' : undefined}
             >
               <FileIcon type="folder" size={14} />
               <Text size="xs" ml={6} fw={500}>
-                Home
+                {t('common:labels.home')}
               </Text>
             </UnstyledButton>
             {rootFolders.map(folder => (
@@ -355,17 +376,21 @@ const FileSaveApp: FC<FileSaveAppProps> = ({
           {visibleNodes.length === 0 ? (
             <div className={classes.empty}>
               <Text size="sm" c="dimmed">
-                No subfolders
+                {t('common:messages.noSubfolders')}
               </Text>
             </div>
           ) : (
-            <div className={classes.grid} role="listbox" aria-label="Folders">
+            <div
+              className={classes.grid}
+              role="listbox"
+              aria-label={t('fileDialog.foldersAria', { ns: 'common' })}
+            >
               {sortNodes(visibleNodes).map(node => (
                 <UnstyledButton
                   key={node.id}
                   className={classes.item}
                   onDoubleClick={() => handleNavigate(node.id)}
-                  aria-label={`Open folder ${node.name}`}
+                  aria-label={t('fileDialog.openFolder', { name: node.name })}
                   role="option"
                 >
                   <div className={classes.icon}>
@@ -390,19 +415,29 @@ const FileSaveApp: FC<FileSaveAppProps> = ({
       <div className={classes.saveActionBar}>
         <TextInput
           size="xs"
-          placeholder="filename.md"
+          placeholder={t('fileDialog.filename')}
           value={fileName}
           onChange={e => setFileName(e.currentTarget.value)}
           onKeyDown={e => e.key === 'Enter' && handleSave()}
-          aria-label="File name"
+          aria-label={t('filePicker.fileNameAria', { ns: 'common' })}
           className={classes.fileNameInput}
         />
         <Group gap="xs" style={{ flexShrink: 0 }}>
-          <Button variant="default" size="xs" onClick={onCancel} aria-label="Cancel">
-            Cancel
+          <Button
+            variant="default"
+            size="xs"
+            onClick={onCancel}
+            aria-label={t('filePicker.cancelAria', { ns: 'common' })}
+          >
+            {t('common:actions.cancel')}
           </Button>
-          <Button size="xs" disabled={!fileName.trim()} onClick={handleSave} aria-label="Save file">
-            Save
+          <Button
+            size="xs"
+            disabled={!fileName.trim()}
+            onClick={handleSave}
+            aria-label={t('fileDialog.saveFile')}
+          >
+            {t('common:actions.save')}
           </Button>
         </Group>
       </div>
@@ -416,9 +451,10 @@ export interface FileSaveModalProps extends FileSaveAppProps {
 }
 
 export const FileSaveModal: FC<FileSaveModalProps> = ({ opened, ...saveProps }) => {
+  const { t } = useTranslation('window');
   if (!opened) return null;
   return (
-    <div className={classes.overlay} role="dialog" aria-label="Save file">
+    <div className={classes.overlay} role="dialog" aria-label={t('fileDialog.saveFile')}>
       <div className={classes.panel}>
         <FileSaveApp {...saveProps} />
       </div>

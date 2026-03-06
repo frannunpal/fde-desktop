@@ -73,7 +73,7 @@ describe('PdfApp', () => {
       renderPdfApp();
 
       // Assert
-      expect(screen.getByTitle('PDF viewer')).toBeInTheDocument();
+      expect(screen.getByTitle('apps:pdf.viewer')).toBeInTheDocument();
     });
 
     it('should have the default PDF src when no contentData src provided', () => {
@@ -81,7 +81,10 @@ describe('PdfApp', () => {
       renderPdfApp();
 
       // Assert
-      expect(screen.getByTitle('PDF viewer')).toHaveAttribute('src', 'Desktop/CV_2026_English.pdf');
+      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute(
+        'src',
+        'Desktop/CV_2026_English.pdf',
+      );
     });
 
     it('should use the src from contentData', () => {
@@ -89,7 +92,7 @@ describe('PdfApp', () => {
       renderPdfApp({ src: 'Documents/report.pdf' });
 
       // Assert
-      expect(screen.getByTitle('PDF viewer')).toHaveAttribute('src', 'Documents/report.pdf');
+      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute('src', 'Documents/report.pdf');
     });
 
     it('should have an accessible label', () => {
@@ -97,7 +100,7 @@ describe('PdfApp', () => {
       renderPdfApp();
 
       // Assert
-      expect(screen.getByLabelText('PDF viewer')).toBeInTheDocument();
+      expect(screen.getByLabelText('apps:pdf.viewer')).toBeInTheDocument();
     });
   });
 
@@ -107,7 +110,9 @@ describe('PdfApp', () => {
       renderPdfApp();
 
       // Assert
-      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).not.toBeInTheDocument();
     });
 
     it('should show the picker modal after calling setPickerOpen', () => {
@@ -118,7 +123,9 @@ describe('PdfApp', () => {
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
       // Assert
-      expect(screen.getByRole('dialog', { name: 'Open file' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).toBeInTheDocument();
     });
 
     it('should show the FilePicker inside the modal when open', () => {
@@ -128,21 +135,25 @@ describe('PdfApp', () => {
       // Act
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      // Assert — FilePicker renders its file grid
-      expect(screen.getByRole('listbox', { name: 'Files' })).toBeInTheDocument();
+      // Assert — FilePicker renders with Home in breadcrumb
+      expect(screen.getAllByText('common:labels.home').length).toBeGreaterThan(0);
     });
 
     it('should close the picker when Cancel is clicked', () => {
       // Arrange
       const { win } = renderPdfApp();
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
-      expect(screen.getByRole('dialog', { name: 'Open file' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).toBeInTheDocument();
 
       // Act
-      fireEvent.click(screen.getByLabelText('Cancel'));
+      fireEvent.click(screen.getByLabelText('common:filePicker.cancelAria'));
 
       // Assert
-      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).not.toBeInTheDocument();
     });
 
     it('should update the displayed PDF and close picker after a file is selected', () => {
@@ -151,15 +162,19 @@ describe('PdfApp', () => {
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
       // Navigate into Desktop and select report.pdf
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
-      fireEvent.click(screen.getByLabelText('Select file report.pdf'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
+      fireEvent.click(screen.getByText('report.pdf'));
 
       // Act
-      fireEvent.click(screen.getByLabelText('Open selected file'));
+      fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
 
       // Assert
-      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
-      expect(screen.getByTitle('PDF viewer')).toHaveAttribute('src', 'Desktop/report.pdf');
+      expect(
+        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute('src', 'Desktop/report.pdf');
     });
   });
 
@@ -171,7 +186,7 @@ describe('PdfApp', () => {
       );
 
       expect(menuBar).toHaveLength(1);
-      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'File' });
+      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'common:menu.file' });
     });
 
     it('should include Open and Exit items', () => {
@@ -182,8 +197,8 @@ describe('PdfApp', () => {
         menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
       ).items;
 
-      const openItem = items.find(i => i.type === 'item' && i.label === 'Open');
-      const exitItem = items.find(i => i.type === 'item' && i.label === 'Exit');
+      const openItem = items.find(i => i.type === 'item' && i.label === 'common:actions.open');
+      const exitItem = items.find(i => i.type === 'item' && i.label === 'common:actions.exit');
 
       expect(openItem).toBeDefined();
       expect(exitItem).toBeDefined();

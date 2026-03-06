@@ -9,6 +9,7 @@ import {
   VscChromeClose,
 } from 'react-icons/vsc';
 import { useShallow } from 'zustand/react/shallow';
+import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useCloseModalStore } from '@presentation/Store/closeModalStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
@@ -70,6 +71,7 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
 // ── Outer Window component ────────────────────────────────────────────────────
 
 const Window: FC<WindowProps> = ({ window: winProp }) => {
+  const { t } = useTranslation('window');
   const winFromStore = useDesktopStore(state => state.windows.find(w => w.id === winProp.id));
   const win = winFromStore ?? winProp;
   const {
@@ -233,14 +235,21 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
               {win.title}
             </Text>
             <Group gap={2} wrap="nowrap">
-              <ActionIcon size="lg" variant="subtle" aria-label="Minimize" onClick={handleMinimize}>
+              <ActionIcon
+                size="lg"
+                variant="subtle"
+                aria-label={t('window.ariaLabels.minimize')}
+                onClick={handleMinimize}
+              >
                 <VscChromeMinimize />
               </ActionIcon>
               {canMaximize && (
                 <ActionIcon
                   size="lg"
                   variant="subtle"
-                  aria-label={isMaximized ? 'Restore' : 'Maximize'}
+                  aria-label={
+                    isMaximized ? t('window.ariaLabels.restore') : t('window.ariaLabels.maximize')
+                  }
                   onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
                 >
                   {isMaximized ? <VscChromeRestore /> : <VscChromeMaximize />}
@@ -250,7 +259,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
                 size="lg"
                 variant="subtle"
                 color="red"
-                aria-label="Close"
+                aria-label={t('window.ariaLabels.close')}
                 onClick={handleClose}
               >
                 <VscChromeClose />
@@ -265,18 +274,18 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
       <Modal
         opened={isModalOpenForThisWindow}
         onClose={handleModalCancel}
-        title="Unsaved Changes"
+        title={t('unsavedModal.title')}
         centered
         withinPortal
       >
         <Text size="sm" mb="lg">
-          You have unsaved changes. What would you like to do?
+          {t('unsavedModal.message')}
         </Text>
         <Button variant="default" onClick={handleModalDiscard}>
-          Don&apos;t Save
+          {t('unsavedModal.dontSave')}
         </Button>
         <Button onClick={handleModalSave} ml="sm">
-          Save
+          {t('unsavedModal.save')}
         </Button>
       </Modal>
     </>

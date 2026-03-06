@@ -1,14 +1,14 @@
 import { type FC, useCallback, useRef, useState } from 'react';
 import { Button, TextInput, Group, SegmentedControl } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import defaultWallpaperSrc from '/Images/wallpaper.jpg';
 
-const WALLPAPER_MODULES = [{ value: 'default', label: 'Static Image' }];
-
 const WallpaperSettings: FC = () => {
+  const { t } = useTranslation('settings');
   const wallpaper = useSettingsStore(state => state.wallpaper);
   const wallpaperModule = useSettingsStore(state => state.wallpaperModule);
   const setWallpaper = useSettingsStore(state => state.setWallpaper);
@@ -55,26 +55,26 @@ const WallpaperSettings: FC = () => {
   );
 
   return (
-    <SettingsSection title="Wallpaper">
+    <SettingsSection title={t('wallpaper.title')}>
       <div>
         <TextInput
-          label="Wallpaper Type"
+          label={t('wallpaper.wallpaperType')}
           size="sm"
           mb="xs"
           readOnly
-          value={WALLPAPER_MODULES.find(m => m.value === wallpaperModule)?.label ?? 'Static Image'}
+          value={t('wallpaper.staticImage')}
         />
         <SegmentedControl
           value={wallpaperModule}
           onChange={setWallpaperModule}
-          data={WALLPAPER_MODULES}
+          data={[{ value: 'default', label: t('wallpaper.staticImage') }]}
           fullWidth
         />
       </div>
 
       <img
         src={previewSrc}
-        alt="Wallpaper preview"
+        alt={t('wallpaper.wallpaperPreview')}
         style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 8 }}
       />
 
@@ -85,29 +85,29 @@ const WallpaperSettings: FC = () => {
           accept="image/*"
           style={{ display: 'none' }}
           onChange={handleFileChange}
-          aria-label="Upload wallpaper file"
+          aria-label={t('wallpaper.uploadAria', { defaultValue: 'Upload wallpaper file' })}
         />
         <Button variant="light" onClick={() => setPickerOpen(true)}>
-          Choose from Images
+          {t('wallpaper.chooseFromImages')}
         </Button>
         <Button variant="light" onClick={() => fileInputRef.current?.click()}>
-          Upload from disk
+          {t('wallpaper.uploadFromDisk')}
         </Button>
         <Button variant="subtle" color="red" onClick={handleReset}>
-          Reset to default
+          {t('wallpaper.resetToDefault')}
         </Button>
       </Group>
 
       <Group align="flex-end">
         <TextInput
-          label="Or enter a URL"
+          label={t('wallpaper.orEnterUrl')}
           placeholder="https://example.com/image.jpg"
           value={urlInput}
           onChange={e => setUrlInput(e.currentTarget.value)}
           style={{ flex: 1 }}
         />
         <Button onClick={handleUrlApply} disabled={!urlInput.trim()}>
-          Apply
+          {t('common:actions.apply')}
         </Button>
       </Group>
 

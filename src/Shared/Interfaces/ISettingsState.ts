@@ -1,4 +1,5 @@
 import type { Theme, ThemeMode } from '@/Shared/Interfaces/IThemeProvider';
+import type { SupportedLanguage } from '@/Infrastructure/i18n';
 
 export interface CustomThemeColors {
   taskbar: string;
@@ -19,6 +20,8 @@ export interface ISettingsState {
   theme: Theme;
   themeSetManually: boolean;
   customThemeColors: CustomThemeColors | null;
+  // Language
+  language: SupportedLanguage;
 
   setWallpaper: (url: string | null) => void;
   setWallpaperModule: (module: string) => void;
@@ -32,4 +35,5 @@ export interface ISettingsState {
   setThemeAutomatic: () => void;
   applySystemTheme: (mode: ThemeMode) => void;
   setCustomThemeColors: (colors: CustomThemeColors | null) => void;
+  setLanguage: (lang: SupportedLanguage) => void;
 }

@@ -1,4 +1,5 @@
 import { type FC, useState, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
@@ -9,6 +10,7 @@ import { IMAGE_MIME_TYPES } from '@/Shared/Utils/getAppIdForMime';
 const ACCEPTED_IMAGE_TYPES = [...IMAGE_MIME_TYPES, 'image/*'];
 
 const ImageViewerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  const { t } = useTranslation('apps');
   const win = window;
   const initialSrc = win?.contentData?.src as string | undefined;
   const [src, setSrc] = useState(initialSrc);
@@ -26,7 +28,7 @@ const ImageViewerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const content = src ? (
     <img src={src} alt={src.split('/').pop()} className={classes.image} />
   ) : (
-    <AppEmptyState label="No image to display. Please open one." />
+    <AppEmptyState label={t('imageViewer.noImage')} />
   );
 
   return (

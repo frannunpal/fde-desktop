@@ -3,9 +3,9 @@ import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
-import { buildNotesMenuBar } from './buildNotesMenuBar';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 import type { NotesAppActions } from './NotesApp';
+import { buildNotesMenuBar } from './buildNotesMenuBar';
 
 // ── TipTap mock ───────────────────────────────────────────────────────────────
 // TipTap relies on ProseMirror APIs not available in JSDOM.
@@ -251,27 +251,27 @@ describe('NotesApp', () => {
 
     it('should render the formatting toolbar', () => {
       renderNotesApp();
-      expect(screen.getByRole('toolbar', { name: 'Text formatting' })).toBeInTheDocument();
+      expect(screen.getByRole('toolbar', { name: 'notes:toolbar.formatting' })).toBeInTheDocument();
     });
 
     it('should render Bold button in the toolbar', () => {
       renderNotesApp();
-      expect(screen.getByRole('button', { name: 'Bold' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'notes:toolbar.bold' })).toBeInTheDocument();
     });
 
     it('should render Italic button in the toolbar', () => {
       renderNotesApp();
-      expect(screen.getByRole('button', { name: 'Italic' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'notes:toolbar.italic' })).toBeInTheDocument();
     });
 
     it('should render Undo button in the toolbar', () => {
       renderNotesApp();
-      expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'common:actions.undo' })).toBeInTheDocument();
     });
 
     it('should render Redo button in the toolbar', () => {
       renderNotesApp();
-      expect(screen.getByRole('button', { name: 'Redo' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'common:actions.redo' })).toBeInTheDocument();
     });
 
     it('should not show the dirty indicator when editor is clean', () => {
@@ -623,18 +623,18 @@ describe('NotesApp', () => {
     it('should return a single File menu', () => {
       const menuBar = buildNotesMenuBar(vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn(), false);
       expect(menuBar).toHaveLength(1);
-      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'File' });
+      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'common:menu.file' });
     });
 
     it('should include New, Open, Save, Save As, and Exit items', () => {
       const menuBar = buildNotesMenuBar(vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn(), false);
       const items = (menuBar[0] as { items: Array<{ type: string; label?: string }> }).items;
       const labels = items.filter(i => i.type === 'item').map(i => i.label);
-      expect(labels).toContain('New');
-      expect(labels).toContain('Open');
-      expect(labels).toContain('Save');
-      expect(labels).toContain('Save As');
-      expect(labels).toContain('Exit');
+      expect(labels).toContain('common:actions.new');
+      expect(labels).toContain('common:actions.open');
+      expect(labels).toContain('common:actions.save');
+      expect(labels).toContain('common:actions.saveAs');
+      expect(labels).toContain('common:actions.exit');
     });
 
     it('should call onNew when New item is clicked', () => {
@@ -646,7 +646,7 @@ describe('NotesApp', () => {
       ).items;
 
       // Act
-      items.find(i => i.label === 'New')!.onClick!();
+      items.find(i => i.label === 'common:actions.new')!.onClick!();
 
       // Assert
       expect(onNew).toHaveBeenCalledOnce();
@@ -661,7 +661,7 @@ describe('NotesApp', () => {
       ).items;
 
       // Act
-      items.find(i => i.label === 'Open')!.onClick!();
+      items.find(i => i.label === 'common:actions.open')!.onClick!();
 
       // Assert
       expect(onOpen).toHaveBeenCalledOnce();
@@ -676,7 +676,7 @@ describe('NotesApp', () => {
       ).items;
 
       // Act
-      items.find(i => i.label === 'Exit')!.onClick!();
+      items.find(i => i.label === 'common:actions.exit')!.onClick!();
 
       // Assert
       expect(onExit).toHaveBeenCalledOnce();
@@ -687,7 +687,7 @@ describe('NotesApp', () => {
       const items = (
         menuBar[0] as { items: Array<{ type: string; label?: string; disabled?: boolean }> }
       ).items;
-      expect(items.find(i => i.label === 'Save')?.disabled).toBe(true);
+      expect(items.find(i => i.label === 'common:actions.save')?.disabled).toBe(true);
     });
 
     it('should enable Save when isDirty is true', () => {
@@ -695,7 +695,7 @@ describe('NotesApp', () => {
       const items = (
         menuBar[0] as { items: Array<{ type: string; label?: string; disabled?: boolean }> }
       ).items;
-      expect(items.find(i => i.label === 'Save')?.disabled).toBe(false);
+      expect(items.find(i => i.label === 'common:actions.save')?.disabled).toBe(false);
     });
   });
 

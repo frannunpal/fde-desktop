@@ -94,7 +94,7 @@ describe('FilePickerApp', () => {
       render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, { wrapper });
 
       // Assert
-      expect(screen.getAllByText('Home').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('common:labels.home').length).toBeGreaterThan(0);
     });
 
     it('should render root folders in the sidebar', () => {
@@ -110,9 +110,11 @@ describe('FilePickerApp', () => {
       // Act
       render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, { wrapper });
 
-      // Assert
-      expect(screen.getByLabelText('Open folder Desktop')).toBeInTheDocument();
-      expect(screen.getByLabelText('Open folder Documents')).toBeInTheDocument();
+      // Assert - check by folder name which appears in both the sidebar and grid
+      const desktopButtons = screen.getAllByText('Desktop');
+      expect(desktopButtons.length).toBeGreaterThan(0);
+      const documentsButtons = screen.getAllByText('Documents');
+      expect(documentsButtons.length).toBeGreaterThan(0);
     });
 
     it('should render Open button as disabled when no file is selected', () => {
@@ -120,7 +122,7 @@ describe('FilePickerApp', () => {
       render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, { wrapper });
 
       // Assert
-      expect(screen.getByLabelText('Open selected file')).toBeDisabled();
+      expect(screen.getByLabelText('common:filePicker.openSelectedAria')).toBeDisabled();
     });
 
     it('should render Cancel button', () => {
@@ -128,7 +130,7 @@ describe('FilePickerApp', () => {
       render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, { wrapper });
 
       // Assert
-      expect(screen.getByLabelText('Cancel')).toBeInTheDocument();
+      expect(screen.getByLabelText('common:filePicker.cancelAria')).toBeInTheDocument();
     });
 
     it('should show "No file selected" label initially', () => {
@@ -136,7 +138,7 @@ describe('FilePickerApp', () => {
       render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, { wrapper });
 
       // Assert
-      expect(screen.getByText('No file selected')).toBeInTheDocument();
+      expect(screen.getByText('common:messages.noFileSelected')).toBeInTheDocument();
     });
   });
 
@@ -147,12 +149,15 @@ describe('FilePickerApp', () => {
         wrapper,
       });
 
-      // Act
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      // Act - double-click on the first folder (Desktop) in the grid
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Assert — Desktop folder contents appear
-      expect(screen.getByLabelText('Select file photo.jpg')).toBeInTheDocument();
+      expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+      expect(screen.getByText('CV.pdf')).toBeInTheDocument();
     });
 
     it('should update breadcrumb when navigating into a folder', () => {
@@ -162,7 +167,9 @@ describe('FilePickerApp', () => {
       });
 
       // Act
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Assert
@@ -174,16 +181,28 @@ describe('FilePickerApp', () => {
       const { rerender } = render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, {
         wrapper,
       });
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
-      // Act — click "Home" breadcrumb anchor (the <a> tag, not the sidebar button)
-      const homeAnchor = screen.getAllByText('Home').find(el => el.tagName === 'A')!;
-      fireEvent.click(homeAnchor);
+      // Act — click "Home" breadcrumb anchor (the <a> tag)
+      const homeAnchors = screen
+        .getAllByText('common:labels.home')
+        .filter(el => el.tagName === 'A');
+      if (homeAnchors.length === 0) {
+        const allHome = screen.getAllByText('Home').filter(el => el.tagName === 'A');
+        fireEvent.click(allHome[0]);
+      } else {
+        fireEvent.click(homeAnchors[0]);
+      }
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
-      // Assert — back to root
-      expect(screen.getByLabelText('Open folder Desktop')).toBeInTheDocument();
+      // Assert — back to root, Desktop appears again in the grid
+      const desktopInGrid = screen
+        .getAllByText('Desktop')
+        .filter(el => el.closest('[role="option"]'));
+      expect(desktopInGrid.length).toBeGreaterThan(0);
     });
 
     it('should navigate via sidebar click', () => {
@@ -192,12 +211,12 @@ describe('FilePickerApp', () => {
         wrapper,
       });
 
-      // Act — click Desktop in sidebar
+      // Act — click Desktop in sidebar (has aria-label="Desktop")
       fireEvent.click(screen.getByLabelText('Desktop'));
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Assert
-      expect(screen.getByLabelText('Select file photo.jpg')).toBeInTheDocument();
+      expect(screen.getByText('photo.jpg')).toBeInTheDocument();
     });
 
     it('should clear selection when navigating into a different folder', () => {
@@ -207,17 +226,17 @@ describe('FilePickerApp', () => {
       });
       fireEvent.click(screen.getByLabelText('Desktop'));
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
-      fireEvent.click(screen.getByLabelText('Select file photo.jpg'));
+      fireEvent.click(screen.getByText('photo.jpg'));
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
       // Verify selection is shown in the action bar
-      expect(screen.getByLabelText('Open selected file')).not.toBeDisabled();
+      expect(screen.getByLabelText('common:filePicker.openSelectedAria')).not.toBeDisabled();
 
       // Act — navigate away via sidebar Home
-      fireEvent.click(screen.getByLabelText('Home'));
+      fireEvent.click(screen.getByLabelText('common:labels.home'));
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Assert — selection reset
-      expect(screen.getByText('No file selected')).toBeInTheDocument();
+      expect(screen.getByText('common:messages.noFileSelected')).toBeInTheDocument();
     });
   });
 
@@ -227,14 +246,16 @@ describe('FilePickerApp', () => {
       const { rerender } = render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, {
         wrapper,
       });
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Act
-      fireEvent.click(screen.getByLabelText('Select file photo.jpg'));
+      fireEvent.click(screen.getByText('photo.jpg'));
 
       // Assert — action bar shows filename and Open button is enabled
-      expect(screen.getByLabelText('Open selected file')).not.toBeDisabled();
+      expect(screen.getByLabelText('common:filePicker.openSelectedAria')).not.toBeDisabled();
     });
 
     it('should mark selected item with aria-selected=true', () => {
@@ -242,17 +263,17 @@ describe('FilePickerApp', () => {
       const { rerender } = render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, {
         wrapper,
       });
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Act
-      fireEvent.click(screen.getByLabelText('Select file photo.jpg'));
+      const fileButton = screen.getByText('photo.jpg').closest('[role="option"]');
+      fireEvent.click(screen.getByText('photo.jpg'));
 
       // Assert
-      expect(screen.getByLabelText('Select file photo.jpg')).toHaveAttribute(
-        'aria-selected',
-        'true',
-      );
+      expect(fileButton).toHaveAttribute('aria-selected', 'true');
     });
 
     it('should not mark folder items with aria-selected', () => {
@@ -260,7 +281,9 @@ describe('FilePickerApp', () => {
       render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, { wrapper });
 
       // Assert — folders don't have aria-selected
-      expect(screen.getByLabelText('Open folder Desktop')).not.toHaveAttribute('aria-selected');
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      expect(gridDesktopBtn).not.toHaveAttribute('aria-selected');
     });
   });
 
@@ -270,12 +293,14 @@ describe('FilePickerApp', () => {
       const { rerender } = render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, {
         wrapper,
       });
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
-      fireEvent.click(screen.getByLabelText('Select file photo.jpg'));
+      fireEvent.click(screen.getByText('photo.jpg'));
 
       // Act
-      fireEvent.click(screen.getByLabelText('Open selected file'));
+      fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
 
       // Assert
       expect(onConfirm).toHaveBeenCalledOnce();
@@ -287,11 +312,13 @@ describe('FilePickerApp', () => {
       const { rerender } = render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, {
         wrapper,
       });
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Act
-      fireEvent.doubleClick(screen.getByLabelText('Select file photo.jpg'));
+      fireEvent.doubleClick(screen.getByText('photo.jpg'));
 
       // Assert
       expect(onConfirm).toHaveBeenCalledOnce();
@@ -303,7 +330,7 @@ describe('FilePickerApp', () => {
     it('should call onCancel when Cancel button is clicked', () => {
       // Act
       render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, { wrapper });
-      fireEvent.click(screen.getByLabelText('Cancel'));
+      fireEvent.click(screen.getByLabelText('common:filePicker.cancelAria'));
 
       // Assert
       expect(onCancel).toHaveBeenCalledOnce();
@@ -316,12 +343,14 @@ describe('FilePickerApp', () => {
       const { rerender } = render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, {
         wrapper,
       });
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Assert
-      expect(screen.getByLabelText('Select file photo.jpg')).toBeInTheDocument();
-      expect(screen.getByLabelText('Select file CV.pdf')).toBeInTheDocument();
+      expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+      expect(screen.getByText('CV.pdf')).toBeInTheDocument();
     });
 
     it('should show only image files when acceptedMimeTypes=["image/*"]', () => {
@@ -330,14 +359,16 @@ describe('FilePickerApp', () => {
         <FilePickerApp acceptedMimeTypes={['image/*']} onConfirm={onConfirm} onCancel={onCancel} />,
         { wrapper },
       );
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(
         <FilePickerApp acceptedMimeTypes={['image/*']} onConfirm={onConfirm} onCancel={onCancel} />,
       );
 
       // Assert — only image file visible
-      expect(screen.getByLabelText('Select file photo.jpg')).toBeInTheDocument();
-      expect(screen.queryByLabelText('Select file CV.pdf')).not.toBeInTheDocument();
+      expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+      expect(screen.queryByText('CV.pdf')).not.toBeInTheDocument();
     });
 
     it('should show only pdf files when acceptedMimeTypes=["application/pdf"]', () => {
@@ -350,7 +381,9 @@ describe('FilePickerApp', () => {
         />,
         { wrapper },
       );
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(
         <FilePickerApp
           acceptedMimeTypes={['application/pdf']}
@@ -360,8 +393,8 @@ describe('FilePickerApp', () => {
       );
 
       // Assert
-      expect(screen.getByLabelText('Select file CV.pdf')).toBeInTheDocument();
-      expect(screen.queryByLabelText('Select file photo.jpg')).not.toBeInTheDocument();
+      expect(screen.getByText('CV.pdf')).toBeInTheDocument();
+      expect(screen.queryByText('photo.jpg')).not.toBeInTheDocument();
     });
 
     it('should always show folders regardless of acceptedMimeTypes', () => {
@@ -375,9 +408,15 @@ describe('FilePickerApp', () => {
         { wrapper },
       );
 
-      // Assert — root folders always visible
-      expect(screen.getByLabelText('Open folder Desktop')).toBeInTheDocument();
-      expect(screen.getByLabelText('Open folder Documents')).toBeInTheDocument();
+      // Assert — root folders always visible (check by name)
+      const desktopInGrid = screen
+        .getAllByText('Desktop')
+        .filter(el => el.closest('[role="option"]'));
+      const docsInGrid = screen
+        .getAllByText('Documents')
+        .filter(el => el.closest('[role="option"]'));
+      expect(desktopInGrid.length).toBeGreaterThan(0);
+      expect(docsInGrid.length).toBeGreaterThan(0);
     });
 
     it('should show "No matching files" when no files match the filter', () => {
@@ -391,7 +430,9 @@ describe('FilePickerApp', () => {
         />,
         { wrapper },
       );
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(
         <FilePickerApp
           acceptedMimeTypes={['application/pdf']}
@@ -401,7 +442,7 @@ describe('FilePickerApp', () => {
       );
 
       // Assert
-      expect(screen.getByText('No matching files')).toBeInTheDocument();
+      expect(screen.getByText('common:messages.noMatchingFiles')).toBeInTheDocument();
     });
 
     it('should show "This folder is empty" when folder has no children', () => {
@@ -409,11 +450,13 @@ describe('FilePickerApp', () => {
       const { rerender } = render(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />, {
         wrapper,
       });
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Documents'));
+      const docsButtons = screen.getAllByText('Documents');
+      const gridDocsBtn = docsButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDocsBtn!);
       rerender(<FilePickerApp onConfirm={onConfirm} onCancel={onCancel} />);
 
       // Assert
-      expect(screen.getByText('This folder is empty')).toBeInTheDocument();
+      expect(screen.getByText('common:messages.folderEmpty')).toBeInTheDocument();
     });
 
     it('should accept exact mime type match', () => {
@@ -426,7 +469,9 @@ describe('FilePickerApp', () => {
         />,
         { wrapper },
       );
-      fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
       rerender(
         <FilePickerApp
           acceptedMimeTypes={['image/jpeg']}
@@ -436,8 +481,8 @@ describe('FilePickerApp', () => {
       );
 
       // Assert — only jpeg visible
-      expect(screen.getByLabelText('Select file photo.jpg')).toBeInTheDocument();
-      expect(screen.queryByLabelText('Select file CV.pdf')).not.toBeInTheDocument();
+      expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+      expect(screen.queryByText('CV.pdf')).not.toBeInTheDocument();
     });
   });
 });

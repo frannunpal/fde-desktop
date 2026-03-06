@@ -1,5 +1,6 @@
 import { type FC, useState } from 'react';
 import { Menu, Modal, Button, Text, Group } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import {
   VscNewFolder,
   VscNewFile,
@@ -31,6 +32,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   parentId,
   currentPath,
 }) => {
+  const { t } = useTranslation('contextMenu');
   const contextMenu = useDesktopStore(state => state.contextMenu);
   const closeContextMenu = useDesktopStore(state => state.closeContextMenu);
   const createFile = useDesktopStore(state => state.createFile);
@@ -60,7 +62,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
     closeContextMenu();
     const { x, y } = randomWindowPosition();
     openWindow({
-      title: mode === 'folder' ? 'Create Folder' : 'Create File',
+      title: mode === 'folder' ? t('createItem.folderTitle') : t('createItem.fileTitle'),
       content: 'createItem',
       icon: mode === 'folder' ? '📁' : '📄',
       fcIcon: mode === 'folder' ? 'FcNewFolder' : 'FcFile',
@@ -153,6 +155,11 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   const hasClipboardContent = clipboard.content.length > 0;
   const canPaste = hasClipboardContent && parentId !== null;
 
+  const pasteLabel =
+    clipboard.content.length > 1
+      ? t('actions.pasteItems', { count: clipboard.content.length })
+      : t('actions.paste');
+
   return (
     <>
       <Menu
@@ -170,19 +177,19 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
             <>
               <Menu.Label>{targetNode.name}</Menu.Label>
               <Menu.Item leftSection={<VscFiles size={14} />} onClick={handleCut}>
-                Cut
+                {t('actions.cut')}
               </Menu.Item>
               <Menu.Item leftSection={<VscClippy size={14} />} onClick={handleCopy}>
-                Copy
+                {t('actions.copy')}
               </Menu.Item>
               {canPaste && (
                 <Menu.Item leftSection={<VscCopy size={14} />} onClick={handlePasteClick}>
-                  Paste {clipboard.content.length > 1 ? `(${clipboard.content.length} items)` : ''}
+                  {pasteLabel}
                 </Menu.Item>
               )}
               <Menu.Divider />
               <Menu.Item leftSection={<VscTrash size={14} />} color="red" onClick={handleDelete}>
-                Delete
+                {t('actions.delete')}
               </Menu.Item>
             </>
           ) : (
@@ -191,20 +198,19 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
                 leftSection={<VscNewFolder size={14} />}
                 onClick={() => openCreateWindow('folder')}
               >
-                Create folder
+                {t('actions.createFolder')}
               </Menu.Item>
               <Menu.Item
                 leftSection={<VscNewFile size={14} />}
                 onClick={() => openCreateWindow('file')}
               >
-                Create new file
+                {t('actions.createFile')}
               </Menu.Item>
               {canPaste && (
                 <>
                   <Menu.Divider />
                   <Menu.Item leftSection={<VscCopy size={14} />} onClick={handlePasteClick}>
-                    Paste{' '}
-                    {clipboard.content.length > 1 ? `(${clipboard.content.length} items)` : ''}
+                    {pasteLabel}
                   </Menu.Item>
                 </>
               )}
@@ -215,13 +221,12 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
       <Modal
         opened={replaceConfirm.opened}
         onClose={() => handleReplaceConfirm(false)}
-        title={<Text fw={600}>Replace file?</Text>}
+        title={<Text fw={600}>{t('common:messages.replaceFile')}</Text>}
         centered
         size="sm"
       >
         <Text size="sm" mb="md">
-          A file named "{replaceConfirm.pending?.originalName}" already exists. Do you want to
-          replace it?
+          {t('common:messages.replaceFileMessage', { name: replaceConfirm.pending?.originalName })}
         </Text>
         <Group justify="flex-end">
           <Button
@@ -230,14 +235,14 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
             onClick={() => handleReplaceConfirm(false)}
             leftSection={<VscClose size={14} />}
           >
-            No
+            {t('common:buttons.no')}
           </Button>
           <Button
             size="sm"
             onClick={() => handleReplaceConfirm(true)}
             leftSection={<VscCheck size={14} />}
           >
-            Yes, replace
+            {t('common:messages.yesReplace')}
           </Button>
         </Group>
       </Modal>

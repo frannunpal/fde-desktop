@@ -60,9 +60,9 @@ describe('Window component', () => {
     render(<Window window={makeWindow()} />, { wrapper });
 
     // Assert
-    expect(await screen.findByLabelText('Minimize')).toBeInTheDocument();
-    expect(screen.getByLabelText('Maximize')).toBeInTheDocument();
-    expect(screen.getByLabelText('Close')).toBeInTheDocument();
+    expect(await screen.findByLabelText('window:window.ariaLabels.minimize')).toBeInTheDocument();
+    expect(screen.getByLabelText('window:window.ariaLabels.maximize')).toBeInTheDocument();
+    expect(screen.getByLabelText('window:window.ariaLabels.close')).toBeInTheDocument();
   });
 
   it('should render the window title bar for any content type', async () => {
@@ -95,8 +95,8 @@ describe('Window component', () => {
     render(<Window window={makeWindow({ state: 'maximized' })} />, { wrapper });
 
     // Assert
-    expect(await screen.findByLabelText('Restore')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Maximize')).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('window:window.ariaLabels.restore')).toBeInTheDocument();
+    expect(screen.queryByLabelText('window:window.ariaLabels.maximize')).not.toBeInTheDocument();
   });
 
   it('should call closeWindow when close button is clicked', async () => {
@@ -107,7 +107,7 @@ describe('Window component', () => {
 
     // Act
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('Close'));
+      fireEvent.click(screen.getByLabelText('window:window.ariaLabels.close'));
     });
 
     // Assert — animation is mocked (controls.start resolves instantly)
@@ -124,7 +124,7 @@ describe('Window component', () => {
 
     // Act
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('Minimize'));
+      fireEvent.click(screen.getByLabelText('window:window.ariaLabels.minimize'));
     });
 
     // Assert
@@ -138,9 +138,9 @@ describe('Window component', () => {
     render(<Window window={makeWindow({ canMaximize: false })} />, { wrapper });
 
     // Assert
-    expect(screen.queryByLabelText('Maximize')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Minimize')).toBeInTheDocument();
-    expect(screen.getByLabelText('Close')).toBeInTheDocument();
+    expect(screen.queryByLabelText('window:window.ariaLabels.maximize')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('window:window.ariaLabels.minimize')).toBeInTheDocument();
+    expect(screen.getByLabelText('window:window.ariaLabels.close')).toBeInTheDocument();
   });
 
   it('should render maximize button when canMaximize is true', () => {
@@ -148,7 +148,7 @@ describe('Window component', () => {
     render(<Window window={makeWindow({ canMaximize: true })} />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('Maximize')).toBeInTheDocument();
+    expect(screen.getByLabelText('window:window.ariaLabels.maximize')).toBeInTheDocument();
   });
 
   it('should show focus overlay when window is not focused (lower zIndex)', () => {
@@ -296,7 +296,7 @@ describe('Window component', () => {
 
     // Assert — NotesApp menu bar includes a 'File' menu
     expect(screen.getByRole('menubar')).toBeInTheDocument();
-    expect(screen.getByText('File')).toBeInTheDocument();
+    expect(screen.getByText('common:menu.file')).toBeInTheDocument();
   });
 });
 
@@ -325,12 +325,12 @@ it('should show modal when closeInterceptor returns false and modal matches curr
 
   // Act - try to close the window
   await act(async () => {
-    fireEvent.click(screen.getByLabelText('Close'));
+    fireEvent.click(screen.getByLabelText('window:window.ariaLabels.close'));
   });
 
   // Assert - modal should be visible (interceptor prevented close)
   await waitFor(async () => {
-    expect(await screen.findByText('Unsaved Changes')).toBeInTheDocument();
+    expect(await screen.findByText('window:unsavedModal.title')).toBeInTheDocument();
   });
 });
 
@@ -348,12 +348,12 @@ it('should not show modal when closeInterceptor returns true (not dirty)', async
 
   // Act - try to close the window
   await act(async () => {
-    fireEvent.click(screen.getByLabelText('Close'));
+    fireEvent.click(screen.getByLabelText('window:window.ariaLabels.close'));
   });
 
   // Assert - window should be closed, no modal visible
   await waitFor(() => {
-    expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument();
+    expect(screen.queryByText('window:unsavedModal.title')).not.toBeInTheDocument();
     expect(useCloseModalStore.getState().isOpen).toBe(false);
   });
 });

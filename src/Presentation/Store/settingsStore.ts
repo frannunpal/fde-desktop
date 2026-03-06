@@ -3,6 +3,11 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { DefaultThemeProvider } from '@infrastructure/Adapters/DefaultThemeProvider';
 import type { ISettingsState, CustomThemeColors } from '@/Shared/Interfaces/ISettingsState';
 import type { ThemeMode } from '@/Shared/Interfaces/IThemeProvider';
+import {
+  SUPPORTED_LANGUAGES,
+  DEFAULT_LANGUAGE,
+  type SupportedLanguage,
+} from '@/Infrastructure/i18n';
 
 const persistedMode = (() => {
   try {
@@ -10,6 +15,27 @@ const persistedMode = (() => {
       null) as ThemeMode | null;
   } catch {
     return null;
+  }
+})();
+
+const detectBrowserLanguage = (): SupportedLanguage => {
+  const browserLang = navigator.language.split('-')[0];
+  if (SUPPORTED_LANGUAGES.includes(browserLang as SupportedLanguage)) {
+    return browserLang as SupportedLanguage;
+  }
+  return DEFAULT_LANGUAGE;
+};
+
+const persistedLanguage = (() => {
+  try {
+    const storedState = JSON.parse(localStorage.getItem('fran-desktop:settings') ?? '{}')?.state
+      ?.language;
+    if (storedState && SUPPORTED_LANGUAGES.includes(storedState)) {
+      return storedState as SupportedLanguage;
+    }
+    return detectBrowserLanguage();
+  } catch {
+    return detectBrowserLanguage();
   }
 })();
 
@@ -28,6 +54,7 @@ export const useSettingsStore = create<ISettingsState>()(
       theme: themeProvider.getTheme(),
       themeSetManually: persistedMode !== null,
       customThemeColors: null as CustomThemeColors | null,
+      language: persistedLanguage,
 
       setWallpaper: url => set({ wallpaper: url }),
       setWallpaperModule: module => set({ wallpaperModule: module }),
@@ -66,6 +93,7 @@ export const useSettingsStore = create<ISettingsState>()(
         }
         set({ customThemeColors: colors, theme: themeProvider.getTheme() });
       },
+      setLanguage: lang => set({ language: lang }),
     }),
     {
       name: 'fran-desktop:settings',

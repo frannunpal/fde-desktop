@@ -1,0 +1,37 @@
+{
+  "names": {
+    "notepad": "Notepad",
+    "terminal": "Terminal",
+    "filesApp": "Files",
+    "files": "Files",
+    "settings": "Settings",
+    "pdfViewer": "PDF Viewer",
+    "calendar": "Calendar",
+    "storybook": "Storybook",
+    "linkedin": "LinkedIn",
+    "github": "GitHub",
+    "imageViewer": "Image Viewer"
+  },
+  "descriptions": {
+    "notepad": "Markdown editor with rich text toolbar",
+    "terminal": "Terminal emulator",
+    "filesApp": "File explorer",
+    "settings": "System settings",
+    "pdfViewer": "PDF document viewer",
+    "calendar": "Calendar view",
+    "storybook": "Storybook playground",
+    "linkedin": "LinkedIn profile link",
+    "github": "GitHub profile link",
+    "imageViewer": "Image viewer with file picker"
+  },
+  "launcher": {
+    "label": "Launcher",
+    "ariaLabel": "App launcher"
+  },
+  "imageViewer": {
+    "noImage": "No image to display. Please open one."
+  },
+  "pdf": {
+    "viewer": "PDF viewer"
+  }
+}

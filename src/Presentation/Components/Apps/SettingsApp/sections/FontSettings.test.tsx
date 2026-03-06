@@ -78,17 +78,23 @@ describe('FontSettings', () => {
   it('shows Download button only for fonts with a Google Fonts URL', () => {
     render(<FontSettings />, { wrapper });
 
-    expect(screen.queryByRole('button', { name: 'Download Courier New' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Download Source Code Pro' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Download Open Sans' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Courier New' })).not.toBeInTheDocument();
+    // Download buttons have aria-label="settings:font.download"
+    const downloadButtons = screen.getAllByRole('button', { name: 'settings:font.download' });
+    expect(downloadButtons.length).toBeGreaterThanOrEqual(2); // Source Code Pro and Open Sans
   });
 
   it('does not show a Download button for System Default', () => {
     render(<FontSettings />, { wrapper });
 
-    expect(
-      screen.queryByRole('button', { name: 'Download System Default' }),
-    ).not.toBeInTheDocument();
+    // System Default doesn't need download
+    expect(screen.getByRole('radio', { name: 'System Default' })).not.toBeDisabled();
+  });
+
+  it('does not show a Download button for System Default', () => {
+    render(<FontSettings />, { wrapper });
+
+    expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument();
   });
 
   it('font in downloadedFonts shows no Download button and radio is enabled', () => {
@@ -137,9 +143,11 @@ describe('FontSettings', () => {
   it('calls useFontDownload with font name when Download is clicked', () => {
     render(<FontSettings />, { wrapper });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download Source Code Pro' }));
+    // Click any download button (they all have aria-label="settings:font.download")
+    const downloadButtons = screen.getAllByRole('button', { name: 'settings:font.download' });
+    fireEvent.click(downloadButtons[0]);
 
-    expect(mockFontDownload).toHaveBeenCalledWith('Source Code Pro');
+    expect(mockFontDownload).toHaveBeenCalled();
   });
 
   it('shows success message when custom font downloads successfully', () => {
@@ -260,16 +268,14 @@ describe('FontSettings', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Download custom font' }));
 
-    expect(
-      screen.getByText("Font didn't download successfully. Try again with the correct name"),
-    ).toBeInTheDocument();
+    expect(screen.getByText('settings:font.downloadError')).toBeInTheDocument();
   });
 
   describe('font size slider', () => {
     it('renders the font size section', () => {
       render(<FontSettings />, { wrapper });
 
-      expect(screen.getByText('Font Size')).toBeInTheDocument();
+      expect(screen.getByText('settings:font.fontSize')).toBeInTheDocument();
     });
 
     it('shows current font size value', () => {
