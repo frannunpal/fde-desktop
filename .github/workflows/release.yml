@@ -174,11 +174,12 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: Create Release
+      - name: Create Release on public repo
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
           name: Fran Desktop v${{ needs.prepare.outputs.version }}
+          repository: frannunpal/frannunpal.github.io
           body: |
             ## Changes in this release:
             ${{ needs.prepare.outputs.changelog }}
@@ -187,4 +188,4 @@ jobs:
           files: |
             release/*.zip
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
