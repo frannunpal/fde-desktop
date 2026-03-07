@@ -195,12 +195,80 @@ describe('App.tsx - handleOpenApp', () => {
   });
 
   describe('when file type is not supported', () => {
-    it('should show notification and not open any app for .zip files', async () => {
+    it('should show notification and not open any app for unsupported file types', async () => {
+      const unsupportedFile = createMockFileNode({
+        id: 'file-video',
+        name: 'video.mp4',
+        mimeType: 'video/mp4',
+        url: 'Desktop/video.mp4',
+      });
+
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: unsupportedFile,
+          appId: 'files',
+        }),
+      );
+
+      render(<App />);
+      const icon = screen.getByRole('button', { name: 'video.mp4' });
+      fireEvent.doubleClick(icon);
+
+      await waitFor(() => {
+        expect(mockOpenApp).not.toHaveBeenCalled();
+
+        expect(mockNotify).toHaveBeenCalledWith(
+          'Unsupported file type',
+          'The type of file you are trying to open is not supported currently',
+          { fcIcon: 'FcDeleteRow' },
+        );
+      });
+    });
+  });
+
+  describe('when opening DOS bundle files', () => {
+    it('should open dos-emulator for .jsdos files', async () => {
+      const jsdosFile = createMockFileNode({
+        id: 'file-jsdos',
+        name: 'game.jsdos',
+        mimeType: 'application/jsdos',
+        url: 'Games/game.jsdos',
+      });
+
+      setTestState(
+        useDesktopStore,
+        createTestFileState({
+          file: jsdosFile,
+          appId: 'files',
+        }),
+      );
+
+      render(<App />);
+      const icon = screen.getByRole('button', { name: 'game.jsdos' });
+      fireEvent.doubleClick(icon);
+
+      await waitFor(() => {
+        expect(mockOpenApp).toHaveBeenCalledWith(
+          'dos-emulator',
+          expect.objectContaining({
+            contentData: {
+              autoLoad: {
+                url: 'Games/game.jsdos',
+                name: 'game.jsdos',
+              },
+            },
+          }),
+        );
+      });
+    });
+
+    it('should open dos-emulator for .zip files', async () => {
       const zipFile = createMockFileNode({
-        id: 'file-archive',
+        id: 'file-zip',
         name: 'archive.zip',
         mimeType: 'application/zip',
-        url: 'Desktop/archive.zip',
+        url: 'Games/archive.zip',
       });
 
       setTestState(
@@ -216,12 +284,16 @@ describe('App.tsx - handleOpenApp', () => {
       fireEvent.doubleClick(icon);
 
       await waitFor(() => {
-        expect(mockOpenApp).not.toHaveBeenCalled();
-
-        expect(mockNotify).toHaveBeenCalledWith(
-          'Unsupported file type',
-          'The type of file you are trying to open is not supported currently',
-          { fcIcon: 'FcDeleteRow' },
+        expect(mockOpenApp).toHaveBeenCalledWith(
+          'dos-emulator',
+          expect.objectContaining({
+            contentData: {
+              autoLoad: {
+                url: 'Games/archive.zip',
+                name: 'archive.zip',
+              },
+            },
+          }),
         );
       });
     });

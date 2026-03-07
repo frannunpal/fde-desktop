@@ -3,6 +3,7 @@ export interface AppEntry {
   name: string;
   icon: string;
   fcIcon?: string;
+  iconUrl?: string;
   iconColor?: string;
   defaultWidth?: number;
   defaultHeight?: number;
@@ -10,4 +11,5 @@ export interface AppEntry {
   minHeight?: number | false;
   canMaximize?: boolean;
   alwaysOnTop?: boolean;
+  autoLoad?: { url: string; name?: string };
 }

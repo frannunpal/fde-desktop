@@ -32,8 +32,16 @@ describe('getAppIdForMime (mimeType overload)', () => {
     },
   );
 
+  it('should return "dos-emulator" for application/zip', () => {
+    expect(getAppIdForMime('application/zip')).toBe('dos-emulator');
+  });
+
+  it('should return "dos-emulator" for application/jsdos', () => {
+    expect(getAppIdForMime('application/jsdos')).toBe('dos-emulator');
+  });
+
   it('should return "files" for unknown mimeType', () => {
-    expect(getAppIdForMime('application/zip')).toBe('files');
+    expect(getAppIdForMime('application/octet-stream')).toBe('files');
   });
 
   it('should return "files" for undefined', () => {
@@ -136,14 +144,84 @@ describe('getAppIdForMime (FileNode overload)', () => {
     expect(result).toBeNull();
   });
 
-  it('should return null for application/zip', () => {
+  it('should return dos-emulator for application/zip', () => {
     const node = createMockFileNode({
       mimeType: 'application/zip',
+      name: 'game.zip',
+      url: 'Games/game.zip',
     });
 
     const result = getAppIdForMime(node);
 
-    expect(result).toBeNull();
+    expect(result).toEqual({
+      appId: 'dos-emulator',
+      contentData: {
+        autoLoad: {
+          url: 'Games/game.zip',
+          name: 'game.zip',
+        },
+      },
+    });
+  });
+
+  it('should use node.name as fallback when url is undefined for dos-emulator', () => {
+    const node = createMockFileNode({
+      mimeType: 'application/jsdos',
+      name: 'game.jsdos',
+      url: undefined,
+    });
+
+    const result = getAppIdForMime(node);
+
+    expect(result).toEqual({
+      appId: 'dos-emulator',
+      contentData: {
+        autoLoad: {
+          url: 'game.jsdos',
+          name: 'game.jsdos',
+        },
+      },
+    });
+  });
+
+  it('should return dos-emulator for application/jsdos', () => {
+    const node = createMockFileNode({
+      mimeType: 'application/jsdos',
+      name: 'game.jsdos',
+      url: 'Games/game.jsdos',
+    });
+
+    const result = getAppIdForMime(node);
+
+    expect(result).toEqual({
+      appId: 'dos-emulator',
+      contentData: {
+        autoLoad: {
+          url: 'Games/game.jsdos',
+          name: 'game.jsdos',
+        },
+      },
+    });
+  });
+
+  it('should return dos-emulator for application/x-zip-compressed', () => {
+    const node = createMockFileNode({
+      mimeType: 'application/x-zip-compressed',
+      name: 'archive.zip',
+      url: 'Games/archive.zip',
+    });
+
+    const result = getAppIdForMime(node);
+
+    expect(result).toEqual({
+      appId: 'dos-emulator',
+      contentData: {
+        autoLoad: {
+          url: 'Games/archive.zip',
+          name: 'archive.zip',
+        },
+      },
+    });
   });
 
   it('should return null for audio files', () => {

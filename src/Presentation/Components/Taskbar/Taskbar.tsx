@@ -41,7 +41,13 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
       onContextMenu={onContextMenu}
       aria-label={win.title}
     >
-      <AppIcon fcIcon={win.fcIcon} fallback={win.icon} size={14} color={win.iconColor} />
+      <AppIcon
+        fcIcon={win.fcIcon}
+        iconUrl={win.iconUrl}
+        fallback={win.icon}
+        size={14}
+        color={win.iconColor}
+      />
       <Text size="xs" truncate>
         {win.title}
       </Text>

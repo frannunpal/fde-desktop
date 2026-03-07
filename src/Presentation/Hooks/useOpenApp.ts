@@ -29,6 +29,7 @@ export const useOpenApp = () => {
         content: appId,
         icon: app?.icon,
         fcIcon: app?.fcIcon,
+        iconUrl: app?.iconUrl,
         iconColor: app?.iconColor,
         canMaximize: app?.canMaximize,
         x,
@@ -39,7 +40,10 @@ export const useOpenApp = () => {
           app?.minWidth === false ? undefined : (app?.minWidth ?? adaptiveDimensions.minWidth),
         minHeight:
           app?.minHeight === false ? undefined : (app?.minHeight ?? adaptiveDimensions.minHeight),
-        contentData,
+        contentData: {
+          ...contentData,
+          ...(app?.autoLoad ? { autoLoad: app.autoLoad } : {}),
+        },
       });
     },
     [openWindow, adaptiveDimensions],

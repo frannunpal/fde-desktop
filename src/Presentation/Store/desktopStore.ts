@@ -7,6 +7,12 @@ import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDeskto
 import { APPS, DEFAULT_WINDOW_DIMENSIONS } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { getFsInitStarted, setFsInitStarted } from './fsInitFlag';
+import {
+  ICON_COLUMN_WIDTH,
+  ICON_ROW_HEIGHT,
+  ICON_MARGIN,
+  DEFAULT_VIEWPORT_HEIGHT,
+} from '@/Shared/Constants/layout';
 export { resetFsInitFlag } from './fsInitFlag';
 
 // ─── Adapters (singleton, not persisted) ────────────────────────────────────
@@ -21,11 +27,6 @@ const getDesktopFolderId = (): string | null => {
   return roots.find(n => n.type === 'folder' && n.name === 'Desktop')?.id ?? null;
 };
 
-const ICON_COL_W = 80;
-const ICON_ROW_H = 80;
-const ICON_MARGIN = 20;
-const DEFAULT_VIEWPORT_HEIGHT = 800;
-
 interface IconPosition {
   x: number;
   y: number;
@@ -36,12 +37,12 @@ const calculateNextFreeSlot = (
   viewportHeight: number,
 ): { x: number; y: number } => {
   const occupied = new Set(icons.map(ic => `${ic.x},${ic.y}`));
-  const maxRows = Math.max(1, Math.floor((viewportHeight - ICON_MARGIN) / ICON_ROW_H));
+  const maxRows = Math.max(1, Math.floor((viewportHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
 
   for (let col = 0; ; col++) {
-    const x = ICON_MARGIN + col * ICON_COL_W;
+    const x = ICON_MARGIN + col * ICON_COLUMN_WIDTH;
     for (let row = 0; row < maxRows; row++) {
-      const y = ICON_MARGIN + row * ICON_ROW_H;
+      const y = ICON_MARGIN + row * ICON_ROW_HEIGHT;
       if (!occupied.has(`${x},${y}`)) return { x, y };
     }
   }
@@ -155,6 +156,7 @@ export const useDesktopStore = create<DesktopState>()(
             'settings',
             'linkedin',
             'github',
+            'doom',
           ];
           DESKTOP_APPS.forEach(appId => {
             const app = APPS.find(a => a.id === appId);
@@ -371,8 +373,11 @@ export const useDesktopStore = create<DesktopState>()(
         set({ viewportHeight: height });
 
         // Recalculate icon positions if the number of rows changed
-        const currentMaxRows = Math.max(1, Math.floor((currentHeight - ICON_MARGIN) / ICON_ROW_H));
-        const newMaxRows = Math.max(1, Math.floor((height - ICON_MARGIN) / ICON_ROW_H));
+        const currentMaxRows = Math.max(
+          1,
+          Math.floor((currentHeight - ICON_MARGIN) / ICON_ROW_HEIGHT),
+        );
+        const newMaxRows = Math.max(1, Math.floor((height - ICON_MARGIN) / ICON_ROW_HEIGHT));
 
         if (currentMaxRows !== newMaxRows) {
           const icons = get().icons;
@@ -381,8 +386,8 @@ export const useDesktopStore = create<DesktopState>()(
             const row = index % newMaxRows;
             return {
               ...icon,
-              x: ICON_MARGIN + col * ICON_COL_W,
-              y: ICON_MARGIN + row * ICON_ROW_H,
+              x: ICON_MARGIN + col * ICON_COLUMN_WIDTH,
+              y: ICON_MARGIN + row * ICON_ROW_HEIGHT,
             };
           });
           set({ icons: repositioned });

@@ -42,6 +42,7 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
     return (
       <AppIcon
         fcIcon={app?.fcIcon}
+        iconUrl={app?.iconUrl}
         fallback={icon.icon as string}
         size={32}
         color={app?.iconColor}

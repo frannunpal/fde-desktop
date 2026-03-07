@@ -1,5 +1,5 @@
 {
-  "folders": ["Desktop", "Documents", "Images"],
+  "folders": ["Desktop", "Documents", "Images", "Games"],
   "files": [
     {
       "name": "CV_2026_English.pdf",
@@ -36,6 +36,18 @@
       "folder": "Documents",
       "mimeType": "application/pdf",
       "url": "Documents/Quick Start – React.pdf"
+    },
+    {
+      "name": "DOOM.jsdos",
+      "folder": "Games",
+      "mimeType": "application/jsdos",
+      "url": "Games/doom.jsdos"
+    },
+    {
+      "name": "RCTdeluxe.jsdos",
+      "folder": "Games",
+      "mimeType": "application/jsdos",
+      "url": "Games/RCTdeluxe.jsdos"
     }
   ]
 }

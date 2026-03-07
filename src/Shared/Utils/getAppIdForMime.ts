@@ -45,6 +45,14 @@ registerAppFileHandler({
   }),
 });
 
+registerAppFileHandler({
+  appId: 'dos-emulator',
+  mimeTypes: ['application/jsdos', 'application/zip', 'application/x-zip-compressed'],
+  transformContentData: node => ({
+    autoLoad: { url: node.url ?? node.name, name: node.name },
+  }),
+});
+
 function findHandler(mimeType: string | undefined): AppFileHandler | null {
   if (!mimeType) return null;
 

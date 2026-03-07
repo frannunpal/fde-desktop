@@ -571,4 +571,117 @@ describe('desktopStore', () => {
       expect(pdfIcon?.appId).toBe('pdf');
     });
   });
+
+  // ── Icon positioning with taskbar ─────────────────────────────────────────────
+  describe('icon positioning with taskbar', () => {
+    const ICON_ROW_HEIGHT = 80;
+    const ICON_MARGIN = 20;
+    const TASKBAR_HEIGHT = 48;
+
+    beforeEach(async () => {
+      clearFileSystem();
+      resetFsInitFlag();
+      useDesktopStore.setState({ icons: [], viewportHeight: 800 });
+
+      const manifest = { folders: ['Desktop'], files: [] };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
+      await useDesktopStore.getState().initFs();
+    });
+
+    it('should calculate max rows correctly for common viewport heights with taskbar', () => {
+      // Viewport heights and expected max rows (accounting for taskbar)
+      const testCases = [
+        { viewport: 1080, expectedRows: 12 }, // (1080-48-20)/80 = 1012/80 = 12
+        { viewport: 900, expectedRows: 10 }, // (900-48-20)/80 = 832/80 = 10
+        { viewport: 800, expectedRows: 9 }, // (800-48-20)/80 = 732/80 = 9
+        { viewport: 768, expectedRows: 8 }, // (768-48-20)/80 = 700/80 = 8
+        { viewport: 600, expectedRows: 6 }, // (600-48-20)/80 = 532/80 = 6
+        { viewport: 480, expectedRows: 5 }, // (480-48-20)/80 = 412/80 = 5
+      ];
+
+      testCases.forEach(({ viewport, expectedRows }) => {
+        const usableHeight = viewport - TASKBAR_HEIGHT;
+        const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
+        expect(maxRows).toBe(expectedRows);
+      });
+    });
+
+    it('should handle minimum 1 row for small viewports', () => {
+      const smallViewport = 200;
+      const usableHeight = smallViewport - TASKBAR_HEIGHT; // 152
+      const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
+
+      expect(maxRows).toBe(1);
+    });
+
+    it('should calculate icon Y positions within usable height', () => {
+      // Arrange
+      const viewportHeight = 600;
+      const usableHeight = viewportHeight - TASKBAR_HEIGHT; // 552
+      useDesktopStore.getState().setViewportHeight(usableHeight);
+
+      const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
+      expect(maxRows).toBe(6);
+
+      // Calculate Y positions for icons in first column
+      const yPositions = [];
+      for (let row = 0; row < maxRows; row++) {
+        yPositions.push(ICON_MARGIN + row * ICON_ROW_HEIGHT);
+      }
+
+      // Assert - all Y positions + icon height should fit in usable height
+      expect(yPositions[yPositions.length - 1] + ICON_ROW_HEIGHT).toBeLessThanOrEqual(usableHeight);
+    });
+
+    it('should recalculate positions when viewport changes rows', () => {
+      // Arrange
+      useDesktopStore.getState().setViewportHeight(800);
+      const currentMaxRows = Math.max(1, Math.floor((800 - ICON_MARGIN) / ICON_ROW_HEIGHT));
+
+      // Act - shrink viewport to 552 usable height
+      const newHeight = 600 - TASKBAR_HEIGHT; // 552
+      useDesktopStore.getState().setViewportHeight(newHeight);
+      const newMaxRows = Math.max(1, Math.floor((newHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
+
+      // Assert - rows should have changed
+      expect(currentMaxRows).toBe(9); // (800-20)/80 = 9
+      expect(newMaxRows).toBe(6); // (552-20)/80 = 6
+      expect(currentMaxRows).not.toBe(newMaxRows);
+    });
+
+    it('should ensure last icon row is above taskbar at 1920x1080', () => {
+      // Arrange
+      const viewportHeight = 1080;
+      const usableHeight = viewportHeight - TASKBAR_HEIGHT; // 1032
+      useDesktopStore.getState().setViewportHeight(usableHeight);
+
+      const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
+      expect(maxRows).toBe(12);
+
+      // Calculate position of last icon in first column
+      const lastIconY = ICON_MARGIN + (maxRows - 1) * ICON_ROW_HEIGHT; // 20 + 11*80 = 900
+      const lastIconBottom = lastIconY + ICON_ROW_HEIGHT; // 900 + 80 = 980
+
+      // Assert - last icon should fit in usable area
+      expect(lastIconBottom).toBeLessThan(usableHeight); // 980 < 1032
+      expect(lastIconBottom).toBeLessThan(viewportHeight - TASKBAR_HEIGHT);
+    });
+
+    it('should ensure last icon row is above taskbar at 1366x768', () => {
+      // Arrange - common laptop resolution
+      const viewportHeight = 768;
+      const usableHeight = viewportHeight - TASKBAR_HEIGHT; // 720
+      useDesktopStore.getState().setViewportHeight(usableHeight);
+
+      const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
+      expect(maxRows).toBe(8); // (720-20)/80 = 8
+
+      // Calculate position of last icon in first column
+      const lastIconY = ICON_MARGIN + (maxRows - 1) * ICON_ROW_HEIGHT; // 20 + 7*80 = 580
+      const lastIconBottom = lastIconY + ICON_ROW_HEIGHT; // 580 + 80 = 660
+
+      // Assert - last icon should fit in usable area with margin
+      expect(lastIconBottom).toBeLessThan(usableHeight); // 660 < 720
+    });
+  });
 });

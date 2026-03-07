@@ -11,6 +11,7 @@ import NotesApp from '@presentation/Components/Apps/NotesApp/NotesApp';
 import SettingsApp from '@presentation/Components/Apps/SettingsApp/SettingsApp';
 import LinkedinApp from '@presentation/Components/Apps/LinkekinApp/LinkedinApp';
 import GithubApp from '@presentation/Components/Apps/GithubApp/GithubApp';
+import DosEmulatorApp from '@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 
@@ -108,6 +109,12 @@ const registry: Record<string, AppRegistryEntry> = {
   },
   github: {
     component: GithubApp,
+  },
+  'dos-emulator': {
+    component: DosEmulatorApp,
+  },
+  doom: {
+    component: DosEmulatorApp,
   },
 };
 

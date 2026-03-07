@@ -10,7 +10,9 @@
     "storybook": "Storybook",
     "linkedin": "LinkedIn",
     "github": "GitHub",
-    "imageViewer": "Visor de imágenes"
+    "imageViewer": "Visor de imágenes",
+    "dosEmulator": "Emulador DOS",
+    "doom": "DOOM"
   },
   "descriptions": {
     "notepad": "Editor Markdown con barra de herramientas",
@@ -22,7 +24,9 @@
     "storybook": "Zona de pruebas Storybook",
     "linkedin": "Enlace al perfil de LinkedIn",
     "github": "Enlace al perfil de GitHub",
-    "imageViewer": "Visor de imágenes con selector de archivos"
+    "imageViewer": "Visor de imágenes con selector de archivos",
+    "dosEmulator": "Emulador de juegos y programas DOS",
+    "doom": "Juega al clásico DOOM"
   },
   "launcher": {
     "label": "Lanzador",
@@ -33,5 +37,34 @@
   },
   "pdf": {
     "viewer": "Visor PDF"
+  },
+  "dosEmulator": {
+    "noBundle": "Ningún programa DOS cargado. Abre un bundle .jsdos para comenzar.",
+    "loading": "Cargando emulador DOS...",
+    "controls": {
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "restart": "Reiniciar",
+      "mute": "Silenciar",
+      "unmute": "Activar sonido",
+      "fullscreen": "Pantalla completa"
+    },
+    "menu": {
+      "file": "Archivo",
+      "open": "Abrir Bundle",
+      "restart": "Reiniciar",
+      "exit": "Salir",
+      "emulation": "Emulación",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "audio": "Audio",
+      "mute": "Silenciar",
+      "unmute": "Activar sonido",
+      "volume": "Volumen"
+    },
+    "errors": {
+      "failedToLoad": "Error al cargar el bundle DOS",
+      "notSupported": "La emulación DOS no está soportada en este navegador"
+    }
   }
 }

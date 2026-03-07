@@ -261,7 +261,12 @@ export const FilePickerModal: FC<FilePickerModalProps> = ({ opened, ...pickerPro
   const { t } = useTranslation('window');
   if (!opened) return null;
   return (
-    <div className={classes.overlay} role="dialog" aria-label={t('fileDialog.openFile')}>
+    <div
+      className={classes.overlay}
+      role="dialog"
+      data-testid="file-picker-modal"
+      aria-label={t('fileDialog.openFile')}
+    >
       <div className={classes.panel}>
         <FilePickerApp {...pickerProps} />
       </div>

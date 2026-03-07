@@ -120,6 +120,12 @@ If you actually want to work on this:
 
 No bureaucratic process. Just make sure `bun run lint` and `bun run test:run` pass.
 
+## FAQ
+
+> - That's cool and all but, can it run doom?
+
+Of course!
+
 ## License
 
 MIT. Do whatever you want with it. I'd appreciate credit but won't sue you if you forget.
@@ -131,6 +137,8 @@ MIT. Do whatever you want with it. I'd appreciate credit but won't sue you if yo
 - [Mantine](https://mantine.dev/) - Made it look okay without design skills
 - [Wallpaper 1](https://images.pexels.com/photos/1103970/pexels-photo-1103970.jpeg?cs=srgb&dl=pexels-jplenio-1103970.jpg&fm=jpg&w=5363&h=3575)
 - [Wallpaper 2](https://www.pexels.com/photo/multicolored-abstract-painting-1509534/)
+- [DOOM Shareware](https://doomwiki.org/wiki/Shareware)
+- [DOOM Icon](https://www.deviantart.com/thedoctor45/art/Doom-Custom-Icon-211290891)
 
 ---
 

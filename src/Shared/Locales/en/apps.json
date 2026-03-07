@@ -10,7 +10,9 @@
     "storybook": "Storybook",
     "linkedin": "LinkedIn",
     "github": "GitHub",
-    "imageViewer": "Image Viewer"
+    "imageViewer": "Image Viewer",
+    "dosEmulator": "DOS Emulator",
+    "doom": "DOOM"
   },
   "descriptions": {
     "notepad": "Markdown editor with rich text toolbar",
@@ -22,7 +24,9 @@
     "storybook": "Storybook playground",
     "linkedin": "LinkedIn profile link",
     "github": "GitHub profile link",
-    "imageViewer": "Image viewer with file picker"
+    "imageViewer": "Image viewer with file picker",
+    "dosEmulator": "DOS game and program emulator",
+    "doom": "Play the classic DOOM game"
   },
   "launcher": {
     "label": "Launcher",
@@ -33,5 +37,34 @@
   },
   "pdf": {
     "viewer": "PDF viewer"
+  },
+  "dosEmulator": {
+    "noBundle": "No DOS program loaded. Open a .jsdos bundle to start.",
+    "loading": "Loading DOS emulator...",
+    "controls": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "restart": "Restart",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "fullscreen": "Fullscreen"
+    },
+    "menu": {
+      "file": "File",
+      "open": "Open Bundle",
+      "restart": "Restart",
+      "exit": "Exit",
+      "emulation": "Emulation",
+      "pause": "Pause",
+      "resume": "Resume",
+      "audio": "Audio",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "volume": "Volume"
+    },
+    "errors": {
+      "failedToLoad": "Failed to load DOS bundle",
+      "notSupported": "DOS emulation is not supported in this browser"
+    }
   }
 }

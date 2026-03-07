@@ -230,7 +230,13 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
           transition={maximizeTransition}
         >
           <div className={classes.titleBar}>
-            <AppIcon fcIcon={win.fcIcon} fallback={win.icon} size={14} color={win.iconColor} />
+            <AppIcon
+              fcIcon={win.fcIcon}
+              iconUrl={win.iconUrl}
+              fallback={win.icon}
+              size={14}
+              color={win.iconColor}
+            />
             <Text size="sm" fw={500} truncate className={classes.title}>
               {win.title}
             </Text>

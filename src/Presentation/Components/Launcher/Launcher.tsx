@@ -77,7 +77,12 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian' }) => {
                   aria-label={app.name}
                 >
                   <span className={classes.appIcon}>
-                    <AppIcon fcIcon={app.fcIcon} fallback={app.icon} color={app.iconColor} />
+                    <AppIcon
+                      fcIcon={app.fcIcon}
+                      iconUrl={app.iconUrl}
+                      fallback={app.icon}
+                      color={app.iconColor}
+                    />
                   </span>
                   <Text size="sm">{app.name}</Text>
                 </button>

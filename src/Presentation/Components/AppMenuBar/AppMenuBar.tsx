@@ -48,6 +48,22 @@ const MenuDropdownElement: FC<MenuDropdownElementProps> = ({
           if (item.type === 'divider') {
             return <Menu.Divider key={idx} />;
           }
+          if (item.type === 'slider') {
+            return (
+              <Menu.Item key={idx} closeMenuOnClick={false}>
+                <div style={{ minWidth: 120 }}>
+                  {item.label && <div style={{ marginBottom: 4 }}>{item.label}</div>}
+                  <Slider
+                    min={item.min}
+                    max={item.max}
+                    value={item.value}
+                    onChange={item.onChange}
+                    size="sm"
+                  />
+                </div>
+              </Menu.Item>
+            );
+          }
           return (
             <Menu.Item
               key={idx}

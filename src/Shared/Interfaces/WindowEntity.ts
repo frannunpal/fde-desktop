@@ -15,6 +15,7 @@ export interface WindowEntity {
   zIndex: number;
   icon?: string;
   fcIcon?: string;
+  iconUrl?: string;
   iconColor?: string;
   canMaximize?: boolean;
   alwaysOnTop?: boolean;

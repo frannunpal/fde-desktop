@@ -1,1 +1,1 @@
-export { useFcIcon, useFcIconElement } from './useDynamicIcon';
+export { useFcIcon, useFcIconElement, useBiIcon, useBiIconElement } from './useDynamicIcon';

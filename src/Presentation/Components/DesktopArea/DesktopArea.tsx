@@ -2,6 +2,7 @@ import { type FC, useEffect, useRef } from 'react';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import type { DesktopAreaProps } from '@/Shared/Interfaces/IComponentProps';
+import { TASKBAR_HEIGHT } from '@/Shared/Constants/layout';
 import defaultWallpaper from '/Images/wallpaper.jpg';
 import classes from './DesktopArea.module.css';
 
@@ -31,12 +32,15 @@ const DesktopArea: FC<DesktopAreaProps> = ({ children, onContextMenu }) => {
     <div
       ref={rootRef}
       className={classes.root}
-      style={{
-        backgroundColor: desktop,
-        backgroundImage: `url(${wallpaper ?? defaultWallpaper})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
+      style={
+        {
+          '--taskbar-height': `${TASKBAR_HEIGHT}px`,
+          backgroundColor: desktop,
+          backgroundImage: `url(${wallpaper ?? defaultWallpaper})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        } as React.CSSProperties
+      }
       onContextMenu={onContextMenu}
     >
       {children}

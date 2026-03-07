@@ -282,7 +282,44 @@ describe('FilesApp', () => {
     );
   });
 
-  it('should not open any app on double-click of a file with unknown mimeType', () => {
+  it('should open dos-emulator on double-click of a .jsdos file', () => {
+    // Arrange
+    mockStore.fsNodes = [
+      ...mockFsNodes,
+      {
+        id: 'file-jsdos',
+        name: 'game.jsdos',
+        type: 'file' as const,
+        parentId: 'folder-desktop',
+        content: '',
+        mimeType: 'application/jsdos',
+        url: 'Desktop/game.jsdos',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+    const { rerender } = render(<FilesApp />, { wrapper });
+    fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+    rerender(<FilesApp />);
+
+    // Act
+    fireEvent.doubleClick(screen.getByLabelText('Open file game.jsdos'));
+
+    // Assert
+    expect(mockStore.openWindow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: 'dos-emulator',
+        contentData: expect.objectContaining({
+          autoLoad: {
+            url: 'Desktop/game.jsdos',
+            name: 'game.jsdos',
+          },
+        }),
+      }),
+    );
+  });
+
+  it('should open dos-emulator on double-click of a .zip file', () => {
     // Arrange
     mockStore.fsNodes = [
       ...mockFsNodes,
@@ -304,6 +341,43 @@ describe('FilesApp', () => {
 
     // Act
     fireEvent.doubleClick(screen.getByLabelText('Open file archive.zip'));
+
+    // Assert
+    expect(mockStore.openWindow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: 'dos-emulator',
+        contentData: expect.objectContaining({
+          autoLoad: {
+            url: 'Desktop/archive.zip',
+            name: 'archive.zip',
+          },
+        }),
+      }),
+    );
+  });
+
+  it('should not open any app on double-click of a file with unknown mimeType', () => {
+    // Arrange
+    mockStore.fsNodes = [
+      ...mockFsNodes,
+      {
+        id: 'file-unknown',
+        name: 'unknown.xyz',
+        type: 'file' as const,
+        parentId: 'folder-desktop',
+        content: '',
+        mimeType: 'application/unknown',
+        url: 'Desktop/unknown.xyz',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+    const { rerender } = render(<FilesApp />, { wrapper });
+    fireEvent.doubleClick(screen.getByLabelText('Open folder Desktop'));
+    rerender(<FilesApp />);
+
+    // Act
+    fireEvent.doubleClick(screen.getByLabelText('Open file unknown.xyz'));
 
     // Assert
     expect(mockStore.openWindow).not.toHaveBeenCalled();

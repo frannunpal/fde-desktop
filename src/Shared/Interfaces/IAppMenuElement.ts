@@ -12,7 +12,16 @@ export interface MenuItemDivider {
   type: 'divider';
 }
 
-export type MenuItem = MenuItemAction | MenuItemDivider;
+export interface MenuItemSlider {
+  type: 'slider';
+  label?: string;
+  min: number;
+  max: number;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+export type MenuItem = MenuItemAction | MenuItemDivider | MenuItemSlider;
 
 export interface AppMenuDropdown {
   type: 'menu';
