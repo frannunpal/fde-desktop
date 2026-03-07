@@ -3,7 +3,7 @@ import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useNotifications } from '@presentation/Hooks/useNotifications';
 
 const VERSION_STORAGE_KEY = 'fran-desktop:version';
-const DESKTOP_APPS = ['notepad', 'terminal', 'files', 'storybook'];
+const DESKTOP_APPS = ['notepad', 'terminal', 'files', 'storybook', 'uploader'];
 
 interface AppVersion {
   sha: string;

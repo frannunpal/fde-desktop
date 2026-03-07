@@ -66,5 +66,25 @@
       "failedToLoad": "Error al cargar el bundle DOS",
       "notSupported": "La emulación DOS no está soportada en este navegador"
     }
+  },
+  "uploader": {
+    "clickToUpload": "Haz clic aquí para subir",
+    "selectDestination": "Seleccionar carpeta destino",
+    "fileInfo": "Archivo: {{name}} ({{size}})",
+    "uploading": "Subiendo...",
+    "uploadProgress": "Progreso de subida",
+    "uploadComplete": "¡Subida completada!",
+    "uploadFailed": "La subida no fue exitosa por la siguiente razón",
+    "readyToUpload": "Listo para subir",
+    "showFile": "Mostrar en Archivos",
+    "openFile": "Abrir archivo",
+    "upload": "Subir",
+    "stepSelect": "Seleccionar",
+    "stepDestination": "Destino",
+    "stepUpload": "Subir",
+    "stepDone": "Listo",
+    "folderSelected": "Carpeta seleccionada",
+    "uploadTo": "Destino",
+    "uploadToRoot": "Subiendo a la carpeta raíz"
   }
 }

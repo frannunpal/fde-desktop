@@ -1,7 +1,7 @@
 import '@mantine/core/styles.css';
 import { useEffect, useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { MantineProvider } from '@mantine/core';
+import { MantineProvider, Center, Loader, Text, Stack } from '@mantine/core';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { toMantineTheme } from '@infrastructure/Adapters/MantineThemeAdapter';
@@ -29,6 +29,7 @@ function App() {
   const windows = useDesktopStore(state => state.windows);
   const icons = useDesktopStore(state => state.icons);
   const initFs = useDesktopStore(state => state.initFs);
+  const isFsReady = useDesktopStore(state => state.isFsReady);
   const fsNodes = useDesktopStore(state => state.fsNodes);
   const openContextMenu = useDesktopStore(state => state.openContextMenu);
   const filesCurrentFolderId = useDesktopStore(state => state.filesCurrentFolderId);
@@ -128,6 +129,19 @@ function App() {
     }
     return [...crumbs, ...trail].join('/');
   };
+
+  if (!isFsReady) {
+    return (
+      <MantineProvider theme={toMantineTheme(theme)} forceColorScheme={theme.mode}>
+        <Center style={{ width: '100vw', height: '100vh' }}>
+          <Stack align="center" gap="md">
+            <Loader size="lg" />
+            <Text c="dimmed">Loading...</Text>
+          </Stack>
+        </Center>
+      </MantineProvider>
+    );
+  }
 
   return (
     <WindowButtonRegistryProvider>

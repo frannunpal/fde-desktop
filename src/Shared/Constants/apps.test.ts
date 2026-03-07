@@ -16,7 +16,8 @@ describe('APPS constant', () => {
     expect(ids).toContain('github');
     expect(ids).toContain('doom');
     expect(ids).toContain('dos-emulator');
-    expect(ids).toHaveLength(12);
+    expect(ids).toContain('uploader');
+    expect(ids).toHaveLength(13);
   });
 
   it('should have unique ids', () => {

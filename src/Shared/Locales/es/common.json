@@ -21,7 +21,8 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "createFolder": "Crear carpeta",
-    "createFile": "Crear nuevo archivo"
+    "createFile": "Crear nuevo archivo",
+    "select": "Seleccionar"
   },
   "buttons": {
     "minimize": "Minimizar",

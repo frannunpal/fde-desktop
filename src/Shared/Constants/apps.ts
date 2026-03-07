@@ -17,10 +17,10 @@ export const APPS: AppEntry[] = [
     ...DEFAULT_WINDOW_DIMENSIONS,
   },
   {
-    id: 'terminal',
-    name: 'Terminal',
-    icon: '💻',
-    fcIcon: 'FcCommandLine',
+    id: 'uploader',
+    name: 'Uploader',
+    icon: '📤',
+    fcIcon: 'FcUpload',
     ...DEFAULT_WINDOW_DIMENSIONS,
   },
   {
@@ -117,5 +117,12 @@ export const APPS: AppEntry[] = [
     minWidth: 640,
     minHeight: 480,
     autoLoad: { url: `${import.meta.env.BASE_URL}Games/doom.jsdos`, name: 'DOOM' },
+  },
+  {
+    id: 'terminal',
+    name: 'Terminal',
+    icon: '💻',
+    fcIcon: 'FcCommandLine',
+    ...DEFAULT_WINDOW_DIMENSIONS,
   },
 ];

@@ -6,14 +6,17 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: {
-    outDir: 'dist-electron',
+    outDir: 'electron/dist',
     emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks: {
           mantine: ['@mantine/core', '@mantine/hooks'],
           motion: ['framer-motion'],
-          icons: ['react-icons/vsc'],
+          'icons-vsc': ['react-icons/vsc'],
+          'icons-fc': ['react-icons/fc'],
+          'icons-bi': ['react-icons/bi'],
+          'icons-lu': ['react-icons/lu'],
         },
       },
     },

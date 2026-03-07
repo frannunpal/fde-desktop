@@ -12,6 +12,7 @@ import SettingsApp from '@presentation/Components/Apps/SettingsApp/SettingsApp';
 import LinkedinApp from '@presentation/Components/Apps/LinkekinApp/LinkedinApp';
 import GithubApp from '@presentation/Components/Apps/GithubApp/GithubApp';
 import DosEmulatorApp from '@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp';
+import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 
@@ -115,6 +116,9 @@ const registry: Record<string, AppRegistryEntry> = {
   },
   doom: {
     component: DosEmulatorApp,
+  },
+  uploader: {
+    component: UploaderApp,
   },
 };
 

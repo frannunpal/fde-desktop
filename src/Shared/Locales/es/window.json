@@ -23,6 +23,7 @@
     "saveFile": "Guardar archivo",
     "selectFile": "Seleccionar archivo {{name}}",
     "openFolder": "Abrir carpeta {{name}}",
+    "selectFolder": "Seleccionar carpeta",
     "filename": "nombre.md"
   }
 }

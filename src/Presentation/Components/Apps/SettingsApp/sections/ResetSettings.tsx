@@ -1,8 +1,10 @@
 import { type FC, useState, useCallback } from 'react';
 import { Text, Button, Group, Stack, Box } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 
 const ResetSettings: FC = () => {
+  const { t } = useTranslation('settings');
   const [modalOpen, setModalOpen] = useState(false);
 
   const handleOpenModal = useCallback(() => {
@@ -15,16 +17,20 @@ const ResetSettings: FC = () => {
 
   const handleConfirmReset = useCallback(() => {
     localStorage.clear();
+    indexedDB.deleteDatabase('fran-desktop-fs');
+    window.location.reload();
+  }, []);
+
+  const handleKeepFiles = useCallback(() => {
+    localStorage.clear();
+    // Do NOT clear IndexedDB - filesystem persists with user files
     window.location.reload();
   }, []);
 
   return (
-    <SettingsSection
-      title="Reset to Default"
-      description="Reset all settings and data to their default values. This action cannot be undone."
-    >
+    <SettingsSection title={t('reset.title')} description={t('reset.description')}>
       <Button color="red" onClick={handleOpenModal} style={{ alignSelf: 'flex-start' }}>
-        ⚠️ Reset app to defaults?
+        {t('reset.resetButton')}
       </Button>
 
       {modalOpen && (
@@ -55,17 +61,20 @@ const ResetSettings: FC = () => {
           >
             <Stack gap="md">
               <Text fw={600} size="lg" ta="center">
-                Are you sure?
+                {t('reset.modalTitle')}
               </Text>
               <Text size="sm" c="dimmed" ta="center">
-                This will erase all your data and settings.
+                {t('reset.modalDescription')}
               </Text>
               <Group justify="center" gap="xs" mt="md">
                 <Button variant="default" onClick={handleCloseModal}>
-                  Please go back! 🙏
+                  {t('reset.goBack')}
+                </Button>
+                <Button color="blue" onClick={handleKeepFiles}>
+                  {t('reset.keepFiles')}
                 </Button>
                 <Button color="red" onClick={handleConfirmReset}>
-                  Yes, burn everything! 🔥
+                  {t('reset.burnEverything')}
                 </Button>
               </Group>
             </Stack>

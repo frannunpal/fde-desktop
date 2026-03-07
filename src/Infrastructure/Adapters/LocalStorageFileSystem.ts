@@ -121,9 +121,9 @@ export class LocalStorageFileSystem implements IFileSystem {
     return Array.from(this.nodes.values());
   }
 
-  createFile(name: string, content: string, parentId: string | null): FileNode {
+  createFile(name: string, content: string, parentId: string | null, url?: string): FileNode {
     const mimeType = getMimeTypeFromExtension(name);
-    const file = createFile(name, content, parentId, mimeType);
+    const file = createFile(name, content, parentId, mimeType, url);
     this.nodes.set(file.id, file);
     if (parentId) this.addChildToFolder(parentId, file.id);
     this.persist();

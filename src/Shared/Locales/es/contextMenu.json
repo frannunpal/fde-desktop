@@ -25,6 +25,10 @@
     "colorError": "Introduce un color hexadecimal válido (ej. #ff0000)",
     "changeLater": "Puedes cambiar el icono más tarde en las propiedades de la carpeta."
   },
+  "deleteConfirm": {
+    "title": "¿Eliminar \"{{name}}\"?",
+    "message": "¿Estás seguro de que quieres eliminar \"{{name}}\"? Esta acción no se puede deshacer."
+  },
   "app": {
     "open": "Abrir {{name}}",
     "toggleTheme": "Cambiar Tema"

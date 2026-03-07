@@ -5,7 +5,7 @@ import type { FileNode } from './FileNode';
 import type { FolderNode } from './FolderNode';
 import type { DesktopIconInput } from '@/Shared/Types/DesktopIconTypes';
 import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
-import type { FsManifest } from '@/Infrastructure/Adapters/LocalStorageFileSystem';
+import type { FsManifest } from '@/Infrastructure/Adapters/IndexedDBFileSystem';
 
 export type ClipboardAction = 'copy' | 'cut' | null;
 
@@ -34,7 +34,8 @@ export interface DesktopState {
   // FileSystem slice
   fsNodes: FSNode[];
   desktopFolderId: string | null;
-  createFile: (name: string, content: string, parentId: string | null) => FileNode;
+  isFsReady: boolean;
+  createFile: (name: string, content: string, parentId: string | null, url?: string) => FileNode;
   createFolder: (
     name: string,
     parentId: string | null,

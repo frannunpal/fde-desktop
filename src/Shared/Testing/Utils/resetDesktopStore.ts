@@ -12,5 +12,5 @@ export const resetDesktopStore = (
   vi.clearAllMocks();
   extraReset?.();
   localStorageMock.clear();
-  store.setState({ windows: [], icons: [], fsNodes: [] });
+  store.setState({ windows: [], icons: [], fsNodes: [], isFsReady: true });
 };

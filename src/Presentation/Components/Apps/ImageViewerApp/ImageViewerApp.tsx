@@ -4,6 +4,7 @@ import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import { useResolvedUrl } from '@presentation/Hooks/useResolvedUrl';
 import classes from './ImageViewerApp.module.css';
 import { IMAGE_MIME_TYPES } from '@/Shared/Utils/getAppIdForMime';
 
@@ -16,6 +17,8 @@ const ImageViewerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const [src, setSrc] = useState(initialSrc);
   const [pickerOpen, setPickerOpen] = useState(false);
 
+  const resolvedSrc = useResolvedUrl(src);
+
   useEffect(() => {
     notifyReady?.({ ...(win?.contentData ?? {}), setPickerOpen: () => setPickerOpen(true) });
   }, [win, notifyReady]);
@@ -25,8 +28,8 @@ const ImageViewerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     setPickerOpen(false);
   }, []);
 
-  const content = src ? (
-    <img src={src} alt={src.split('/').pop()} className={classes.image} />
+  const content = resolvedSrc ? (
+    <img src={resolvedSrc} alt={resolvedSrc.split('/').pop()} className={classes.image} />
   ) : (
     <AppEmptyState label={t('imageViewer.noImage')} />
   );

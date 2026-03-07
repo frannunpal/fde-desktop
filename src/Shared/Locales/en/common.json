@@ -21,7 +21,8 @@
     "undo": "Undo",
     "redo": "Redo",
     "createFolder": "Create folder",
-    "createFile": "Create new file"
+    "createFile": "Create new file",
+    "select": "Select"
   },
   "buttons": {
     "minimize": "Minimize",

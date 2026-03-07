@@ -1,24 +1,31 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { WindowManagerAdapter } from '@infrastructure/Adapters/WindowManagerAdapter';
-import { LocalStorageFileSystem } from '@infrastructure/Adapters/LocalStorageFileSystem';
+import { IndexedDBFileSystem } from '@infrastructure/Adapters/IndexedDBFileSystem';
 import { createDesktopIcon } from '@domain/Entities/DesktopIcon';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
 import { APPS, DEFAULT_WINDOW_DIMENSIONS } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
-import { getFsInitStarted, setFsInitStarted } from './fsInitFlag';
+import { sortDesktopIcons } from '@/Shared/Utils/sortNodes';
 import {
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
   ICON_MARGIN,
   DEFAULT_VIEWPORT_HEIGHT,
 } from '@/Shared/Constants/layout';
-export { resetFsInitFlag } from './fsInitFlag';
 
 // ─── Adapters (singleton, not persisted) ────────────────────────────────────
 const windowManager = new WindowManagerAdapter();
-const fileSystem = new LocalStorageFileSystem();
-export const clearFileSystem = () => fileSystem.clear();
+export const fileSystem = new IndexedDBFileSystem();
+export const clearFileSystem = async () => {
+  await fileSystem.clearAll();
+};
+export const clearFileSystemOnly = () => {
+  fileSystem.clear();
+};
+export const resetFileSystem = () => {
+  fileSystem.reset();
+};
 export const resetWindowManager = () => windowManager.reset();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -46,6 +53,16 @@ const calculateNextFreeSlot = (
       if (!occupied.has(`${x},${y}`)) return { x, y };
     }
   }
+};
+
+const calculateSlotByIndex = (index: number, viewportHeight: number): { x: number; y: number } => {
+  const maxRows = Math.max(1, Math.floor((viewportHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
+  const col = Math.floor(index / maxRows);
+  const row = index % maxRows;
+  return {
+    x: ICON_MARGIN + col * ICON_COLUMN_WIDTH,
+    y: ICON_MARGIN + row * ICON_ROW_HEIGHT,
+  };
 };
 
 type DesktopIconEntity = ReturnType<typeof createDesktopIcon>;
@@ -134,29 +151,40 @@ export const useDesktopStore = create<DesktopState>()(
       },
 
       // ── FileSystem ──────────────────────────────────────────────────────────
-      fsNodes: fileSystem.getAllNodes(),
-      desktopFolderId: getDesktopFolderId(),
+      fsNodes: [],
+      desktopFolderId: null,
+      isFsReady: false,
 
       initFs: async () => {
-        if (getFsInitStarted() || !fileSystem.isEmpty()) return;
-        setFsInitStarted(true);
+        if (fileSystem.isReady()) return;
+
         try {
-          const manifest = await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r =>
-            r.json(),
-          );
-          fileSystem.seed(manifest);
-          set({ fsNodes: fileSystem.getAllNodes(), desktopFolderId: getDesktopFolderId() });
+          await fileSystem.initialize();
+
+          if (fileSystem.isEmpty()) {
+            const manifest = await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r =>
+              r.json(),
+            );
+            fileSystem.seed(manifest);
+          }
+
+          set({
+            fsNodes: fileSystem.getAllNodes(),
+            desktopFolderId: getDesktopFolderId(),
+            isFsReady: true,
+          });
 
           // Seed app icons first so file icons don't overlap them
           const DESKTOP_APPS = [
             'notepad',
-            'terminal',
+            'uploader',
             'files',
             'storybook',
             'settings',
             'linkedin',
             'github',
             'doom',
+            'terminal',
           ];
           DESKTOP_APPS.forEach(appId => {
             const app = APPS.find(a => a.id === appId);
@@ -193,13 +221,21 @@ export const useDesktopStore = create<DesktopState>()(
               });
             }
           });
-        } catch {
-          setFsInitStarted(false); // allow retry on network error
+
+          // Sort icons: apps > folders > files (alphabetical within each)
+          const sorted = sortDesktopIcons(get().icons);
+          const vh = get().viewportHeight;
+          set({
+            icons: sorted.map((icon, i) => ({ ...icon, ...calculateSlotByIndex(i, vh) })),
+          });
+        } catch (error) {
+          console.error('Failed to initialize filesystem:', error);
+          set({ isFsReady: true }); // Allow app to continue even on error
         }
       },
 
-      createFile: (name, content, parentId) => {
-        const file = fileSystem.createFile(name, content, parentId);
+      createFile: (name, content, parentId, url) => {
+        const file = fileSystem.createFile(name, content, parentId, url);
         set({ fsNodes: fileSystem.getAllNodes() });
 
         // Sync to desktop if file is in Desktop folder
@@ -403,24 +439,27 @@ export const useDesktopStore = create<DesktopState>()(
       }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DesktopState>;
-        const mergedWindows = (p.windows ?? []).map(w => {
-          const app = APPS.find(a => a.id === w.content);
-          return {
-            ...w,
-            icon: w.icon ?? app?.icon,
-            fcIcon: w.fcIcon ?? app?.fcIcon,
-            iconColor: app?.iconColor,
-            canMaximize: app?.canMaximize,
-            minWidth:
-              app?.minWidth === false
-                ? undefined
-                : (app?.minWidth ?? DEFAULT_WINDOW_DIMENSIONS.minWidth),
-            minHeight:
-              app?.minHeight === false
-                ? undefined
-                : (app?.minHeight ?? DEFAULT_WINDOW_DIMENSIONS.minHeight),
-          };
-        });
+        const TRANSIENT_WINDOWS = ['createItem'];
+        const mergedWindows = (p.windows ?? [])
+          .filter(w => !TRANSIENT_WINDOWS.includes(w.content))
+          .map(w => {
+            const app = APPS.find(a => a.id === w.content);
+            return {
+              ...w,
+              icon: w.icon ?? app?.icon,
+              fcIcon: w.fcIcon ?? app?.fcIcon,
+              iconColor: app?.iconColor,
+              canMaximize: app?.canMaximize,
+              minWidth:
+                app?.minWidth === false
+                  ? undefined
+                  : (app?.minWidth ?? DEFAULT_WINDOW_DIMENSIONS.minWidth),
+              minHeight:
+                app?.minHeight === false
+                  ? undefined
+                  : (app?.minHeight ?? DEFAULT_WINDOW_DIMENSIONS.minHeight),
+            };
+          });
         windowManager.loadWindows(mergedWindows);
         return { ...current, ...p, windows: mergedWindows };
       },

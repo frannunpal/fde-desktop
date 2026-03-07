@@ -209,7 +209,7 @@ describe('CreateItemContextMenu', () => {
       expect(screen.queryByText('contextMenu:actions.createFile')).not.toBeInTheDocument();
     });
 
-    it('should call deleteNode with targetNodeId when Delete is clicked', () => {
+    it('should open delete confirmation modal when Delete is clicked', () => {
       // Arrange
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: 'node-1' };
       render(
@@ -220,8 +220,42 @@ describe('CreateItemContextMenu', () => {
       // Act
       fireEvent.click(screen.getByText('contextMenu:actions.delete'));
 
+      // Assert — modal opens, deleteNode NOT called yet
+      expect(screen.getByText('contextMenu:deleteConfirm.title')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:deleteConfirm.message')).toBeInTheDocument();
+      expect(mockStore.deleteNode).not.toHaveBeenCalled();
+    });
+
+    it('should call deleteNode when confirming delete', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: 'node-1' };
+      render(
+        <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
+        { wrapper },
+      );
+
+      // Act — open modal then confirm
+      fireEvent.click(screen.getByText('contextMenu:actions.delete'));
+      fireEvent.click(screen.getByText('common:actions.delete'));
+
       // Assert
       expect(mockStore.deleteNode).toHaveBeenCalledWith('node-1');
+    });
+
+    it('should not call deleteNode when canceling delete', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: 'node-1' };
+      render(
+        <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
+        { wrapper },
+      );
+
+      // Act — open modal then cancel
+      fireEvent.click(screen.getByText('contextMenu:actions.delete'));
+      fireEvent.click(screen.getByText('common:actions.cancel'));
+
+      // Assert
+      expect(mockStore.deleteNode).not.toHaveBeenCalled();
     });
 
     it('should call cutToClipboard when Cut is clicked', () => {

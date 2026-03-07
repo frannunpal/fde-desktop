@@ -62,7 +62,8 @@
     "modalTitle": "¿Estás seguro?",
     "modalDescription": "Esto borrará todos tus datos y ajustes.",
     "goBack": "¡Por favor vuelve atrás! 🙏",
-    "burnEverything": "¡Sí, quémalo todo! 🔥"
+    "burnEverything": "¡Sí, quémalo todo! 🔥",
+    "keepFiles": "Sí, pero mantener mis archivos"
   },
   "language": {
     "title": "Idioma",

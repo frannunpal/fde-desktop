@@ -66,5 +66,25 @@
       "failedToLoad": "Failed to load DOS bundle",
       "notSupported": "DOS emulation is not supported in this browser"
     }
+  },
+  "uploader": {
+    "clickToUpload": "Click here to upload",
+    "selectDestination": "Select destination folder",
+    "fileInfo": "File: {{name}} ({{size}})",
+    "uploading": "Uploading...",
+    "uploadProgress": "Upload progress",
+    "uploadComplete": "Upload complete!",
+    "uploadFailed": "Upload wasn't successful for the following reason",
+    "readyToUpload": "Ready to upload",
+    "showFile": "Show in Files",
+    "openFile": "Open file",
+    "upload": "Upload",
+    "stepSelect": "Select",
+    "stepDestination": "Destination",
+    "stepUpload": "Upload",
+    "stepDone": "Done",
+    "folderSelected": "Folder selected",
+    "uploadTo": "Destination",
+    "uploadToRoot": "Uploading to root folder"
   }
 }

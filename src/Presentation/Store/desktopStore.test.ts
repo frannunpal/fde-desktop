@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
-import { resetFsInitFlag } from './fsInitFlag';
+import 'fake-indexeddb/auto';
 
 // Mock localStorage before importing the store
 const localStorageMock = createLocalStorageMock();
 vi.stubGlobal('localStorage', localStorageMock);
 
 // Import AFTER stubbing so the store picks up the mock
-const { useDesktopStore, clearFileSystem } = await import('./desktopStore');
+const { useDesktopStore, resetFileSystem } = await import('./desktopStore');
 
 const baseWindowInput = {
   title: 'Test Window',
@@ -184,9 +184,9 @@ describe('desktopStore', () => {
 
     // Seed once before all initFs tests
     beforeEach(async () => {
-      clearFileSystem();
-      resetFsInitFlag();
-      useDesktopStore.setState({ icons: [] });
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
       vi.stubGlobal(
         'fetch',
         vi.fn().mockResolvedValue({ json: () => Promise.resolve(fsFetchManifest) }),
@@ -274,9 +274,9 @@ describe('desktopStore', () => {
     const fsFetchManifest = { folders: ['Desktop'], files: [] };
 
     beforeEach(async () => {
-      clearFileSystem();
-      resetFsInitFlag();
-      useDesktopStore.setState({ icons: [] });
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
       vi.stubGlobal(
         'fetch',
         vi.fn().mockResolvedValue({ json: () => Promise.resolve(fsFetchManifest) }),
@@ -500,9 +500,9 @@ describe('desktopStore', () => {
   // ── initFs - file icon appId assignment ───────────────────────────────────────
   describe('initFs - file icon appId assignment', () => {
     beforeEach(async () => {
-      clearFileSystem();
-      resetFsInitFlag();
-      useDesktopStore.setState({ icons: [] });
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
       const manifest = {
         folders: ['Desktop'],
@@ -579,9 +579,9 @@ describe('desktopStore', () => {
     const TASKBAR_HEIGHT = 48;
 
     beforeEach(async () => {
-      clearFileSystem();
-      resetFsInitFlag();
-      useDesktopStore.setState({ icons: [], viewportHeight: 800 });
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], viewportHeight: 800, fsNodes: [], isFsReady: false });
 
       const manifest = { folders: ['Desktop'], files: [] };
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));

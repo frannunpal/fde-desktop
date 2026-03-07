@@ -1,0 +1,193 @@
+// @vitest-environment jsdom
+import '@/Shared/Testing/__mocks__/jsdom-setup';
+import { describe, it, expect, beforeEach } from 'vitest';
+import 'fake-indexeddb/auto';
+import { IndexedDBFileSystem } from './IndexedDBFileSystem';
+
+describe('IndexedDBFileSystem', () => {
+  let fs: IndexedDBFileSystem;
+
+  beforeEach(() => {
+    indexedDB.deleteDatabase('fran-desktop-fs');
+    fs = new IndexedDBFileSystem();
+    // Skip initialization for sync operation tests
+  });
+
+  describe('sync node operations (without IDB)', () => {
+    beforeEach(() => {
+      // Bypass initialization for these tests
+      (fs as unknown as { ready: boolean }).ready = true;
+    });
+
+    it('creates a file', () => {
+      const file = fs.createFile('test.txt', 'hello', null);
+      expect(file.name).toBe('test.txt');
+      expect(file.content).toBe('hello');
+      expect(file.type).toBe('file');
+      expect(fs.getNode(file.id)).toBeDefined();
+    });
+
+    it('creates a folder', () => {
+      const folder = fs.createFolder('MyFolder', null);
+      expect(folder.name).toBe('MyFolder');
+      expect(folder.type).toBe('folder');
+      expect(fs.getNode(folder.id)).toBeDefined();
+    });
+
+    it('creates file in folder', () => {
+      const folder = fs.createFolder('MyFolder', null);
+      const file = fs.createFile('test.txt', 'hello', folder.id);
+
+      const children = fs.getChildren(folder.id);
+      expect(children).toHaveLength(1);
+      expect(children[0].id).toBe(file.id);
+    });
+
+    it('updates file content', () => {
+      const file = fs.createFile('test.txt', 'hello', null);
+      const updated = fs.updateFile(file.id, 'new content');
+      expect(updated.content).toBe('new content');
+    });
+
+    it('moves file between folders', () => {
+      const folder1 = fs.createFolder('Folder1', null);
+      const folder2 = fs.createFolder('Folder2', null);
+      const file = fs.createFile('test.txt', 'hello', folder1.id);
+
+      fs.move(file.id, folder2.id);
+
+      expect(fs.getChildren(folder1.id)).toHaveLength(0);
+      expect(fs.getChildren(folder2.id)).toHaveLength(1);
+    });
+
+    it('deletes file', () => {
+      const file = fs.createFile('test.txt', 'hello', null);
+      fs.delete(file.id);
+      expect(fs.getNode(file.id)).toBeUndefined();
+    });
+
+    it('deletes folder recursively', () => {
+      const folder = fs.createFolder('MyFolder', null);
+      fs.createFile('test.txt', 'hello', folder.id);
+
+      fs.delete(folder.id);
+
+      expect(fs.getNode(folder.id)).toBeUndefined();
+      expect(fs.getAllNodes()).toHaveLength(0);
+    });
+
+    it('returns true for empty filesystem', () => {
+      expect(fs.isEmpty()).toBe(true);
+    });
+
+    it('returns false after creating nodes', () => {
+      fs.createFolder('TestFolder', null);
+      expect(fs.isEmpty()).toBe(false);
+    });
+
+    it('clears all nodes', () => {
+      fs.createFolder('TestFolder', null);
+      fs.createFile('test.txt', 'hello', null);
+      fs.clear();
+      expect(fs.isEmpty()).toBe(true);
+    });
+  });
+
+  describe('seed', () => {
+    beforeEach(() => {
+      (fs as unknown as { ready: boolean }).ready = true;
+    });
+
+    it('seeds filesystem from manifest', () => {
+      const manifest = {
+        folders: ['Desktop', 'Documents'],
+        files: [{ name: 'test.txt', folder: 'Desktop', mimeType: 'text/plain', url: '' }],
+      };
+
+      fs.seed(manifest);
+
+      const roots = fs.getRootNodes();
+      expect(roots).toHaveLength(2);
+
+      const desktop = roots.find(n => n.name === 'Desktop');
+      expect(desktop).toBeDefined();
+      expect(desktop?.type).toBe('folder');
+    });
+  });
+
+  describe('mergeSeed', () => {
+    beforeEach(() => {
+      (fs as unknown as { ready: boolean }).ready = true;
+    });
+
+    it('merges new folders without duplicating', () => {
+      const manifest1 = {
+        folders: ['Desktop'],
+        files: [],
+      };
+      fs.seed(manifest1);
+
+      const manifest2 = {
+        folders: ['Desktop', 'Documents'],
+        files: [],
+      };
+      fs.mergeSeed(manifest2);
+
+      const roots = fs.getRootNodes();
+      expect(roots).toHaveLength(2);
+    });
+
+    it('merges new files without duplicating', () => {
+      const manifest = {
+        folders: ['Desktop'],
+        files: [],
+      };
+      fs.seed(manifest);
+
+      fs.mergeSeed({
+        folders: ['Desktop'],
+        files: [{ name: 'test.txt', folder: 'Desktop', mimeType: 'text/plain', url: '' }],
+      });
+
+      const desktop = fs.getRootNodes().find(n => n.name === 'Desktop');
+      const children = fs.getChildren(desktop!.id);
+      expect(children).toHaveLength(1);
+    });
+  });
+
+  describe('url handling', () => {
+    beforeEach(() => {
+      (fs as unknown as { ready: boolean }).ready = true;
+    });
+
+    it('creates file with url', () => {
+      const file = fs.createFile('image.png', '', null, 'idb://test-hash-123');
+      expect(file.url).toBe('idb://test-hash-123');
+    });
+
+    it('toBlobUrl returns null for non-idb URLs', async () => {
+      const result = await fs.toBlobUrl('https://example.com/file');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('isReady', () => {
+    it('returns false initially', () => {
+      expect(fs.isReady()).toBe(false);
+    });
+
+    it('returns true after setting ready flag', () => {
+      (fs as unknown as { ready: boolean }).ready = true;
+      expect(fs.isReady()).toBe(true);
+    });
+  });
+
+  describe('hashBlob import', () => {
+    it('can import hashBlob utility', async () => {
+      const { hashBlob } = await import('@/Shared/Utils/hashBlob');
+      const blob = new Blob(['test']);
+      const hash = await hashBlob(blob);
+      expect(hash).toHaveLength(64);
+    });
+  });
+});

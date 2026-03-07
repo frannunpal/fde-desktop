@@ -14,21 +14,33 @@
       "url": "Desktop/NotesAppWelcome.md"
     },
     {
-      "name": "wallpaper.jpg",
-      "folder": "Desktop",
-      "mimeType": "image/jpg",
-      "url": "Desktop/wallpaper.jpg"
-    },
-    {
       "name": "sample-image.png",
       "folder": "Desktop",
       "mimeType": "image/png",
       "url": "Desktop/sample-image.png"
     },
     {
+      "name": "wallpaper.jpg",
+      "folder": "Desktop",
+      "mimeType": "image/jpeg",
+      "url": "Desktop/wallpaper.jpg"
+    },
+    {
+      "name": "sample-image.png",
+      "folder": "Images",
+      "mimeType": "image/png",
+      "url": "Images/sample-image.png"
+    },
+    {
+      "name": "wallpaper.jpg",
+      "folder": "Images",
+      "mimeType": "image/jpeg",
+      "url": "Images/wallpaper.jpg"
+    },
+    {
       "name": "wallpaper2.jpg",
       "folder": "Images",
-      "mimeType": "image/jpg",
+      "mimeType": "image/jpeg",
       "url": "Images/wallpaper2.jpg"
     },
     {

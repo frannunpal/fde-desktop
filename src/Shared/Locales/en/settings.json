@@ -62,7 +62,8 @@
     "modalTitle": "Are you sure?",
     "modalDescription": "This will erase all your data and settings.",
     "goBack": "Please go back! 🙏",
-    "burnEverything": "Yes, burn everything! 🔥"
+    "burnEverything": "Yes, burn everything! 🔥",
+    "keepFiles": "Yes, but keep my files"
   },
   "language": {
     "title": "Language",

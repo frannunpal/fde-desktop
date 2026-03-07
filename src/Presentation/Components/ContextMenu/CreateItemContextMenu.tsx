@@ -54,6 +54,12 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
     pending: null,
   });
 
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    opened: boolean;
+    nodeId: string | null;
+    nodeName: string;
+  }>({ opened: false, nodeId: null, nodeName: '' });
+
   const isOpen = contextMenu.owner === owner;
   const targetNodeId = contextMenu.targetNodeId;
   const targetNode = targetNodeId ? fsNodes.find(n => n.id === targetNodeId) : undefined;
@@ -79,8 +85,15 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   };
 
   const handleDelete = () => {
-    if (targetNodeId) deleteNode(targetNodeId);
+    if (targetNodeId && targetNode) {
+      setDeleteConfirm({ opened: true, nodeId: targetNodeId, nodeName: targetNode.name });
+    }
     closeContextMenu();
+  };
+
+  const handleDeleteConfirm = (confirm: boolean) => {
+    if (confirm && deleteConfirm.nodeId) deleteNode(deleteConfirm.nodeId);
+    setDeleteConfirm({ opened: false, nodeId: null, nodeName: '' });
   };
 
   const handleCut = () => {
@@ -243,6 +256,35 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
             leftSection={<VscCheck size={14} />}
           >
             {t('common:messages.yesReplace')}
+          </Button>
+        </Group>
+      </Modal>
+      <Modal
+        opened={deleteConfirm.opened}
+        onClose={() => handleDeleteConfirm(false)}
+        title={<Text fw={600}>{t('deleteConfirm.title', { name: deleteConfirm.nodeName })}</Text>}
+        centered
+        size="sm"
+      >
+        <Text size="sm" mb="md">
+          {t('deleteConfirm.message', { name: deleteConfirm.nodeName })}
+        </Text>
+        <Group justify="flex-end">
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => handleDeleteConfirm(false)}
+            leftSection={<VscClose size={14} />}
+          >
+            {t('common:actions.cancel')}
+          </Button>
+          <Button
+            color="red"
+            size="sm"
+            onClick={() => handleDeleteConfirm(true)}
+            leftSection={<VscTrash size={14} />}
+          >
+            {t('common:actions.delete')}
           </Button>
         </Group>
       </Modal>

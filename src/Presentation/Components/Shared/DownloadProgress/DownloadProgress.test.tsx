@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import DownloadProgress from './DownloadProgress';
 import type { DownloadState } from '@presentation/Hooks/useDownload';
+
+vi.mock('react-icons/fc', () => ({
+  FcProcess: () => <span data-testid="process-icon">Process</span>,
+}));
 
 const idle: DownloadState = { status: 'idle', loaded: 0, total: null, percent: null, error: null };
 const downloading: DownloadState = {
@@ -30,55 +34,41 @@ const done: DownloadState = {
 };
 
 describe('DownloadProgress', () => {
-  it('renders no progressbar when status is idle', () => {
-    // Act
-    render(<DownloadProgress state={idle} />, { wrapper });
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
 
-    // Assert
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders nothing when status is idle', () => {
+    render(<DownloadProgress state={idle} />, { wrapper });
+    expect(screen.queryByTestId('process-icon')).not.toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
-  it('renders a progress bar when downloading with known total', () => {
-    // Act
+  it('renders spinner with file size when downloading', () => {
     render(<DownloadProgress state={downloading} />, { wrapper });
-
-    // Assert
-    const bar = screen.getByRole('progressbar');
-    expect(bar).toBeInTheDocument();
-    expect(bar).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByTestId('process-icon')).toBeInTheDocument();
+    expect(screen.getByText(/512.*1024.*KB/)).toBeInTheDocument();
   });
 
-  it('renders a progress bar when downloading without known total (indeterminate)', () => {
-    // Act
+  it('renders spinner when downloading without known total', () => {
     render(<DownloadProgress state={downloadingUnknownSize} />, { wrapper });
+    expect(screen.getByTestId('process-icon')).toBeInTheDocument();
+    expect(screen.getByText('300.0 KB')).toBeInTheDocument();
+  });
 
-    // Assert
+  it('renders spinner initially when done, then progress bar after delay', () => {
+    render(<DownloadProgress state={done} minDisplayTime={100} />, { wrapper });
+
+    expect(screen.getByTestId('process-icon')).toBeInTheDocument();
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
-  });
-
-  it('renders a progress bar when done', () => {
-    // Act
-    render(<DownloadProgress state={done} />, { wrapper });
-
-    // Assert
-    const bar = screen.getByRole('progressbar');
-    expect(bar).toBeInTheDocument();
-    expect(bar).toHaveAttribute('aria-valuenow', '100');
-  });
-
-  it('progress bar has aria-label "Download progress"', () => {
-    // Act
-    render(<DownloadProgress state={downloading} />, { wrapper });
-
-    // Assert
-    expect(screen.getByLabelText('Download progress')).toBeInTheDocument();
-  });
-
-  it('sets aria-valuenow to 100 when percent is null (indeterminate animated)', () => {
-    // Act
-    render(<DownloadProgress state={downloadingUnknownSize} />, { wrapper });
-
-    // Assert — component passes value=100 when percent is null
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });
 });

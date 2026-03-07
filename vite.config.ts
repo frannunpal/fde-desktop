@@ -4,7 +4,7 @@ import { resolve } from 'path';
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/fran-desktop/',
+  base: '/',
   plugins: [react()],
   build: {
     rollupOptions: {
@@ -13,6 +13,7 @@ export default defineConfig({
           mantine: ['@mantine/core', '@mantine/hooks', '@mantine/dates'],
           motion: ['framer-motion'],
           'icons-vsc': ['react-icons/vsc'],
+          'icons-fc': ['react-icons/fc'],
           'icons-bi': ['react-icons/bi'],
           'icons-lu': ['react-icons/lu'],
           tiptap: ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/markdown'],

@@ -25,6 +25,10 @@
     "colorError": "Enter a valid hex color (e.g. #ff0000)",
     "changeLater": "You can change the icon later in folder properties."
   },
+  "deleteConfirm": {
+    "title": "Delete \"{{name}}\"?",
+    "message": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone."
+  },
   "app": {
     "open": "Open {{name}}",
     "toggleTheme": "Toggle Theme"

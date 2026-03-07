@@ -35,6 +35,7 @@ public/version.json
 
 # Electron.js release
 release
+electron/dist
 electron/fran-desktop
 dist-electron
 
