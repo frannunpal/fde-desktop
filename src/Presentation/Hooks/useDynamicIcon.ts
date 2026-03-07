@@ -10,17 +10,29 @@ export const useDynamicIcon = (name: string, library: IconLibrary): IconType | n
   useEffect(() => {
     if (!name || typeof window === 'undefined') return;
 
+    let cancelled = false;
+
     const loadIcon = async () => {
-      let mod;
-      if (library === 'bi') {
-        mod = await import('react-icons/bi');
-      } else {
-        mod = await import('react-icons/fc');
+      try {
+        let mod;
+        if (library === 'bi') {
+          mod = await import('react-icons/bi');
+        } else {
+          mod = await import('react-icons/fc');
+        }
+        if (!cancelled) {
+          setIcon(() => (mod as unknown as Record<string, IconType>)[name] ?? null);
+        }
+      } catch {
+        // Silently fail during unmount or if import fails
       }
-      setIcon(() => (mod as unknown as Record<string, IconType>)[name] ?? null);
     };
 
     loadIcon();
+
+    return () => {
+      cancelled = true;
+    };
   }, [name, library]);
 
   return Icon;
