@@ -12,7 +12,7 @@ import DesktopIcon from '@presentation/Components/DesktopIcon/DesktopIcon';
 import CreateItemContextMenu from '@presentation/Components/ContextMenu/CreateItemContextMenu';
 import PortraitWarning from '@presentation/Components/PortraitWarning/PortraitWarning';
 import { useSystemTheme } from '@presentation/Hooks/useSystemTheme';
-import { useAppVersion } from '@presentation/Hooks/useAppVersion';
+import { useAppUpdate } from '@presentation/Hooks/useAppUpdate';
 import { useApplyFont } from '@presentation/Hooks/useApplyFont';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
 import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
@@ -57,7 +57,7 @@ function App() {
   );
 
   useSystemTheme();
-  useAppVersion();
+  useAppUpdate();
   useApplyFont();
   useLanguageSync();
 
