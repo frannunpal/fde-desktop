@@ -10,7 +10,7 @@ const config: StorybookConfig = {
   viteFinal: async config => {
     // When building for GitHub Pages, storybook lives at /fran-desktop/storybook/
     if (process.env.NODE_ENV === 'production') {
-      config.base = '/fran-desktop/storybook/';
+      config.base = '/storybook/';
     }
     return config;
   },
