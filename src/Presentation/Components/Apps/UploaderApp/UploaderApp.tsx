@@ -235,11 +235,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
             >
               {t('uploader.selectDestination')}
             </Button>
-            <Button
-              size="xs"
-              onClick={() => setActiveStep(2)}
-              data-testid="uploader-skip-folder"
-            >
+            <Button size="xs" onClick={() => setActiveStep(2)} data-testid="uploader-skip-folder">
               {t('uploader.next', { defaultValue: 'Next' })}
             </Button>
           </Group>
