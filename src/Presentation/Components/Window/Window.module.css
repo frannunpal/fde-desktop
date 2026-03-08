@@ -28,6 +28,10 @@
   cursor: grabbing;
 }
 
+.windowButtons {
+  touch-action: auto;
+}
+
 .title {
   flex: 1;
   min-width: 0;

@@ -235,7 +235,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
             <Text size="sm" fw={500} truncate className={classes.title}>
               {win.title}
             </Text>
-            <Group gap={2} wrap="nowrap">
+            <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
               <ActionIcon
                 size="lg"
                 variant="subtle"

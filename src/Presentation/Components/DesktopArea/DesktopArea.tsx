@@ -11,7 +11,7 @@ const DesktopArea: FC<DesktopAreaProps> = ({ children, onContextMenu }) => {
   const desktop = useSettingsStore(state => state.theme.desktop);
   const wallpaper = useSettingsStore(state => state.wallpaper);
   const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
-  const setViewportHeight = useDesktopStore(state => state.setViewportHeight);
+  const setViewportSize = useDesktopStore(state => state.setViewportSize);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,16 +19,16 @@ const DesktopArea: FC<DesktopAreaProps> = ({ children, onContextMenu }) => {
     if (!root) return;
 
     const observer = new ResizeObserver(entries => {
-      const height = entries[0]?.contentRect.height;
-      if (height && height > 0) {
-        setViewportHeight(height);
+      const { width, height } = entries[0]?.contentRect ?? {};
+      if (width && width > 0 && height && height > 0) {
+        setViewportSize(width, height);
       }
     });
 
     observer.observe(root);
 
     return () => observer.disconnect();
-  }, [setViewportHeight]);
+  }, [setViewportSize]);
 
   return (
     <div

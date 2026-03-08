@@ -12,4 +12,5 @@ export const ICON_ROW_HEIGHT = 80;
 export const ICON_MARGIN = 20;
 
 // Default viewport (fallback when not measured)
+export const DEFAULT_VIEWPORT_WIDTH = 1280;
 export const DEFAULT_VIEWPORT_HEIGHT = 800;

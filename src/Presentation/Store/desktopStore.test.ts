@@ -619,7 +619,7 @@ describe('desktopStore', () => {
       // Arrange
       const viewportHeight = 600;
       const usableHeight = viewportHeight - TASKBAR_HEIGHT; // 552
-      useDesktopStore.getState().setViewportHeight(usableHeight);
+      useDesktopStore.getState().setViewportSize(1280, usableHeight);
 
       const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
       expect(maxRows).toBe(6);
@@ -636,12 +636,12 @@ describe('desktopStore', () => {
 
     it('should recalculate positions when viewport changes rows', () => {
       // Arrange
-      useDesktopStore.getState().setViewportHeight(800);
+      useDesktopStore.getState().setViewportSize(1280, 800);
       const currentMaxRows = Math.max(1, Math.floor((800 - ICON_MARGIN) / ICON_ROW_HEIGHT));
 
       // Act - shrink viewport to 552 usable height
       const newHeight = 600 - TASKBAR_HEIGHT; // 552
-      useDesktopStore.getState().setViewportHeight(newHeight);
+      useDesktopStore.getState().setViewportSize(1280, newHeight);
       const newMaxRows = Math.max(1, Math.floor((newHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
 
       // Assert - rows should have changed
@@ -654,7 +654,7 @@ describe('desktopStore', () => {
       // Arrange
       const viewportHeight = 1080;
       const usableHeight = viewportHeight - TASKBAR_HEIGHT; // 1032
-      useDesktopStore.getState().setViewportHeight(usableHeight);
+      useDesktopStore.getState().setViewportSize(1280, usableHeight);
 
       const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
       expect(maxRows).toBe(12);
@@ -672,7 +672,7 @@ describe('desktopStore', () => {
       // Arrange - common laptop resolution
       const viewportHeight = 768;
       const usableHeight = viewportHeight - TASKBAR_HEIGHT; // 720
-      useDesktopStore.getState().setViewportHeight(usableHeight);
+      useDesktopStore.getState().setViewportSize(1280, usableHeight);
 
       const maxRows = Math.max(1, Math.floor((usableHeight - ICON_MARGIN) / ICON_ROW_HEIGHT));
       expect(maxRows).toBe(8); // (720-20)/80 = 8
@@ -683,6 +683,108 @@ describe('desktopStore', () => {
 
       // Assert - last icon should fit in usable area with margin
       expect(lastIconBottom).toBeLessThan(usableHeight); // 660 < 720
+    });
+
+    it('should proportionally reposition normal windows on desktop resize', () => {
+      // Arrange
+      useDesktopStore.getState().setViewportSize(1280, 800);
+      useDesktopStore.getState().openWindow({
+        title: 'Test',
+        content: 'test',
+        x: 640,
+        y: 400,
+        width: 400,
+        height: 300,
+      });
+      const winId = useDesktopStore.getState().windows[0].id;
+
+      // Act - shrink viewport (still desktop: width >= 768)
+      useDesktopStore.getState().setViewportSize(960, 600);
+
+      // Assert - position should scale proportionally
+      const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+      expect(win.x).toBe(Math.round(640 * (960 / 1280))); // 480
+      expect(win.y).toBe(Math.round(400 * (600 / 800))); // 300
+    });
+
+    it('should not reposition minimized or maximized windows', () => {
+      // Arrange
+      useDesktopStore.getState().setViewportSize(1280, 800);
+      useDesktopStore.getState().openWindow({
+        title: 'Minimized',
+        content: 'test',
+        x: 100,
+        y: 100,
+        width: 400,
+        height: 300,
+      });
+      useDesktopStore.getState().openWindow({
+        title: 'Maximized',
+        content: 'test2',
+        x: 200,
+        y: 200,
+        width: 400,
+        height: 300,
+      });
+      const windows = useDesktopStore.getState().windows;
+      useDesktopStore.getState().minimizeWindow(windows[0].id);
+      useDesktopStore.getState().maximizeWindow(windows[1].id);
+
+      // Act
+      useDesktopStore.getState().setViewportSize(640, 400);
+
+      // Assert - positions unchanged
+      const updated = useDesktopStore.getState().windows;
+      expect(updated[0].x).toBe(100);
+      expect(updated[0].y).toBe(100);
+      expect(updated[1].x).toBe(200);
+      expect(updated[1].y).toBe(200);
+    });
+
+    it('should snap windows to fullscreen on mobile viewport', () => {
+      // Arrange
+      useDesktopStore.getState().setViewportSize(1280, 800);
+      useDesktopStore.getState().openWindow({
+        title: 'Test',
+        content: 'test',
+        x: 100,
+        y: 100,
+        width: 400,
+        height: 300,
+      });
+
+      // Act - resize to mobile
+      useDesktopStore.getState().setViewportSize(375, 667);
+
+      // Assert
+      const win = useDesktopStore.getState().windows[0];
+      expect(win.x).toBe(0);
+      expect(win.y).toBe(0);
+      expect(win.width).toBe(375);
+      expect(win.height).toBe(667);
+    });
+
+    it('should clamp windows that exceed viewport bounds', () => {
+      // Arrange
+      useDesktopStore.getState().setViewportSize(1280, 800);
+      useDesktopStore.getState().openWindow({
+        title: 'Test',
+        content: 'test',
+        x: 1200,
+        y: 750,
+        width: 400,
+        height: 300,
+      });
+
+      // Act - shrink viewport significantly
+      useDesktopStore.getState().setViewportSize(800, 500);
+
+      // Assert - window should be clamped within viewport
+      const win = useDesktopStore.getState().windows[0];
+      expect(win.x).toBeLessThanOrEqual(800 - Math.min(win.width, 100));
+      expect(win.y).toBeLessThanOrEqual(500 - Math.min(win.height, 40));
+      expect(win.x).toBeGreaterThanOrEqual(0);
+      expect(win.y).toBeGreaterThanOrEqual(0);
     });
   });
 

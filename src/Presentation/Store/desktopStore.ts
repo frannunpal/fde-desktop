@@ -11,6 +11,7 @@ import {
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
   ICON_MARGIN,
+  DEFAULT_VIEWPORT_WIDTH,
   DEFAULT_VIEWPORT_HEIGHT,
 } from '@/Shared/Constants/layout';
 
@@ -416,34 +417,81 @@ export const useDesktopStore = create<DesktopState>()(
       },
 
       // ── Viewport ────────────────────────────────────────────────────────────
+      viewportWidth: DEFAULT_VIEWPORT_WIDTH,
       viewportHeight: DEFAULT_VIEWPORT_HEIGHT,
 
-      setViewportHeight: height => {
-        const currentHeight = get().viewportHeight;
-        if (currentHeight === height) return;
+      setViewportSize: (width, height) => {
+        const oldWidth = get().viewportWidth;
+        const oldHeight = get().viewportHeight;
+        if (oldWidth === width && oldHeight === height) return;
 
-        set({ viewportHeight: height });
+        set({ viewportWidth: width, viewportHeight: height });
 
-        // Recalculate icon positions if the number of rows changed
-        const currentMaxRows = Math.max(
-          1,
-          Math.floor((currentHeight - ICON_MARGIN) / ICON_ROW_HEIGHT),
-        );
-        const newMaxRows = Math.max(1, Math.floor((height - ICON_MARGIN) / ICON_ROW_HEIGHT));
+        // ── Recalculate icon positions if the number of rows changed ──
+        if (oldHeight !== height) {
+          const currentMaxRows = Math.max(
+            1,
+            Math.floor((oldHeight - ICON_MARGIN) / ICON_ROW_HEIGHT),
+          );
+          const newMaxRows = Math.max(1, Math.floor((height - ICON_MARGIN) / ICON_ROW_HEIGHT));
 
-        if (currentMaxRows !== newMaxRows) {
-          const icons = get().icons;
-          const repositioned = icons.map((icon, index) => {
-            const col = Math.floor(index / newMaxRows);
-            const row = index % newMaxRows;
-            return {
-              ...icon,
-              x: ICON_MARGIN + col * ICON_COLUMN_WIDTH,
-              y: ICON_MARGIN + row * ICON_ROW_HEIGHT,
-            };
-          });
-          set({ icons: repositioned });
+          if (currentMaxRows !== newMaxRows) {
+            const icons = get().icons;
+            const repositioned = icons.map((icon, index) => {
+              const col = Math.floor(index / newMaxRows);
+              const row = index % newMaxRows;
+              return {
+                ...icon,
+                x: ICON_MARGIN + col * ICON_COLUMN_WIDTH,
+                y: ICON_MARGIN + row * ICON_ROW_HEIGHT,
+              };
+            });
+            set({ icons: repositioned });
+          }
         }
+
+        // ── Reposition windows to fit new viewport ──
+        const isMobile = width < 768;
+        const windows = get().windows.map(win => {
+          if (win.state !== 'normal') return win;
+
+          if (isMobile) {
+            return {
+              ...win,
+              x: 0,
+              y: 0,
+              width,
+              height,
+              minWidth: undefined,
+              minHeight: undefined,
+            };
+          }
+
+          // Proportional repositioning
+          const ratioX = oldWidth > 0 ? width / oldWidth : 1;
+          const ratioY = oldHeight > 0 ? height / oldHeight : 1;
+          let newX = Math.round(win.x * ratioX);
+          let newY = Math.round(win.y * ratioY);
+          let newW = win.width;
+          let newH = win.height;
+
+          // Clamp size to viewport
+          if (newW > width) newW = width;
+          if (newH > height) newH = height;
+
+          // Clamp position so window stays visible (at least 100px wide / 40px tall visible)
+          newX = Math.max(0, Math.min(newX, width - Math.min(newW, 100)));
+          newY = Math.max(0, Math.min(newY, height - Math.min(newH, 40)));
+
+          return { ...win, x: newX, y: newY, width: newW, height: newH };
+        });
+
+        // Sync WindowManager with new positions
+        for (const win of windows) {
+          windowManager.move(win.id, win.x, win.y);
+          windowManager.resize(win.id, win.width, win.height);
+        }
+        set({ windows });
       },
     }),
     {
