@@ -2,7 +2,7 @@ import { useState, useEffect, createElement } from 'react';
 import type { ReactElement } from 'react';
 import type { IconType, IconBaseProps } from 'react-icons';
 
-type IconLibrary = 'bi' | 'fc';
+type IconLibrary = 'bi' | 'fc' | 'vsc';
 
 export const useDynamicIcon = (name: string, library: IconLibrary): IconType | null => {
   const [Icon, setIcon] = useState<IconType | null>(null);
@@ -17,6 +17,8 @@ export const useDynamicIcon = (name: string, library: IconLibrary): IconType | n
         let mod;
         if (library === 'bi') {
           mod = await import('react-icons/bi');
+        } else if (library === 'vsc') {
+          mod = await import('react-icons/vsc');
         } else {
           mod = await import('react-icons/fc');
         }
@@ -57,3 +59,8 @@ export const useBiIconElement = (name: string, props?: IconBaseProps): ReactElem
 
 export const useFcIconElement = (name: string, props?: IconBaseProps): ReactElement | null =>
   useDynamicIconElement(name, 'fc', props);
+
+export const useVscIcon = (name: string): IconType | null => useDynamicIcon(name, 'vsc');
+
+export const useVscIconElement = (name: string, props?: IconBaseProps): ReactElement | null =>
+  useDynamicIconElement(name, 'vsc', props);

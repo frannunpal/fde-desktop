@@ -1,6 +1,10 @@
 import { useRef, useState, useCallback, useEffect, type RefObject } from 'react';
 import type { DosEmulatorState } from '@/Shared/Interfaces/IDosEmulator';
 import { JsDosAdapter } from '@infrastructure/Adapters/JsDosAdapter';
+import { fileSystem } from '@presentation/Store/desktopStore';
+
+const resolveUrl = async (url: string): Promise<string> =>
+  url.startsWith('idb://') ? ((await fileSystem.toBlobUrl(url)) ?? url) : url;
 
 interface UseJsDosOptions {
   autoLoad?: {
@@ -64,10 +68,12 @@ export function useJsDos(options?: UseJsDosOptions): UseJsDosReturn {
     adapterRef.current = adapter;
 
     if (autoLoadOptions && container) {
-      adapter.loadBundle(container, autoLoadOptions.url, autoLoadOptions.name).catch(err => {
-        const errorMessage = err instanceof Error ? err.message : 'Failed to load bundle';
-        setState(prev => ({ ...prev, error: errorMessage, isLoading: false }));
-      });
+      resolveUrl(autoLoadOptions.url)
+        .then(resolved => adapter.loadBundle(container, resolved, autoLoadOptions.name))
+        .catch(err => {
+          const errorMessage = err instanceof Error ? err.message : 'Failed to load bundle';
+          setState(prev => ({ ...prev, error: errorMessage, isLoading: false }));
+        });
     }
 
     return () => {
@@ -93,7 +99,8 @@ export function useJsDos(options?: UseJsDosOptions): UseJsDosReturn {
     setState(prev => ({ ...prev, isLoading: true, error: null }));
 
     try {
-      await adapterRef.current.loadBundle(containerRef.current, url, name);
+      const resolved = await resolveUrl(url);
+      await adapterRef.current.loadBundle(containerRef.current, resolved, name);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load bundle';
       setState(prev => ({ ...prev, error: errorMessage, isLoading: false }));

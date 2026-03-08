@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { IndexedDBFileSystem } from './IndexedDBFileSystem';
 
@@ -167,6 +167,29 @@ describe('IndexedDBFileSystem', () => {
 
     it('toBlobUrl returns null for non-idb URLs', async () => {
       const result = await fs.toBlobUrl('https://example.com/file');
+      expect(result).toBeNull();
+    });
+
+    it('toBlobUrl calls getBlob with the correct hash (no leading slash)', async () => {
+      // Arrange — spy on getBlob to verify the hash extracted from the idb:// URL
+      const getBlob = vi.spyOn(fs, 'getBlob').mockResolvedValue(null);
+
+      // Act
+      await fs.toBlobUrl('idb://abc123def456');
+
+      // Assert — the off-by-one bug would have passed '/abc123def456' instead of 'abc123def456'
+      expect(getBlob).toHaveBeenCalledWith('abc123def456');
+      expect(getBlob).not.toHaveBeenCalledWith('/abc123def456');
+    });
+
+    it('toBlobUrl returns null when blob is not found in storage', async () => {
+      // Arrange
+      vi.spyOn(fs, 'getBlob').mockResolvedValue(null);
+
+      // Act
+      const result = await fs.toBlobUrl('idb://nonexistent-hash-abc123');
+
+      // Assert
       expect(result).toBeNull();
     });
   });

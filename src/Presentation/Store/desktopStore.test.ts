@@ -8,7 +8,8 @@ const localStorageMock = createLocalStorageMock();
 vi.stubGlobal('localStorage', localStorageMock);
 
 // Import AFTER stubbing so the store picks up the mock
-const { useDesktopStore, resetFileSystem } = await import('./desktopStore');
+const { useDesktopStore, resetFileSystem, resolveFileUrl, fileSystem } =
+  await import('./desktopStore');
 
 const baseWindowInput = {
   title: 'Test Window',
@@ -682,6 +683,80 @@ describe('desktopStore', () => {
 
       // Assert - last icon should fit in usable area with margin
       expect(lastIconBottom).toBeLessThan(usableHeight); // 660 < 720
+    });
+  });
+
+  describe('resolveFileUrl', () => {
+    it('returns blob text for idb:// URLs', async () => {
+      // Arrange
+      const blob = new Blob(['# Hello'], { type: 'text/markdown' });
+      vi.spyOn(fileSystem, 'getBlob').mockResolvedValue(blob);
+
+      // Act
+      const result = await resolveFileUrl('idb://abc123');
+
+      // Assert
+      expect(fileSystem.getBlob).toHaveBeenCalledWith('abc123');
+      expect(result).toBe('# Hello');
+    });
+
+    it('extracts hash without leading slash', async () => {
+      // Arrange
+      vi.spyOn(fileSystem, 'getBlob').mockResolvedValue(null);
+
+      // Act
+      await resolveFileUrl('idb://somehash');
+
+      // Assert
+      expect(fileSystem.getBlob).toHaveBeenCalledWith('somehash');
+      expect(fileSystem.getBlob).not.toHaveBeenCalledWith('/somehash');
+    });
+
+    it('returns empty string when blob is not found', async () => {
+      // Arrange
+      vi.spyOn(fileSystem, 'getBlob').mockResolvedValue(null);
+
+      // Act
+      const result = await resolveFileUrl('idb://nonexistent');
+
+      // Assert
+      expect(result).toBe('');
+    });
+
+    it('fetches absolute URLs directly', async () => {
+      // Arrange
+      global.fetch = vi
+        .fn()
+        .mockResolvedValue({ ok: true, text: () => Promise.resolve('content') });
+
+      // Act
+      const result = await resolveFileUrl('https://example.com/file.md');
+
+      // Assert
+      expect(global.fetch).toHaveBeenCalledWith('https://example.com/file.md');
+      expect(result).toBe('content');
+    });
+
+    it('returns empty string when fetch fails', async () => {
+      // Arrange
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, text: () => Promise.resolve('') });
+
+      // Act
+      const result = await resolveFileUrl('https://example.com/missing.md');
+
+      // Assert
+      expect(result).toBe('');
+    });
+
+    it('prepends BASE_URL for relative paths', async () => {
+      // Arrange
+      global.fetch = vi.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve('md') });
+
+      // Act
+      await resolveFileUrl('Desktop/notes.md');
+
+      // Assert
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('Desktop/notes.md'));
     });
   });
 });

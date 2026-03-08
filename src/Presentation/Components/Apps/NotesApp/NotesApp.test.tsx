@@ -194,6 +194,12 @@ const mockStore: {
 
 vi.mock('@presentation/Store/desktopStore', () => ({
   useDesktopStore: (selector: (s: typeof mockStore) => unknown) => selector(mockStore),
+  resolveFileUrl: async (url: string): Promise<string> => {
+    const base = '/';
+    const src = url.startsWith('http') ? url : `${base}${url}`;
+    const res = await fetch(src);
+    return res.ok ? res.text() : '';
+  },
 }));
 
 vi.mock('@presentation/Store/AppTempMemory', () => ({

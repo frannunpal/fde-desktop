@@ -170,10 +170,15 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
           </Text>
           {isSuccess && (
             <Group mt="md" justify="center">
-              <Button variant="default" size="sm" onClick={handleShowFile}>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={handleShowFile}
+                data-testid="uploader-show-file"
+              >
                 {t('uploader.showFile')}
               </Button>
-              <Button size="sm" onClick={handleOpenFile}>
+              <Button size="sm" onClick={handleOpenFile} data-testid="uploader-open-file">
                 {t('uploader.openFile')}
               </Button>
             </Group>
@@ -191,7 +196,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
         <Stepper.Step label={t('uploader.stepSelect')} description={t('uploader.clickToUpload')}>
           <FileButton accept="*" onChange={handleFileChange}>
             {props => (
-              <Button {...props} size="sm">
+              <Button {...props} size="sm" data-testid="uploader-select-file">
                 {t('uploader.clickToUpload')}
               </Button>
             )}
@@ -222,8 +227,20 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
             </Box>
           )}
           <Group mt="md">
-            <Button variant="default" size="xs" onClick={() => setPickerOpen(true)}>
+            <Button
+              variant="default"
+              size="xs"
+              onClick={() => setPickerOpen(true)}
+              data-testid="uploader-select-folder"
+            >
               {t('uploader.selectDestination')}
+            </Button>
+            <Button
+              size="xs"
+              onClick={() => setActiveStep(2)}
+              data-testid="uploader-skip-folder"
+            >
+              {t('uploader.next', { defaultValue: 'Next' })}
             </Button>
           </Group>
           <Text size="xs" c="dimmed" mt="xs">
@@ -240,7 +257,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
                 {t('uploader.readyToUpload')}
               </Text>
               <Group justify="center">
-                <Button size="sm" onClick={handleUpload}>
+                <Button size="sm" onClick={handleUpload} data-testid="uploader-upload">
                   {t('uploader.upload')}
                 </Button>
               </Group>

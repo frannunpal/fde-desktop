@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import IconColorPicker from './IconColorPicker';
 import { PRESET_ICONS } from '@/Shared/Constants/Icons';
@@ -40,13 +40,15 @@ const defaultProps = {
 };
 
 describe('IconColorPicker', () => {
-  it('should render all preset icons', () => {
+  it('should render all preset icons', async () => {
     // Act
     render(<IconColorPicker {...defaultProps} />, { wrapper });
 
     // Assert
-    PRESET_ICONS.forEach(name => {
-      expect(screen.getByTestId(`icon-${name}`)).toBeInTheDocument();
+    await waitFor(() => {
+      PRESET_ICONS.forEach(name => {
+        expect(screen.getByLabelText(name)).toBeInTheDocument();
+      });
     });
   });
 
@@ -60,12 +62,15 @@ describe('IconColorPicker', () => {
     });
   });
 
-  it('should call onIconChange when an icon is clicked', () => {
+  it('should call onIconChange when an icon is clicked', async () => {
     // Arrange
     const onIconChange = vi.fn();
     render(<IconColorPicker {...defaultProps} onIconChange={onIconChange} />, { wrapper });
 
     // Act
+    await waitFor(() => {
+      expect(screen.getByLabelText('VscHome')).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByLabelText('VscHome'));
 
     // Assert
@@ -84,13 +89,15 @@ describe('IconColorPicker', () => {
     expect(onColorChange).toHaveBeenCalledWith('#fa5252');
   });
 
-  it('should mark selected icon with aria-pressed', () => {
+  it('should mark selected icon with aria-pressed', async () => {
     // Act
     render(<IconColorPicker {...defaultProps} selectedIcon="VscFolder" />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('VscFolder')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('VscHome')).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => {
+      expect(screen.getByLabelText('VscFolder')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('VscHome')).toHaveAttribute('aria-pressed', 'false');
+    });
   });
 
   it('should render the custom color input', () => {
@@ -99,5 +106,17 @@ describe('IconColorPicker', () => {
 
     // Assert
     expect(screen.getByLabelText('Custom color picker')).toBeInTheDocument();
+  });
+
+  it('should mark selected color swatch with aria-pressed', () => {
+    // Arrange
+    const selectedColor = '#fa5252';
+
+    // Act
+    render(<IconColorPicker {...defaultProps} selectedColor={selectedColor} />, { wrapper });
+
+    // Assert
+    expect(screen.getByLabelText(`Color ${selectedColor}`)).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Color #868e96')).toHaveAttribute('aria-pressed', 'false');
   });
 });

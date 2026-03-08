@@ -35,6 +35,48 @@ test.describe('Image Viewer Visual', () => {
     await expect(imageWindow).toHaveScreenshot('image-viewer-loaded.png');
   });
 
+  test('uploaded image shows in image viewer', async ({ page }) => {
+    // Open Uploader from the Launcher
+    const launcherButton = page.locator('[aria-label="Launcher"]');
+    await launcherButton.click();
+    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
+
+    const uploaderItem = page.getByRole('menuitem', { name: /uploader/i });
+    await uploaderItem.click();
+
+    const uploaderWindow = page.locator('[data-testid="window-uploader"]');
+    await expect(uploaderWindow).toBeVisible({ timeout: 5000 });
+
+    // Upload the wallpaper image
+    const [fileChooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      uploaderWindow.locator('[data-testid="uploader-select-file"]').click(),
+    ]);
+    await fileChooser.setFiles('public/Images/wallpaper.jpg');
+
+    // Skip folder selection (uploads to root)
+    await uploaderWindow.locator('[data-testid="uploader-skip-folder"]').click();
+
+    const uploadBtn = uploaderWindow.locator('[data-testid="uploader-upload"]');
+    await expect(uploadBtn).toBeVisible({ timeout: 5000 });
+    await uploadBtn.click();
+
+    // Wait for the success screen, then open the file
+    const openFileBtn = uploaderWindow.locator('[data-testid="uploader-open-file"]');
+    await expect(openFileBtn).toBeVisible({ timeout: 10000 });
+    await openFileBtn.click();
+
+    // Image viewer should open
+    const imageWindow = page.locator('[data-testid="window-image-viewer"]');
+    await expect(imageWindow).toBeVisible({ timeout: 5000 });
+
+    // Wait for image to fully load
+    await expect(imageWindow.locator('img[src^="blob:"]')).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(1000);
+
+    await expect(imageWindow).toHaveScreenshot('image-viewer-uploaded.png');
+  });
+
   test('image viewer controls', async ({ page }) => {
     const imageIcon = page
       .locator(

@@ -2,6 +2,7 @@ import { type FC, useCallback, useRef, useState } from 'react';
 import { Button, TextInput, Group, SegmentedControl } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useResolvedUrl } from '@presentation/Hooks/useResolvedUrl';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
@@ -17,7 +18,8 @@ const WallpaperSettings: FC = () => {
   const [urlInput, setUrlInput] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewSrc = wallpaper ?? defaultWallpaperSrc;
+  const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
+  const previewSrc = resolvedWallpaper ?? defaultWallpaperSrc;
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,7 +47,11 @@ const WallpaperSettings: FC = () => {
 
   const handleFsImageSelect = useCallback(
     (node: FileNode) => {
-      const imageUrl = node.url ? `${import.meta.env.BASE_URL}${node.url}` : null;
+      const imageUrl = node.url
+        ? node.url.startsWith('idb://')
+          ? node.url
+          : `${import.meta.env.BASE_URL}${node.url}`
+        : null;
       if (imageUrl) {
         setWallpaper(imageUrl);
       }

@@ -4,20 +4,9 @@ import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 import AppWithPickerOpen from '@/Shared/Testing/Utils/AppWithPickerOpen';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import {
-  VscBold,
-  VscItalic,
-  VscCode,
-  VscListUnordered,
-  VscListOrdered,
-  VscQuote,
-  VscTerminal,
-  VscDiscard,
-  VscRedo,
-  VscHorizontalRule,
-} from 'react-icons/vsc';
-import { BiStrikethrough } from 'react-icons/bi';
 import { LuHeading1, LuHeading2 } from 'react-icons/lu';
+import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
+import BiIcon from '@presentation/Components/Shared/BiIcon/BiIcon';
 import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
 import classes from './NotesApp.module.css';
 
@@ -118,7 +107,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Bold"
         aria-label="Bold"
       >
-        <VscBold />
+        <VscIcon name="VscBold" />
       </button>
       <button
         className={`${classes.toolbarBtn} ${isItalic ? classes.active : ''}`}
@@ -126,7 +115,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Italic"
         aria-label="Italic"
       >
-        <VscItalic />
+        <VscIcon name="VscItalic" />
       </button>
       <button
         className={`${classes.toolbarBtn} ${isStrike ? classes.active : ''}`}
@@ -134,7 +123,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Strikethrough"
         aria-label="Strikethrough"
       >
-        <BiStrikethrough />
+        <BiIcon name="BiStrikethrough" />
       </button>
       <button
         className={`${classes.toolbarBtn} ${isCode ? classes.active : ''}`}
@@ -142,7 +131,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Inline code"
         aria-label="Inline code"
       >
-        <VscCode />
+        <VscIcon name="VscCode" />
       </button>
       <span className={classes.separator} />
       <button
@@ -168,7 +157,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Bullet list"
         aria-label="Bullet list"
       >
-        <VscListUnordered />
+        <VscIcon name="VscListUnordered" />
       </button>
       <button
         className={`${classes.toolbarBtn} ${isOrderedList ? classes.active : ''}`}
@@ -176,7 +165,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Ordered list"
         aria-label="Ordered list"
       >
-        <VscListOrdered />
+        <VscIcon name="VscListOrdered" />
       </button>
       <span className={classes.separator} />
       <button
@@ -185,7 +174,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Blockquote"
         aria-label="Blockquote"
       >
-        <VscQuote />
+        <VscIcon name="VscQuote" />
       </button>
       <button
         className={`${classes.toolbarBtn} ${isCodeBlock ? classes.active : ''}`}
@@ -193,7 +182,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Code block"
         aria-label="Code block"
       >
-        <VscTerminal />
+        <VscIcon name="VscTerminal" />
       </button>
       <button
         className={classes.toolbarBtn}
@@ -201,14 +190,14 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Horizontal rule"
         aria-label="Horizontal rule"
       >
-        <VscHorizontalRule />
+        <VscIcon name="VscHorizontalRule" />
       </button>
       <span className={classes.separator} />
       <button className={classes.toolbarBtn} disabled={!canUndo} title="Undo" aria-label="Undo">
-        <VscDiscard />
+        <VscIcon name="VscDiscard" />
       </button>
       <button className={classes.toolbarBtn} disabled={!canRedo} title="Redo" aria-label="Redo">
-        <VscRedo />
+        <VscIcon name="VscRedo" />
       </button>
       {isDirty && (
         <span className={classes.dirtyIndicator} title="Unsaved changes">

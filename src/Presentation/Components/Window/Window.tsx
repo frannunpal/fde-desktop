@@ -2,12 +2,7 @@ import { createElement, type FC, useEffect, useMemo, useRef } from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
 import { ActionIcon, Group, Modal, Text, Button } from '@mantine/core';
-import {
-  VscChromeMinimize,
-  VscChromeMaximize,
-  VscChromeRestore,
-  VscChromeClose,
-} from 'react-icons/vsc';
+import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
@@ -247,7 +242,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
                 aria-label={t('window.ariaLabels.minimize')}
                 onClick={handleMinimize}
               >
-                <VscChromeMinimize />
+                <VscIcon name="VscChromeMinimize" />
               </ActionIcon>
               {canMaximize && (
                 <ActionIcon
@@ -258,7 +253,11 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
                   }
                   onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
                 >
-                  {isMaximized ? <VscChromeRestore /> : <VscChromeMaximize />}
+                  {isMaximized ? (
+                    <VscIcon name="VscChromeRestore" />
+                  ) : (
+                    <VscIcon name="VscChromeMaximize" />
+                  )}
                 </ActionIcon>
               )}
               <ActionIcon
@@ -268,7 +267,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
                 aria-label={t('window.ariaLabels.close')}
                 onClick={handleClose}
               >
-                <VscChromeClose />
+                <VscIcon name="VscChromeClose" />
               </ActionIcon>
             </Group>
           </div>

@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { renderHook } from '@testing-library/react';
-import { useDynamicIcon, useDynamicIconElement } from './useDynamicIcon';
+import { renderHook, waitFor } from '@testing-library/react';
+import {
+  useDynamicIcon,
+  useDynamicIconElement,
+  useVscIcon,
+  useVscIconElement,
+} from './useDynamicIcon';
 
 describe('useDynamicIcon', () => {
   it('should return null when name is empty', () => {
@@ -17,6 +22,46 @@ describe('useDynamicIcon', () => {
     const { result } = renderHook(() => useDynamicIcon('FcHome', 'fc'));
     expect(result.current).toBeNull();
   });
+
+  it('should return null for vsc library initially', () => {
+    const { result } = renderHook(() => useDynamicIcon('VscFolder', 'vsc'));
+    expect(result.current).toBeNull();
+  });
+
+  it('should resolve a valid bi icon after async load', async () => {
+    const { result } = renderHook(() => useDynamicIcon('BiHome', 'bi'));
+
+    await waitFor(() => {
+      expect(result.current).not.toBeNull();
+    });
+    expect(typeof result.current).toBe('function');
+  });
+
+  it('should resolve a valid fc icon after async load', async () => {
+    const { result } = renderHook(() => useDynamicIcon('FcFolder', 'fc'));
+
+    await waitFor(() => {
+      expect(result.current).not.toBeNull();
+    });
+    expect(typeof result.current).toBe('function');
+  });
+
+  it('should resolve a valid vsc icon after async load', async () => {
+    const { result } = renderHook(() => useDynamicIcon('VscFolder', 'vsc'));
+
+    await waitFor(() => {
+      expect(result.current).not.toBeNull();
+    });
+    expect(typeof result.current).toBe('function');
+  });
+
+  it('should return null for a non-existent icon name after load', async () => {
+    const { result } = renderHook(() => useDynamicIcon('VscDoesNotExist999', 'vsc'));
+
+    // Wait for the import to resolve, then check it stayed null
+    await new Promise(r => setTimeout(r, 50));
+    expect(result.current).toBeNull();
+  });
 });
 
 describe('useDynamicIconElement', () => {
@@ -27,6 +72,41 @@ describe('useDynamicIconElement', () => {
 
   it('should return null initially before icon loads', () => {
     const { result } = renderHook(() => useDynamicIconElement('BiHome', 'bi', { size: 20 }));
+    expect(result.current).toBeNull();
+  });
+
+  it('should return a ReactElement after vsc icon loads', async () => {
+    const { result } = renderHook(() => useDynamicIconElement('VscFolder', 'vsc', { size: 24 }));
+
+    await waitFor(() => {
+      expect(result.current).not.toBeNull();
+    });
+    expect(result.current).toHaveProperty('type');
+    expect(result.current).toHaveProperty('props');
+  });
+});
+
+describe('useVscIcon / useVscIconElement convenience exports', () => {
+  it('useVscIcon should resolve a valid icon', async () => {
+    const { result } = renderHook(() => useVscIcon('VscFolder'));
+
+    await waitFor(() => {
+      expect(result.current).not.toBeNull();
+    });
+    expect(typeof result.current).toBe('function');
+  });
+
+  it('useVscIconElement should resolve a ReactElement', async () => {
+    const { result } = renderHook(() => useVscIconElement('VscFolder', { size: 16 }));
+
+    await waitFor(() => {
+      expect(result.current).not.toBeNull();
+    });
+    expect(result.current).toHaveProperty('type');
+  });
+
+  it('useVscIcon should return null for empty name', () => {
+    const { result } = renderHook(() => useVscIcon(''));
     expect(result.current).toBeNull();
   });
 });
@@ -48,9 +128,11 @@ describe('useDynamicIcon - Vite compatibility', () => {
 
     const hasStaticBiImport = /import\s*\(\s*['"]react-icons\/bi['"]\s*\)/.test(code);
     const hasStaticFcImport = /import\s*\(\s*['"]react-icons\/fc['"]\s*\)/.test(code);
+    const hasStaticVscImport = /import\s*\(\s*['"]react-icons\/vsc['"]\s*\)/.test(code);
 
     expect(hasStaticBiImport).toBe(true);
     expect(hasStaticFcImport).toBe(true);
+    expect(hasStaticVscImport).toBe(true);
   });
 
   it('should use if/else conditional for library selection', async () => {

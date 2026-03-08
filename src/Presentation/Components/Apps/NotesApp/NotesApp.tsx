@@ -4,27 +4,16 @@ import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { Extension } from '@tiptap/core';
 import { useTranslation } from 'react-i18next';
-import {
-  VscBold,
-  VscItalic,
-  VscCode,
-  VscListUnordered,
-  VscListOrdered,
-  VscQuote,
-  VscTerminal,
-  VscDiscard,
-  VscRedo,
-  VscHorizontalRule,
-} from 'react-icons/vsc';
 import { LuHeading1, LuHeading2 } from 'react-icons/lu';
 import { useBiIconElement } from '@presentation/Hooks/useBiIcon';
+import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import {
   FilePickerModal,
   FileSaveModal,
   type FileSaveResult,
 } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { useDesktopStore, resolveFileUrl } from '@presentation/Store/desktopStore';
 import { useAppTempMemoryStore } from '@presentation/Store/AppTempMemory';
 import { TEXT_MIME_TYPES } from '@/Shared/Utils/getAppIdForMime';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
@@ -64,11 +53,7 @@ const WELCOME_URL = 'Desktop/NotesAppWelcome.md';
 async function resolveContent(content: string, url?: string): Promise<string> {
   if (content) return content;
   if (!url) return '';
-  const base = import.meta.env.BASE_URL as string;
-  const src = url.startsWith('http') ? url : `${base}${url}`;
-  const res = await fetch(src);
-  if (!res.ok) return '';
-  return res.text();
+  return resolveFileUrl(url);
 }
 
 const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
@@ -142,10 +127,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
 
     if (contentData?.url) {
       const url = contentData.url;
-      const base = import.meta.env.BASE_URL as string;
-      const fullUrl = url.startsWith('http') ? url : `${base}${url}`;
-      fetch(fullUrl)
-        .then(r => (r.ok ? r.text() : ''))
+      resolveContent('', url)
         .then(md => {
           if (md) editor.commands.setContent(md, { emitUpdate: false, contentType: 'markdown' });
         })
@@ -290,7 +272,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.bold')}
           aria-label={t('toolbar.bold')}
         >
-          <VscBold />
+          <VscIcon name="VscBold" />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isItalic ? classes.active : ''}`}
@@ -299,7 +281,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.italic')}
           aria-label={t('toolbar.italic')}
         >
-          <VscItalic />
+          <VscIcon name="VscItalic" />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isStrike ? classes.active : ''}`}
@@ -317,7 +299,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.inlineCode')}
           aria-label={t('toolbar.inlineCode')}
         >
-          <VscCode />
+          <VscIcon name="VscCode" />
         </button>
         <span className={classes.separator} />
         <button
@@ -343,7 +325,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.bulletList')}
           aria-label={t('toolbar.bulletList')}
         >
-          <VscListUnordered />
+          <VscIcon name="VscListUnordered" />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isOrderedList ? classes.active : ''}`}
@@ -351,7 +333,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.orderedList')}
           aria-label={t('toolbar.orderedList')}
         >
-          <VscListOrdered />
+          <VscIcon name="VscListOrdered" />
         </button>
         <span className={classes.separator} />
         <button
@@ -360,7 +342,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.blockquote')}
           aria-label={t('toolbar.blockquote')}
         >
-          <VscQuote />
+          <VscIcon name="VscQuote" />
         </button>
         <button
           className={`${classes.toolbarBtn} ${editorState?.isCodeBlock ? classes.active : ''}`}
@@ -368,7 +350,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.codeBlock')}
           aria-label={t('toolbar.codeBlock')}
         >
-          <VscTerminal />
+          <VscIcon name="VscTerminal" />
         </button>
         <button
           className={classes.toolbarBtn}
@@ -376,7 +358,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('toolbar.horizontalRule')}
           aria-label={t('toolbar.horizontalRule')}
         >
-          <VscHorizontalRule />
+          <VscIcon name="VscHorizontalRule" />
         </button>
         <span className={classes.separator} />
         <button
@@ -386,7 +368,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('common:actions.undo')}
           aria-label={t('common:actions.undo')}
         >
-          <VscDiscard />
+          <VscIcon name="VscDiscard" />
         </button>
         <button
           className={classes.toolbarBtn}
@@ -395,7 +377,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           title={t('common:actions.redo')}
           aria-label={t('common:actions.redo')}
         >
-          <VscRedo />
+          <VscIcon name="VscRedo" />
         </button>
         {isDirty && (
           <span className={classes.dirtyIndicator} title={t('common:labels.unsaved')}>

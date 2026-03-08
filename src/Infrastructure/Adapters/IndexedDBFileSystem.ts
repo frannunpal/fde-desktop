@@ -218,7 +218,7 @@ export class IndexedDBFileSystem implements IFileSystem {
 
   async toBlobUrl(url: string): Promise<string | null> {
     if (!url.startsWith('idb://')) return null;
-    const hash = url.slice(5);
+    const hash = url.slice('idb://'.length);
     const blob = await this.getBlob(hash);
     if (!blob) return null;
     return URL.createObjectURL(blob);

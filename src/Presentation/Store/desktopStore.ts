@@ -28,6 +28,22 @@ export const resetFileSystem = () => {
 };
 export const resetWindowManager = () => windowManager.reset();
 
+/**
+ * Resolves a file URL to its text content.
+ * Handles idb:// (blob stored in IndexedDB), http(s)://, and relative paths.
+ */
+export async function resolveFileUrl(url: string): Promise<string> {
+  if (url.startsWith('idb://')) {
+    const hash = url.slice('idb://'.length);
+    const blob = await fileSystem.getBlob(hash);
+    return blob ? blob.text() : '';
+  }
+  const base = import.meta.env.BASE_URL as string;
+  const src = url.startsWith('http') ? url : `${base}${url}`;
+  const res = await fetch(src);
+  return res.ok ? res.text() : '';
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const getDesktopFolderId = (): string | null => {
   const roots = fileSystem.getRootNodes();

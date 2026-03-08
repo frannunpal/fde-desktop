@@ -1,16 +1,7 @@
 import { type FC, useState } from 'react';
 import { Menu, Modal, Button, Text, Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import {
-  VscNewFolder,
-  VscNewFile,
-  VscFiles,
-  VscClippy,
-  VscTrash,
-  VscCopy,
-  VscCheck,
-  VscClose,
-} from 'react-icons/vsc';
+import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import ContextMenuAnchor from './ContextMenuAnchor';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
@@ -189,32 +180,39 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
           {targetNode ? (
             <>
               <Menu.Label>{targetNode.name}</Menu.Label>
-              <Menu.Item leftSection={<VscFiles size={14} />} onClick={handleCut}>
+              <Menu.Item leftSection={<VscIcon name="VscFiles" size={14} />} onClick={handleCut}>
                 {t('actions.cut')}
               </Menu.Item>
-              <Menu.Item leftSection={<VscClippy size={14} />} onClick={handleCopy}>
+              <Menu.Item leftSection={<VscIcon name="VscClippy" size={14} />} onClick={handleCopy}>
                 {t('actions.copy')}
               </Menu.Item>
               {canPaste && (
-                <Menu.Item leftSection={<VscCopy size={14} />} onClick={handlePasteClick}>
+                <Menu.Item
+                  leftSection={<VscIcon name="VscCopy" size={14} />}
+                  onClick={handlePasteClick}
+                >
                   {pasteLabel}
                 </Menu.Item>
               )}
               <Menu.Divider />
-              <Menu.Item leftSection={<VscTrash size={14} />} color="red" onClick={handleDelete}>
+              <Menu.Item
+                leftSection={<VscIcon name="VscTrash" size={14} />}
+                color="red"
+                onClick={handleDelete}
+              >
                 {t('actions.delete')}
               </Menu.Item>
             </>
           ) : (
             <>
               <Menu.Item
-                leftSection={<VscNewFolder size={14} />}
+                leftSection={<VscIcon name="VscNewFolder" size={14} />}
                 onClick={() => openCreateWindow('folder')}
               >
                 {t('actions.createFolder')}
               </Menu.Item>
               <Menu.Item
-                leftSection={<VscNewFile size={14} />}
+                leftSection={<VscIcon name="VscNewFile" size={14} />}
                 onClick={() => openCreateWindow('file')}
               >
                 {t('actions.createFile')}
@@ -222,7 +220,10 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
               {canPaste && (
                 <>
                   <Menu.Divider />
-                  <Menu.Item leftSection={<VscCopy size={14} />} onClick={handlePasteClick}>
+                  <Menu.Item
+                    leftSection={<VscIcon name="VscCopy" size={14} />}
+                    onClick={handlePasteClick}
+                  >
                     {pasteLabel}
                   </Menu.Item>
                 </>
@@ -246,14 +247,14 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
             variant="default"
             size="sm"
             onClick={() => handleReplaceConfirm(false)}
-            leftSection={<VscClose size={14} />}
+            leftSection={<VscIcon name="VscClose" size={14} />}
           >
             {t('common:buttons.no')}
           </Button>
           <Button
             size="sm"
             onClick={() => handleReplaceConfirm(true)}
-            leftSection={<VscCheck size={14} />}
+            leftSection={<VscIcon name="VscCheck" size={14} />}
           >
             {t('common:messages.yesReplace')}
           </Button>
@@ -274,7 +275,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
             variant="default"
             size="sm"
             onClick={() => handleDeleteConfirm(false)}
-            leftSection={<VscClose size={14} />}
+            leftSection={<VscIcon name="VscClose" size={14} />}
           >
             {t('common:actions.cancel')}
           </Button>
@@ -282,7 +283,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
             color="red"
             size="sm"
             onClick={() => handleDeleteConfirm(true)}
-            leftSection={<VscTrash size={14} />}
+            leftSection={<VscIcon name="VscTrash" size={14} />}
           >
             {t('common:actions.delete')}
           </Button>

@@ -1,4 +1,4 @@
-import { type FC, useState, useEffect, useRef, createElement } from 'react';
+import { type FC, useState, useEffect, useRef } from 'react';
 import {
   Text,
   TextInput,
@@ -8,9 +8,9 @@ import {
   UnstyledButton,
   ActionIcon,
 } from '@mantine/core';
-import * as VscIcons from 'react-icons/vsc';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
+import { useVscIconElement } from '@presentation/Hooks/useVscIcon';
 import IconColorPicker from '../IconColorPicker/IconColorPicker';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import classes from './CreateItemApp.module.css';
@@ -87,7 +87,7 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
     closeWindow(win!.id);
   };
 
-  const PreviewIcon = VscIcons[iconName as keyof typeof VscIcons] as React.ElementType | undefined;
+  const previewIconElement = useVscIconElement(iconName, { size: 40, color: iconColor });
 
   return (
     <div ref={rootRef} className={classes.root}>
@@ -98,9 +98,9 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
       </div>
       <div className={classes.content}>
         <div className={classes.nameRow}>
-          {mode === 'folder' && PreviewIcon && (
+          {mode === 'folder' && previewIconElement && (
             <div className={classes.iconPreview} aria-hidden="true">
-              {createElement(PreviewIcon, { size: 40, color: iconColor })}
+              {previewIconElement}
             </div>
           )}
           <TextInput
