@@ -204,6 +204,7 @@ openApp('my-app', {
 - **Show notifications**: `useNotifications()`
 - **Use icons**: `useFcIcon('FcHome')`, `useFcIconElement('FcHome', { size: 24 })`, or `useBiIcon('BiHome')` for BoxIcons
 - **Communicate with window**: Call `notifyReady` to push actions/state
+- **Resolve file URLs**: `useResolvedUrl(url)` to convert `idb://` URLs to displayable blob URLs (required for files stored in IndexedDB)
 - **Download files**: `useDownload()` for streaming downloads with progress tracking
 - **Apply fonts**: `useApplyFont()` automatically applies selected font to document
 - **Track unsaved changes**: `useIsDirty()` to detect and persist dirty state

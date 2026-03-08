@@ -74,7 +74,7 @@ Notifications appear somewhere in the UI and can be closed manually or automatic
 
 ### useFcIcon
 
-Dynamically loads an icon from `react-icons/fc` by name. Uses lazy loading to not load icons that aren't used.
+Dynamically loads an icon from `react-icons/fc` by name. Uses lazy loading to not load icons that aren't used. Internally uses the centralized `useDynamicIcon` hook.
 
 ```typescript
 const IconComponent = useFcIcon('FcHome');
@@ -223,7 +223,7 @@ const { isDirty, takeSnapshot, reset } = useIsDirty({
 
 ### useBiIcon / useBiIconElement
 
-Similar to `useFcIcon` but loads icons from `react-icons/bi` (BoxIcons) instead of `react-icons/fc`.
+Similar to `useFcIcon` but loads icons from `react-icons/bi` (BoxIcons). All icon hooks share the same `useDynamicIcon` internals.
 
 ```typescript
 const IconComponent = useBiIcon('BiHome');
@@ -249,6 +249,41 @@ It's a Context Provider that stores the position of taskbar buttons. This enable
 ```
 
 **Location**: `src/Presentation/Hooks/useWindowButtonRegistry.tsx`
+
+---
+
+### useResolvedUrl
+
+Resolves `idb://` URLs (files stored in IndexedDB) into temporary blob URLs that the browser can display. For regular URLs (`http://`, relative paths), it returns them as-is.
+
+```typescript
+const resolvedUrl = useResolvedUrl(file?.url);
+// 'idb://abc123' → 'blob:http://localhost:5173/...'
+// 'https://example.com/img.png' → 'https://example.com/img.png'
+// undefined → undefined
+```
+
+Handles blob URL lifecycle automatically — creates the blob URL on mount and revokes it on unmount or when the source URL changes.
+
+Used by `ImageViewerApp`, `PdfApp`, and any component that displays files stored in IndexedDB.
+
+**Location**: `src/Presentation/Hooks/useResolvedUrl.ts`
+
+---
+
+### useVscIcon / useVscIconElement
+
+Same pattern as `useFcIcon` and `useBiIcon`, but loads icons from `react-icons/vsc` (VSCode icons).
+
+```typescript
+const IconComponent = useVscIcon('VscFile');
+// Returns the component, use it like: <IconComponent size={24} />
+
+const iconElement = useVscIconElement('VscFile', { size: 24 });
+// Returns the already rendered element
+```
+
+**Location**: `src/Presentation/Hooks/useDynamicIcon.ts` (re-exported from `useFcIcon.ts`)
 
 ---
 

@@ -45,11 +45,13 @@ Adapters that connect to the outside world (localStorage, browser, etc).
 ```
 Infrastructure/
 └── Adapters/
-    ├── DefaultThemeProvider.ts   # Theme provider
-    ├── LocalStorageFileSystem.ts # FS persistence
-    ├── MantineThemeAdapter.ts    # Mantine adapter
-    ├── WindowManagerAdapter.ts   # Window manager
-    └── i18n.ts                   # Internationalization config
+    ├── DefaultThemeProvider.ts     # Theme provider
+    ├── IndexedDBFileSystem.ts      # FS persistence (IndexedDB, default)
+    ├── IndexedDBBlobStore.ts       # Blob storage with idb:// URL scheme
+    ├── LocalStorageFileSystem.ts   # Legacy FS persistence (localStorage)
+    ├── MantineThemeAdapter.ts      # Mantine adapter
+    ├── WindowManagerAdapter.ts     # Window manager
+    └── i18n.ts                     # Internationalization config
 ```
 
 ## Presentation Layer (`src/Presentation/`)
@@ -68,6 +70,8 @@ Presentation/
 │   │   ├── SettingsApp/    # Settings app (appearance, launcher, font, reset)
 │   │   │   └── sections/   # Settings sections (Appearance, Font, Reset, etc.)
 │   │   ├── StorybookApp/   # Storybook viewer
+│   │   ├── UploaderApp/    # File upload wizard
+│   │   ├── DosEmulatorApp/ # DOS game emulator (js-dos)
 │   │   └── ImageViewerApp/, NotesApp/, SettingsApp/ # Menu bar builders
 │   ├── AppMenuBar/         # Menu bar component for apps
 │   ├── ContextMenu/        # Context menu
@@ -82,7 +86,9 @@ Presentation/
 │   │   ├── DirtyIndicator/ # Unsaved changes indicator
 │   │   ├── ExternalLinkApp/# Reusable external link app component
 │   │   ├── FilePickerApp/  # File picker and save modals
+│   │   ├── FolderPicker/   # Folder picker modal with tree, breadcrumbs, and grid
 │   │   ├── SettingsSection/# Reusable settings section wrapper
+│   │   ├── VscIcon/        # VSCode icon wrapper component
 │   │   └── IconColorPicker/ # Color picker
 │   ├── SystemTray/         # System tray
 │   ├── Taskbar/            # Taskbar with window buttons
@@ -99,6 +105,8 @@ Presentation/
 │   ├── useFcIcon.ts        # Load react-icons/fc icons
 │   ├── useDynamicIcon.ts   # Generic icon loader (used by useFcIcon, useBiIcon)
 │   ├── useBiIcon.ts        # Load react-icons/bi icons
+│   ├── useVscIcon.ts       # Load react-icons/vsc icons
+│   ├── useResolvedUrl.ts   # Resolve idb:// URLs to blob URLs
 │   ├── useNotifications.ts # System notifications
 │   ├── useContextMenu.ts   # Local context menus
 │   ├── useAppVersion.ts    # Version update detection
@@ -186,7 +194,10 @@ Shared/
     ├── sortNodes.ts        # Sort file/folder nodes
     ├── buildBreadcrumbs.ts # Build breadcrumb paths
     ├── getFourRandomColors.ts # Generate random colors
-    └── getAppIdForMime.ts  # Map MIME types to app IDs
+    ├── getAppIdForMime.ts  # Map MIME types to app IDs
+    ├── hashBlob.ts         # SHA-256 hash for blob deduplication
+    ├── formatBytes.ts      # Format byte sizes (B, KB, MB, GB)
+    └── getMimeTypeFromExtension.ts # Infer MIME type from file extension
 ```
 
 ## Where to Find Common Things
@@ -208,7 +219,9 @@ Shared/
 | Hook for closing intercepts | `src/Presentation/Hooks/useCloseInterceptor.tsx`                     |
 | File picker modal           | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx` |
 | Theme (colors)              | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                |
-| File system                 | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`              |
+| File system (default)       | `src/Infrastructure/Adapters/IndexedDBFileSystem.ts`                 |
+| Blob store                  | `src/Infrastructure/Adapters/IndexedDBBlobStore.ts`                  |
+| File system (legacy)        | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`              |
 | Window types                | `src/Shared/Interfaces/WindowEntity.ts`                              |
 | Font constants              | `src/Shared/Constants/Fonts.ts`                                      |
 | Global styles               | `src/index.css` and `src/Shared/Styles/variables.css`                |

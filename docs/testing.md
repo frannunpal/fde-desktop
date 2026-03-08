@@ -370,6 +370,16 @@ In `src/Shared/Testing/__mocks__/` there are mocks for:
 - **framer-motion.mock.tsx**: framer-motion mock
 - **jsdom-setup.ts**: jsdom setup with i18n mock
 
+### IndexedDB in Tests
+
+Tests that interact with the file system use `fake-indexeddb/auto`, which provides a complete in-memory IndexedDB implementation. Import it at the top of your test file (or rely on the global setup):
+
+```typescript
+import 'fake-indexeddb/auto';
+```
+
+This makes `IndexedDBFileSystem` and `IndexedDBBlobStore` work in jsdom without any additional mocking.
+
 ## Testing with i18n
 
 The test setup includes mocks for both `react-i18next` and `i18next` in `src/Shared/Testing/__mocks__/jsdom-setup.tsx`:

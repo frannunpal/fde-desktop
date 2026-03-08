@@ -54,12 +54,6 @@
       "folder": "Games",
       "mimeType": "application/jsdos",
       "url": "Games/doom.jsdos"
-    },
-    {
-      "name": "RCTdeluxe.jsdos",
-      "folder": "Games",
-      "mimeType": "application/jsdos",
-      "url": "Games/RCTdeluxe.jsdos"
     }
   ]
 }

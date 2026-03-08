@@ -22,7 +22,7 @@ The project uses a simplified hexagonal architecture, balancing clean separation
 ```
 Domain (pure entities/factories)
    ↓
-Infrastructure (adapters: react-rnd, localStorage)
+Infrastructure (adapters: react-rnd, IndexedDB)
    ↓
 Presentation (React components + Zustand stores)
 ```
@@ -50,7 +50,9 @@ The use cases were intentionally removed as they added unnecessary indirection. 
 The adapters that connect the real world with our logic:
 
 - **WindowManagerAdapter.ts**: Implements `IWindowManager`. Manages the entire window lifecycle (open, close, minimize, maximize, focus, move, resize). Also handles the z-index strategy with alwaysOnTop.
-- **LocalStorageFileSystem.ts**: Implements `IFileSystem`. Persists the file system to browser localStorage. Supports seeding from a manifest.
+- **IndexedDBFileSystem.ts**: Implements `IFileSystem`. Persists the file system and file blobs to IndexedDB. Supports seeding from a manifest, SHA-256 hash-based blob deduplication, and automatic migration from legacy localStorage data.
+- **IndexedDBBlobStore.ts**: Low-level blob storage module. Handles raw `save()`, `load()`, `remove()`, `toBlobUrl()` operations on a dedicated IndexedDB database (`fran-desktop-blobs`). Files stored here are referenced via the `idb://` URL scheme.
+- **LocalStorageFileSystem.ts**: Legacy `IFileSystem` implementation. Kept for backward compatibility — new installations use `IndexedDBFileSystem` by default.
 - **DefaultThemeProvider.ts**: Implements `IThemeProvider`. Manages light/dark themes.
 - **MantineThemeAdapter.ts**: Converts our custom Theme object to the format Mantine expects.
 - **i18n.ts**: Internationalization configuration using react-i18next. Supports English and Spanish with automatic language detection.
@@ -68,9 +70,9 @@ This is where all the React stuff lives:
     - **AppReadyContext.tsx**: React context for app-window communication
     - **useAppReady.ts**: Hook to access notifyReady and getContentData from context
   - **DesktopIcon/**: Icons on the desktop that open apps
-  - **Apps/**: Built-in applications (Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook)
+  - **Apps/**: Built-in applications (Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator)
   - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n, useResolvedUrl)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
@@ -172,7 +174,7 @@ This decoupling means:
 
 ## State Management with Zustand
 
-The project uses multiple Zustand stores with persist middleware. Everything is saved to localStorage so when you close the tab and come back, everything is where you left it.
+The project uses multiple Zustand stores with persist middleware. Desktop state and settings are saved to localStorage, while the file system (nodes and blobs) is stored in IndexedDB. When you close the tab and come back, everything is where you left it.
 
 ### desktopStore (`src/Presentation/Store/desktopStore.ts`)
 
@@ -217,15 +219,26 @@ Temporary snapshots for `useIsDirty` hook:
 
 All stores persist to localStorage automatically.
 
-## What's Saved to localStorage
+## What's Saved and Where
+
+### IndexedDB
+
+| Database               | Store    | What it saves                                      |
+| ---------------------- | -------- | -------------------------------------------------- |
+| `fran-desktop-fs`      | `nodes`  | File system nodes (files and folders metadata)     |
+| `fran-desktop-fs`      | `blobs`  | File blobs with SHA-256 hash deduplication         |
+| `fran-desktop-blobs`   | `blobs`  | Standalone blob store (used by `IndexedDBBlobStore`) |
+
+### localStorage
 
 | Key                          | What it saves                               |
 | ---------------------------- | ------------------------------------------- |
-| `fran-desktop`               | Complete desktop state (windows, icons, fs) |
-| `fran-desktop:filesystem`    | Virtual file system (separate store)        |
+| `fran-desktop`               | Desktop state (windows, icons)              |
 | `fran-desktop:settings`      | User settings (theme, wallpaper, font)      |
 | `fran-desktop:appTempMemory` | Temporary snapshots for useIsDirty hook     |
 | `fran-desktop:version`       | App version (for detecting updates)         |
+
+> **Migration note**: Older installations stored the file system in localStorage under `fran-desktop:filesystem`. The `IndexedDBFileSystem` adapter automatically migrates this data to IndexedDB on first initialization.
 
 Everything stays on your machine. No cookies, no servers, no tracking. Total privacy.
 
@@ -331,11 +344,46 @@ Added `useDownload` hook for streaming HTTP downloads:
 - Fallback for environments without ReadableStream
 - Used by version update system
 
+### IndexedDB File System Migration
+
+The file system storage was migrated from localStorage to IndexedDB:
+
+- **IndexedDBFileSystem**: New default adapter implementing `IFileSystem`. Uses two IndexedDB object stores (`nodes` and `blobs`) for file metadata and binary content respectively.
+- **IndexedDBBlobStore**: Dedicated blob storage module with `idb://` URL scheme for referencing stored files.
+- **SHA-256 deduplication**: Uploaded files are hashed and stored by hash, preventing duplicate large files from wasting space.
+- **Persistence queue**: Batches multiple mutations into single IndexedDB transactions using `queueMicrotask()`.
+- **Automatic migration**: Legacy localStorage data (`fran-desktop:filesystem`) is detected and migrated on first initialization.
+- **useResolvedUrl hook**: Converts `idb://` URLs to temporary blob URLs for display in apps (ImageViewer, PdfApp, NotesApp). Handles blob URL lifecycle (creation and revocation).
+
+### Uploader App
+
+New file upload application with a 4-step wizard:
+
+1. **Select**: Choose a file from the local machine via a file button
+2. **Destination**: Pick a target folder using a folder picker modal
+3. **Upload**: Store the file blob in IndexedDB with progress feedback
+4. **Done**: Post-upload actions — "Show in Files" and "Open file"
+
+Uses `fileSystem.saveBlob()` for hash-based deduplication and `createFile()` to register the file node.
+
+### DOS Emulator
+
+New app using [js-dos](https://js-dos.com/overview.html) to run DOS games in the browser. See [adding-games-to-dos-emulator.md](./adding-games-to-dos-emulator.md) for details.
+
+### Icon System Refactoring
+
+Centralized dynamic icon loading into `useDynamicIcon` hook:
+
+- Supports `react-icons/fc`, `react-icons/bi`, and `react-icons/vsc` libraries
+- New `useVscIcon` / `useVscIconElement` hooks for VSCode icons
+- New `VscIcon` shared component
+
 ### Built-in Apps
 
 Current app lineup:
 
 - **Calendar**: Calendar view
+- **DOS Emulator**: Run DOS games via js-dos bundles
 - **Files**: File explorer with folder tree and file list
 - **Github**: GitHub profile link
 - **Image Viewer**: Image viewer with file picker
@@ -345,3 +393,4 @@ Current app lineup:
 - **Settings**: Appearance, launcher, font, and reset settings
 - **Storybook**: Storybook playground
 - **Terminal**: Placeholder (coming soon)
+- **Uploader**: File upload wizard with folder picker
