@@ -13,7 +13,7 @@ describe('StorybookApp', () => {
     // Assert
     const iframe = screen.getByTitle('Storybook');
     expect(iframe).toBeInTheDocument();
-    expect(iframe).toHaveAttribute('src', 'https://frannunpal.github.io/fran-desktop/storybook/');
+    expect(iframe).toHaveAttribute('src', 'https://frannunpal.github.io/storybook/');
   });
 
   it('should render an iframe element', () => {
