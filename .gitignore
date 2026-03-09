@@ -44,3 +44,5 @@ dist-electron
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+storybook-static

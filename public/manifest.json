@@ -1,15 +1,15 @@
 {
-  "name": "fran-desktop",
-  "short_name": "fran-desktop",
+  "name": "FDE Fran Desktop Environment",
+  "short_name": "fran-desktop-environment",
   "description": "A web desktop environment",
-  "start_url": "/fran-desktop/",
-  "scope": "/fran-desktop/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#1a1a2e",
   "theme_color": "#1a1a2e",
   "icons": [
     {
-      "src": "/fran-desktop/favicon.png",
+      "src": "/favicon.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any maskable"

@@ -106,35 +106,48 @@ export const Maximized: Story = {
 
 export const NarrowTitle: Story = {
   args: {
-    window: makeWindow({
-      title: 'A very long window title that should be truncated in the title bar',
+    window: {
+      id: 'win-1',
+      title:
+        "A very long window title that should be truncated in the title bar since the window it's not maximized",
+      content: 'notepad',
+      x: 100,
+      y: 100,
       width: 200,
       height: 200,
-    }),
+      minWidth: 200,
+      minHeight: 150,
+      isOpen: true,
+      state: 'normal',
+      zIndex: 1,
+    },
   },
 };
 
-export const NoMaximize: Story = {
+export const NoMaximizeButton: Story = {
   args: { window: makeWindow({ canMaximize: false }) },
 };
 
 // AlwaysOnTop: rendered above all normal windows — shown with a normal window behind it
 export const AlwaysOnTop: Story = {
   args: {
-    window: makeWindow({
+    window: {
       id: 'win-always-on-top',
-      title: 'Create Folder',
-      fcIcon: 'FcNewFolder',
-      alwaysOnTop: true,
-      canMaximize: false,
+      title: 'This window has the always on top, prop',
+      content: 'notepad',
+      x: 200,
+      y: 150,
       width: 400,
       height: 300,
       minWidth: 350,
       minHeight: 250,
+      isOpen: true,
+      state: 'normal',
       zIndex: 10001,
-      x: 200,
-      y: 150,
-    }),
+      fcIcon: 'FcNewFolder',
+      alwaysOnTop: true,
+      canMaximize: false,
+    },
   },
   parameters: {
     windows: [
@@ -151,7 +164,7 @@ export const AlwaysOnTop: Story = {
       }),
       makeWindow({
         id: 'win-always-on-top',
-        title: 'Create Folder',
+        title: 'This window has the always on top, prop',
         icon: '📁',
         fcIcon: 'FcNewFolder',
         alwaysOnTop: true,

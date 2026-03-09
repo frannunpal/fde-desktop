@@ -54,45 +54,19 @@ export const WithNotifications: Story = {
   ],
 };
 
-export const WithNotificationsAndWindows: Story = {
-  decorators: [
-    Story => {
-      useEffect(() => {
-        useDesktopStore.setState({ windows: [], icons: [], notifications: [] });
-        useSettingsStore.setState({ language: 'en' });
-        const open = useDesktopStore.getState().openWindow;
-        open({
-          title: 'Notepad',
-          content: 'notepad',
-          icon: '📝',
-          fcIcon: 'FcEditImage',
-          x: 0,
-          y: 0,
-          width: 600,
-          height: 400,
-          minWidth: 200,
-          minHeight: 150,
-        });
-        useDesktopStore.getState().addNotification({
-          id: 'app-update',
-          title: 'New version available!',
-          message: 'Close this notification to install it.',
-          onClose: () => window.location.reload(),
-          fcIcon: 'FcEngineering',
-        });
-      }, []);
-      return <Story />;
-    },
-  ],
-};
-
-export const WithWindows: Story = {
+export const WithWindowsAndNotifications: Story = {
   decorators: [
     Story => {
       useEffect(() => {
         useDesktopStore.setState({ windows: [], icons: [] });
         useSettingsStore.setState({ language: 'en' });
         const open = useDesktopStore.getState().openWindow;
+        useDesktopStore.getState().addNotification({
+          id: 'notification-en',
+          title: 'Welcome!!',
+          message: "Here's a notification.",
+          fcIcon: 'FcApproval',
+        });
         open({
           title: 'Notepad',
           content: 'notepad',
@@ -141,6 +115,18 @@ export const SpanishLanguage: Story = {
       useEffect(() => {
         useDesktopStore.setState({ windows: [], icons: [], notifications: [] });
         useSettingsStore.setState({ language: 'es' });
+        useDesktopStore.getState().addNotification({
+          id: 'notification-es',
+          title: '¡Bienvenido!',
+          message: 'Las notificaciones están en español.',
+          fcIcon: 'FcApproval',
+        });
+        useDesktopStore.getState().addNotification({
+          id: 'notification-es-2',
+          title: 'Actualización disponible',
+          message: 'Haz clic para instalar la nueva versión.',
+          fcIcon: 'FcDownload',
+        });
       }, []);
       return <Story />;
     },

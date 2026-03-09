@@ -44,6 +44,7 @@ export const useOpenApp = () => {
           ...contentData,
           ...(app?.autoLoad ? { autoLoad: app.autoLoad } : {}),
         },
+        alwaysOnTop: app?.alwaysOnTop,
       });
     },
     [openWindow, adaptiveDimensions],

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import FolderTree from '../components/FolderTree';
+import FolderTree from './FolderTree';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 
 const meta: Meta<typeof FolderTree> = {

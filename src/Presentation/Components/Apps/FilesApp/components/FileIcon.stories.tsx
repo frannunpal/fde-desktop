@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import FileIcon from '../components/FileIcon';
+import FileIcon from './FileIcon';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 
 const meta: Meta<typeof FileIcon> = {

@@ -81,3 +81,13 @@ export const randomWindowPosition = (): { x: number; y: number } => ({
   x: 150 + Math.random() * 200,
   y: 80 + Math.random() * 100,
 });
+
+export const centerWindowPosition = (
+  viewportWidth: number,
+  viewportHeight: number,
+  windowWidth: number,
+  windowHeight: number,
+): { x: number; y: number } => ({
+  x: Math.round((viewportWidth - windowWidth) / 2),
+  y: Math.round((viewportHeight - windowHeight) / 2),
+});

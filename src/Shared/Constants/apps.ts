@@ -125,4 +125,16 @@ export const APPS: AppEntry[] = [
     fcIcon: 'FcCommandLine',
     ...DEFAULT_WINDOW_DIMENSIONS,
   },
+  {
+    id: 'device-info',
+    name: 'Device Info',
+    icon: '📊',
+    fcIcon: 'FcBarChart',
+    defaultWidth: 300,
+    defaultHeight: 400,
+    minWidth: 280,
+    minHeight: 350,
+    canMaximize: false,
+    alwaysOnTop: true,
+  },
 ];

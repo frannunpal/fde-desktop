@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import FileList from '../components/FileList';
+import FileList from './FileList';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 
 const meta: Meta<typeof FileList> = {

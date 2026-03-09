@@ -17,7 +17,8 @@ describe('APPS constant', () => {
     expect(ids).toContain('doom');
     expect(ids).toContain('dos-emulator');
     expect(ids).toContain('uploader');
-    expect(ids).toHaveLength(13);
+    expect(ids).toContain('device-info');
+    expect(ids).toHaveLength(14);
   });
 
   it('should have unique ids', () => {

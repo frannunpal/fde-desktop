@@ -5,38 +5,12 @@ import Taskbar from '@presentation/Components/Taskbar/Taskbar';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
+import * as fcIcons from 'react-icons/fc';
 
-const FC_ICONS = [
-  'FcDebian',
-  'FcLinux',
-  'FcMacOs',
-  'FcWindows',
-  'FcGoogle',
-  'FcSearch',
-  'FcSettings',
-  'FcHome',
-  'FcFolder',
-  'FcFile',
-  'FcPicture',
-  'FcPdf',
-  'FcDocument',
-  'FcMusic',
-  'FcVideo',
-  'FcDownload',
-  'FcUpload',
-  'FcClock',
-  'FcCalendar',
-  'FcMail',
-  'FcPhone',
-  'FcContacts',
-  'FcCalculator',
-  'FcTerminal',
-  'FcCommandLine',
-  'FcCode',
-  'FcEdit',
-  'FcTrash',
-  'FcRefresh',
-];
+// Extraer nombres de iconos Fc dinámicamente
+const FC_ICONS = Object.keys(fcIcons)
+  .filter(k => k.startsWith('Fc'))
+  .sort();
 
 const meta: Meta<typeof Launcher> = {
   title: 'Common components/Launcher',

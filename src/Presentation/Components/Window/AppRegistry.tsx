@@ -14,6 +14,7 @@ import GithubApp from '@presentation/Components/Apps/GithubApp/GithubApp';
 import DosEmulatorApp from '@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp';
 import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
+import DeviceInfoApp from '@presentation/Components/Apps/DeviceInfoApp/DeviceInfoApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 
 import { buildImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/buildImageViewerMenuBar';
@@ -119,6 +120,9 @@ const registry: Record<string, AppRegistryEntry> = {
   },
   uploader: {
     component: UploaderApp,
+  },
+  'device-info': {
+    component: DeviceInfoApp,
   },
 };
 
