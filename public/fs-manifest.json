@@ -8,6 +8,12 @@
       "url": "Desktop/CV_2026_English.pdf"
     },
     {
+      "name": "CV_2026.pdf",
+      "folder": "Desktop",
+      "mimeType": "application/pdf",
+      "url": "Desktop/CV_2026.pdf"
+    },
+    {
       "name": "NotesAppWelcome.md",
       "folder": "Desktop",
       "mimeType": "text/markdown",
