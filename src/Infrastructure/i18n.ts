@@ -9,6 +9,7 @@ import enWindow from '@shared/Locales/en/window.json';
 import enContextMenu from '@shared/Locales/en/contextMenu.json';
 import enNotifications from '@shared/Locales/en/notifications.json';
 import enNotes from '@shared/Locales/en/notes.json';
+import enWelcome from '@shared/Locales/en/welcome.json';
 
 import esCommon from '@shared/Locales/es/common.json';
 import esApps from '@shared/Locales/es/apps.json';
@@ -17,6 +18,7 @@ import esWindow from '@shared/Locales/es/window.json';
 import esContextMenu from '@shared/Locales/es/contextMenu.json';
 import esNotifications from '@shared/Locales/es/notifications.json';
 import esNotes from '@shared/Locales/es/notes.json';
+import esWelcome from '@shared/Locales/es/welcome.json';
 
 export const SUPPORTED_LANGUAGES = ['en', 'es'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -51,6 +53,7 @@ i18n
         contextMenu: enContextMenu,
         notifications: enNotifications,
         notes: enNotes,
+        welcome: enWelcome,
       },
       es: {
         common: esCommon,
@@ -60,11 +63,21 @@ i18n
         contextMenu: esContextMenu,
         notifications: esNotifications,
         notes: esNotes,
+        welcome: esWelcome,
       },
     },
     fallbackLng: DEFAULT_LANGUAGE,
     supportedLngs: SUPPORTED_LANGUAGES,
-    ns: ['common', 'apps', 'settings', 'window', 'contextMenu', 'notifications', 'notes'],
+    ns: [
+      'common',
+      'apps',
+      'settings',
+      'window',
+      'contextMenu',
+      'notifications',
+      'notes',
+      'welcome',
+    ],
     defaultNS: 'common',
     interpolation: {
       escapeValue: false,

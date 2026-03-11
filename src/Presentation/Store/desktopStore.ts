@@ -4,7 +4,7 @@ import { WindowManagerAdapter } from '@infrastructure/Adapters/WindowManagerAdap
 import { IndexedDBFileSystem } from '@infrastructure/Adapters/IndexedDBFileSystem';
 import { createDesktopIcon } from '@domain/Entities/DesktopIcon';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
-import { APPS, DEFAULT_WINDOW_DIMENSIONS } from '@shared/Constants/apps';
+import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { sortDesktopIcons } from '@/Shared/Utils/sortNodes';
 import {
@@ -13,6 +13,7 @@ import {
   ICON_MARGIN,
   DEFAULT_VIEWPORT_WIDTH,
   DEFAULT_VIEWPORT_HEIGHT,
+  TASKBAR_HEIGHT,
 } from '@/Shared/Constants/layout';
 
 // ─── Adapters (singleton, not persisted) ────────────────────────────────────
@@ -178,11 +179,26 @@ export const useDesktopStore = create<DesktopState>()(
         try {
           await fileSystem.initialize();
 
+          type FsManifestWithSha = {
+            folders: string[];
+            files: { name: string; folder: string; mimeType: string; url: string }[];
+            sha?: string;
+          };
+
+          const manifest = (await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r =>
+            r.json(),
+          )) as FsManifestWithSha;
+          const currentSha = manifest.sha ?? null;
+          const savedSha = await fileSystem.getManifestSha();
+
           if (fileSystem.isEmpty()) {
-            const manifest = await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r =>
-              r.json(),
-            );
             fileSystem.seed(manifest);
+            if (currentSha) {
+              await fileSystem.saveManifestSha(currentSha);
+            }
+          } else if (savedSha !== currentSha && currentSha !== null) {
+            fileSystem.mergeSeed(manifest);
+            await fileSystem.saveManifestSha(currentSha);
           }
 
           set({
@@ -191,21 +207,10 @@ export const useDesktopStore = create<DesktopState>()(
             isFsReady: true,
           });
 
-          // Seed app icons first so file icons don't overlap them
-          const DESKTOP_APPS = [
-            'notepad',
-            'uploader',
-            'files',
-            'storybook',
-            'settings',
-            'linkedin',
-            'github',
-            'doom',
-            'terminal',
-          ];
-          DESKTOP_APPS.forEach(appId => {
+          // Seed app icons first so file icons don't overlap them (reverse alphabetical order)
+          for (const appId of DESKTOP_APPS_ORDER) {
             const app = APPS.find(a => a.id === appId);
-            if (!app) return;
+            if (!app) continue;
             if (!get().icons.some(ic => ic.appId === appId)) {
               set({
                 icons: appendDesktopIcon(
@@ -215,7 +220,7 @@ export const useDesktopStore = create<DesktopState>()(
                 ),
               });
             }
-          });
+          }
 
           // Sync Desktop/ files to desktop icons
           const desktopFolderId = getDesktopFolderId();
@@ -403,6 +408,61 @@ export const useDesktopStore = create<DesktopState>()(
             ),
           });
         }
+      },
+
+      reorderDesktopApps: appIds => {
+        const currentIcons = get().icons;
+        type IconEntity = ReturnType<typeof createDesktopIcon>;
+        const appIcons: IconEntity[] = [];
+        const fileIcons: IconEntity[] = [];
+
+        for (const icon of currentIcons) {
+          if (icon.appId && !icon.nodeId) {
+            appIcons.push(icon);
+          } else {
+            fileIcons.push(icon);
+          }
+        }
+
+        const reorderedAppIcons: IconEntity[] = [];
+
+        for (const appId of appIds) {
+          const existingIndex = appIcons.findIndex(ic => ic.appId === appId);
+          if (existingIndex !== -1) {
+            reorderedAppIcons.push(appIcons[existingIndex]);
+          }
+        }
+
+        for (const icon of appIcons) {
+          if (!reorderedAppIcons.includes(icon)) {
+            reorderedAppIcons.push(icon);
+          }
+        }
+
+        let currentY = ICON_MARGIN;
+        let currentX = ICON_MARGIN;
+        const viewportHeight = get().viewportHeight;
+        const rowsBeforeFileIcons = Math.max(
+          1,
+          Math.floor((viewportHeight - TASKBAR_HEIGHT - ICON_MARGIN) / ICON_ROW_HEIGHT),
+        );
+
+        for (let i = 0; i < reorderedAppIcons.length; i++) {
+          const row = Math.floor(i / 1);
+          if (row >= rowsBeforeFileIcons && row > 0) {
+            currentX += ICON_COLUMN_WIDTH;
+            currentY = ICON_MARGIN;
+          }
+          reorderedAppIcons[i] = {
+            ...reorderedAppIcons[i],
+            x: currentX,
+            y: currentY,
+          };
+          currentY += ICON_ROW_HEIGHT;
+        }
+
+        const allIcons = [...reorderedAppIcons, ...fileIcons];
+        set({ icons: allIcons });
       },
 
       // ── Notifications ────────────────────────────────────────────────────────

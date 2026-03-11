@@ -15,6 +15,7 @@ import DosEmulatorApp from '@presentation/Components/Apps/DosEmulatorApp/DosEmul
 import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
 import DeviceInfoApp from '@presentation/Components/Apps/DeviceInfoApp/DeviceInfoApp';
+import WelcomeApp from '@presentation/Components/Apps/WelcomeApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 
 import { buildImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/buildImageViewerMenuBar';
@@ -75,6 +76,9 @@ const buildSettingsMenuBarFn: MenuBarBuilder = (window: WindowEntity) => {
 };
 
 const registry: Record<string, AppRegistryEntry> = {
+  welcome: {
+    component: WelcomeApp,
+  },
   calendar: {
     component: CalendarApp,
   },

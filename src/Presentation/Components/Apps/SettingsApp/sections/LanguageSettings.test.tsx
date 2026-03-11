@@ -14,41 +14,35 @@ describe('LanguageSettings', () => {
   });
 
   it('should render the title and description', () => {
-    // Act
     render(<LanguageSettings />, { wrapper });
 
-    // Assert
     expect(screen.getByText('settings:language.title')).toBeInTheDocument();
     expect(screen.getByText('settings:language.description')).toBeInTheDocument();
   });
 
   it('should render both language options', () => {
-    // Act
     render(<LanguageSettings />, { wrapper });
 
-    // Assert
-    expect(screen.getByLabelText('English')).toBeInTheDocument();
-    expect(screen.getByLabelText('Español')).toBeInTheDocument();
+    expect(screen.getByTestId('flag-en')).toBeInTheDocument();
+    expect(screen.getByTestId('flag-es')).toBeInTheDocument();
   });
 
   it('should highlight the selected language', () => {
-    // Arrange
     useSettingsStore.setState({ language: 'es' });
 
-    // Act
     render(<LanguageSettings />, { wrapper });
 
-    // Assert
-    expect(screen.getByLabelText('Español')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('English')).toHaveAttribute('aria-pressed', 'false');
+    const spanishButtons = screen.getAllByLabelText('Español');
+    const spanishButton = spanishButtons.find(el => el.tagName === 'BUTTON');
+    expect(spanishButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('should change language when clicking an option', () => {
-    // Act
     render(<LanguageSettings />, { wrapper });
-    fireEvent.click(screen.getByLabelText('Español'));
+    const spanishButtons = screen.getAllByLabelText('Español');
+    const spanishButton = spanishButtons.find(el => el.tagName === 'BUTTON');
+    fireEvent.click(spanishButton!);
 
-    // Assert
     expect(useSettingsStore.getState().language).toBe('es');
   });
 });

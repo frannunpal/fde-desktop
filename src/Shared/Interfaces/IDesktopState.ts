@@ -64,7 +64,8 @@ export interface DesktopState {
 
   // Update slice
   mergeSeed: (manifest: FsManifest) => void;
-  mergeDesktopApps: (appIds: string[]) => void;
+  mergeDesktopApps: (appIds: readonly string[]) => void;
+  reorderDesktopApps: (appIds: readonly string[]) => void;
 
   // Notifications slice
   notifications: NotificationItem[];

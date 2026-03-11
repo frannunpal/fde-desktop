@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultPdfWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
 
 test.describe('Desktop Icons Positioning E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -9,7 +9,7 @@ test.describe('Desktop Icons Positioning E2E Tests', () => {
     await page.waitForLoadState('networkidle');
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
 
-    await closeDefaultPdfWindow(page);
+    await closeDefaultWelcomeWindow(page);
   });
 
   const viewports = [
@@ -46,13 +46,14 @@ test.describe('Desktop Icons Positioning E2E Tests', () => {
 
   test('all seeded desktop icons should be visible', async ({ page }) => {
     const expectedIcons = [
+      'Welcome',
       'Notepad',
       'Terminal',
-      'FilesApp',
+      'Files',
       'Storybook',
       'Settings',
-      'LinkedinApp',
-      'GithubApp',
+      'LinkedIn',
+      'GitHub',
       'DOOM',
     ];
 

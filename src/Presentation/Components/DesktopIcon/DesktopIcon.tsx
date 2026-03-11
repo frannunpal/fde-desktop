@@ -1,17 +1,40 @@
-import { type FC, useRef } from 'react';
+import { type FC, useRef, useCallback } from 'react';
 import { Text } from '@mantine/core';
 import type { DesktopIconProps } from '@/Shared/Interfaces/IComponentProps';
 import FileIcon from '@/Presentation/Components/Apps/FilesApp/components/FileIcon';
 import AppIcon from '@/Presentation/Components/Shared/AppIcon/AppIcon';
 import { APPS } from '@shared/Constants/apps';
+import { useAppName } from '@presentation/Hooks/useAppName';
 import classes from './DesktopIcon.module.css';
 
 const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu }) => {
   const app = APPS.find(a => a.id === icon.appId);
   const hasCustomIcon = icon.iconName !== undefined;
   const isFileIcon = icon.nodeId !== undefined;
+  const isFolderIcon = icon.icon === '📁';
   const isPdf = icon.appId === 'pdf';
   const lastTapRef = useRef<number>(0);
+  const translatedAppName = useAppName(icon.appId);
+
+  const isAppShortcut = icon.appId && !isFileIcon;
+  const displayName = isAppShortcut ? translatedAppName : icon.name;
+
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+
+      if (icon.nodeId) {
+        e.stopPropagation();
+        onContextMenu?.(e, icon.nodeId);
+        return;
+      }
+
+      if (icon.appId && !app?.hasContextMenu) {
+        e.stopPropagation();
+      }
+    },
+    [icon.nodeId, icon.appId, app?.hasContextMenu, onContextMenu],
+  );
 
   const renderIcon = () => {
     if (hasCustomIcon) {
@@ -33,6 +56,10 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
           size={32}
         />
       );
+    }
+
+    if (isFolderIcon && isFileIcon) {
+      return <FileIcon type="folder" name={icon.name} size={32} />;
     }
 
     if (isFileIcon || isPdf) {
@@ -65,9 +92,9 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
       style={{ left: icon.x, top: icon.y }}
       onDoubleClick={() => onDoubleClick(icon.appId ?? '', icon.nodeId)}
       onTouchEnd={handleTouchEnd}
-      onContextMenu={icon.nodeId ? e => onContextMenu(e, icon.nodeId!) : undefined}
+      onContextMenu={handleContextMenu}
       role="button"
-      aria-label={icon.name}
+      aria-label={displayName}
       tabIndex={0}
       onKeyDown={e => e.key === 'Enter' && onDoubleClick(icon.appId ?? '', icon.nodeId)}
     >
@@ -75,7 +102,7 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
         {renderIcon()}
       </span>
       <Text size="xs" className={classes.label} truncate>
-        {icon.name}
+        {displayName}
       </Text>
     </div>
   );

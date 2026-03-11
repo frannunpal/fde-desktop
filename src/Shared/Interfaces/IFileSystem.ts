@@ -19,4 +19,6 @@ export interface IFileSystem {
   getAllNodes(): FSNode[];
   initialize?(): Promise<void>;
   isReady?(): boolean;
+  getManifestSha(): Promise<string | null>;
+  saveManifestSha(sha: string): Promise<void>;
 }

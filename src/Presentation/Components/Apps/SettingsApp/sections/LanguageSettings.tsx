@@ -4,11 +4,7 @@ import { useTranslation } from 'react-i18next';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/Infrastructure/i18n';
-
-const LANGUAGE_FLAGS: Record<SupportedLanguage, string> = {
-  en: '🇬🇧',
-  es: '🇪🇸',
-};
+import { LanguageFlag } from '@presentation/Components/Shared/LanguageFlag';
 
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   en: 'English',
@@ -50,7 +46,7 @@ const LanguageSettings: FC = () => {
             }}
           >
             <Group gap="sm">
-              <span style={{ fontSize: 24 }}>{LANGUAGE_FLAGS[lang]}</span>
+              <LanguageFlag lang={lang} size={24} />
               <Text fw={lang === language ? 600 : 400}>{LANGUAGE_NAMES[lang]}</Text>
             </Group>
           </UnstyledButton>

@@ -573,6 +573,112 @@ describe('desktopStore', () => {
     });
   });
 
+  // ── initFs - SHA versioning ───────────────────────────────────────────────────
+  describe('initFs - SHA versioning', () => {
+    it('should seed filesystem and save SHA on first visit', async () => {
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
+
+      const manifest = {
+        folders: ['Desktop'],
+        files: [],
+        sha: 'abc123',
+      };
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
+
+      await useDesktopStore.getState().initFs();
+
+      expect(fileSystem.isEmpty()).toBe(false);
+      const savedSha = await fileSystem.getManifestSha();
+      expect(savedSha).toBe('abc123');
+    });
+
+    it('should not modify filesystem when SHA matches', async () => {
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
+
+      const manifest = {
+        folders: ['Desktop'],
+        files: [],
+        sha: 'same-sha',
+      };
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
+
+      await useDesktopStore.getState().initFs();
+      const fsNodesAfterFirst = useDesktopStore.getState().fsNodes.length;
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
+      await useDesktopStore.getState().initFs();
+
+      expect(useDesktopStore.getState().fsNodes.length).toBe(fsNodesAfterFirst);
+    });
+
+    it('should merge new files when SHA changes', async () => {
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
+
+      const manifestV1 = {
+        folders: ['Desktop'],
+        files: [],
+        sha: 'v1-sha',
+      };
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifestV1) }),
+      );
+      await useDesktopStore.getState().initFs();
+
+      expect(fileSystem.isEmpty()).toBe(false);
+      let roots = fileSystem.getRootNodes();
+      expect(roots.find(n => n.name === 'Desktop')).toBeDefined();
+
+      const manifestV2 = {
+        folders: ['Desktop', 'Documents'],
+        files: [{ name: 'new.txt', folder: 'Desktop', mimeType: 'text/plain', url: '' }],
+        sha: 'v2-sha',
+      };
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifestV2) }),
+      );
+
+      fileSystem.reset();
+      (fileSystem as unknown as { ready: boolean }).ready = false;
+      useDesktopStore.setState({ isFsReady: false });
+
+      await useDesktopStore.getState().initFs();
+
+      roots = fileSystem.getRootNodes();
+      expect(roots.find(n => n.name === 'Documents')).toBeDefined();
+      const savedSha = await fileSystem.getManifestSha();
+      expect(savedSha).toBe('v2-sha');
+    });
+
+    it('should handle manifest without SHA field', async () => {
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
+
+      const manifest = {
+        folders: ['Desktop'],
+        files: [],
+      };
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
+
+      await useDesktopStore.getState().initFs();
+
+      expect(fileSystem.isEmpty()).toBe(false);
+    });
+  });
+
   // ── Icon positioning with taskbar ─────────────────────────────────────────────
   describe('icon positioning with taskbar', () => {
     const ICON_ROW_HEIGHT = 80;
@@ -859,6 +965,101 @@ describe('desktopStore', () => {
 
       // Assert
       expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('Desktop/notes.md'));
+    });
+  });
+
+  // ── reorderDesktopApps ─────────────────────────────────────────────────────────
+  describe('reorderDesktopApps', () => {
+    const fsFetchManifest = { folders: ['Desktop'], files: [] };
+
+    beforeEach(async () => {
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], viewportHeight: 800, fsNodes: [], isFsReady: false });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ json: () => Promise.resolve(fsFetchManifest) }),
+      );
+      await useDesktopStore.getState().initFs();
+    });
+
+    it('should reorder app icons according to provided order', () => {
+      // Arrange
+      const { icons } = useDesktopStore.getState();
+      const appIcons = icons.filter(ic => ic.appId && !ic.nodeId);
+      expect(appIcons.length).toBeGreaterThan(0);
+
+      const customOrder = ['doom', 'files', 'welcome'];
+
+      // Act
+      useDesktopStore.getState().reorderDesktopApps(customOrder);
+
+      // Assert
+      const reordered = useDesktopStore.getState().icons.filter(ic => ic.appId && !ic.nodeId);
+      expect(reordered[0].appId).toBe('doom');
+      expect(reordered[1].appId).toBe('files');
+      expect(reordered[2].appId).toBe('welcome');
+    });
+
+    it('should keep file icons after app icons', () => {
+      // Arrange
+      const { desktopFolderId } = useDesktopStore.getState();
+      useDesktopStore.getState().createFile('test.txt', 'content', desktopFolderId);
+
+      const beforeReorder = useDesktopStore.getState().icons;
+      const fileIconBefore = beforeReorder.find(ic => ic.nodeId);
+      expect(fileIconBefore).toBeDefined();
+
+      // Act
+      useDesktopStore.getState().reorderDesktopApps(['doom', 'welcome']);
+
+      // Assert
+      const afterReorder = useDesktopStore.getState().icons;
+      const appIcons = afterReorder.filter(ic => ic.appId && !ic.nodeId);
+      const fileIcons = afterReorder.filter(ic => ic.nodeId);
+
+      // File icons should come after all app icons
+      const lastAppIcon = appIcons[appIcons.length - 1];
+
+      if (fileIcons.length > 0) {
+        const appIndex = afterReorder.findIndex(ic => ic.id === lastAppIcon.id);
+        const fileIndex = afterReorder.findIndex(ic => ic.id === fileIcons[0].id);
+        expect(appIndex).toBeLessThan(fileIndex);
+      }
+    });
+
+    it('should preserve icons not in the provided order at the end', () => {
+      // Arrange - get current app icons
+      const initialIcons = useDesktopStore.getState().icons.filter(ic => ic.appId && !ic.nodeId);
+      const customOrder = ['doom', 'welcome'];
+
+      // Act
+      useDesktopStore.getState().reorderDesktopApps(customOrder);
+
+      // Assert
+      const reordered = useDesktopStore.getState().icons.filter(ic => ic.appId && !ic.nodeId);
+      expect(reordered.length).toBe(initialIcons.length);
+      expect(reordered[0].appId).toBe('doom');
+      expect(reordered[1].appId).toBe('welcome');
+    });
+
+    it('should recalculate icon positions after reordering', () => {
+      // Arrange
+      const beforeReorder = useDesktopStore.getState().icons.filter(ic => ic.appId && !ic.nodeId);
+
+      // Act - reverse the order to ensure positions change
+      const reversedOrder = [...beforeReorder.map(ic => ic.appId)].reverse();
+      useDesktopStore.getState().reorderDesktopApps(reversedOrder);
+
+      // Assert
+      const afterReorder = useDesktopStore.getState().icons.filter(ic => ic.appId && !ic.nodeId);
+
+      // First icon should be at the first position (top-left)
+      expect(afterReorder[0].x).toBe(20);
+      expect(afterReorder[0].y).toBe(20);
+
+      // Last app in the original order should now be first
+      expect(afterReorder[0].appId).toBe(beforeReorder[beforeReorder.length - 1].appId);
     });
   });
 });

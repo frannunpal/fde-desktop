@@ -19,6 +19,9 @@ vi.mock('@presentation/Hooks/useFcIcon', () => ({
 vi.mock('@presentation/Hooks/useBiIcon', () => ({
   useBiIconElement: (name: string) => (name ? <svg data-testid={`icon-${name}`} /> : null),
 }));
+vi.mock('@presentation/Hooks/useAppName', () => ({
+  useAppName: () => 'Notepad',
+}));
 
 const localStorageMock = createLocalStorageMock();
 vi.stubGlobal('localStorage', localStorageMock);
@@ -40,45 +43,30 @@ describe('Window component', () => {
   });
 
   it('should render the window title', async () => {
-    // Act
     render(<Window window={makeWindow()} />, { wrapper });
-
-    // Assert
-    expect(await screen.findByText('Test Window')).toBeInTheDocument();
+    expect(await screen.findByText('Notepad')).toBeInTheDocument();
   });
 
   it('should render the emoji icon in the titlebar when icon is provided', async () => {
-    // Act
     render(<Window window={makeWindow({ icon: '📝' })} />, { wrapper });
-
-    // Assert
     expect(await screen.findByText('📝')).toBeInTheDocument();
   });
 
   it('should render minimize, maximize and close buttons', async () => {
-    // Act
     render(<Window window={makeWindow()} />, { wrapper });
-
-    // Assert
     expect(await screen.findByLabelText('window:window.ariaLabels.minimize')).toBeInTheDocument();
     expect(screen.getByLabelText('window:window.ariaLabels.maximize')).toBeInTheDocument();
     expect(screen.getByLabelText('window:window.ariaLabels.close')).toBeInTheDocument();
   });
 
   it('should render the window title bar for any content type', async () => {
-    // Act — window with content type that has no complex dependencies
     render(<Window window={makeWindow({ content: 'calendar' })} />, { wrapper });
-
-    // Assert — title bar is present
-    expect(await screen.findByText('Test Window')).toBeInTheDocument();
+    expect(await screen.findByText('Notepad')).toBeInTheDocument();
   });
 
   it('should not render when isOpen is false', async () => {
-    // Act
     render(<Window window={makeWindow({ isOpen: false })} />, { wrapper });
-
-    // Assert
-    expect(screen.queryByText('Test Window')).not.toBeInTheDocument();
+    expect(screen.queryByText('Notepad')).not.toBeInTheDocument();
   });
 
   it('should be hidden (not visible) when state is minimized', async () => {

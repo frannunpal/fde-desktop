@@ -18,7 +18,8 @@ describe('APPS constant', () => {
     expect(ids).toContain('dos-emulator');
     expect(ids).toContain('uploader');
     expect(ids).toContain('device-info');
-    expect(ids).toHaveLength(14);
+    expect(ids).toContain('welcome');
+    expect(ids).toHaveLength(15);
   });
 
   it('should have unique ids', () => {

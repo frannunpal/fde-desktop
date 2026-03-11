@@ -3,12 +3,8 @@ import { Popover, UnstyledButton, Text, Group, Stack } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/Infrastructure/i18n';
+import { LanguageFlag } from '@presentation/Components/Shared/LanguageFlag';
 import classes from './Taskbar.module.css';
-
-const LANGUAGE_FLAGS: Record<SupportedLanguage, string> = {
-  en: '🇬🇧',
-  es: '🇪🇸',
-};
 
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   en: 'English',
@@ -40,7 +36,7 @@ const LanguageSelector: FC = () => {
           aria-label={t('language.selectPlaceholder')}
           aria-expanded={opened}
         >
-          <span style={{ fontSize: 16 }}>{LANGUAGE_FLAGS[language]}</span>
+          <LanguageFlag lang={language} size={16} />
         </UnstyledButton>
       </Popover.Target>
       <Popover.Dropdown>
@@ -61,7 +57,7 @@ const LanguageSelector: FC = () => {
               }}
             >
               <Group gap="sm">
-                <span style={{ fontSize: 20 }}>{LANGUAGE_FLAGS[lang]}</span>
+                <LanguageFlag lang={lang} size={20} />
                 <Text size="sm" fw={lang === language ? 600 : 400}>
                   {LANGUAGE_NAMES[lang]}
                 </Text>

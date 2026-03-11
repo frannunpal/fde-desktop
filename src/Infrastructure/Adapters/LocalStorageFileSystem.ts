@@ -6,6 +6,7 @@ import type { IFileSystem } from '@/Shared/Interfaces/IFileSystem';
 import { getMimeTypeFromExtension } from '@/Shared/Utils/getMimeTypeFromExtension';
 
 const STORAGE_KEY = 'fran-desktop:filesystem';
+const MANIFEST_SHA_KEY = 'fran-desktop:manifestSha';
 
 export interface FsManifestFile {
   name: string;
@@ -206,5 +207,13 @@ export class LocalStorageFileSystem implements IFileSystem {
       if (child.type === 'folder') this.deleteRecursive(child);
       this.nodes.delete(childId);
     }
+  }
+
+  async getManifestSha(): Promise<string | null> {
+    return localStorage.getItem(MANIFEST_SHA_KEY);
+  }
+
+  async saveManifestSha(sha: string): Promise<void> {
+    localStorage.setItem(MANIFEST_SHA_KEY, sha);
   }
 }

@@ -9,7 +9,8 @@ import { hashBlob } from '@/Shared/Utils/hashBlob';
 const DB_NAME = 'fran-desktop-fs';
 const NODES_STORE = 'nodes';
 const BLOBS_STORE = 'blobs';
-const DB_VERSION = 1;
+const METADATA_STORE = 'metadata';
+const DB_VERSION = 2;
 
 export interface FsManifestFile {
   name: string;
@@ -65,6 +66,9 @@ export class IndexedDBFileSystem implements IFileSystem {
         }
         if (!db.objectStoreNames.contains(BLOBS_STORE)) {
           db.createObjectStore(BLOBS_STORE);
+        }
+        if (!db.objectStoreNames.contains(METADATA_STORE)) {
+          db.createObjectStore(METADATA_STORE);
         }
       };
     });
@@ -272,6 +276,32 @@ export class IndexedDBFileSystem implements IFileSystem {
     }
   }
 
+  async getManifestSha(): Promise<string | null> {
+    if (!this.db) {
+      await this.initialize();
+    }
+    return new Promise((resolve, reject) => {
+      const tx = this.db!.transaction(METADATA_STORE, 'readonly');
+      const store = tx.objectStore(METADATA_STORE);
+      const request = store.get('manifestSha');
+      request.onsuccess = () => resolve(request.result ?? null);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async saveManifestSha(sha: string): Promise<void> {
+    if (!this.db) {
+      await this.initialize();
+    }
+    return new Promise((resolve, reject) => {
+      const tx = this.db!.transaction(METADATA_STORE, 'readwrite');
+      const store = tx.objectStore(METADATA_STORE);
+      const request = store.put(sha, 'manifestSha');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  }
+
   async clearAll(): Promise<void> {
     this.nodes.clear();
     this.ready = false;
@@ -288,6 +318,13 @@ export class IndexedDBFileSystem implements IFileSystem {
         new Promise<void>((resolve, reject) => {
           const tx = this.db!.transaction(BLOBS_STORE, 'readwrite');
           const store = tx.objectStore(BLOBS_STORE);
+          const request = store.clear();
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        }),
+        new Promise<void>((resolve, reject) => {
+          const tx = this.db!.transaction(METADATA_STORE, 'readwrite');
+          const store = tx.objectStore(METADATA_STORE);
           const request = store.clear();
           request.onsuccess = () => resolve();
           request.onerror = () => reject(request.error);

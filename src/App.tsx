@@ -66,7 +66,7 @@ function App() {
     seedStarted = true;
     initFs();
     if (windows.length === 0) {
-      openApp('pdf', { position: { x: 120, y: 80 } });
+      openApp('welcome');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

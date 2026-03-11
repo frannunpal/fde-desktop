@@ -4,9 +4,9 @@ import { useNotifications } from '@presentation/Hooks/useNotifications';
 import { isElectron } from '@shared/Utils/isElectron';
 import { isNewerVersion } from '@shared/Utils/isNewerVersion';
 import { fetchLatestRelease } from '@infrastructure/Adapters/GitHubReleaseChecker';
+import { DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 
 const VERSION_STORAGE_KEY = 'fran-desktop:version';
-const DESKTOP_APPS = ['notepad', 'terminal', 'files', 'storybook', 'uploader'];
 
 interface AppVersion {
   sha: string;
@@ -22,6 +22,7 @@ export const resetAppUpdateFlag = (): void => {
 export const useAppUpdate = (): void => {
   const mergeSeed = useDesktopStore(state => state.mergeSeed);
   const mergeDesktopApps = useDesktopStore(state => state.mergeDesktopApps);
+  const reorderDesktopApps = useDesktopStore(state => state.reorderDesktopApps);
   const { notify } = useNotifications();
 
   useEffect(() => {
@@ -32,9 +33,9 @@ export const useAppUpdate = (): void => {
     if (isElectron()) {
       checkElectronUpdate(notify);
     } else {
-      checkWebUpdate(mergeSeed, mergeDesktopApps, notify);
+      checkWebUpdate(mergeSeed, mergeDesktopApps, reorderDesktopApps, notify);
     }
-  }, [mergeSeed, mergeDesktopApps, notify]);
+  }, [mergeSeed, mergeDesktopApps, reorderDesktopApps, notify]);
 };
 
 const checkElectronUpdate = async (
@@ -58,6 +59,7 @@ const checkElectronUpdate = async (
 const checkWebUpdate = async (
   mergeSeed: ReturnType<typeof useDesktopStore.getState>['mergeSeed'],
   mergeDesktopApps: ReturnType<typeof useDesktopStore.getState>['mergeDesktopApps'],
+  reorderDesktopApps: ReturnType<typeof useDesktopStore.getState>['reorderDesktopApps'],
   notify: ReturnType<typeof useNotifications>['notify'],
 ): Promise<void> => {
   try {
@@ -73,7 +75,8 @@ const checkWebUpdate = async (
     const manifest = await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r => r.json());
 
     mergeSeed(manifest);
-    mergeDesktopApps(DESKTOP_APPS);
+    mergeDesktopApps(DESKTOP_APPS_ORDER);
+    reorderDesktopApps(DESKTOP_APPS_ORDER);
     localStorage.setItem(VERSION_STORAGE_KEY, JSON.stringify(fetched));
     notify('New version available!', 'Close this notification to install it.', {
       fcIcon: 'FcEngineering',

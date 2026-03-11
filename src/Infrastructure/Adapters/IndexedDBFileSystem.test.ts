@@ -213,4 +213,33 @@ describe('IndexedDBFileSystem', () => {
       expect(hash).toHaveLength(64);
     });
   });
+
+  describe('manifest SHA', () => {
+    it('handles SHA operations: save, get, overwrite, clearAll', async () => {
+      const testFs = new IndexedDBFileSystem();
+
+      await new Promise<void>(resolve => {
+        const request = indexedDB.deleteDatabase('fran-desktop-fs');
+        request.onsuccess = () => resolve();
+        request.onerror = () => resolve();
+      });
+
+      await testFs.initialize();
+
+      let sha = await testFs.getManifestSha();
+      expect(sha).toBeNull();
+
+      await testFs.saveManifestSha('first-sha');
+      sha = await testFs.getManifestSha();
+      expect(sha).toBe('first-sha');
+
+      await testFs.saveManifestSha('second-sha');
+      sha = await testFs.getManifestSha();
+      expect(sha).toBe('second-sha');
+
+      await testFs.clearAll();
+      sha = await testFs.getManifestSha();
+      expect(sha).toBeNull();
+    });
+  });
 });

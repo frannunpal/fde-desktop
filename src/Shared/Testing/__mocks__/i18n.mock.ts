@@ -1,0 +1,74 @@
+import { vi } from 'vitest';
+
+import enApps from '@shared/Locales/en/apps.json';
+import enSettings from '@shared/Locales/en/settings.json';
+import enWindow from '@shared/Locales/en/window.json';
+import enCommon from '@shared/Locales/en/common.json';
+import enContextMenu from '@shared/Locales/en/contextMenu.json';
+import enNotifications from '@shared/Locales/en/notifications.json';
+import enNotes from '@shared/Locales/en/notes.json';
+
+import esApps from '@shared/Locales/es/apps.json';
+import esSettings from '@shared/Locales/es/settings.json';
+import esWindow from '@shared/Locales/es/window.json';
+import esCommon from '@shared/Locales/es/common.json';
+import esContextMenu from '@shared/Locales/es/contextMenu.json';
+import esNotifications from '@shared/Locales/es/notifications.json';
+import esNotes from '@shared/Locales/es/notes.json';
+
+type TranslationMap = Record<string, unknown>;
+type SupportedLanguage = 'en' | 'es';
+type Namespace =
+  | 'apps'
+  | 'settings'
+  | 'window'
+  | 'common'
+  | 'contextMenu'
+  | 'notifications'
+  | 'notes';
+
+const translations: Record<SupportedLanguage, Record<Namespace, TranslationMap>> = {
+  en: {
+    apps: enApps,
+    settings: enSettings,
+    window: enWindow,
+    common: enCommon,
+    contextMenu: enContextMenu,
+    notifications: enNotifications,
+    notes: enNotes,
+  },
+  es: {
+    apps: esApps,
+    settings: esSettings,
+    window: esWindow,
+    common: esCommon,
+    contextMenu: esContextMenu,
+    notifications: esNotifications,
+    notes: esNotes,
+  },
+};
+
+function getNestedValue(obj: TranslationMap, path: string): string | undefined {
+  return path.split('.').reduce<unknown>((acc, key) => {
+    if (acc && typeof acc === 'object' && key in acc) {
+      return (acc as Record<string, unknown>)[key];
+    }
+    return undefined;
+  }, obj) as string | undefined;
+}
+
+export function createI18nMock(namespace: Namespace = 'apps', language: SupportedLanguage = 'en') {
+  return {
+    t: (key: string): string => {
+      const translationsForNs = translations[language][namespace];
+      const value = getNestedValue(translationsForNs, key);
+      return value ?? key;
+    },
+    i18n: {
+      changeLanguage: vi.fn(),
+      language,
+    },
+  };
+}
+
+export type { Namespace, SupportedLanguage };

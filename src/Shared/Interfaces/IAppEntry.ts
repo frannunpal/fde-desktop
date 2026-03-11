@@ -12,4 +12,5 @@ export interface AppEntry {
   canMaximize?: boolean;
   alwaysOnTop?: boolean;
   autoLoad?: { url: string; name?: string };
+  hasContextMenu?: boolean;
 }

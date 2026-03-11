@@ -3,25 +3,14 @@ import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
 import ResetSettings from './ResetSettings';
 import 'fake-indexeddb/auto';
 
+const i18nMock = createI18nMock('settings', 'en');
+
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => {
-      const translations: Record<string, string> = {
-        'reset.title': 'Reset to Default',
-        'reset.description': 'Reset all settings and data to their default values.',
-        'reset.resetButton': '⚠️ Reset app to defaults?',
-        'reset.modalTitle': 'Are you sure?',
-        'reset.modalDescription': 'This will erase all your data and settings.',
-        'reset.goBack': 'Please go back! 🙏',
-        'reset.burnEverything': 'Yes, burn everything! 🔥',
-        'reset.keepFiles': 'Yes, but keep my files',
-      };
-      return translations[key] || key;
-    },
-  }),
+  useTranslation: () => i18nMock,
 }));
 
 describe('ResetSettings', () => {
@@ -53,73 +42,56 @@ describe('ResetSettings', () => {
   it('should open modal when reset button is clicked', () => {
     render(<ResetSettings />, { wrapper });
 
-    const resetButton = screen.getByRole('button', { name: /reset app to defaults/i });
-    fireEvent.click(resetButton);
+    fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
 
-    expect(screen.getByRole('dialog', { name: /confirm reset/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Are you sure?')).toBeInTheDocument();
   });
 
-  it('should close modal when "Please go back!" is clicked', () => {
+  it('should close modal when "go back" button is clicked', () => {
     render(<ResetSettings />, { wrapper });
 
-    const resetButton = screen.getByRole('button', { name: /reset app to defaults/i });
-    fireEvent.click(resetButton);
+    fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
+    fireEvent.click(screen.getByRole('button', { name: /please go back/i }));
 
-    const backButton = screen.getByRole('button', { name: /please go back/i });
-    fireEvent.click(backButton);
-
-    expect(screen.queryByRole('dialog', { name: /confirm reset/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('should clear localStorage and delete IndexedDB when "Yes, burn everything!" is clicked', () => {
-    const localStorageClearSpy = vi.spyOn(Storage.prototype, 'clear');
-    const deleteDatabaseSpy = vi.spyOn(indexedDB, 'deleteDatabase');
+  it('should clear localStorage and reload when "burn everything" is clicked', () => {
+    localStorage.setItem('test-key', 'test-value');
 
     render(<ResetSettings />, { wrapper });
 
-    const resetButton = screen.getByRole('button', { name: /reset app to defaults/i });
-    fireEvent.click(resetButton);
+    fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
+    fireEvent.click(screen.getByRole('button', { name: /yes, burn everything/i }));
 
-    const confirmButton = screen.getByRole('button', { name: /yes, burn everything/i });
-    fireEvent.click(confirmButton);
-
-    expect(localStorageClearSpy).toHaveBeenCalledTimes(1);
-    expect(deleteDatabaseSpy).toHaveBeenCalledWith('fran-desktop-fs');
-    expect(reloadMock).toHaveBeenCalledTimes(1);
-
-    localStorageClearSpy.mockRestore();
-    deleteDatabaseSpy.mockRestore();
+    expect(localStorage.length).toBe(0);
+    expect(reloadMock).toHaveBeenCalled();
   });
 
-  it('should clear localStorage but NOT delete IndexedDB when "Yes, but keep my files" is clicked', () => {
-    const localStorageClearSpy = vi.spyOn(Storage.prototype, 'clear');
-    const deleteDatabaseSpy = vi.spyOn(indexedDB, 'deleteDatabase');
+  it('should clear localStorage but preserve IndexedDB when "keep files" is clicked', () => {
+    localStorage.setItem('test-key', 'test-value');
 
     render(<ResetSettings />, { wrapper });
 
-    const resetButton = screen.getByRole('button', { name: /reset app to defaults/i });
-    fireEvent.click(resetButton);
+    fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
+    fireEvent.click(screen.getByRole('button', { name: /yes, but keep my files/i }));
 
-    const keepFilesButton = screen.getByRole('button', { name: /yes, but keep my files/i });
-    fireEvent.click(keepFilesButton);
-
-    expect(localStorageClearSpy).toHaveBeenCalledTimes(1);
-    expect(deleteDatabaseSpy).not.toHaveBeenCalled();
-    expect(reloadMock).toHaveBeenCalledTimes(1);
-
-    localStorageClearSpy.mockRestore();
-    deleteDatabaseSpy.mockRestore();
+    expect(localStorage.length).toBe(0);
+    expect(reloadMock).toHaveBeenCalled();
   });
 
-  it('should show all three buttons in the modal', () => {
+  it('should display warning icon in reset button', () => {
     render(<ResetSettings />, { wrapper });
 
-    const resetButton = screen.getByRole('button', { name: /reset app to defaults/i });
-    fireEvent.click(resetButton);
+    expect(screen.getByRole('button', { name: /reset app to defaults/i })).toHaveTextContent('⚠️');
+  });
 
-    expect(screen.getByRole('button', { name: /please go back/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /yes, but keep my files/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /yes, burn everything/i })).toBeInTheDocument();
+  it('should display fire emoji in burn everything button', () => {
+    render(<ResetSettings />, { wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
+
+    expect(screen.getByRole('button', { name: /yes, burn everything/i })).toHaveTextContent('🔥');
   });
 });

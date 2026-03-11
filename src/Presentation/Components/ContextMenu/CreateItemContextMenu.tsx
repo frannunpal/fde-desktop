@@ -7,6 +7,8 @@ import ContextMenuAnchor from './ContextMenuAnchor';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 import { randomWindowPosition } from '@shared/Constants/Animations';
 
+import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
+
 interface CreateItemContextMenuProps {
   owner: string;
   parentId: string | null;
@@ -101,6 +103,24 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
     return fsNodes.find(n => n.name === name && n.parentId === parentFolderId);
   };
 
+  const copyFolderRecursive = (sourceFolder: FolderNode, targetParentId: string) => {
+    const newFolder = createFolder(
+      sourceFolder.name,
+      targetParentId,
+      sourceFolder.iconName,
+      sourceFolder.iconColor,
+    );
+    const children = fsNodes.filter(n => n.parentId === sourceFolder.id);
+
+    for (const child of children) {
+      if (child.type === 'folder') {
+        copyFolderRecursive(child as FolderNode, newFolder.id);
+      } else {
+        createFile(child.name, child.content, newFolder.id);
+      }
+    }
+  };
+
   const executePaste = (node: FSNode, replaceExisting: boolean) => {
     if (!parentId) return;
 
@@ -113,7 +133,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
           deleteNode(existingFolder.id);
         }
         if (!existingFolder || replaceExisting) {
-          createFolder(node.name, parentId, node.iconName, node.iconColor);
+          copyFolderRecursive(node as FolderNode, parentId);
         }
       } else if (node.type === 'file') {
         const existingFile = findExistingNode(node.name, parentId);

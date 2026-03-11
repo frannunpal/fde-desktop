@@ -1,4 +1,4 @@
-import { createElement, type FC, useEffect, useMemo, useRef } from 'react';
+import { createElement, type FC, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
 import { ActionIcon, Group, Modal, Text, Button } from '@mantine/core';
@@ -10,10 +10,12 @@ import { useCloseModalStore } from '@presentation/Store/closeModalStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useWindowButtonRegistry } from '@presentation/Hooks/useWindowButtonRegistry';
 import { useAnimationDuration } from '@presentation/Hooks/useAnimationDuration';
+import { useAppName } from '@presentation/Hooks/useAppName';
 import type { WindowProps } from '@/Shared/Interfaces/IComponentProps';
 import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import { minimizeVariant, restoreVariant, maximizeTransition } from '@shared/Constants/Animations';
+import { APPS } from '@shared/Constants/apps';
 import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
 import classes from './Window.module.css';
 import { getAppComponent, getMenuBarBuilder } from './AppRegistry';
@@ -69,6 +71,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
   const { t } = useTranslation('window');
   const winFromStore = useDesktopStore(state => state.windows.find(w => w.id === winProp.id));
   const win = winFromStore ?? winProp;
+  const translatedTitle = useAppName(win.content);
   const {
     focusWindow,
     closeWindow,
@@ -138,6 +141,17 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     }
     prevStateRef.current = win.state;
   }, [win.state, controls, getRect, win.id, win.x, win.y, win.width, win.height]);
+
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      const app = APPS.find(a => a.id === win.content);
+      if (!app?.hasContextMenu) {
+        e.stopPropagation();
+      }
+    },
+    [win.content],
+  );
 
   if (!win.isOpen) return null;
 
@@ -223,6 +237,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
           exit="exit"
           layout
           transition={maximizeTransition}
+          onContextMenu={handleContextMenu}
         >
           <div className={classes.titleBar}>
             <AppIcon
@@ -233,7 +248,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
               color={win.iconColor}
             />
             <Text size="sm" fw={500} truncate className={classes.title}>
-              {win.title}
+              {translatedTitle}
             </Text>
             <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
               <ActionIcon

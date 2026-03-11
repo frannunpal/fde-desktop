@@ -7,8 +7,38 @@ import { APPS } from '@shared/Constants/apps';
 import type { LauncherProps } from '@/Shared/Interfaces/IComponentProps';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
+import { useAppName } from '@presentation/Hooks/useAppName';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import classes from './Launcher.module.css';
+
+interface AppButtonProps {
+  appId: string;
+  app: (typeof APPS)[number];
+  onOpen: (appId: string) => void;
+}
+
+const AppButton: FC<AppButtonProps> = ({ appId, app, onOpen }) => {
+  const appName = useAppName(appId);
+  return (
+    <button
+      key={app.id}
+      className={classes.appButton}
+      onClick={() => onOpen(app.id)}
+      role="menuitem"
+      aria-label={appName}
+    >
+      <span className={classes.appIcon}>
+        <AppIcon
+          fcIcon={app.fcIcon}
+          iconUrl={app.iconUrl}
+          fallback={app.icon}
+          color={app.iconColor}
+        />
+      </span>
+      <Text size="sm">{appName}</Text>
+    </button>
+  );
+};
 
 const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian' }) => {
   const icon = useFcIconElement(fcIcon, { size: 22, style: { display: 'block' } });
@@ -44,6 +74,8 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian' }) => {
     [openApp],
   );
 
+  const sortedApps = [...APPS].sort((a, b) => a.name.localeCompare(b.name));
+
   return (
     <div ref={rootRef}>
       <button
@@ -66,27 +98,9 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian' }) => {
             animate={panelVariants.animate}
             exit={panelVariants.exit}
           >
-            {[...APPS]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map(app => (
-                <button
-                  key={app.id}
-                  className={classes.appButton}
-                  onClick={() => handleOpen(app.id)}
-                  role="menuitem"
-                  aria-label={app.name}
-                >
-                  <span className={classes.appIcon}>
-                    <AppIcon
-                      fcIcon={app.fcIcon}
-                      iconUrl={app.iconUrl}
-                      fallback={app.icon}
-                      color={app.iconColor}
-                    />
-                  </span>
-                  <Text size="sm">{app.name}</Text>
-                </button>
-              ))}
+            {sortedApps.map(app => (
+              <AppButton key={app.id} appId={app.id} app={app} onOpen={handleOpen} />
+            ))}
           </motion.div>
         )}
       </AnimatePresence>

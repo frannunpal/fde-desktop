@@ -1,4 +1,4 @@
-import type { CreateFolderOptions } from '../../Shared/Interfaces/CreateFolderOptions';
+import type { CreateFolderOptions } from '@/Shared/Interfaces/CreateFolderOptions';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 export type { FileSystemNodeType, FSNode } from '@/Shared/Types/FileSystemTypes';

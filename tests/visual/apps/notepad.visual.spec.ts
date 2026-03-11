@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultPdfWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
 
 test.describe('Notepad Visual', () => {
   test.beforeEach(async ({ page }) => {
@@ -9,7 +9,7 @@ test.describe('Notepad Visual', () => {
     await page.waitForLoadState('networkidle');
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
 
-    await closeDefaultPdfWindow(page);
+    await closeDefaultWelcomeWindow(page);
   });
 
   test('empty notepad window', async ({ page }) => {

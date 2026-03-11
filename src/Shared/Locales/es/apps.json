@@ -4,6 +4,7 @@
     "terminal": "Terminal",
     "filesApp": "Archivos",
     "files": "Archivos",
+    "uploader": "Subida de archivos",
     "settings": "Ajustes",
     "pdfViewer": "Visor PDF",
     "calendar": "Calendario",
@@ -12,7 +13,9 @@
     "github": "GitHub",
     "imageViewer": "Visor de imágenes",
     "dosEmulator": "Emulador DOS",
-    "doom": "DOOM"
+    "doom": "DOOM",
+    "deviceInfo": "Info del dispositivo",
+    "welcome": "Bienvenido"
   },
   "descriptions": {
     "notepad": "Editor Markdown con barra de herramientas",

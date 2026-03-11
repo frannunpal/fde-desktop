@@ -10,6 +10,16 @@ export const DEFAULT_WINDOW_DIMENSIONS = {
 
 export const APPS: AppEntry[] = [
   {
+    id: 'welcome',
+    name: 'Welcome',
+    icon: '👋',
+    fcIcon: 'FcBusinessContact',
+    defaultWidth: 900,
+    defaultHeight: 700,
+    minWidth: 600,
+    minHeight: 500,
+  },
+  {
     id: 'notepad',
     name: 'Notepad',
     icon: '📝',
@@ -28,6 +38,7 @@ export const APPS: AppEntry[] = [
     name: 'FilesApp',
     icon: '📁',
     fcIcon: 'FcOpenedFolder',
+    hasContextMenu: true,
     ...DEFAULT_WINDOW_DIMENSIONS,
   },
   {
@@ -138,3 +149,16 @@ export const APPS: AppEntry[] = [
     alwaysOnTop: true,
   },
 ];
+
+export const DESKTOP_APPS_ORDER = [
+  'welcome',
+  'uploader',
+  'terminal',
+  'storybook',
+  'settings',
+  'notepad',
+  'linkedin',
+  'github',
+  'files',
+  'doom',
+] as const;

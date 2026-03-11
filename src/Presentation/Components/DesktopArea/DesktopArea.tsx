@@ -34,6 +34,7 @@ const DesktopArea: FC<DesktopAreaProps> = ({ children, onContextMenu }) => {
     <div
       ref={rootRef}
       className={classes.root}
+      data-testid="desktop-area"
       style={
         {
           '--taskbar-height': `${TASKBAR_HEIGHT}px`,

@@ -10,6 +10,11 @@ import { useDesktopStore } from '../src/Presentation/Store/desktopStore';
 import { MINIMAL_VIEWPORTS } from 'storybook/viewport';
 
 const customViewports = {
+  responsive: {
+    name: 'Responsive (default)',
+    styles: { width: '100%', height: '100%' },
+    type: 'desktop' as const,
+  },
   mobile1: {
     name: 'Mobile Portrait (375x667)',
     styles: { width: '375px', height: '667px' },
@@ -66,7 +71,6 @@ const preview: Preview = {
   },
   initialGlobals: {
     colorScheme: 'dark',
-    viewport: { value: 'desktop', isRotated: false },
   },
   decorators: [
     (Story, context) => {
@@ -96,6 +100,7 @@ const preview: Preview = {
   ],
   parameters: {
     viewport: {
+      defaultViewport: 'responsive',
       options: { ...MINIMAL_VIEWPORTS, ...customViewports },
     },
     controls: {
