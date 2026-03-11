@@ -199,6 +199,23 @@ changeLanguage('es');
 
 ---
 
+### useAppName
+
+Returns the translated name for an app given its ID. Uses the `apps` namespace for translations.
+
+```typescript
+const appName = useAppName('settings'); // Returns translated "Settings"
+const appName = useAppName('notepad'); // Returns translated "Notepad"
+const appName = useAppName('unknown-app'); // Returns "unknown-app" (fallback)
+const appName = useAppName(undefined); // Returns empty string
+```
+
+The hook maps app IDs to translation keys internally and handles unknown IDs gracefully.
+
+**Location**: `src/Presentation/Hooks/useAppName.ts`
+
+---
+
 ### useIsDirty
 
 Reusable hook for tracking unsaved changes. Compares current state against a stored snapshot and persists the snapshot to `AppTempMemory` store.

@@ -57,6 +57,54 @@
       "url": "Documents/Quick Start – React.pdf"
     },
     {
+      "name": "Architecture.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/architecture.md"
+    },
+    {
+      "name": "Folder-Structure.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/folder-structure.md"
+    },
+    {
+      "name": "Hooks.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/hooks.md"
+    },
+    {
+      "name": "Testing.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/testing.md"
+    },
+    {
+      "name": "How-to-Create-an-App.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/how-to-create-an-app.md"
+    },
+    {
+      "name": "How-to-Add-Menubar-and-File-Picker.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/how-to-add-menubar-and-file-picker-to-an-app.md"
+    },
+    {
+      "name": "I18n.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/i18n.md"
+    },
+    {
+      "name": "Adding-Games-to-DOS-Emulator.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/adding-games-to-dos-emulator.md"
+    },
+    {
       "name": "DOOM.jsdos",
       "folder": "Games",
       "mimeType": "application/jsdos",

@@ -365,10 +365,11 @@ const win = createMockWindowEntity({ contentData: { src: 'test.jpg' } });
 
 In `src/Shared/Testing/__mocks__/` there are mocks for:
 
+- **i18n.mock.ts**: i18n mock with real translations for testing i18n-dependent components (`createI18nMock()`)
 - **localStorage.mock.ts**: localStorage mock
 - **react-rnd.mock.tsx**: react-rnd mock
 - **framer-motion.mock.tsx**: framer-motion mock
-- **jsdom-setup.ts**: jsdom setup with i18n mock
+- **jsdom-setup.tsx**: jsdom setup with i18n mock
 
 ### IndexedDB in Tests
 
@@ -379,6 +380,29 @@ import 'fake-indexeddb/auto';
 ```
 
 This makes `IndexedDBFileSystem` and `IndexedDBBlobStore` work in jsdom without any additional mocking.
+
+### Using createI18nMock
+
+For tests that need real translation values (not just keys), use `createI18nMock` from `i18n.mock.ts`:
+
+```typescript
+import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
+
+const i18nMock = createI18nMock('apps', 'en');
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => i18nMock,
+}));
+
+describe('useAppName', () => {
+  it('returns translated name', () => {
+    const { result } = renderHook(() => useAppName('settings'));
+    expect(result.current).toBe('Settings'); // Real translated value
+  });
+});
+```
+
+The mock supports all translation namespaces and languages (`en`, `es`).
 
 ## Testing with i18n
 

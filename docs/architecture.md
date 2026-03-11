@@ -70,9 +70,9 @@ This is where all the React stuff lives:
     - **AppReadyContext.tsx**: React context for app-window communication
     - **useAppReady.ts**: Hook to access notifyReady and getContentData from context
   - **DesktopIcon/**: Icons on the desktop that open apps
-  - **Apps/**: Built-in applications (Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator)
+  - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator)
   - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n, useResolvedUrl)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n, useLanguageSync, useAppName, useResolvedUrl)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
@@ -223,20 +223,20 @@ All stores persist to localStorage automatically.
 
 ### IndexedDB
 
-| Database               | Store    | What it saves                                      |
-| ---------------------- | -------- | -------------------------------------------------- |
-| `fran-desktop-fs`      | `nodes`  | File system nodes (files and folders metadata)     |
-| `fran-desktop-fs`      | `blobs`  | File blobs with SHA-256 hash deduplication         |
-| `fran-desktop-blobs`   | `blobs`  | Standalone blob store (used by `IndexedDBBlobStore`) |
+| Database             | Store   | What it saves                                        |
+| -------------------- | ------- | ---------------------------------------------------- |
+| `fran-desktop-fs`    | `nodes` | File system nodes (files and folders metadata)       |
+| `fran-desktop-fs`    | `blobs` | File blobs with SHA-256 hash deduplication           |
+| `fran-desktop-blobs` | `blobs` | Standalone blob store (used by `IndexedDBBlobStore`) |
 
 ### localStorage
 
-| Key                          | What it saves                               |
-| ---------------------------- | ------------------------------------------- |
-| `fran-desktop`               | Desktop state (windows, icons)              |
-| `fran-desktop:settings`      | User settings (theme, wallpaper, font)      |
-| `fran-desktop:appTempMemory` | Temporary snapshots for useIsDirty hook     |
-| `fran-desktop:version`       | App version (for detecting updates)         |
+| Key                          | What it saves                           |
+| ---------------------------- | --------------------------------------- |
+| `fran-desktop`               | Desktop state (windows, icons)          |
+| `fran-desktop:settings`      | User settings (theme, wallpaper, font)  |
+| `fran-desktop:appTempMemory` | Temporary snapshots for useIsDirty hook |
+| `fran-desktop:version`       | App version (for detecting updates)     |
 
 > **Migration note**: Older installations stored the file system in localStorage under `fran-desktop:filesystem`. The `IndexedDBFileSystem` adapter automatically migrates this data to IndexedDB on first initialization.
 
@@ -270,6 +270,7 @@ Translation namespaces:
 - `window`: Window-related strings
 - `contextMenu`: Context menu strings
 - `notifications`: Notification strings
+- `welcome`: Welcome app strings (hero, skills, experience)
 
 ## Window Z-Index Strategy
 
@@ -382,8 +383,10 @@ Centralized dynamic icon loading into `useDynamicIcon` hook:
 
 Current app lineup:
 
+- **Welcome**: Personal portfolio/profile app with skills, experience, and contact info
 - **Calendar**: Calendar view
 - **DOS Emulator**: Run DOS games via js-dos bundles
+- **Device Info**: System information display (always on top)
 - **Files**: File explorer with folder tree and file list
 - **Github**: GitHub profile link
 - **Image Viewer**: Image viewer with file picker
@@ -394,3 +397,32 @@ Current app lineup:
 - **Storybook**: Storybook playground
 - **Terminal**: Placeholder (coming soon)
 - **Uploader**: File upload wizard with folder picker
+
+### LanguageFlag Component
+
+Flag icons for language selection:
+
+- SVG-based flag components for supported languages (English, Spanish)
+- Used in Settings app and Taskbar language selector
+- Lightweight, no external image dependencies
+
+### Profile Data
+
+Personal profile constants in `src/Shared/Constants/profileData.ts`:
+
+- **PROFILE**: Contact info (name, title, email, phone, location, links, CV URLs)
+- **EXPERIENCE**: Work history with company, role, period, description
+- **SKILLS**: Technical and soft skills with proficiency levels
+- **LANGUAGES**: Language proficiency (native, certified)
+- **TECH_STACK**: List of technologies for skills display
+
+Used by WelcomeApp to render the portfolio page.
+
+### Desktop App Reordering
+
+Store functions for managing desktop icon positions:
+
+- **reorderDesktopApps**: Reorders app icons while preserving file icon positions
+- **mergeDesktopApps**: Merges new app icons without duplicates
+
+Icons maintain sort order: apps > folders > files (alphabetical within each group).

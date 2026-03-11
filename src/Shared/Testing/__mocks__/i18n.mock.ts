@@ -7,6 +7,7 @@ import enCommon from '@shared/Locales/en/common.json';
 import enContextMenu from '@shared/Locales/en/contextMenu.json';
 import enNotifications from '@shared/Locales/en/notifications.json';
 import enNotes from '@shared/Locales/en/notes.json';
+import enWelcome from '@shared/Locales/en/welcome.json';
 
 import esApps from '@shared/Locales/es/apps.json';
 import esSettings from '@shared/Locales/es/settings.json';
@@ -15,6 +16,7 @@ import esCommon from '@shared/Locales/es/common.json';
 import esContextMenu from '@shared/Locales/es/contextMenu.json';
 import esNotifications from '@shared/Locales/es/notifications.json';
 import esNotes from '@shared/Locales/es/notes.json';
+import esWelcome from '@shared/Locales/es/welcome.json';
 
 type TranslationMap = Record<string, unknown>;
 type SupportedLanguage = 'en' | 'es';
@@ -25,7 +27,8 @@ type Namespace =
   | 'common'
   | 'contextMenu'
   | 'notifications'
-  | 'notes';
+  | 'notes'
+  | 'welcome';
 
 const translations: Record<SupportedLanguage, Record<Namespace, TranslationMap>> = {
   en: {
@@ -36,6 +39,7 @@ const translations: Record<SupportedLanguage, Record<Namespace, TranslationMap>>
     contextMenu: enContextMenu,
     notifications: enNotifications,
     notes: enNotes,
+    welcome: enWelcome,
   },
   es: {
     apps: esApps,
@@ -45,6 +49,7 @@ const translations: Record<SupportedLanguage, Record<Namespace, TranslationMap>>
     contextMenu: esContextMenu,
     notifications: esNotifications,
     notes: esNotes,
+    welcome: esWelcome,
   },
 };
 

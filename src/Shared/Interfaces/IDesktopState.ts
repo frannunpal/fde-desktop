@@ -6,6 +6,7 @@ import type { FolderNode } from './FolderNode';
 import type { DesktopIconInput } from '@/Shared/Types/DesktopIconTypes';
 import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
 import type { FsManifest } from '@/Infrastructure/Adapters/IndexedDBFileSystem';
+import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 
 export type ClipboardAction = 'copy' | 'cut' | null;
 
@@ -76,6 +77,12 @@ export interface DesktopState {
   viewportWidth: number;
   viewportHeight: number;
   setViewportSize: (width: number, height: number) => void;
+
+  // Sort slice
+  desktopSortMode: DesktopSortMode;
+  filesSortMode: DesktopSortMode;
+  setDesktopSortMode: (mode: DesktopSortMode) => void;
+  setFilesSortMode: (mode: DesktopSortMode) => void;
 }
 
 export interface NotificationItem {

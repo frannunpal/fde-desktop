@@ -32,5 +32,12 @@
   "app": {
     "open": "Abrir {{name}}",
     "toggleTheme": "Cambiar Tema"
+  },
+  "sort": {
+    "title": "Ordenar Iconos",
+    "default": "Por defecto",
+    "nameAsc": "Nombre (A-Z)",
+    "nameDesc": "Nombre (Z-A)",
+    "byType": "Por Tipo"
   }
 }

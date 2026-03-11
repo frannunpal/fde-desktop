@@ -2,7 +2,9 @@ import { type FC, useState } from 'react';
 import { Menu, Modal, Button, Text, Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
+import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
+import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import ContextMenuAnchor from './ContextMenuAnchor';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 import { randomWindowPosition } from '@shared/Constants/Animations';
@@ -38,6 +40,13 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   const clearClipboard = useDesktopStore(state => state.clearClipboard);
   const fsNodes = useDesktopStore(state => state.fsNodes);
   const openWindow = useDesktopStore(state => state.openWindow);
+  const desktopSortMode = useDesktopStore(state => state.desktopSortMode);
+  const filesSortMode = useDesktopStore(state => state.filesSortMode);
+  const setDesktopSortMode = useDesktopStore(state => state.setDesktopSortMode);
+  const setFilesSortMode = useDesktopStore(state => state.setFilesSortMode);
+
+  const currentSortMode = owner === 'files' ? filesSortMode : desktopSortMode;
+  const handleSortMode = owner === 'files' ? setFilesSortMode : setDesktopSortMode;
 
   const [replaceConfirm, setReplaceConfirm] = useState<{
     opened: boolean;
@@ -184,6 +193,18 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
       ? t('actions.pasteItems', { count: clipboard.content.length })
       : t('actions.paste');
 
+  const handleSort = (mode: DesktopSortMode) => {
+    handleSortMode(mode);
+    closeContextMenu();
+  };
+
+  const sortOptions: Array<{ mode: DesktopSortMode; icon: string; label: string }> = [
+    { mode: 'default', icon: 'FcDatabase', label: t('sort.default') },
+    { mode: 'name-asc', icon: 'FcAlphabeticalSortingAz', label: t('sort.nameAsc') },
+    { mode: 'name-desc', icon: 'FcAlphabeticalSortingZa', label: t('sort.nameDesc') },
+    { mode: 'type', icon: 'FcFile', label: t('sort.byType') },
+  ];
+
   return (
     <>
       <Menu
@@ -248,6 +269,22 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
                   </Menu.Item>
                 </>
               )}
+              {owner === 'desktop' || owner === 'files' ? (
+                <>
+                  <Menu.Divider />
+                  <Menu.Label>{t('sort.title')}</Menu.Label>
+                  {sortOptions.map(opt => (
+                    <Menu.Item
+                      key={opt.mode}
+                      leftSection={<AppIcon fcIcon={opt.icon} size={14} />}
+                      onClick={() => handleSort(opt.mode)}
+                      style={currentSortMode === opt.mode ? { fontWeight: 600 } : undefined}
+                    >
+                      {opt.label}
+                    </Menu.Item>
+                  ))}
+                </>
+              ) : null}
             </>
           )}
         </Menu.Dropdown>

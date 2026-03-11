@@ -48,7 +48,8 @@
     }
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "bun run copy-docs && vite",
+    "copy-docs": "cp docs/*.md public/Documents/ 2>/dev/null || copy docs\\*.md public\\Documents\\",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

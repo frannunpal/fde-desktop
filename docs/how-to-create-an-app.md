@@ -28,6 +28,7 @@ Open `src/Shared/Constants/apps.ts` and add your app to the `APPS` array. Each e
   minWidth: 640,            // Minimum width
   minHeight: 480,           // Minimum height
   canMaximize: true,        // Whether it can be maximized (defaults to true)
+  hasContextMenu: false,    // Whether desktop icon has context menu (for Files app)
 }
 ```
 

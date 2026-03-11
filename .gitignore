@@ -30,6 +30,9 @@ coverage
 # Local dev only — CI generates this at build time
 public/version.json
 
+# Copied during dev from docs/ to public/Documents/
+public/Documents/*.md
+
 # KDE directory customizations
 .directory
 

@@ -2,7 +2,8 @@ import type { FC } from 'react';
 import { Text, UnstyledButton } from '@mantine/core';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import { sortNodes } from '@/Shared/Utils/sortNodes';
+import { sortNodesByMode } from '@/Shared/Utils/sortNodes';
+import { useDesktopStore } from '@presentation/Store/desktopStore';
 import FileIcon from './FileIcon';
 import classes from './FileList.module.css';
 import type { FileListProps, FileListItemProps } from '@/Shared/Interfaces/IFileListProps';
@@ -42,6 +43,8 @@ const FileListItem: FC<FileListItemProps> = ({ node, onNavigate, onOpenFile, onC
 };
 
 const FileList: FC<FileListProps> = ({ nodes, onNavigate, onOpenFile, onNodeContextMenu }) => {
+  const filesSortMode = useDesktopStore(state => state.filesSortMode);
+
   if (nodes.length === 0) {
     return (
       <div className={classes.empty}>
@@ -52,7 +55,7 @@ const FileList: FC<FileListProps> = ({ nodes, onNavigate, onOpenFile, onNodeCont
     );
   }
 
-  const sorted = sortNodes(nodes);
+  const sorted = sortNodesByMode(nodes, filesSortMode);
 
   return (
     <div className={classes.grid} role="listbox" aria-label="Files">

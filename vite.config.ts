@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, copyFileSync, mkdirSync } from 'fs';
 import { createHash } from 'crypto';
 
 const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8')) as {
@@ -35,10 +35,32 @@ function manifestShaPlugin() {
   };
 }
 
+function copyDocsPlugin() {
+  return {
+    name: 'copy-docs',
+    writeBundle() {
+      const docsDir = resolve(__dirname, 'docs');
+      const destDir = resolve(__dirname, 'dist', 'Documents');
+
+      if (!existsSync(destDir)) {
+        mkdirSync(destDir, { recursive: true });
+      }
+
+      const mdFiles = readdirSync(docsDir).filter(f => f.endsWith('.md'));
+
+      for (const file of mdFiles) {
+        const src = resolve(docsDir, file);
+        const dest = resolve(destDir, file);
+        copyFileSync(src, dest);
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',
-  plugins: [react(), manifestShaPlugin()],
+  plugins: [react(), manifestShaPlugin(), copyDocsPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

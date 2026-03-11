@@ -76,6 +76,10 @@ const mockStore: {
   clearClipboard: ReturnType<typeof vi.fn>;
   clipboard: { content: FSNode[]; action: 'copy' | 'cut' | null };
   fsNodes: FSNode[];
+  desktopSortMode: string;
+  filesSortMode: string;
+  setDesktopSortMode: ReturnType<typeof vi.fn>;
+  setFilesSortMode: ReturnType<typeof vi.fn>;
 } = {
   contextMenu: {
     x: 100,
@@ -94,6 +98,10 @@ const mockStore: {
   clearClipboard: vi.fn(),
   clipboard: { content: [], action: null },
   fsNodes: mockFsNodes,
+  desktopSortMode: 'default',
+  filesSortMode: 'default',
+  setDesktopSortMode: vi.fn(),
+  setFilesSortMode: vi.fn(),
 };
 
 vi.mock('@presentation/Store/desktopStore', () => ({
@@ -106,6 +114,10 @@ describe('CreateItemContextMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockStore.contextMenu = { x: 100, y: 200, owner: null, targetNodeId: undefined };
+    mockStore.fsNodes = [...mockFsNodes];
+    mockStore.desktopSortMode = 'default';
+    mockStore.filesSortMode = 'default';
+    mockStore.clipboard = { content: [], action: null };
   });
 
   // ── Creation menu (no targetNodeId) ────────────────────────────────────────
@@ -549,6 +561,135 @@ describe('CreateItemContextMenu', () => {
       // Assert - should not delete or create
       expect(mockStore.deleteNode).not.toHaveBeenCalled();
       expect(mockStore.createFile).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── Sort Icons ─────────────────────────────────────────────────────────────
+  describe('sort icons', () => {
+    it('should show sort options when context menu opens on desktop without target', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
+
+      // Act
+      render(
+        <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
+        { wrapper },
+      );
+
+      // Assert
+      expect(screen.getByText('contextMenu:sort.title')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:sort.default')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:sort.nameAsc')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:sort.nameDesc')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:sort.byType')).toBeInTheDocument();
+    });
+
+    it('should show sort options when context menu opens on files app without target', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'files', targetNodeId: undefined };
+
+      // Act
+      render(
+        <CreateItemContextMenu
+          owner="files"
+          parentId="folder-documents"
+          currentPath="/home/Documents"
+        />,
+        { wrapper },
+      );
+
+      // Assert
+      expect(screen.getByText('contextMenu:sort.title')).toBeInTheDocument();
+    });
+
+    it('should NOT show sort options when context menu opens on a file/folder', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: 'node-1' };
+
+      // Act
+      render(
+        <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
+        { wrapper },
+      );
+
+      // Assert
+      expect(screen.queryByText('contextMenu:sort.title')).not.toBeInTheDocument();
+    });
+
+    it('should call setDesktopSortMode when clicking sort option on desktop', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
+      render(
+        <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
+        { wrapper },
+      );
+
+      // Act
+      fireEvent.click(screen.getByText('contextMenu:sort.nameAsc'));
+
+      // Assert
+      expect(mockStore.setDesktopSortMode).toHaveBeenCalledWith('name-asc');
+      expect(mockStore.closeContextMenu).toHaveBeenCalled();
+    });
+
+    it('should call setFilesSortMode when clicking sort option on files app', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'files', targetNodeId: undefined };
+      render(
+        <CreateItemContextMenu
+          owner="files"
+          parentId="folder-documents"
+          currentPath="/home/Documents"
+        />,
+        { wrapper },
+      );
+
+      // Act
+      fireEvent.click(screen.getByText('contextMenu:sort.nameDesc'));
+
+      // Assert
+      expect(mockStore.setFilesSortMode).toHaveBeenCalledWith('name-desc');
+      expect(mockStore.closeContextMenu).toHaveBeenCalled();
+    });
+
+    it('should highlight current sort mode on desktop', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
+      mockStore.desktopSortMode = 'name-asc';
+
+      // Act
+      render(
+        <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
+        { wrapper },
+      );
+
+      // Assert - the active sort option should have fontWeight: 600
+      const activeSortOption = screen.getByText('contextMenu:sort.nameAsc').closest('button');
+      expect(activeSortOption).toHaveStyle({ fontWeight: 600 });
+    });
+
+    it('should highlight current files sort mode independently from desktop', () => {
+      // Arrange
+      mockStore.contextMenu = { x: 0, y: 0, owner: 'files', targetNodeId: undefined };
+      mockStore.filesSortMode = 'type';
+      mockStore.desktopSortMode = 'default';
+
+      // Act
+      render(
+        <CreateItemContextMenu
+          owner="files"
+          parentId="folder-documents"
+          currentPath="/home/Documents"
+        />,
+        { wrapper },
+      );
+
+      // Assert - files sort mode should be highlighted
+      const activeSortOption = screen.getByText('contextMenu:sort.byType').closest('button');
+      expect(activeSortOption).toHaveStyle({ fontWeight: 600 });
+
+      const defaultOption = screen.getByText('contextMenu:sort.default').closest('button');
+      expect(defaultOption).not.toHaveStyle({ fontWeight: 600 });
     });
   });
 });

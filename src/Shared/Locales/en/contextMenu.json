@@ -32,5 +32,12 @@
   "app": {
     "open": "Open {{name}}",
     "toggleTheme": "Toggle Theme"
+  },
+  "sort": {
+    "title": "Sort Icons",
+    "default": "Default",
+    "nameAsc": "Name (A-Z)",
+    "nameDesc": "Name (Z-A)",
+    "byType": "By Type"
   }
 }

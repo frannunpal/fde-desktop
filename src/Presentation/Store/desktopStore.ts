@@ -4,6 +4,8 @@ import { WindowManagerAdapter } from '@infrastructure/Adapters/WindowManagerAdap
 import { IndexedDBFileSystem } from '@infrastructure/Adapters/IndexedDBFileSystem';
 import { createDesktopIcon } from '@domain/Entities/DesktopIcon';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
+import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
+import { sortDesktopIconsByMode } from '@/Shared/Utils/sortNodes';
 import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { sortDesktopIcons } from '@/Shared/Utils/sortNodes';
@@ -553,6 +555,27 @@ export const useDesktopStore = create<DesktopState>()(
         }
         set({ windows });
       },
+
+      // ── Sort ────────────────────────────────────────────────────────────────
+      desktopSortMode: 'default' as DesktopSortMode,
+      filesSortMode: 'default' as DesktopSortMode,
+
+      setDesktopSortMode: mode => {
+        set({ desktopSortMode: mode });
+        const icons = get().icons;
+        const sorted = sortDesktopIconsByMode(icons, mode);
+        const vh = get().viewportHeight;
+        set({
+          icons: sorted.map((icon, i) => ({
+            ...icon,
+            ...calculateSlotByIndex(i, vh),
+          })),
+        });
+      },
+
+      setFilesSortMode: mode => {
+        set({ filesSortMode: mode });
+      },
     }),
     {
       name: 'fran-desktop',
@@ -560,6 +583,8 @@ export const useDesktopStore = create<DesktopState>()(
       partialize: state => ({
         windows: state.windows,
         icons: state.icons,
+        desktopSortMode: state.desktopSortMode,
+        filesSortMode: state.filesSortMode,
       }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DesktopState>;

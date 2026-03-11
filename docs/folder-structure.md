@@ -61,6 +61,7 @@ Presentation/
 ├── Components/
 │   ├── Apps/               # Desktop apps
 │   │   ├── CalendarApp/    # Calendar app
+│   │   ├── DeviceInfoApp/  # Device info display (always on top)
 │   │   ├── FilesApp/       # File explorer
 │   │   ├── GithubApp/      # GitHub link app
 │   │   ├── ImageViewerApp/ # Image viewer with file picker
@@ -72,6 +73,8 @@ Presentation/
 │   │   ├── StorybookApp/   # Storybook viewer
 │   │   ├── UploaderApp/    # File upload wizard
 │   │   ├── DosEmulatorApp/ # DOS game emulator (js-dos)
+│   │   ├── WelcomeApp/     # Personal portfolio app
+│   │   │   └── components/ # Hero, Skills, Experience, TechTags components
 │   │   └── ImageViewerApp/, NotesApp/, SettingsApp/ # Menu bar builders
 │   ├── AppMenuBar/         # Menu bar component for apps
 │   ├── ContextMenu/        # Context menu
@@ -87,6 +90,7 @@ Presentation/
 │   │   ├── ExternalLinkApp/# Reusable external link app component
 │   │   ├── FilePickerApp/  # File picker and save modals
 │   │   ├── FolderPicker/   # Folder picker modal with tree, breadcrumbs, and grid
+│   │   ├── LanguageFlag/   # SVG flag components for language selection
 │   │   ├── SettingsSection/# Reusable settings section wrapper
 │   │   ├── VscIcon/        # VSCode icon wrapper component
 │   │   └── IconColorPicker/ # Color picker
@@ -115,7 +119,9 @@ Presentation/
 │   ├── useApplyFont.ts     # Apply font globally
 │   ├── useIsDirty.ts       # Track unsaved changes
 │   ├── useCloseInterceptor.tsx # Intercept window close for dirty state
-│   └── useI18n.ts          # Internationalization hook
+│   ├── useI18n.ts          # Internationalization hook
+│   ├── useLanguageSync.ts  # Sync store language with i18next
+│   └── useAppName.ts       # Get translated app name by ID
 │
 ├── Store/
 │   ├── desktopStore.ts     # Main desktop state (windows, icons, fs)
@@ -136,6 +142,7 @@ Code used across multiple layers. Types, interfaces, constants, utilities.
 Shared/
 ├── Constants/
 │   ├── apps.ts             # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
+│   ├── profileData.ts      # Personal profile data (PROFILE, EXPERIENCE, SKILLS)
 │   ├── Animations.ts       # Framer Motion variants (window animations)
 │   ├── Colors.ts           # Color palette
 │   ├── Fonts.ts            # Font stacks and Google Fonts URLs
@@ -148,7 +155,9 @@ Shared/
 │   │   ├── settings.json   # Settings sections
 │   │   ├── window.json     # Window-related strings
 │   │   ├── contextMenu.json # Context menu strings
-│   │   └── notifications.json # Notification strings
+│   │   ├── notifications.json # Notification strings
+│   │   ├── welcome.json    # Welcome app strings
+│   │   └── notes.json      # Notes app strings
 │   └── es/                 # Spanish translations
 │       └── ...             # Same structure as en/
 │
@@ -174,6 +183,7 @@ Shared/
 ├── Testing/
 │   ├── __mocks__/          # Global mocks
 │   │   ├── framer-motion.mock.tsx
+│   │   ├── i18n.mock.ts    # i18n mock with real translations for tests
 │   │   ├── jsdom-setup.tsx
 │   │   ├── localStorage.mock.ts
 │   │   └── react-rnd.mock.tsx
@@ -205,6 +215,7 @@ Shared/
 | What you're looking for     | Where it is                                                          |
 | --------------------------- | -------------------------------------------------------------------- |
 | How to register a new app   | `src/Shared/Constants/apps.ts`                                       |
+| Profile data (for Welcome)  | `src/Shared/Constants/profileData.ts`                                |
 | Menu bar builders           | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
 | App registry                | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
 | The main store              | `src/Presentation/Store/desktopStore.ts`                             |

@@ -12,6 +12,24 @@ test.describe('Welcome App Visual Tests', () => {
     await closeDefaultWelcomeWindow(page);
   });
 
+  // Helper to disable all animations for visual testing stability
+  const disableAnimations = async (page: import('@playwright/test').Page) => {
+    await page.addStyleTag({
+      content: `
+        *, *::before, *::after {
+          animation-duration: 0s !important;
+          animation-delay: 0s !important;
+          transition-duration: 0s !important;
+          transition-delay: 0s !important;
+          transform: none !important;
+          opacity: 1 !important;
+        }
+      `,
+    });
+    // Wait for styles to apply
+    await page.waitForTimeout(100);
+  };
+
   test('welcome app hero section - light theme', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem(
@@ -26,6 +44,9 @@ test.describe('Welcome App Visual Tests', () => {
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
     await closeDefaultWelcomeWindow(page);
 
+    // Wait for fonts to load
+    await page.waitForFunction(() => document.fonts.ready);
+
     const welcomeIcon = page.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
@@ -35,7 +56,8 @@ test.describe('Welcome App Visual Tests', () => {
     const heroSection = welcomeWindow.locator('[data-testid="hero-section"]');
     await expect(heroSection).toBeVisible();
 
-    await page.waitForTimeout(500);
+    // Disable animations before screenshot
+    await disableAnimations(page);
 
     await expect(heroSection).toHaveScreenshot('welcome-hero-light.png', {
       maxDiffPixelRatio: 0.02,
@@ -56,6 +78,9 @@ test.describe('Welcome App Visual Tests', () => {
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
     await closeDefaultWelcomeWindow(page);
 
+    // Wait for fonts to load
+    await page.waitForFunction(() => document.fonts.ready);
+
     const welcomeIcon = page.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
@@ -65,7 +90,8 @@ test.describe('Welcome App Visual Tests', () => {
     const heroSection = welcomeWindow.locator('[data-testid="hero-section"]');
     await expect(heroSection).toBeVisible();
 
-    await page.waitForTimeout(500);
+    // Disable animations before screenshot
+    await disableAnimations(page);
 
     await expect(heroSection).toHaveScreenshot('welcome-hero-dark.png', {
       maxDiffPixelRatio: 0.02,
@@ -73,6 +99,9 @@ test.describe('Welcome App Visual Tests', () => {
   });
 
   test('welcome app skills section - animated', async ({ page }) => {
+    // Wait for fonts to load
+    await page.waitForFunction(() => document.fonts.ready);
+
     const welcomeIcon = page.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
@@ -81,7 +110,9 @@ test.describe('Welcome App Visual Tests', () => {
 
     const skillsSection = welcomeWindow.locator('[data-testid="skills-section"]');
     await skillsSection.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1000);
+
+    // Disable animations before screenshot
+    await disableAnimations(page);
 
     await expect(skillsSection).toHaveScreenshot('welcome-skills.png', {
       maxDiffPixelRatio: 0.02,
@@ -89,13 +120,17 @@ test.describe('Welcome App Visual Tests', () => {
   });
 
   test('welcome app full window', async ({ page }) => {
+    // Wait for fonts to load
+    await page.waitForFunction(() => document.fonts.ready);
+
     const welcomeIcon = page.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
     await expect(welcomeWindow).toBeVisible({ timeout: 5000 });
 
-    await page.waitForTimeout(500);
+    // Disable animations before screenshot
+    await disableAnimations(page);
 
     await expect(welcomeWindow).toHaveScreenshot('welcome-full-window.png', {
       maxDiffPixelRatio: 0.02,
