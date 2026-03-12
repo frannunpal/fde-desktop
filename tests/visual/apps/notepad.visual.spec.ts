@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher } from '../../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Notepad Visual', () => {
   test.beforeEach(async ({ page }) => {
@@ -13,13 +14,7 @@ test.describe('Notepad Visual', () => {
   });
 
   test('empty notepad window', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadButton = page.getByRole('menuitem', { name: /notepad/i });
-    await notepadButton.click();
+    await openAppFromLauncher(page, 'notepad');
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
@@ -46,12 +41,7 @@ test.describe('Notepad Visual', () => {
   });
 
   test('notepad toolbar buttons', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadButton = page.getByRole('menuitem', { name: /notepad/i });
-    await notepadButton.click();
+    await openAppFromLauncher(page, 'notepad');
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });

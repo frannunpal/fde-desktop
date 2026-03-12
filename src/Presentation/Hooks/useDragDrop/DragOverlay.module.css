@@ -1,0 +1,15 @@
+.dragOverlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--mantine-color-gray-1);
+  box-shadow: var(--mantine-shadow-md);
+  pointer-events: none;
+}
+
+[data-mantine-color-scheme='dark'] .dragOverlay {
+  background: var(--mantine-color-dark-5);
+}

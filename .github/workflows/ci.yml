@@ -22,5 +22,8 @@ jobs:
       - name: Type check
         run: bunx tsc --noEmit
 
+      - name: Copy docs to public
+        run: bun run copy-docs
+
       - name: Run tests
         run: bun run test:run

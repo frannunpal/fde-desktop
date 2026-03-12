@@ -34,6 +34,7 @@ Domain/
 ├── Entities/
 │   ├── DesktopIcon.ts      # Factory for DesktopIconEntity
 │   ├── FileSystem.ts       # Factories for FileNode and FolderNode
+│   ├── LauncherFolder.ts   # Factory for LauncherFolder (predefined and custom folders)
 │   └── Window.ts           # Factory for WindowEntity
 └── index.ts               # Public exports
 ```
@@ -66,6 +67,7 @@ Presentation/
 │   │   ├── GithubApp/      # GitHub link app
 │   │   ├── ImageViewerApp/ # Image viewer with file picker
 │   │   ├── LinkedinApp/    # LinkedIn link app
+│   │   ├── MenuEditApp/    # Manage launcher folders (create, rename, delete, drag apps)
 │   │   ├── NotesApp/       # Markdown editor (Notepad)
 │   │   ├── PdfApp/         # PDF viewer
 │   │   ├── SettingsApp/    # Settings app (appearance, launcher, font, reset)
@@ -85,6 +87,7 @@ Presentation/
 │   │   ├── AppEmptyState/  # Empty state for apps
 │   │   ├── AppIcon/        # App icon
 │   │   ├── BiIcon/         # BoxIcons loader component
+│   │   ├── CollapsibleSection/ # Collapsible folder/app sections
 │   │   ├── CreateItemApp/  # Create files/folders modal
 │   │   ├── DirtyIndicator/ # Unsaved changes indicator
 │   │   ├── ExternalLinkApp/# Reusable external link app component
@@ -121,7 +124,12 @@ Presentation/
 │   ├── useCloseInterceptor.tsx # Intercept window close for dirty state
 │   ├── useI18n.ts          # Internationalization hook
 │   ├── useLanguageSync.ts  # Sync store language with i18next
-│   └── useAppName.ts       # Get translated app name by ID
+│   ├── useAppName.ts       # Get translated app name by ID
+│   ├── useFolderName.ts    # Translate predefined folder names
+│   ├── useTaskbarHeight.ts # Measure context menu height
+│   ├── useSearchFilter.ts  # Generic search filtering
+│   ├── useCollapsible.ts   # Manage expand/collapse state
+│   └── useDragDrop/        # Drag & drop system (useDraggableItem, useDroppableArea, etc.)
 │
 ├── Store/
 │   ├── desktopStore.ts     # Main desktop state (windows, icons, fs)
@@ -142,6 +150,7 @@ Code used across multiple layers. Types, interfaces, constants, utilities.
 Shared/
 ├── Constants/
 │   ├── apps.ts             # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
+│   ├── launcherFolders.ts  # Predefined launcher folders (Social Links, Office, Programming, Games)
 │   ├── profileData.ts      # Personal profile data (PROFILE, EXPERIENCE, SKILLS)
 │   ├── Animations.ts       # Framer Motion variants (window animations)
 │   ├── Colors.ts           # Color palette
@@ -192,6 +201,7 @@ Shared/
 │       ├── makeWindowInput.ts # Input for creating windows
 │       ├── makeWindowEntity.ts # Mock window entity factory
 │       ├── resetDesktopStore.ts # Store reset for tests
+│       ├── launcherHelpers.ts   # E2E helpers for launcher (open, search, openAppFromLauncher)
 │       └── renderWithMantine.tsx # Render with Mantine provider
 │
 ├── Types/

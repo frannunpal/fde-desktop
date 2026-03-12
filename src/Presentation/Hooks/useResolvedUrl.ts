@@ -31,6 +31,14 @@ export function useResolvedUrl(url: string | undefined): string | undefined {
   }, [url, isIdb]);
 
   if (!url) return undefined;
-  if (!isIdb) return url;
+
+  if (!isIdb) {
+    if (url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    const base = import.meta.env.BASE_URL as string;
+    return `${base}${url}`;
+  }
+
   return blobUrl;
 }

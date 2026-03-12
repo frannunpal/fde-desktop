@@ -1,19 +1,25 @@
-import { type FC, useState, useCallback, useEffect, useRef } from 'react';
+import { type FC, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Text } from '@mantine/core';
+import { Text, TextInput } from '@mantine/core';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useAnimationDuration } from '@presentation/Hooks/useAnimationDuration';
-import { APPS } from '@shared/Constants/apps';
-import type { LauncherProps } from '@/Shared/Interfaces/IComponentProps';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
 import { useAppName } from '@presentation/Hooks/useAppName';
+import { useFolderName } from '@presentation/Hooks/useFolderName';
+import { useSearchFilter } from '@presentation/Hooks/useSearchFilter';
+import { useCollapsible } from '@presentation/Hooks/useCollapsible';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
+import CollapsibleSection from '@presentation/Components/Shared/CollapsibleSection/CollapsibleSection';
+import { APPS, type AppEntry } from '@shared/Constants/apps';
+import type { LauncherProps } from '@/Shared/Interfaces/IComponentProps';
+import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
 import classes from './Launcher.module.css';
 
 interface AppButtonProps {
   appId: string;
-  app: (typeof APPS)[number];
+  app: AppEntry;
   onOpen: (appId: string) => void;
 }
 
@@ -40,47 +46,184 @@ const AppButton: FC<AppButtonProps> = ({ appId, app, onOpen }) => {
   );
 };
 
-const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian' }) => {
+interface FolderSectionProps {
+  folder: LauncherFolder;
+  isExpanded: boolean;
+  apps: AppEntry[];
+  onToggle: () => void;
+  onOpen: (appId: string) => void;
+}
+
+const FolderSection: FC<FolderSectionProps> = ({ folder, isExpanded, apps, onToggle, onOpen }) => {
+  const folderName = useFolderName(folder);
+
+  return (
+    <CollapsibleSection
+      key={folder.id}
+      title={folderName}
+      fcIcon={folder.fcIcon}
+      expanded={isExpanded}
+      onToggle={onToggle}
+    >
+      {apps.map(app => (
+        <AppButton key={app.id} appId={app.id} app={app} onOpen={onOpen} />
+      ))}
+    </CollapsibleSection>
+  );
+};
+
+const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => {
   const icon = useFcIconElement(fcIcon, { size: 22, style: { display: 'block' } });
   const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const openApp = useOpenApp();
   const taskbar = useSettingsStore(state => state.theme.taskbar);
+  const launcherFolders = useDesktopStore(state => state.launcherFolders);
   const { panelVariants } = useAnimationDuration();
   const rootRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const { expanded, toggle, reset } = useCollapsible(new Set());
+
+  const allApps = useMemo(() => [...APPS].sort((a, b) => a.name.localeCompare(b.name)), []);
+
+  const appsInFolders = useMemo(() => {
+    return new Set(launcherFolders.flatMap(f => f.appIds));
+  }, [launcherFolders]);
+
+  const appsWithoutFolder = useMemo(() => {
+    return allApps.filter(app => !appsInFolders.has(app.id));
+  }, [allApps, appsInFolders]);
+
+  const filteredAppsWithoutFolder = useSearchFilter(
+    appsWithoutFolder,
+    searchQuery,
+    app => app.name,
+  );
+
+  const filteredFolders = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return [...launcherFolders].sort((a, b) => {
+        if (a.isPredefined !== b.isPredefined) {
+          return a.isPredefined ? -1 : 1;
+        }
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    const query = searchQuery.toLowerCase();
+    return launcherFolders
+      .map(folder => ({
+        ...folder,
+        appIds: folder.appIds.filter(appId => {
+          const app = allApps.find(a => a.id === appId);
+          return app?.name.toLowerCase().includes(query);
+        }),
+      }))
+      .filter(folder => folder.appIds.length > 0)
+      .sort((a, b) => {
+        if (a.isPredefined !== b.isPredefined) {
+          return a.isPredefined ? -1 : 1;
+        }
+        return a.name.localeCompare(b.name);
+      });
+  }, [launcherFolders, searchQuery, allApps]);
+
+  useEffect(() => {
+    if (searchQuery.trim() && open) {
+      const folderIdsWithMatches = filteredFolders.map(f => f.id);
+      folderIdsWithMatches.forEach(id => {
+        if (!expanded.has(id)) {
+          toggle(id);
+        }
+      });
+    }
+  }, [searchQuery, filteredFolders, open, expanded, toggle]);
+
+  useEffect(() => {
+    if (!open) {
+      reset();
+    }
+  }, [open, reset]);
 
   useEffect(() => {
     if (!open) return;
+
     const handleMouseDown = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false);
+        setSearchQuery('');
       }
     };
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setSearchQuery('');
+      }
     };
+
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open]);
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (open) {
+      setOpen(false);
+      setSearchQuery('');
+      return;
+    }
+
+    onContextMenu?.(e);
+  };
+
+  useEffect(() => {
+    if (open && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [open]);
+
   const handleOpen = useCallback(
     (appId: string) => {
       openApp(appId);
       setOpen(false);
+      setSearchQuery('');
     },
     [openApp],
   );
 
-  const sortedApps = [...APPS].sort((a, b) => a.name.localeCompare(b.name));
+  const handleToggleFolder = useCallback(
+    (folderId: string) => {
+      toggle(folderId);
+    },
+    [toggle],
+  );
+
+  const searchIcon = useFcIconElement('FcSearch', { size: 16 });
+
+  const handleTriggerClick = useCallback(() => {
+    if (open) {
+      setOpen(false);
+      setSearchQuery('');
+    } else {
+      setOpen(true);
+    }
+  }, [open]);
 
   return (
     <div ref={rootRef}>
       <button
         className={classes.trigger}
-        onClick={() => setOpen(o => !o)}
+        onClick={handleTriggerClick}
+        onContextMenu={handleContextMenu}
         aria-label="Launcher"
         aria-expanded={open}
       >
@@ -98,9 +241,55 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian' }) => {
             animate={panelVariants.animate}
             exit={panelVariants.exit}
           >
-            {sortedApps.map(app => (
-              <AppButton key={app.id} appId={app.id} app={app} onOpen={handleOpen} />
-            ))}
+            <div className={classes.searchContainer}>
+              <TextInput
+                ref={searchInputRef}
+                placeholder="Search apps..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                leftSection={searchIcon}
+                size="xs"
+                classNames={{ input: classes.searchInput }}
+                aria-label="Search apps"
+              />
+            </div>
+
+            <div className={classes.scrollContainer}>
+              {filteredFolders.map(folder => {
+                const isExpanded = expanded.has(folder.id);
+                const apps = folder.appIds
+                  .map(appId => allApps.find(a => a.id === appId))
+                  .filter((app): app is AppEntry => app !== undefined)
+                  .sort((a, b) => a.name.localeCompare(b.name));
+
+                return (
+                  <FolderSection
+                    key={folder.id}
+                    folder={folder}
+                    isExpanded={isExpanded}
+                    apps={apps}
+                    onToggle={() => handleToggleFolder(folder.id)}
+                    onOpen={handleOpen}
+                  />
+                );
+              })}
+
+              {filteredAppsWithoutFolder.length > 0 && (
+                <div className={classes.appsSection}>
+                  {filteredAppsWithoutFolder.map(app => (
+                    <AppButton key={app.id} appId={app.id} app={app} onOpen={handleOpen} />
+                  ))}
+                </div>
+              )}
+
+              {searchQuery &&
+                filteredAppsWithoutFolder.length === 0 &&
+                filteredFolders.length === 0 && (
+                  <Text size="sm" c="dimmed" ta="center" mt="md">
+                    No apps found
+                  </Text>
+                )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

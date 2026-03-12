@@ -19,7 +19,8 @@ describe('APPS constant', () => {
     expect(ids).toContain('uploader');
     expect(ids).toContain('device-info');
     expect(ids).toContain('welcome');
-    expect(ids).toHaveLength(15);
+    expect(ids).toContain('menuedit');
+    expect(ids).toHaveLength(16);
   });
 
   it('should have unique ids', () => {

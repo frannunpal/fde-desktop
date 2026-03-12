@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { BREAKPOINTS } from '@/Shared/Constants/breakpoints';
 
 export interface AdaptiveDimensions {
   defaultWidth: number;
@@ -7,12 +8,6 @@ export interface AdaptiveDimensions {
   minHeight: number;
 }
 
-const BREAKPOINTS = {
-  mobile: 768,
-  tablet: 1024,
-  desktop: 1440,
-};
-
 const DIMENSIONS = {
   mobile: { defaultWidth: 300, defaultHeight: 500, minWidth: 280, minHeight: 400 },
   tablet: { defaultWidth: 600, defaultHeight: 450, minWidth: 400, minHeight: 350 },
@@ -20,16 +15,18 @@ const DIMENSIONS = {
   largeDesktop: { defaultWidth: 1000, defaultHeight: 700, minWidth: 800, minHeight: 600 },
 };
 
+const LARGE_DESKTOP = 1440;
+
 const getAdaptiveDimensions = (): AdaptiveDimensions => {
   const width = window.innerWidth;
 
-  if (width < BREAKPOINTS.mobile) {
+  if (width < BREAKPOINTS.MOBILE) {
     return DIMENSIONS.mobile;
   }
-  if (width < BREAKPOINTS.tablet) {
+  if (width < BREAKPOINTS.TABLET) {
     return DIMENSIONS.tablet;
   }
-  if (width < BREAKPOINTS.desktop) {
+  if (width < LARGE_DESKTOP) {
     return DIMENSIONS.desktop;
   }
   return DIMENSIONS.largeDesktop;

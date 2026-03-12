@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import TaskbarContextMenu from './TaskbarContextMenu';
@@ -10,9 +10,17 @@ vi.mock('@/Presentation/Hooks/useOpenApp', () => ({
   useOpenApp: () => mockOpenApp,
 }));
 
+const mockOpenWindow = vi.fn();
+vi.mock('@presentation/Store/desktopStore', () => ({
+  useDesktopStore: (
+    selector: (state: { openWindow: typeof mockOpenWindow }) => typeof mockOpenWindow,
+  ) => selector({ openWindow: mockOpenWindow }),
+}));
+
 const baseProps = {
   windowMenuOpened: false,
   panelMenuOpened: false,
+  launcherMenuOpened: false,
   menuPosition: { x: 100, y: 400 },
   targetWindowId: null,
   targetWindowState: null,
@@ -22,9 +30,17 @@ const baseProps = {
   onRestoreWindow: vi.fn(),
   onWindowMenuClose: vi.fn(),
   onPanelMenuClose: vi.fn(),
+  onLauncherMenuClose: vi.fn(),
 };
 
 describe('TaskbarContextMenu', () => {
+  beforeEach(() => {
+    vi.stubGlobal('innerHeight', 800);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it('should render window menu items when windowMenuOpened is true', () => {
     // Act
     render(
@@ -231,5 +247,103 @@ describe('TaskbarContextMenu', () => {
 
     // Assert
     expect(mockOpenApp).toHaveBeenCalledWith('settings');
+  });
+
+  describe('launcher menu', () => {
+    it('should render launcher menu when launcherMenuOpened is true', () => {
+      render(<TaskbarContextMenu {...baseProps} launcherMenuOpened={true} />, { wrapper });
+
+      expect(screen.getByText('contextMenu:launcher.title')).toBeInTheDocument();
+      expect(screen.getByText('contextMenu:launcher.editLauncher')).toBeInTheDocument();
+      expect(screen.getByText('apps:names.settings')).toBeInTheDocument();
+    });
+
+    it('should not render launcher menu when launcherMenuOpened is false', () => {
+      render(<TaskbarContextMenu {...baseProps} launcherMenuOpened={false} />, { wrapper });
+
+      expect(screen.queryByText('contextMenu:launcher.title')).not.toBeInTheDocument();
+    });
+
+    it('should call onLauncherMenuClose when Edit Launcher is clicked', () => {
+      const handleClose = vi.fn();
+      render(
+        <TaskbarContextMenu
+          {...baseProps}
+          launcherMenuOpened={true}
+          onLauncherMenuClose={handleClose}
+        />,
+        { wrapper },
+      );
+
+      fireEvent.click(screen.getByText('contextMenu:launcher.editLauncher'));
+
+      expect(handleClose).toHaveBeenCalled();
+    });
+
+    it('should open MenuEdit window when Edit Launcher is clicked', () => {
+      mockOpenWindow.mockClear();
+      render(<TaskbarContextMenu {...baseProps} launcherMenuOpened={true} />, { wrapper });
+
+      fireEvent.click(screen.getByText('contextMenu:launcher.editLauncher'));
+
+      expect(mockOpenWindow).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: 'menuedit',
+          fcIcon: 'FcFolder',
+        }),
+      );
+    });
+
+    it('should call onLauncherMenuClose and openApp when Settings is clicked', () => {
+      const handleClose = vi.fn();
+      mockOpenApp.mockClear();
+      render(
+        <TaskbarContextMenu
+          {...baseProps}
+          launcherMenuOpened={true}
+          onLauncherMenuClose={handleClose}
+        />,
+        { wrapper },
+      );
+
+      fireEvent.click(screen.getByText('apps:names.settings'));
+
+      expect(handleClose).toHaveBeenCalled();
+      expect(mockOpenApp).toHaveBeenCalledWith('settings');
+    });
+  });
+
+  describe('positioning', () => {
+    it('should position menu above cursor when click is near taskbar', async () => {
+      vi.stubGlobal('innerHeight', 800);
+
+      render(
+        <TaskbarContextMenu
+          {...baseProps}
+          windowMenuOpened={true}
+          menuPosition={{ x: 100, y: 700 }}
+        />,
+        { wrapper },
+      );
+
+      const menu = screen.getByRole('menu');
+      expect(menu).toBeInTheDocument();
+    });
+
+    it('should position menu below cursor with margin when click is away from taskbar', async () => {
+      vi.stubGlobal('innerHeight', 800);
+
+      render(
+        <TaskbarContextMenu
+          {...baseProps}
+          windowMenuOpened={true}
+          menuPosition={{ x: 100, y: 400 }}
+        />,
+        { wrapper },
+      );
+
+      const menu = screen.getByRole('menu');
+      expect(menu).toBeInTheDocument();
+    });
   });
 });

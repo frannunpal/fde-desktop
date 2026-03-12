@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import {
+  openAppFromLauncher,
+  openLauncher,
+} from '../../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Apps Visual Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -13,16 +17,7 @@ test.describe('Apps Visual Tests', () => {
   });
 
   test('settings app visual snapshot', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const settingsButton = page.getByRole('menuitem', { name: /settings/i });
-
-    // TODO: FIX THIS - Settings may not be available in launcher
-    await expect(settingsButton).toBeVisible({ timeout: 3000 });
-
-    await settingsButton.click();
+    await openAppFromLauncher(page, 'settings');
 
     const settingsWindow = page.locator('[data-testid="window-settings"]');
     await expect(settingsWindow).toBeVisible({ timeout: 5000 });
@@ -32,12 +27,7 @@ test.describe('Apps Visual Tests', () => {
   });
 
   test('files app visual snapshot', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const filesButton = page.getByRole('menuitem', { name: /files/i });
-    await filesButton.click();
+    await openAppFromLauncher(page, 'files');
 
     const filesWindow = page.locator('[data-testid="window-files"]');
     await expect(filesWindow).toBeVisible({ timeout: 5000 });
@@ -47,18 +37,12 @@ test.describe('Apps Visual Tests', () => {
   });
 
   test.skip('terminal app visual snapshot', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const terminalButton = page.getByRole('menuitem', { name: /terminal/i });
-    await terminalButton.click();
+    await openAppFromLauncher(page, 'terminal');
 
     const terminalWindow = page.locator('[data-testid="window-terminal"]');
     await expect(terminalWindow).toBeVisible({ timeout: 5000 });
     await page.waitForTimeout(500);
 
-    // Verify AppEmptyState is shown
     const emptyState = terminalWindow.locator('[data-testid="app-empty-state"]');
     await expect(emptyState).toBeVisible({ timeout: 3000 });
 
@@ -66,14 +50,36 @@ test.describe('Apps Visual Tests', () => {
   });
 
   test('launcher menu visual snapshot', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
+    await openLauncher(page);
 
     const launcherPanel = page.locator('[role="menu"][aria-label="App launcher"]');
     await expect(launcherPanel).toBeVisible({ timeout: 5000 });
     await page.waitForTimeout(300);
 
     await expect(launcherPanel).toHaveScreenshot('launcher-menu.png');
+  });
+
+  test('launcher menu with search visual snapshot', async ({ page }) => {
+    await openLauncher(page);
+
+    const launcherPanel = page.locator('[role="menu"][aria-label="App launcher"]');
+    await expect(launcherPanel).toBeVisible({ timeout: 5000 });
+
+    const searchInput = page.getByPlaceholder(/search/i);
+    await searchInput.fill('note');
+    await page.waitForTimeout(200);
+
+    await expect(launcherPanel).toHaveScreenshot('launcher-search.png');
+  });
+
+  test('launcher menu with folders expanded visual snapshot', async ({ page }) => {
+    await openLauncher(page);
+
+    const launcherPanel = page.locator('[role="menu"][aria-label="App launcher"]');
+    await expect(launcherPanel).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(300);
+
+    await expect(launcherPanel).toHaveScreenshot('launcher-with-folders.png');
   });
 
   test('taskbar visual snapshot', async ({ page }) => {
@@ -84,15 +90,12 @@ test.describe('Apps Visual Tests', () => {
   });
 
   test.skip('context menu visual snapshot', async ({ page }) => {
-    // TODO: Enable when context menu visual snapshot is testable
-    // Context menu positioning makes it difficult to capture consistently
     const desktop = page.locator('body');
 
     await desktop.click({ button: 'right', position: { x: 300, y: 300 } });
 
     const contextMenu = page.locator('[role="menu"], .mantine-Menu-dropdown').first();
 
-    // TODO: FIX THIS - Context menu may not appear on desktop in current implementation
     await expect(contextMenu).toBeVisible({ timeout: 3000 });
     await page.waitForTimeout(200);
 

@@ -80,10 +80,11 @@ describe('PdfApp', () => {
       // Act
       renderPdfApp();
 
-      // Assert
+      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
+      const base = import.meta.env.BASE_URL as string;
       expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute(
         'src',
-        'Desktop/CV_2026_English.pdf',
+        `${base}Desktop/CV_2026_English.pdf`,
       );
     });
 
@@ -91,8 +92,12 @@ describe('PdfApp', () => {
       // Act
       renderPdfApp({ src: 'Documents/report.pdf' });
 
-      // Assert
-      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute('src', 'Documents/report.pdf');
+      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
+      const base = import.meta.env.BASE_URL as string;
+      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute(
+        'src',
+        `${base}Documents/report.pdf`,
+      );
     });
 
     it('should have an accessible label', () => {
@@ -170,11 +175,15 @@ describe('PdfApp', () => {
       // Act
       fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
 
-      // Assert
+      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
+      const base = import.meta.env.BASE_URL as string;
       expect(
         screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
       ).not.toBeInTheDocument();
-      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute('src', 'Desktop/report.pdf');
+      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute(
+        'src',
+        `${base}Desktop/report.pdf`,
+      );
     });
   });
 

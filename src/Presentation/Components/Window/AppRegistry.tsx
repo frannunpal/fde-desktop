@@ -16,6 +16,7 @@ import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
 import DeviceInfoApp from '@presentation/Components/Apps/DeviceInfoApp/DeviceInfoApp';
 import WelcomeApp from '@presentation/Components/Apps/WelcomeApp';
+import MenuEditApp from '@presentation/Components/Apps/MenuEditApp/MenuEditApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 
 import { buildImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/buildImageViewerMenuBar';
@@ -127,6 +128,9 @@ const registry: Record<string, AppRegistryEntry> = {
   },
   'device-info': {
     component: DeviceInfoApp,
+  },
+  menuedit: {
+    component: MenuEditApp,
   },
 };
 

@@ -1,3 +1,7 @@
+import { BREAKPOINTS, DEFAULT_VIEWPORT } from './breakpoints';
+
+export { BREAKPOINTS, DEFAULT_VIEWPORT };
+
 // Taskbar constants
 export const TASKBAR_HEIGHT = 48;
 export const TASKBAR_HEIGHT_WITH_MARGIN = 56; // 48 + 8px padding/gap
@@ -11,6 +15,6 @@ export const ICON_COLUMN_WIDTH = 80;
 export const ICON_ROW_HEIGHT = 80;
 export const ICON_MARGIN = 20;
 
-// Default viewport (fallback when not measured)
-export const DEFAULT_VIEWPORT_WIDTH = 1280;
-export const DEFAULT_VIEWPORT_HEIGHT = 800;
+// Default viewport (re-exported from breakpoints for backwards compatibility)
+export const DEFAULT_VIEWPORT_WIDTH = DEFAULT_VIEWPORT.WIDTH;
+export const DEFAULT_VIEWPORT_HEIGHT = DEFAULT_VIEWPORT.HEIGHT;

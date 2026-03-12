@@ -404,9 +404,44 @@ describe('useAppName', () => {
 
 The mock supports all translation namespaces and languages (`en`, `es`).
 
+### E2E Test Helpers: launcherHelpers
+
+For Playwright E2E tests, use `launcherHelpers.ts` to interact with the Launcher:
+
+```typescript
+import {
+  openLauncher,
+  openAppFromLauncher,
+  searchInLauncher,
+  closeLauncher,
+  getVisibleAppsInLauncher,
+} from '@/Shared/Testing/Utils/launcherHelpers';
+
+// Open the launcher panel
+await openLauncher(page);
+
+// Open an app by searching for it
+await openAppFromLauncher(page, 'Notepad');
+
+// Search without opening
+await searchInLauncher(page, 'pdf');
+
+// Get all visible apps
+const appNames = await getVisibleAppsInLauncher(page);
+
+// Close the launcher
+await closeLauncher(page);
+```
+
+These helpers handle waiting for the launcher panel and search input to be ready, making E2E tests more reliable.
+
+**Location**: `src/Shared/Testing/Utils/launcherHelpers.ts`
+
 ## Testing with i18n
 
 The test setup includes mocks for both `react-i18next` and `i18next` in `src/Shared/Testing/__mocks__/jsdom-setup.tsx`:
+
+{% raw %}
 
 ```typescript
 // The mock returns translation keys as values with namespace support
@@ -446,6 +481,8 @@ vi.mock('i18next', () => ({
   },
 }));
 ```
+
+{% endraw %}
 
 For tests, prefer using translation keys or aria-labels:
 

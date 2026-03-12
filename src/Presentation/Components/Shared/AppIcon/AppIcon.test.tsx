@@ -13,6 +13,11 @@ vi.mock('@presentation/Hooks/useBiIcon', () => ({
     name ? <svg data-testid="bi-icon" {...props} /> : null,
 }));
 
+vi.mock('@presentation/Hooks/useVscIcon', () => ({
+  useVscIconElement: (name: string, props?: { size?: number }) =>
+    name ? <svg data-testid="vsc-icon" {...props} /> : null,
+}));
+
 const { default: AppIcon } = await import('./AppIcon');
 
 describe('AppIcon', () => {
@@ -28,6 +33,13 @@ describe('AppIcon', () => {
 
     expect(screen.getByTestId('bi-icon')).toBeInTheDocument();
     expect(screen.queryByText('🔗')).not.toBeInTheDocument();
+  });
+
+  it('should render the vsc icon when fcIcon starts with Vsc', () => {
+    render(<AppIcon fcIcon="VscGame" fallback="🎮" />);
+
+    expect(screen.getByTestId('vsc-icon')).toBeInTheDocument();
+    expect(screen.queryByText('🎮')).not.toBeInTheDocument();
   });
 
   it('should render the fallback when fcIcon is absent', () => {

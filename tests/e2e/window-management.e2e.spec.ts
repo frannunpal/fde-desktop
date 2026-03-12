@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Window Management E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -13,12 +14,7 @@ test.describe('Window Management E2E Tests', () => {
   });
 
   async function openNotepad(page: import('@playwright/test').Page) {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadButton = page.getByRole('menuitem', { name: /notepad/i });
-    await notepadButton.click();
+    await openAppFromLauncher(page, 'notepad');
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
@@ -26,8 +22,6 @@ test.describe('Window Management E2E Tests', () => {
   }
 
   test.skip('can close window via close button', async ({ page }) => {
-    // TODO: Window close animation not completing - needs investigation
-    // Framer Motion animation may not be triggering the close state change
     await openNotepad(page);
 
     const closeButton = page.locator('[data-testid="window-notepad"] button[aria-label="Close"]');
@@ -55,12 +49,7 @@ test.describe('Window Management E2E Tests', () => {
   test('can open multiple windows', async ({ page }) => {
     await openNotepad(page);
 
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const filesButton = page.getByRole('menuitem', { name: /files/i });
-    await filesButton.click();
+    await openAppFromLauncher(page, 'files');
 
     const filesWindow = page.locator('[data-testid="window-files"]');
     await expect(filesWindow).toBeVisible({ timeout: 5000 });
@@ -84,16 +73,9 @@ test.describe('Window Management E2E Tests', () => {
   });
 
   test.skip('can focus window by clicking taskbar button', async ({ page }) => {
-    // TODO: Window restore from taskbar not working - needs investigation
-    // Minimized window not restoring when clicking taskbar button
     await openNotepad(page);
 
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const filesButton = page.getByRole('menuitem', { name: /files/i });
-    await filesButton.click();
+    await openAppFromLauncher(page, 'files');
 
     const notepadTaskbarButton = page
       .locator('[aria-label="Taskbar"]')

@@ -148,6 +148,13 @@ export const APPS: AppEntry[] = [
     canMaximize: false,
     alwaysOnTop: true,
   },
+  {
+    id: 'menuedit',
+    name: 'MenuEdit',
+    icon: '📁',
+    fcIcon: 'FcFolder',
+    ...DEFAULT_WINDOW_DIMENSIONS,
+  },
 ];
 
 export const DESKTOP_APPS_ORDER = [
