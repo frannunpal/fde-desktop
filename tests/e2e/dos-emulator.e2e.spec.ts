@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('DOS Emulator E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -14,25 +15,14 @@ test.describe('DOS Emulator E2E Tests', () => {
 
   test.describe('DOS Emulator App (no autoLoad)', () => {
     test('can open DOS Emulator from launcher', async ({ page }) => {
-      const launcherButton = page.locator('[aria-label="Launcher"]');
-      await launcherButton.click();
-      await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-      const dosEmulatorButton = page.getByRole('menuitem', { name: /dos.*emulator/i });
-      await expect(dosEmulatorButton).toBeVisible();
-      await dosEmulatorButton.click();
+      await openAppFromLauncher(page, 'dos');
 
       const dosWindow = page.locator('[data-testid="window-dos-emulator"]');
       await expect(dosWindow).toBeVisible({ timeout: 5000 });
     });
 
     test('shows empty state with Open button when no game loaded', async ({ page }) => {
-      const launcherButton = page.locator('[aria-label="Launcher"]');
-      await launcherButton.click();
-      await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-      const dosEmulatorButton = page.getByRole('menuitem', { name: /dos.*emulator/i });
-      await dosEmulatorButton.click();
+      await openAppFromLauncher(page, 'dos');
 
       const dosWindow = page.locator('[data-testid="window-dos-emulator"]');
       await expect(dosWindow).toBeVisible({ timeout: 5000 });
@@ -45,12 +35,7 @@ test.describe('DOS Emulator E2E Tests', () => {
     });
 
     test('shows Open button in header for DOS Emulator', async ({ page }) => {
-      const launcherButton = page.locator('[aria-label="Launcher"]');
-      await launcherButton.click();
-      await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-      const dosEmulatorButton = page.getByRole('menuitem', { name: /dos.*emulator/i });
-      await dosEmulatorButton.click();
+      await openAppFromLauncher(page, 'dos');
 
       const dosWindow = page.locator('[data-testid="window-dos-emulator"]');
       await expect(dosWindow).toBeVisible({ timeout: 5000 });
@@ -66,15 +51,7 @@ test.describe('DOS Emulator E2E Tests', () => {
     });
 
     test('file picker state is controlled by pickerOpen', async ({ page }) => {
-      // This test verifies that the Open button exists and is functional
-      // The actual file picker opening is unit tested in DosEmulatorApp.test.tsx
-      // E2E testing of React state changes in headless Chrome is inherently flaky
-      const launcherButton = page.locator('[aria-label="Launcher"]');
-      await launcherButton.click();
-      await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-      const dosEmulatorButton = page.getByRole('menuitem', { name: /dos.*emulator/i });
-      await dosEmulatorButton.click();
+      await openAppFromLauncher(page, 'dos');
 
       const dosWindow = page.locator('[data-testid="window-dos-emulator"]');
       await expect(dosWindow).toBeVisible({ timeout: 5000 });
@@ -241,12 +218,7 @@ test.describe('DOS Emulator E2E Tests', () => {
 
   test.describe('File Opening from Files App', () => {
     test('can open .jsdos file from Files app', async ({ page }) => {
-      const launcherButton = page.locator('[aria-label="Launcher"]');
-      await launcherButton.click();
-      await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-      const filesButton = page.getByRole('menuitem', { name: /files/i });
-      await filesButton.click();
+      await openAppFromLauncher(page, 'files');
 
       const filesWindow = page.locator('[data-testid="window-files"]');
       await expect(filesWindow).toBeVisible({ timeout: 5000 });

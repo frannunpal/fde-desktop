@@ -1062,4 +1062,172 @@ describe('desktopStore', () => {
       expect(afterReorder[0].appId).toBe(beforeReorder[beforeReorder.length - 1].appId);
     });
   });
+
+  // ── Launcher Folders ───────────────────────────────────────────────────────
+  describe('launcherFolders', () => {
+    it('should initialize with predefined folders', () => {
+      const { launcherFolders } = useDesktopStore.getState();
+
+      expect(launcherFolders.length).toBeGreaterThan(0);
+      expect(launcherFolders.every(f => f.isPredefined)).toBe(true);
+    });
+
+    it('should create a custom launcher folder', () => {
+      const folder = useDesktopStore.getState().createLauncherFolder({
+        name: 'My Custom Folder',
+        fcIcon: 'FcFolder',
+        appIds: ['notepad'],
+      });
+
+      expect(folder.name).toBe('My Custom Folder');
+      expect(folder.fcIcon).toBe('FcFolder');
+      expect(folder.appIds).toEqual(['notepad']);
+      expect(folder.isPredefined).toBe(false);
+
+      const { launcherFolders } = useDesktopStore.getState();
+      expect(launcherFolders.find(f => f.id === folder.id)).toBeDefined();
+    });
+
+    it('should update a launcher folder', () => {
+      const folder = useDesktopStore.getState().createLauncherFolder({
+        name: 'Test Folder',
+        fcIcon: 'FcFolder',
+      });
+
+      useDesktopStore.getState().updateLauncherFolder(folder.id, {
+        name: 'Updated Name',
+        fcIcon: 'FcGamepad',
+      });
+
+      const { launcherFolders } = useDesktopStore.getState();
+      const updated = launcherFolders.find(f => f.id === folder.id);
+
+      expect(updated?.name).toBe('Updated Name');
+      expect(updated?.fcIcon).toBe('FcGamepad');
+    });
+
+    it('should not update id or isPredefined through updateLauncherFolder', () => {
+      const folder = useDesktopStore.getState().createLauncherFolder({
+        name: 'Test Folder',
+        fcIcon: 'FcFolder',
+      });
+
+      useDesktopStore.getState().updateLauncherFolder(folder.id, {
+        name: 'New Name',
+      });
+
+      const { launcherFolders } = useDesktopStore.getState();
+      const updated = launcherFolders.find(f => f.id === folder.id);
+
+      expect(updated?.id).toBe(folder.id);
+      expect(updated?.isPredefined).toBe(false);
+    });
+
+    it('should delete a custom launcher folder', () => {
+      const folder = useDesktopStore.getState().createLauncherFolder({
+        name: 'To Delete',
+        fcIcon: 'FcFolder',
+      });
+
+      useDesktopStore.getState().deleteLauncherFolder(folder.id);
+
+      const { launcherFolders } = useDesktopStore.getState();
+      expect(launcherFolders.find(f => f.id === folder.id)).toBeUndefined();
+    });
+
+    it('should not delete a predefined folder', () => {
+      const { launcherFolders: initial } = useDesktopStore.getState();
+      const predefinedFolder = initial.find(f => f.isPredefined);
+
+      if (predefinedFolder) {
+        useDesktopStore.getState().deleteLauncherFolder(predefinedFolder.id);
+
+        const { launcherFolders } = useDesktopStore.getState();
+        expect(launcherFolders.find(f => f.id === predefinedFolder.id)).toBeDefined();
+      }
+    });
+
+    it('should move launcher folder to new order', () => {
+      const folder1 = useDesktopStore.getState().createLauncherFolder({
+        name: 'Folder 1',
+        fcIcon: 'FcFolder',
+        order: 10,
+      });
+      const folder2 = useDesktopStore.getState().createLauncherFolder({
+        name: 'Folder 2',
+        fcIcon: 'FcFolder',
+        order: 20,
+      });
+
+      useDesktopStore.getState().moveLauncherFolder(folder1.id, 30);
+
+      const { launcherFolders } = useDesktopStore.getState();
+      const f1 = launcherFolders.find(f => f.id === folder1.id);
+      const f2 = launcherFolders.find(f => f.id === folder2.id);
+
+      expect(f1?.order).toBe(30);
+      expect(f2?.order).toBe(20);
+    });
+
+    it('should add app to folder', () => {
+      const folder = useDesktopStore.getState().createLauncherFolder({
+        name: 'Test',
+        fcIcon: 'FcFolder',
+        appIds: ['notepad'],
+      });
+
+      useDesktopStore.getState().addAppToFolder('terminal', folder.id);
+
+      const { launcherFolders } = useDesktopStore.getState();
+      const updated = launcherFolders.find(f => f.id === folder.id);
+
+      expect(updated?.appIds).toContain('notepad');
+      expect(updated?.appIds).toContain('terminal');
+    });
+
+    it('should not duplicate app in folder', () => {
+      const folder = useDesktopStore.getState().createLauncherFolder({
+        name: 'Test',
+        fcIcon: 'FcFolder',
+        appIds: ['notepad'],
+      });
+
+      useDesktopStore.getState().addAppToFolder('notepad', folder.id);
+
+      const { launcherFolders } = useDesktopStore.getState();
+      const updated = launcherFolders.find(f => f.id === folder.id);
+
+      expect(updated?.appIds).toEqual(['notepad']);
+    });
+
+    it('should remove app from folder', () => {
+      const folder = useDesktopStore.getState().createLauncherFolder({
+        name: 'Test',
+        fcIcon: 'FcFolder',
+        appIds: ['notepad', 'terminal'],
+      });
+
+      useDesktopStore.getState().removeAppFromFolder('notepad', folder.id);
+
+      const { launcherFolders } = useDesktopStore.getState();
+      const updated = launcherFolders.find(f => f.id === folder.id);
+
+      expect(updated?.appIds).toEqual(['terminal']);
+    });
+
+    it('should persist launcher folders to localStorage', () => {
+      useDesktopStore.getState().createLauncherFolder({
+        name: 'Persisted Folder',
+        fcIcon: 'FcFolder',
+      });
+
+      const state = localStorageMock.getItem('fran-desktop');
+      const parsed = JSON.parse(state ?? '{}');
+
+      expect(parsed.state.launcherFolders).toBeDefined();
+      expect(
+        parsed.state.launcherFolders.some((f: { name: string }) => f.name === 'Persisted Folder'),
+      ).toBe(true);
+    });
+  });
 });

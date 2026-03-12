@@ -25,14 +25,38 @@
   bottom: 56px;
   left: 8px;
   width: 260px;
+  max-height: calc(100vh - 100px);
   border-radius: var(--radius-lg);
   padding: 12px;
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(64px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   z-index: 9998;
+}
+
+.searchContainer {
+  flex-shrink: 0;
+}
+
+.searchInput {
+  font-size: 12px !important;
+}
+
+.scrollContainer {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.appsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .appButton {

@@ -34,6 +34,7 @@ Pure business entities live here. No external dependencies, no React, nothing. J
 - **Window.ts**: Factory for creating window entities
 - **FileSystem.ts**: Factories for file system nodes (files and folders)
 - **DesktopIcon.ts**: Factory for desktop icons
+- **LauncherFolder.ts**: Factory for creating launcher folder entities (predefined and custom folders that organize apps in the Launcher)
 
 ### Application Layer (`src/Application/`)
 
@@ -64,15 +65,15 @@ This is where all the React stuff lives:
 - **Components/**: UI components (Window, Taskbar, DesktopIcon, Apps, etc.)
   - **Taskbar/**: The bottom bar showing open windows and system controls
   - **TaskbarContextMenu/**: Right-click menu for taskbar items (window controls: minimize, maximize, restore, exit)
-  - **Launcher/**: Start menu / app launcher with settings sections
+  - **Launcher/**: Start menu / app launcher with settings sections and collapsible folders
   - **Window/**: Draggable, resizable window component using react-rnd
     - **AppRegistry.tsx**: Central registry that maps app IDs to components and menu bar builders
     - **AppReadyContext.tsx**: React context for app-window communication
     - **useAppReady.ts**: Hook to access notifyReady and getContentData from context
   - **DesktopIcon/**: Icons on the desktop that open apps
-  - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator)
-  - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n, useLanguageSync, useAppName, useResolvedUrl)
+  - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator, MenuEdit)
+  - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, CollapsibleSection, etc.)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
@@ -426,3 +427,42 @@ Store functions for managing desktop icon positions:
 - **mergeDesktopApps**: Merges new app icons without duplicates
 
 Icons maintain sort order: apps > folders > files (alphabetical within each group).
+
+### Launcher Folders
+
+Apps can now be organized into folders in the Launcher:
+
+- **Predefined folders**: Social Links, Office and media, Programming, Games (defined in `launcherFolders.ts`)
+- **Custom folders**: Users can create/rename/delete custom folders via MenuEditApp
+- **Drag & drop**: Apps can be moved between folders using drag and drop
+- **Search**: Filter apps by name, automatically expands all folders when searching
+- **Translations**: Predefined folder names are translated via i18n
+
+Key components:
+
+- `LauncherFolder` entity in Domain layer
+- `Launcher` component with collapsible folders and search
+- `MenuEditApp` for folder management
+- `CollapsibleSection` shared component
+- Drag & drop system built on `@dnd-kit/core`
+
+New hooks:
+
+- `useFolderName`: Translate predefined folder names
+- `useTaskbarHeight`: Measure context menu height for positioning
+- `useSearchFilter`: Generic search filtering
+- `useCollapsible`: Manage expand/collapse state
+- `useDragDrop/*`: Complete drag & drop system
+
+New store state:
+
+- `launcherFolders`: Array of folder entities in desktopStore
+- Actions: `setLauncherFolders`, `createLauncherFolder`, `updateLauncherFolder`, `deleteLauncherFolder`, `addAppToFolder`, `removeAppFromFolder`
+
+### Taskbar Context Menu
+
+Right-click on taskbar buttons shows context menu with window controls:
+
+- Minimize, Maximize, Restore, Close
+- Dynamic positioning above taskbar
+- State-aware options (only shows applicable actions)

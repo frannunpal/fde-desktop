@@ -16,6 +16,7 @@ const APP_ID_TO_TRANSLATION_KEY: Record<string, string> = {
   terminal: 'terminal',
   'device-info': 'deviceInfo',
   welcome: 'welcome',
+  menuedit: 'menuedit',
 };
 
 export function useAppName(appId: string | undefined): string {

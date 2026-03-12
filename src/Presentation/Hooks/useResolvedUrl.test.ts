@@ -30,9 +30,25 @@ describe('useResolvedUrl', () => {
     expect(result.current).toBeUndefined();
   });
 
-  it('returns url as-is for non-idb URLs', () => {
-    const { result } = renderHook(() => useResolvedUrl('https://example.com/image.png'));
-    expect(result.current).toBe('https://example.com/image.png');
+  it('returns url as-is for https URLs', () => {
+    const { result } = renderHook(() => useResolvedUrl('https://example.com/file.pdf'));
+    expect(result.current).toBe('https://example.com/file.pdf');
+  });
+
+  it('returns url as-is for http URLs', () => {
+    const { result } = renderHook(() => useResolvedUrl('http://example.com/file.pdf'));
+    expect(result.current).toBe('http://example.com/file.pdf');
+  });
+
+  it('returns url as-is for absolute paths', () => {
+    const { result } = renderHook(() => useResolvedUrl('/absolute/path/file.pdf'));
+    expect(result.current).toBe('/absolute/path/file.pdf');
+  });
+
+  it('prepends BASE_URL to relative URLs', () => {
+    const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_English.pdf'));
+    const expectedBase = import.meta.env.BASE_URL as string;
+    expect(result.current).toBe(`${expectedBase}Desktop/CV_2026_English.pdf`);
   });
 
   it('resolves idb:// URL to blob URL', async () => {

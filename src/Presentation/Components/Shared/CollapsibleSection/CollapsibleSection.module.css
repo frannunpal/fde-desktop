@@ -1,0 +1,52 @@
+.header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  gap: 6px;
+}
+
+.header:hover {
+  background-color: var(--mantine-color-gray-1);
+}
+
+[data-mantine-color-scheme='dark'] .header:hover {
+  background-color: var(--mantine-color-dark-5);
+}
+
+.iconContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.expandIcon {
+  color: var(--mantine-color-gray-6);
+}
+
+[data-mantine-color-scheme='dark'] .expandIcon {
+  color: var(--mantine-color-gray-5);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  padding-left: 24px;
+}

@@ -15,7 +15,14 @@
     "dosEmulator": "Emulador DOS",
     "doom": "DOOM",
     "deviceInfo": "Info del dispositivo",
-    "welcome": "Bienvenido"
+    "welcome": "Bienvenido",
+    "menuedit": "Editar lanzador"
+  },
+  "folders": {
+    "socialLinks": "Enlaces sociales",
+    "office": "Oficina y medios",
+    "programming": "Programación",
+    "games": "Juegos"
   },
   "descriptions": {
     "notepad": "Editor Markdown con barra de herramientas",

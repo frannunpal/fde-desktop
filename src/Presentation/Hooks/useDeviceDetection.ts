@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { BREAKPOINTS } from '@/Shared/Constants/breakpoints';
 
 export interface DeviceInfo {
   isMobile: boolean;
@@ -10,25 +11,20 @@ export interface DeviceInfo {
   screenHeight: number;
 }
 
-const BREAKPOINTS = {
-  mobile: 768,
-  tablet: 1024,
-};
-
 const getIsMobile = (): boolean => {
   const width = window.innerWidth;
   const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
-  return width < BREAKPOINTS.mobile || isCoarsePointer;
+  return width < BREAKPOINTS.MOBILE || isCoarsePointer;
 };
 
 const getIsTablet = (): boolean => {
   const width = window.innerWidth;
-  return width >= BREAKPOINTS.mobile && width < BREAKPOINTS.tablet;
+  return width >= BREAKPOINTS.MOBILE && width < BREAKPOINTS.TABLET;
 };
 
 const getIsDesktop = (): boolean => {
   const width = window.innerWidth;
-  return width >= BREAKPOINTS.tablet;
+  return width >= BREAKPOINTS.TABLET;
 };
 
 const getIsPortrait = (): boolean => {

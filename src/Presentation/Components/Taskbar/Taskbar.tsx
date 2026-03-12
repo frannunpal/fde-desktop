@@ -87,6 +87,13 @@ const Taskbar: FC = () => {
 
   const windowMenu = useContextMenu(-8);
   const panelMenu = useContextMenu(-8);
+  const launcherMenu = useContextMenu(0);
+
+  const handleLauncherContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    launcherMenu.open(e);
+  };
 
   const openWindows = windows.filter(w => w.isOpen);
 
@@ -108,7 +115,7 @@ const Taskbar: FC = () => {
         aria-label="Taskbar"
         onContextMenu={panelMenu.open}
       >
-        <Launcher fcIcon={launcherIcon} />
+        <Launcher fcIcon={launcherIcon} onContextMenu={handleLauncherContextMenu} />
         {openWindows.map(win => (
           <WindowButton
             key={win.id}
@@ -209,7 +216,14 @@ const Taskbar: FC = () => {
       <TaskbarContextMenu
         windowMenuOpened={windowMenu.opened}
         panelMenuOpened={panelMenu.opened}
-        menuPosition={windowMenu.opened ? windowMenu.position : panelMenu.position}
+        launcherMenuOpened={launcherMenu.opened}
+        menuPosition={
+          windowMenu.opened
+            ? windowMenu.position
+            : panelMenu.opened
+              ? panelMenu.position
+              : launcherMenu.position
+        }
         targetWindowId={targetWindowId}
         targetWindowState={targetWindowState}
         onCloseWindow={closeWindow}
@@ -218,6 +232,7 @@ const Taskbar: FC = () => {
         onRestoreWindow={restoreWindow}
         onWindowMenuClose={windowMenu.close}
         onPanelMenuClose={panelMenu.close}
+        onLauncherMenuClose={launcherMenu.close}
       />
     </>
   );

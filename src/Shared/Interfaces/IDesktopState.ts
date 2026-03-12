@@ -7,6 +7,7 @@ import type { DesktopIconInput } from '@/Shared/Types/DesktopIconTypes';
 import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
 import type { FsManifest } from '@/Infrastructure/Adapters/IndexedDBFileSystem';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
+import type { LauncherFolder, LauncherFolderInput } from '@domain/Entities/LauncherFolder';
 
 export type ClipboardAction = 'copy' | 'cut' | null;
 
@@ -83,6 +84,19 @@ export interface DesktopState {
   filesSortMode: DesktopSortMode;
   setDesktopSortMode: (mode: DesktopSortMode) => void;
   setFilesSortMode: (mode: DesktopSortMode) => void;
+
+  // Launcher folders slice
+  launcherFolders: LauncherFolder[];
+  setLauncherFolders: (folders: LauncherFolder[]) => void;
+  createLauncherFolder: (input: LauncherFolderInput) => LauncherFolder;
+  updateLauncherFolder: (
+    id: string,
+    updates: Partial<Omit<LauncherFolder, 'id' | 'isPredefined'>>,
+  ) => void;
+  deleteLauncherFolder: (id: string) => void;
+  moveLauncherFolder: (id: string, newOrder: number) => void;
+  addAppToFolder: (appId: string, folderId: string) => void;
+  removeAppFromFolder: (appId: string, folderId: string) => void;
 }
 
 export interface NotificationItem {

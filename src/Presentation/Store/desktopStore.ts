@@ -3,6 +3,11 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { WindowManagerAdapter } from '@infrastructure/Adapters/WindowManagerAdapter';
 import { IndexedDBFileSystem } from '@infrastructure/Adapters/IndexedDBFileSystem';
 import { createDesktopIcon } from '@domain/Entities/DesktopIcon';
+import {
+  createLauncherFolder,
+  updateLauncherFolder as updateFolder,
+} from '@domain/Entities/LauncherFolder';
+import { DEFAULT_LAUNCHER_FOLDERS } from '@shared/Constants/launcherFolders';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import { sortDesktopIconsByMode } from '@/Shared/Utils/sortNodes';
@@ -576,6 +581,61 @@ export const useDesktopStore = create<DesktopState>()(
       setFilesSortMode: mode => {
         set({ filesSortMode: mode });
       },
+
+      // ── Launcher folders ─────────────────────────────────────────────────────
+      launcherFolders: DEFAULT_LAUNCHER_FOLDERS,
+
+      setLauncherFolders: folders => {
+        set({ launcherFolders: folders });
+      },
+
+      createLauncherFolder: input => {
+        const folder = createLauncherFolder(input);
+        set(state => ({
+          launcherFolders: [...state.launcherFolders, folder].sort((a, b) => a.order - b.order),
+        }));
+        return folder;
+      },
+
+      updateLauncherFolder: (id, updates) => {
+        set(state => ({
+          launcherFolders: state.launcherFolders.map(f =>
+            f.id === id ? updateFolder(f, updates) : f,
+          ),
+        }));
+      },
+
+      deleteLauncherFolder: id => {
+        set(state => ({
+          launcherFolders: state.launcherFolders.filter(f => f.id !== id || f.isPredefined),
+        }));
+      },
+
+      moveLauncherFolder: (id, newOrder) => {
+        set(state => ({
+          launcherFolders: state.launcherFolders
+            .map(f => (f.id === id ? { ...f, order: newOrder } : f))
+            .sort((a, b) => a.order - b.order),
+        }));
+      },
+
+      addAppToFolder: (appId, folderId) => {
+        set(state => ({
+          launcherFolders: state.launcherFolders.map(f =>
+            f.id === folderId && !f.appIds.includes(appId)
+              ? { ...f, appIds: [...f.appIds, appId] }
+              : f,
+          ),
+        }));
+      },
+
+      removeAppFromFolder: (appId, folderId) => {
+        set(state => ({
+          launcherFolders: state.launcherFolders.map(f =>
+            f.id === folderId ? { ...f, appIds: f.appIds.filter(id => id !== appId) } : f,
+          ),
+        }));
+      },
     }),
     {
       name: 'fran-desktop',
@@ -585,6 +645,7 @@ export const useDesktopStore = create<DesktopState>()(
         icons: state.icons,
         desktopSortMode: state.desktopSortMode,
         filesSortMode: state.filesSortMode,
+        launcherFolders: state.launcherFolders,
       }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DesktopState>;
@@ -610,7 +671,20 @@ export const useDesktopStore = create<DesktopState>()(
             };
           });
         windowManager.loadWindows(mergedWindows);
-        return { ...current, ...p, windows: mergedWindows };
+
+        // Merge launcher folders: ensure predefined folders are always present
+        const predefinedIds = new Set(DEFAULT_LAUNCHER_FOLDERS.map(f => f.id));
+        const customFolders = (p.launcherFolders ?? []).filter(f => !predefinedIds.has(f.id));
+        const mergedLauncherFolders = [...DEFAULT_LAUNCHER_FOLDERS, ...customFolders].sort(
+          (a, b) => a.order - b.order,
+        );
+
+        return {
+          ...current,
+          ...p,
+          windows: mergedWindows,
+          launcherFolders: mergedLauncherFolders,
+        };
       },
     },
   ),

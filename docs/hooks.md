@@ -304,6 +304,129 @@ const iconElement = useVscIconElement('VscFile', { size: 24 });
 
 ---
 
+### useFolderName
+
+Returns the translated name for predefined folders (Games, Office, etc.) or the original name for custom folders.
+
+```typescript
+const folderName = useFolderName(folder);
+// Predefined: { id: 'launcher-folder-games', name: 'Games', isPredefined: true }
+//   → Returns translated "Games" (via apps:folders.games)
+// Custom: { id: 'uuid', name: 'My Folder', isPredefined: false }
+//   → Returns "My Folder" (no translation)
+```
+
+Uses i18n to translate predefined folder names while preserving custom folder names as-is. The hook checks `folder.isPredefined` and looks up the translation key from `FOLDER_ID_TO_TRANSLATION_KEY`.
+
+**Location**: `src/Presentation/Hooks/useFolderName.ts`
+
+---
+
+### useTaskbarHeight
+
+Measures the height of a context menu for dynamic positioning above the taskbar. Returns a ref to attach to the menu element and the measured height.
+
+```typescript
+const { menuRef, menuHeight } = useTaskbarHeight(opened);
+
+// Use menuRef on the menu element
+<div ref={menuRef} style={{ bottom: menuHeight + TASKBAR_HEIGHT }}>
+  {/* menu content */}
+</div>
+```
+
+Uses `useLayoutEffect` to measure after the menu renders. Useful for positioning context menus dynamically based on their content.
+
+**Location**: `src/Presentation/Hooks/useTaskbarHeight.ts`
+
+---
+
+### useSearchFilter
+
+Generic hook for filtering items by search query. Works with any item type and customizable search text extraction.
+
+```typescript
+const filteredApps = useSearchFilter(apps, searchQuery, app => app.name);
+const filteredFolders = useSearchFilter(folders, searchQuery, folder => folder.name);
+```
+
+- Returns all items if search query is empty
+- Case-insensitive matching
+- Memoized for performance
+
+**Location**: `src/Presentation/Hooks/useSearchFilter.ts`
+
+---
+
+### useCollapsible
+
+Manages expand/collapse state for collapsible sections (like folders in the Launcher).
+
+```typescript
+const { expanded, toggle, expand, collapse, expandAll, collapseAll, isExpanded } = useCollapsible();
+
+// Toggle a single item
+toggle('folder-1');
+
+// Check if expanded
+if (isExpanded('folder-1')) {
+  /* ... */
+}
+
+// Expand multiple items at once
+expandAll(['folder-1', 'folder-2', 'folder-3']);
+
+// Collapse all
+collapseAll();
+```
+
+Returns a Set of expanded item IDs and functions to manipulate it. Used by the Launcher to manage folder expansion state.
+
+**Location**: `src/Presentation/Hooks/useCollapsible.ts`
+
+---
+
+### useDragDrop (Drag & Drop System)
+
+A complete drag and drop system built on `@dnd-kit/core`. Provides hooks and components for dragging apps between folders in the Launcher and MenuEditApp.
+
+```typescript
+// Wrap your app with DragDropProvider
+<DragDropProvider onDrop={handleDrop}>
+  <MyComponent />
+  <DragOverlayComponent />
+</DragDropProvider>
+
+// Make items draggable
+const { attributes, listeners, setNodeRef, isDragging, style } = useDraggableItem({
+  item: { type: 'app', id: 'notepad', name: 'Notepad', sourceId: 'folder-1', sourceType: 'launcher-folder' },
+  disabled: false,
+});
+
+// Make areas droppable
+const { setNodeRef, isOver, active } = useDroppableArea({
+  target: { type: 'launcher-folder', id: 'folder-2', name: 'Office', accepts: ['app'] },
+});
+
+// Access drag state from anywhere in the provider tree
+const { activeItem, overTarget } = useDragDropState();
+```
+
+**Types:**
+
+- `DragItemType`: 'app' | 'file' | 'folder'
+- `DropTargetType`: 'launcher-folder' | 'filesystem-folder' | 'desktop' | 'available-apps'
+- `DragItemData`: Item being dragged (type, id, name, source info, metadata)
+- `DropTarget`: Drop target definition (type, id, name, accepts)
+
+**Custom Modifier:**
+
+- `snapCenterToCursor`: Centers the drag overlay on the cursor position for better UX
+
+**Location**: `src/Presentation/Hooks/useDragDrop/`
+
+---
+
 ## notifyReady (Not a Hook, But Important)
 
 While not a hook, `notifyReady` is a callback passed to app components via `WindowContentProps`. Use it to communicate from your app to the window/menu bar:

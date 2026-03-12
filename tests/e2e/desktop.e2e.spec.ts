@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher, openLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Desktop E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -25,34 +26,21 @@ test.describe('Desktop E2E Tests', () => {
   });
 
   test('launcher opens and shows apps', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
+    await openLauncher(page);
 
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadButton = page.getByRole('menuitem', { name: /notepad/i });
-    await expect(notepadButton).toBeVisible();
+    const searchInput = page.getByPlaceholder(/search/i);
+    await expect(searchInput).toBeVisible();
   });
 
   test('can open notepad from launcher', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadButton = page.getByRole('menuitem', { name: /notepad/i });
-    await notepadButton.click();
+    await openAppFromLauncher(page, 'notepad');
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
   });
 
   test('can open files app from launcher', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const filesButton = page.getByRole('menuitem', { name: /files/i });
-    await filesButton.click();
+    await openAppFromLauncher(page, 'files');
 
     const filesWindow = page.locator('[data-testid="window-files"]');
     await expect(filesWindow).toBeVisible({ timeout: 5000 });

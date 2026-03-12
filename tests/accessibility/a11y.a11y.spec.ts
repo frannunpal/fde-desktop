@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher, openLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Accessibility Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -60,9 +61,11 @@ test.describe('Accessibility Tests', () => {
   });
 
   test('app buttons in launcher have accessible names', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
+    await openLauncher(page);
+
+    const searchInput = page.getByPlaceholder(/search/i);
+    await searchInput.fill('notepad');
+    await page.waitForTimeout(100);
 
     const appButtons = page.locator('[role="menuitem"]');
 
@@ -77,12 +80,7 @@ test.describe('Accessibility Tests', () => {
   });
 
   test('windows have accessible names', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadButton = page.getByRole('menuitem', { name: /notepad/i });
-    await notepadButton.click();
+    await openAppFromLauncher(page, 'notepad');
 
     const window = page.locator('[data-testid="window-notepad"]');
     await expect(window).toBeVisible({ timeout: 5000 });
@@ -93,12 +91,7 @@ test.describe('Accessibility Tests', () => {
   });
 
   test('window close button has accessible label', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadButton = page.getByRole('menuitem', { name: /notepad/i });
-    await notepadButton.click();
+    await openAppFromLauncher(page, 'notepad');
 
     const window = page.locator('[data-testid="window-notepad"]');
     await expect(window).toBeVisible({ timeout: 5000 });

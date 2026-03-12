@@ -1,21 +1,5 @@
 import type { IThemeProvider, Theme, ThemeMode } from '@/Shared/Interfaces/IThemeProvider';
-
-const THEMES: Record<ThemeMode, Theme> = {
-  light: {
-    mode: 'light',
-    desktop: '#f0f4f8',
-    taskbar: 'rgba(255, 255, 255, 0.9)',
-    window: '#ffffff',
-    accent: '#339af0',
-  },
-  dark: {
-    mode: 'dark',
-    desktop: '#1a1b1e',
-    taskbar: 'rgba(26, 27, 30, 0.9)',
-    window: '#25262b',
-    accent: '#4dabf7',
-  },
-};
+import { DEFAULT_THEME_COLORS } from '@/Shared/Constants/themeColors';
 
 export class DefaultThemeProvider implements IThemeProvider {
   private mode: ThemeMode;
@@ -26,7 +10,7 @@ export class DefaultThemeProvider implements IThemeProvider {
   }
 
   getTheme(): Theme {
-    const baseTheme = THEMES[this.mode];
+    const baseTheme = DEFAULT_THEME_COLORS[this.mode];
     return {
       ...baseTheme,
       ...this.customColors,

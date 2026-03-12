@@ -15,7 +15,14 @@
     "dosEmulator": "DOS Emulator",
     "doom": "DOOM",
     "deviceInfo": "Device Info",
-    "welcome": "Welcome"
+    "welcome": "Welcome",
+    "menuedit": "Edit Launcher"
+  },
+  "folders": {
+    "socialLinks": "Social Links",
+    "office": "Office and media",
+    "programming": "Programming",
+    "games": "Games"
   },
   "descriptions": {
     "notepad": "Markdown editor with rich text toolbar",

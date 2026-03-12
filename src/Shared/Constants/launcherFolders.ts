@@ -1,0 +1,42 @@
+import { type LauncherFolder } from '@domain/Entities/LauncherFolder';
+
+export const PREDEFINED_LAUNCHER_FOLDERS: LauncherFolder[] = [
+  {
+    id: 'launcher-folder-social-links',
+    name: 'Social Links',
+    fcIcon: 'VscAccount',
+    appIds: ['github', 'linkedin'],
+    isExpanded: false,
+    isPredefined: true,
+    order: 0,
+  },
+  {
+    id: 'launcher-folder-office',
+    name: 'Office and media',
+    fcIcon: 'VscLibrary',
+    appIds: ['notepad', 'pdf', 'image-viewer'],
+    isExpanded: false,
+    isPredefined: true,
+    order: 1,
+  },
+  {
+    id: 'launcher-folder-programming',
+    name: 'Programming',
+    fcIcon: 'VscGitPullRequest',
+    appIds: ['device-info', 'storybook'],
+    isExpanded: false,
+    isPredefined: true,
+    order: 2,
+  },
+  {
+    id: 'launcher-folder-games',
+    name: 'Games',
+    fcIcon: 'VscGame',
+    appIds: ['terminal', 'dos-emulator', 'doom'],
+    isExpanded: false,
+    isPredefined: true,
+    order: 3,
+  },
+];
+
+export const DEFAULT_LAUNCHER_FOLDERS: LauncherFolder[] = [...PREDEFINED_LAUNCHER_FOLDERS];

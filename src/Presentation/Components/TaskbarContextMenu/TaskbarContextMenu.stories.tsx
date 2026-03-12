@@ -21,6 +21,7 @@ const meta: Meta<typeof TaskbarContextMenu> = {
     onRestoreWindow: () => {},
     onWindowMenuClose: () => {},
     onPanelMenuClose: () => {},
+    onLauncherMenuClose: () => {},
   },
   decorators: [
     Story => (
@@ -41,6 +42,7 @@ export const WindowMenuNormal: Story = {
   args: {
     windowMenuOpened: true,
     panelMenuOpened: false,
+    launcherMenuOpened: false,
     targetWindowState: 'normal',
   },
 };
@@ -50,6 +52,7 @@ export const WindowMenuMinimized: Story = {
   args: {
     windowMenuOpened: true,
     panelMenuOpened: false,
+    launcherMenuOpened: false,
     targetWindowState: 'minimized',
   },
 };
@@ -59,6 +62,7 @@ export const WindowMenuMaximized: Story = {
   args: {
     windowMenuOpened: true,
     panelMenuOpened: false,
+    launcherMenuOpened: false,
     targetWindowState: 'maximized',
   },
 };
@@ -67,6 +71,7 @@ export const PanelMenu: Story = {
   args: {
     windowMenuOpened: false,
     panelMenuOpened: true,
+    launcherMenuOpened: false,
   },
 };
 
@@ -74,6 +79,7 @@ export const BothClosed: Story = {
   args: {
     windowMenuOpened: false,
     panelMenuOpened: false,
+    launcherMenuOpened: false,
   },
 };
 
@@ -139,6 +145,7 @@ const TaskbarButton = ({
 const InteractiveRender = () => {
   const [windowMenuOpened, setWindowMenuOpened] = useState(false);
   const [panelMenuOpened, setPanelMenuOpened] = useState(false);
+  const [launcherMenuOpened, setLauncherMenuOpened] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ x: 0, y: 0 });
   const [targetWindowId, setTargetWindowId] = useState<string | null>(null);
   const windows = useDesktopStore(state => state.windows);
@@ -199,6 +206,7 @@ const InteractiveRender = () => {
       <TaskbarContextMenu
         windowMenuOpened={windowMenuOpened}
         panelMenuOpened={panelMenuOpened}
+        launcherMenuOpened={launcherMenuOpened}
         menuPosition={menuPosition}
         targetWindowId={targetWindowId}
         targetWindowState={targetWindowState}
@@ -220,6 +228,7 @@ const InteractiveRender = () => {
         }}
         onWindowMenuClose={() => setWindowMenuOpened(false)}
         onPanelMenuClose={() => setPanelMenuOpened(false)}
+        onLauncherMenuClose={() => setLauncherMenuOpened(false)}
       />
     </div>
   );

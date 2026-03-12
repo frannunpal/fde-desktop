@@ -89,12 +89,13 @@ describe('ImageViewerApp', () => {
     it('should set the src attribute on the img', () => {
       // Arrange
       const src = 'Desktop/photo.png';
+      const base = import.meta.env.BASE_URL as string;
 
       // Act
       renderImageViewer({ src });
 
-      // Assert
-      expect(screen.getByRole('img')).toHaveAttribute('src', src);
+      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
+      expect(screen.getByRole('img')).toHaveAttribute('src', `${base}${src}`);
     });
 
     it('should derive the alt text from the filename', () => {
@@ -175,11 +176,12 @@ describe('ImageViewerApp', () => {
       // Act
       fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
 
-      // Assert
+      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
+      const base = import.meta.env.BASE_URL as string;
       expect(
         screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
       ).not.toBeInTheDocument();
-      expect(screen.getByRole('img')).toHaveAttribute('src', 'Desktop/photo.jpg');
+      expect(screen.getByRole('img')).toHaveAttribute('src', `${base}Desktop/photo.jpg`);
     });
   });
 

@@ -39,5 +39,9 @@
     "nameAsc": "Nombre (A-Z)",
     "nameDesc": "Nombre (Z-A)",
     "byType": "Por Tipo"
+  },
+  "launcher": {
+    "title": "Launcher",
+    "editLauncher": "Editar Launcher"
   }
 }

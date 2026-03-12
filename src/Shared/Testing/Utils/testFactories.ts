@@ -4,6 +4,23 @@ import type { CreateTestIconOptions } from '../Types/testTypes';
 import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
 
 /**
+ * Create consistent timestamps for testing
+ * Uses fixed dates to ensure reproducible test results
+ */
+export const TEST_TIMESTAMPS = {
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+};
+
+/**
+ * Create timestamps with overrides
+ */
+export const createTimestamps = (overrides: { createdAt?: Date; updatedAt?: Date } = {}) => ({
+  createdAt: overrides.createdAt ?? TEST_TIMESTAMPS.createdAt,
+  updatedAt: overrides.updatedAt ?? TEST_TIMESTAMPS.updatedAt,
+});
+
+/**
  * Create a mock FileNode for testing
  *
  * @param overrides - Partial file node properties
@@ -25,8 +42,7 @@ export function createMockFileNode(overrides: Partial<FileNode> = {}): FileNode 
     mimeType: 'text/plain',
     url: 'Desktop/test-file.txt',
     parentId: null,
-    createdAt: new Date('2026-01-01T00:00:00Z'),
-    updatedAt: new Date('2026-01-01T00:00:00Z'),
+    ...TEST_TIMESTAMPS,
     ...overrides,
   };
 }
@@ -50,8 +66,7 @@ export function createMockFolderNode(id: string, overrides: Partial<FolderNode> 
     type: 'folder',
     parentId: null,
     children: [],
-    createdAt: new Date('2026-01-01T00:00:00Z'),
-    updatedAt: new Date('2026-01-01T00:00:00Z'),
+    ...TEST_TIMESTAMPS,
     ...overrides,
   };
 }

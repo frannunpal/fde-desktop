@@ -27,6 +27,7 @@ export interface DesktopContextMenuProps {
 
 export interface LauncherProps {
   fcIcon?: string;
+  onContextMenu?: (e: React.MouseEvent) => void;
 }
 
 export interface DesktopAreaProps {
@@ -37,6 +38,7 @@ export interface DesktopAreaProps {
 export interface TaskbarContextMenuProps {
   windowMenuOpened: boolean;
   panelMenuOpened: boolean;
+  launcherMenuOpened: boolean;
   menuPosition: MenuPosition;
   targetWindowId: string | null;
   targetWindowState: string | null;
@@ -46,4 +48,5 @@ export interface TaskbarContextMenuProps {
   onRestoreWindow: (id: string) => void;
   onWindowMenuClose: () => void;
   onPanelMenuClose: () => void;
+  onLauncherMenuClose: () => void;
 }
