@@ -5,7 +5,6 @@ import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
-import { useIsDirty } from '@presentation/Hooks/useIsDirty';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import { SETTINGS_SECTIONS, type SettingsSection } from './sections/sectionRegistry';
 import WallpaperSettings from './sections/WallpaperSettings';
@@ -14,6 +13,7 @@ import LauncherSettings from './sections/LauncherSettings';
 import FontSettings from './sections/FontSettings';
 import LanguageSettings from './sections/LanguageSettings';
 import ResetSettings from './sections/ResetSettings';
+import { useSettingsAppStore } from './settingsAppStore';
 import classes from './SettingsApp.module.css';
 
 type SectionId = SettingsSection['id'];
@@ -41,6 +41,7 @@ interface SettingsSnapshot {
 const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const { t } = useTranslation('settings');
   const [activeSectionId, setActiveSectionId] = useState<SectionId | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
 
   const windows = useDesktopStore(state => state.windows);
   const windowId = window?.id ?? windows.find(w => w.content === 'settings')?.id;
@@ -63,60 +64,57 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const setThemeAutomatic = useSettingsStore(state => state.setThemeAutomatic);
   const setAnimationDuration = useSettingsStore(state => state.setAnimationDuration);
 
-  const initialSnapshot: SettingsSnapshot = {
+  const snapshotRef = useRef<SettingsSnapshot | null>(null);
+
+  useEffect(() => {
+    if (snapshotRef.current !== null) return;
+    snapshotRef.current = {
+      wallpaper,
+      wallpaperModule,
+      themeMode: theme.mode,
+      font,
+      fontSize,
+      launcherIcon,
+      customThemeColors,
+      animationDuration,
+    };
+  }, [
     wallpaper,
     wallpaperModule,
-    themeMode: theme.mode,
+    theme.mode,
     font,
     fontSize,
     launcherIcon,
     customThemeColors,
     animationDuration,
-  };
-
-  const snapshotRef = useRef<SettingsSnapshot | null>(null);
-
-  const getCurrentState = useCallback(
-    (): SettingsSnapshot => ({
-      wallpaper: useSettingsStore.getState().wallpaper,
-      wallpaperModule: useSettingsStore.getState().wallpaperModule,
-      themeMode: useSettingsStore.getState().theme.mode,
-      font: useSettingsStore.getState().font,
-      fontSize: useSettingsStore.getState().fontSize,
-      launcherIcon: useSettingsStore.getState().launcherIcon,
-      customThemeColors: useSettingsStore.getState().customThemeColors,
-      animationDuration: useSettingsStore.getState().animationDuration,
-    }),
-    [],
-  );
-
-  const { isDirty } = useIsDirty({
-    snapshotRef,
-    getCurrentState,
-    initialSnapshot,
-  });
+  ]);
 
   useEffect(() => {
-    notifyReady?.({
-      ...(window?.contentData ?? {}),
-      isDirty,
-    });
-  }, [window, notifyReady, isDirty]);
+    if (!snapshotRef.current) return;
 
-  const isDirtyGetter = useCallback(() => {
-    if (!snapshotRef.current) return false;
     const current: SettingsSnapshot = {
-      wallpaper: useSettingsStore.getState().wallpaper,
-      wallpaperModule: useSettingsStore.getState().wallpaperModule,
-      themeMode: useSettingsStore.getState().theme.mode,
-      font: useSettingsStore.getState().font,
-      fontSize: useSettingsStore.getState().fontSize,
-      launcherIcon: useSettingsStore.getState().launcherIcon,
-      customThemeColors: useSettingsStore.getState().customThemeColors,
-      animationDuration: useSettingsStore.getState().animationDuration,
+      wallpaper,
+      wallpaperModule,
+      themeMode: theme.mode,
+      font,
+      fontSize,
+      launcherIcon,
+      customThemeColors,
+      animationDuration,
     };
-    return JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
-  }, []);
+
+    const dirty = JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
+    setIsDirty(dirty);
+  }, [
+    wallpaper,
+    wallpaperModule,
+    theme.mode,
+    font,
+    fontSize,
+    launcherIcon,
+    customThemeColors,
+    animationDuration,
+  ]);
 
   const revertToSnapshot = useCallback(() => {
     const snapshot = snapshotRef.current;
@@ -134,6 +132,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       setThemeAutomatic();
     }
     setThemeMode(snapshot.themeMode);
+    setIsDirty(false);
   }, [
     setWallpaper,
     setWallpaperModule,
@@ -145,6 +144,38 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     setCustomThemeColors,
     setThemeAutomatic,
   ]);
+
+  useEffect(() => {
+    if (!windowId) return;
+    useSettingsAppStore.getState().reset(windowId);
+  }, [windowId]);
+
+  useEffect(() => {
+    if (!windowId) return;
+    useSettingsAppStore.getState().setIsDirty(windowId, isDirty);
+  }, [windowId, isDirty]);
+
+  useEffect(() => {
+    notifyReady?.({
+      ...(window?.contentData ?? {}),
+      discard: revertToSnapshot,
+    });
+  }, [window, notifyReady, revertToSnapshot]);
+
+  const isDirtyGetter = useCallback(() => {
+    if (!snapshotRef.current) return false;
+    const current: SettingsSnapshot = {
+      wallpaper: useSettingsStore.getState().wallpaper,
+      wallpaperModule: useSettingsStore.getState().wallpaperModule,
+      themeMode: useSettingsStore.getState().theme.mode,
+      font: useSettingsStore.getState().font,
+      fontSize: useSettingsStore.getState().fontSize,
+      launcherIcon: useSettingsStore.getState().launcherIcon,
+      customThemeColors: useSettingsStore.getState().customThemeColors,
+      animationDuration: useSettingsStore.getState().animationDuration,
+    };
+    return JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
+  }, []);
 
   useCloseInterceptor({
     isDirtyGetter,

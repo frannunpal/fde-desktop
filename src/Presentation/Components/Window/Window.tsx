@@ -18,7 +18,8 @@ import { minimizeVariant, restoreVariant, maximizeTransition } from '@shared/Con
 import { APPS } from '@shared/Constants/apps';
 import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
 import classes from './Window.module.css';
-import { getAppComponent, getMenuBarBuilder } from './AppRegistry';
+import { getAppComponent, getMenuBarBuilder, getMenuBarComponent } from './AppRegistry';
+import DynamicMenuBarRenderer from './DynamicMenuBarRenderer';
 import { AppReadyProvider } from './AppReadyContext';
 import { useAppReady } from './useAppReady';
 import { getCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
@@ -38,16 +39,26 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
 
   const appComponent = useMemo(() => getAppComponent(win.content), [win.content]);
   const buildMenuBar = useMemo(() => getMenuBarBuilder(win.content), [win.content]);
+  const MenuBarComp = useMemo(() => getMenuBarComponent(win.content), [win.content]);
 
-  // Recompute the menu bar every render so it reflects the latest contentData
-  // that the app pushed via notifyReady(contentData).
+  const closeWindow = useDesktopStore(s => s.closeWindow);
+
   const appContentData = getContentData() ?? win.contentData;
   const winWithContentData = { ...win, contentData: appContentData };
   const computedMenuBar = buildMenuBar ? buildMenuBar(winWithContentData) : undefined;
 
   return (
     <>
-      {computedMenuBar && computedMenuBar.length > 0 && <AppMenuBar elements={computedMenuBar} />}
+      {MenuBarComp ? (
+        <DynamicMenuBarRenderer
+          component={MenuBarComp}
+          windowId={win.id}
+          contentData={appContentData}
+          onExit={() => closeWindow(win.id)}
+        />
+      ) : computedMenuBar && computedMenuBar.length > 0 ? (
+        <AppMenuBar elements={computedMenuBar} />
+      ) : null}
       <div className={classes.content}>
         {!isFocused && (
           <div

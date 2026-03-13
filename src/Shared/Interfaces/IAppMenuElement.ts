@@ -19,6 +19,7 @@ export interface MenuItemSlider {
   max: number;
   value: number;
   onChange: (value: number) => void;
+  labelFormat?: (value: number) => string;
 }
 
 export type MenuItem = MenuItemAction | MenuItemDivider | MenuItemSlider;
@@ -53,6 +54,8 @@ export interface AppMenuSlider {
   max: number;
   value: number;
   onChange: (value: number) => void;
+  marks?: { value: number; label?: string }[];
+  labelFormat?: (value: number) => string;
 }
 
 export interface AppMenuTextInput {
@@ -62,9 +65,14 @@ export interface AppMenuTextInput {
   onChange: (value: string) => void;
 }
 
+export interface AppMenuDirtyIndicator {
+  type: 'dirty-indicator';
+}
+
 export type AppMenuElement =
   | AppMenuDropdown
   | AppMenuCombobox
   | AppMenuSwitch
   | AppMenuSlider
-  | AppMenuTextInput;
+  | AppMenuTextInput
+  | AppMenuDirtyIndicator;

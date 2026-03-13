@@ -19,8 +19,11 @@ export interface AppWithPickerOpenProps {
 const AppWithPickerOpen = ({ win, fsNodes = [], children }: AppWithPickerOpenProps) => {
   useEffect(() => {
     useDesktopStore.setState({ windows: [win], fsNodes });
+    return () => {
+      useDesktopStore.setState({ windows: [], fsNodes: [] });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [win.id]);
 
   return (
     <WindowButtonRegistryProvider>

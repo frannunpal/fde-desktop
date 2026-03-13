@@ -78,7 +78,8 @@
   },
   "menu": {
     "file": "Archivo",
-    "edit": "Editar"
+    "edit": "Editar",
+    "view": "Ver"
   },
   "filePicker": {
     "folderTreeAria": "Árbol de carpetas",

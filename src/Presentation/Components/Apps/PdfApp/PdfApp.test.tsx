@@ -5,7 +5,6 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import { buildPdfViewerMenuBar } from './buildPdfViewerMenuBar';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 
 vi.mock('react-icons/vsc', () => ({
@@ -184,39 +183,6 @@ describe('PdfApp', () => {
         'src',
         `${base}Desktop/report.pdf`,
       );
-    });
-  });
-
-  describe('buildPdfViewerMenuBar', () => {
-    it('should export a menu with File label', () => {
-      const menuBar = buildPdfViewerMenuBar(
-        () => {},
-        () => {},
-      );
-
-      expect(menuBar).toHaveLength(1);
-      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'common:menu.file' });
-    });
-
-    it('should include Open and Exit items', () => {
-      const onOpen = vi.fn();
-      const onExit = vi.fn();
-      const menuBar = buildPdfViewerMenuBar(onOpen, onExit);
-      const items = (
-        menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
-      ).items;
-
-      const openItem = items.find(i => i.type === 'item' && i.label === 'common:actions.open');
-      const exitItem = items.find(i => i.type === 'item' && i.label === 'common:actions.exit');
-
-      expect(openItem).toBeDefined();
-      expect(exitItem).toBeDefined();
-
-      openItem!.onClick!();
-      expect(onOpen).toHaveBeenCalledOnce();
-
-      exitItem!.onClick!();
-      expect(onExit).toHaveBeenCalledOnce();
     });
   });
 });

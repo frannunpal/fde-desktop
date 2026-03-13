@@ -100,4 +100,36 @@ test.describe('Image Viewer Visual', () => {
       await expect(toolbar).toHaveScreenshot('image-viewer-controls.png');
     }
   });
+
+  test('image viewer menu bar with zoom and fit controls', async ({ page }) => {
+    const imageIcon = page.locator('[role="button"][aria-label="wallpaper.jpg"]');
+    await expect(imageIcon).toBeVisible();
+    await imageIcon.dblclick();
+
+    const imageWindow = page.locator('[data-testid="window-image-viewer"]');
+    await expect(imageWindow).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(500);
+
+    const menuBar = imageWindow.getByRole('menubar');
+    await expect(menuBar).toBeVisible({ timeout: 3000 });
+
+    await expect(menuBar).toHaveScreenshot('image-viewer-menu-bar.png', { maxDiffPixels: 1000 });
+  });
+
+  test('image viewer with fit to window disabled', async ({ page }) => {
+    const imageIcon = page.locator('[role="button"][aria-label="wallpaper.jpg"]');
+    await expect(imageIcon).toBeVisible();
+    await imageIcon.dblclick();
+
+    const imageWindow = page.locator('[data-testid="window-image-viewer"]');
+    await expect(imageWindow).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(500);
+
+    const fitSwitch = imageWindow.getByRole('switch', { name: /fit to window/i });
+    await expect(fitSwitch).toBeChecked();
+    await fitSwitch.click();
+    await page.waitForTimeout(300);
+
+    await expect(imageWindow).toHaveScreenshot('image-viewer-fit-disabled.png');
+  });
 });

@@ -19,7 +19,7 @@ import { TEXT_MIME_TYPES } from '@/Shared/Utils/getAppIdForMime';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import classes from './NotesApp.module.css';
 import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
-import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
+import { useNotesStore } from './notesStore';
 
 const ACCEPTED_MD_TYPES = [...TEXT_MIME_TYPES];
 
@@ -72,6 +72,16 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const contentSnapshotRef = useRef<string | null>(contentData?.initialContent ?? '');
 
   const [isDirty, setIsDirty] = useState(false);
+
+  useEffect(() => {
+    if (!windowId) return;
+    useNotesStore.getState().reset(windowId);
+  }, [windowId]);
+
+  useEffect(() => {
+    if (!windowId) return;
+    useNotesStore.getState().setIsDirty(windowId, isDirty);
+  }, [windowId, isDirty]);
 
   const createFile = useDesktopStore(state => state.createFile);
   const updateFile = useDesktopStore(state => state.updateFile);
@@ -222,10 +232,9 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     notifyReady?.({
       ...(win?.contentData ?? {}),
       actions,
-      isDirty,
       setPickerOpen: () => setPickerOpen(true),
     });
-  }, [handleNew, handleSave, handleSaveAs, isDirty, win, notifyReady]);
+  }, [handleNew, handleSave, handleSaveAs, win, notifyReady]);
 
   const isDirtyGetter = useCallback(() => {
     const current = editor?.getMarkdown() ?? '';
@@ -379,11 +388,6 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         >
           <VscIcon name="VscRedo" />
         </button>
-        {isDirty && (
-          <span className={classes.dirtyIndicator} title={t('common:labels.unsaved')}>
-            <DirtyIndicator />
-          </span>
-        )}
       </div>
       <EditorContent editor={editor} className={classes.editorContent} />
       <FilePickerModal

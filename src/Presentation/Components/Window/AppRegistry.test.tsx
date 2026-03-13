@@ -18,6 +18,9 @@ vi.mock('@presentation/Components/Apps/StorybookApp/StorybookApp', () => ({
 vi.mock('@presentation/Components/Apps/ImageViewerApp/ImageViewerApp', () => ({
   default: vi.fn(() => null),
 }));
+vi.mock('@presentation/Components/Apps/ImageViewerApp/ImageViewerMenuBar', () => ({
+  ImageViewerMenuBar: vi.fn(() => null),
+}));
 vi.mock('@presentation/Components/Apps/NotesApp/NotesApp', () => ({
   default: vi.fn(() => null),
 }));
@@ -27,17 +30,17 @@ vi.mock('@presentation/Components/Shared/CreateItemApp/CreateItemApp', () => ({
 vi.mock('@presentation/Components/Shared/AppEmptyState/AppEmptyState', () => ({
   default: vi.fn(() => null),
 }));
-vi.mock('@presentation/Components/Apps/ImageViewerApp/buildImageViewerMenuBar', () => ({
-  buildImageViewerMenuBar: vi.fn(() => []),
+vi.mock('@presentation/Components/Apps/PdfApp/PdfMenuBar', () => ({
+  PdfMenuBar: vi.fn(() => null),
 }));
-vi.mock('@presentation/Components/Apps/PdfApp/buildPdfViewerMenuBar', () => ({
-  buildPdfViewerMenuBar: vi.fn(() => []),
-}));
-vi.mock('@presentation/Components/Apps/NotesApp/buildNotesMenuBar', () => ({
-  buildNotesMenuBar: vi.fn(() => []),
+vi.mock('@presentation/Components/Apps/NotesApp/NotesMenuBar', () => ({
+  NotesMenuBar: vi.fn(() => null),
 }));
 vi.mock('@presentation/Components/Apps/SettingsApp/SettingsApp', () => ({
   default: vi.fn(() => null),
+}));
+vi.mock('@presentation/Components/Apps/SettingsApp/SettingsMenuBar', () => ({
+  SettingsMenuBar: vi.fn(() => null),
 }));
 vi.mock('@presentation/Components/Apps/LinkekinApp/LinkedinApp', () => ({
   default: vi.fn(() => null),
@@ -45,14 +48,11 @@ vi.mock('@presentation/Components/Apps/LinkekinApp/LinkedinApp', () => ({
 vi.mock('@presentation/Components/Apps/GithubApp/GithubApp', () => ({
   default: vi.fn(() => null),
 }));
-vi.mock('@presentation/Components/Apps/SettingsApp/buildSettingsMenuBar', () => ({
-  buildSettingsMenuBar: vi.fn(() => []),
-}));
 vi.mock('@presentation/Store/desktopStore', () => ({
   useDesktopStore: { getState: vi.fn(() => ({ closeWindow: vi.fn() })) },
 }));
 
-const { getAppComponent, getMenuBarBuilder } = await import('./AppRegistry');
+const { getAppComponent, getMenuBarBuilder, getMenuBarComponent } = await import('./AppRegistry');
 
 describe('AppRegistry', () => {
   describe('getAppComponent', () => {
@@ -106,16 +106,20 @@ describe('AppRegistry', () => {
   });
 
   describe('getMenuBarBuilder', () => {
-    it('should return a function for "pdf"', () => {
-      expect(typeof getMenuBarBuilder('pdf')).toBe('function');
+    it('should return undefined for "pdf" (uses MenuBarComponent)', () => {
+      expect(getMenuBarBuilder('pdf')).toBeUndefined();
     });
 
-    it('should return a function for "image-viewer"', () => {
-      expect(typeof getMenuBarBuilder('image-viewer')).toBe('function');
+    it('should return undefined for "image-viewer" (uses MenuBarComponent)', () => {
+      expect(getMenuBarBuilder('image-viewer')).toBeUndefined();
     });
 
-    it('should return a function for "notepad"', () => {
-      expect(typeof getMenuBarBuilder('notepad')).toBe('function');
+    it('should return undefined for "notepad" (uses MenuBarComponent)', () => {
+      expect(getMenuBarBuilder('notepad')).toBeUndefined();
+    });
+
+    it('should return undefined for "settings" (uses MenuBarComponent)', () => {
+      expect(getMenuBarBuilder('settings')).toBeUndefined();
     });
 
     it('should return undefined for "calendar" (no menu bar)', () => {
@@ -128,6 +132,32 @@ describe('AppRegistry', () => {
 
     it('should return undefined for unknown content types', () => {
       expect(getMenuBarBuilder('unknown-app')).toBeUndefined();
+    });
+  });
+
+  describe('getMenuBarComponent', () => {
+    it('should return a component for "image-viewer"', () => {
+      expect(typeof getMenuBarComponent('image-viewer')).toBe('function');
+    });
+
+    it('should return a component for "notepad"', () => {
+      expect(typeof getMenuBarComponent('notepad')).toBe('function');
+    });
+
+    it('should return a component for "settings"', () => {
+      expect(typeof getMenuBarComponent('settings')).toBe('function');
+    });
+
+    it('should return a component for "pdf"', () => {
+      expect(getMenuBarComponent('pdf')).toBeDefined();
+    });
+
+    it('should return undefined for "calendar" (no menu bar)', () => {
+      expect(getMenuBarComponent('calendar')).toBeUndefined();
+    });
+
+    it('should return undefined for unknown content types', () => {
+      expect(getMenuBarComponent('unknown-app')).toBeUndefined();
     });
   });
 });

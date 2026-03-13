@@ -5,7 +5,6 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import { buildImageViewerMenuBar } from './buildImageViewerMenuBar';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 
 vi.mock('framer-motion', async () => await import('@/Shared/Testing/__mocks__/framer-motion.mock'));
@@ -43,18 +42,88 @@ const filePhoto: FileNode = {
   updatedAt: new Date(),
 };
 
-const mockStore = {
+const mockDesktopStore = {
   fsNodes: [folderDesktop, filePhoto],
 };
 
 vi.mock('@presentation/Store/desktopStore', () => ({
-  useDesktopStore: (selector: (s: typeof mockStore) => unknown) => selector(mockStore),
+  useDesktopStore: (selector: (s: typeof mockDesktopStore) => unknown) =>
+    selector(mockDesktopStore),
+}));
+
+const mockImageViewerState: Record<
+  string,
+  { userZoom: number; calculatedZoom: number; fitToWindow: boolean }
+> = {};
+const mockStoreActions = {
+  getUserZoom: (id: string) => mockImageViewerState[id]?.userZoom ?? 100,
+  getCalculatedZoom: (id: string) => mockImageViewerState[id]?.calculatedZoom ?? 100,
+  getFitToWindow: (id: string) => mockImageViewerState[id]?.fitToWindow ?? true,
+  getDisplayZoom: (id: string) => {
+    const state = mockImageViewerState[id];
+    if (!state) return 100;
+    return state.fitToWindow ? state.calculatedZoom : state.userZoom;
+  },
+  setUserZoom: vi.fn((id: string, zoom: number) => {
+    mockImageViewerState[id] = {
+      ...(mockImageViewerState[id] ?? { userZoom: 100, calculatedZoom: 100, fitToWindow: true }),
+      userZoom: zoom,
+      fitToWindow: false,
+    };
+  }),
+  setFitToWindow: vi.fn((id: string, fitToWindow: boolean) => {
+    mockImageViewerState[id] = {
+      ...(mockImageViewerState[id] ?? { userZoom: 100, calculatedZoom: 100, fitToWindow: true }),
+      fitToWindow,
+    };
+  }),
+  updateCalculatedZoom: vi.fn((id: string) => {
+    mockImageViewerState[id] = {
+      ...(mockImageViewerState[id] ?? { userZoom: 100, calculatedZoom: 100, fitToWindow: true }),
+      calculatedZoom: 50,
+    };
+  }),
+  reset: vi.fn((id: string) => {
+    mockImageViewerState[id] = { userZoom: 100, calculatedZoom: 100, fitToWindow: true };
+  }),
+};
+
+vi.mock('@presentation/Components/Apps/ImageViewerApp/imageViewerStore', () => ({
+  useImageViewerStore: (selector: (s: typeof mockStoreActions) => unknown) =>
+    selector(mockStoreActions),
+  useDisplayZoom: (id: string) => {
+    const state = mockImageViewerState[id];
+    if (!state) return 100;
+    return state.fitToWindow ? state.calculatedZoom : state.userZoom;
+  },
+  useFitToWindow: (id: string) => mockImageViewerState[id]?.fitToWindow ?? true,
+}));
+
+vi.mock('@presentation/Components/Apps/ImageViewerApp/useImageViewerMenuBar', () => ({
+  useImageViewerMenuBarElements: vi.fn(() => [
+    { type: 'menu', label: 'File', items: [] },
+    { type: 'switch', label: 'Fit to window', checked: true, onChange: vi.fn() },
+    {
+      type: 'slider',
+      label: 'Zoom: 100%',
+      min: 10,
+      max: 500,
+      value: 100,
+      onChange: vi.fn(),
+      marks: [
+        { value: 25, label: '25%' },
+        { value: 50, label: '50%' },
+        { value: 75, label: '75%' },
+        { value: 100, label: '100%' },
+        { value: 200, label: '200%' },
+        { value: 500, label: '500%' },
+      ],
+    },
+  ]),
 }));
 
 const { default: ImageViewerApp } = await import('./ImageViewerApp');
 
-// Helper: render ImageViewerApp con una ventana mock
-// notifyReady merges the payload back into win.contentData so tests can read it
 const renderImageViewer = (contentData: Record<string, unknown> = {}) => {
   const win = createMockWindowEntity({ contentData });
   const notifyReady = vi.fn((payload?: Record<string, unknown>) => {
@@ -67,116 +136,99 @@ const renderImageViewer = (contentData: Record<string, unknown> = {}) => {
 describe('ImageViewerApp', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.keys(mockImageViewerState).forEach(key => delete mockImageViewerState[key]);
   });
 
   describe('Display', () => {
     it('should render a placeholder when no src is provided', () => {
-      // Act
       renderImageViewer();
 
-      // Assert
       expect(screen.getByText('apps:imageViewer.noImage')).toBeInTheDocument();
     });
 
     it('should render an img element when src is provided in contentData', () => {
-      // Act
       renderImageViewer({ src: 'Desktop/photo.jpg' });
 
-      // Assert
       expect(screen.getByRole('img')).toBeInTheDocument();
     });
 
     it('should set the src attribute on the img', () => {
-      // Arrange
       const src = 'Desktop/photo.png';
       const base = import.meta.env.BASE_URL as string;
 
-      // Act
       renderImageViewer({ src });
 
-      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
       expect(screen.getByRole('img')).toHaveAttribute('src', `${base}${src}`);
     });
 
     it('should derive the alt text from the filename', () => {
-      // Arrange
       const src = 'Desktop/my-photo.jpg';
 
-      // Act
       renderImageViewer({ src });
 
-      // Assert
       expect(screen.getByRole('img')).toHaveAttribute('alt', 'my-photo.jpg');
+    });
+
+    it('should NOT apply transform style when fitToWindow is true (default)', () => {
+      renderImageViewer({ src: 'Desktop/photo.jpg' });
+
+      const img = screen.getByRole('img');
+      const style = img.getAttribute('style');
+      expect(style).toBeNull();
     });
   });
 
   describe('File picker modal', () => {
     it('should not show the picker modal on initial render', () => {
-      // Act
       renderImageViewer({ src: 'Desktop/photo.jpg' });
 
-      // Assert
       expect(
         screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
       ).not.toBeInTheDocument();
     });
 
     it('should show the picker modal after calling setPickerOpen', () => {
-      // Arrange
       const { win } = renderImageViewer({ src: 'Desktop/photo.jpg' });
 
-      // Act — open picker via the contentData callback the app registers
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      // Assert
       expect(
         screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
       ).toBeInTheDocument();
     });
 
     it('should show the FilePicker inside the modal when open', () => {
-      // Arrange
       const { win } = renderImageViewer();
 
-      // Act
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      // Assert — FilePicker renders with Home in breadcrumb
       expect(screen.getAllByText('common:labels.home').length).toBeGreaterThan(0);
     });
 
     it('should close the picker when Cancel is clicked', () => {
-      // Arrange
       const { win } = renderImageViewer({ src: 'Desktop/photo.jpg' });
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
       expect(
         screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
       ).toBeInTheDocument();
 
-      // Act
       fireEvent.click(screen.getByLabelText('common:filePicker.cancelAria'));
 
-      // Assert
       expect(
         screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
       ).not.toBeInTheDocument();
     });
 
     it('should update the displayed image and close picker after a file is selected', () => {
-      // Arrange
       const { win } = renderImageViewer();
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      // Navigate into Desktop and select photo.jpg
       const desktopButtons = screen.getAllByText('Desktop');
       const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
       fireEvent.doubleClick(gridDesktopBtn!);
       fireEvent.click(screen.getByText('photo.jpg'));
-
-      // Act
       fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
 
-      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
       const base = import.meta.env.BASE_URL as string;
       expect(
         screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
@@ -185,36 +237,35 @@ describe('ImageViewerApp', () => {
     });
   });
 
-  describe('buildImageViewerMenuBar', () => {
-    it('should export a menu with File label', () => {
-      const menuBar = buildImageViewerMenuBar(
-        () => {},
-        () => {},
-      );
+  describe('Store integration', () => {
+    it('should call reset on mount', () => {
+      renderImageViewer({ src: 'Desktop/photo.jpg' });
 
-      expect(menuBar).toHaveLength(1);
-      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'common:menu.file' });
+      expect(mockStoreActions.reset).toHaveBeenCalled();
     });
 
-    it('should include Open and Exit items', () => {
-      const onOpen = vi.fn();
-      const onExit = vi.fn();
-      const menuBar = buildImageViewerMenuBar(onOpen as () => void, onExit as () => void);
-      const items = (
-        menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
-      ).items;
+    it('should call reset when a new file is selected', () => {
+      const { win } = renderImageViewer();
+      act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      const openItem = items.find(i => i.type === 'item' && i.label === 'common:actions.open');
-      const exitItem = items.find(i => i.type === 'item' && i.label === 'common:actions.exit');
+      const desktopButtons = screen.getAllByText('Desktop');
+      const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
+      fireEvent.doubleClick(gridDesktopBtn!);
+      fireEvent.click(screen.getByText('photo.jpg'));
+      fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
 
-      expect(openItem).toBeDefined();
-      expect(exitItem).toBeDefined();
+      expect(mockStoreActions.reset).toHaveBeenCalled();
+    });
+  });
 
-      openItem!.onClick!();
-      expect(onOpen).toHaveBeenCalledOnce();
+  describe('notifyReady', () => {
+    it('should call notifyReady with setPickerOpen callback', () => {
+      const { notifyReady } = renderImageViewer({ src: 'Desktop/photo.jpg' });
 
-      exitItem!.onClick!();
-      expect(onExit).toHaveBeenCalledOnce();
+      expect(notifyReady).toHaveBeenCalled();
+      const lastCall = notifyReady.mock.calls[notifyReady.mock.calls.length - 1];
+      expect(lastCall[0]).toHaveProperty('setPickerOpen');
+      expect(typeof lastCall[0]?.setPickerOpen).toBe('function');
     });
   });
 });

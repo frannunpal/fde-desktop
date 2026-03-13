@@ -43,7 +43,9 @@
     "ariaLabel": "Lanzador de aplicaciones"
   },
   "imageViewer": {
-    "noImage": "Sin imagen para mostrar. Por favor, abre una."
+    "noImage": "Sin imagen para mostrar. Por favor, abre una.",
+    "fitToWindow": "Ajustar a ventana",
+    "zoom": "Zoom"
   },
   "pdf": {
     "viewer": "Visor PDF"

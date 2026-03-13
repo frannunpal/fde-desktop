@@ -68,15 +68,6 @@
   flex-shrink: 0;
 }
 
-.dirtyIndicator {
-  margin-left: auto;
-  color: var(--mantine-color-orange-6);
-  font-size: 14px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-}
-
 .editorContent {
   flex: 1;
   overflow-y: auto;

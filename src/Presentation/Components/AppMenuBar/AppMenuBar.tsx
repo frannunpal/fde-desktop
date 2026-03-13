@@ -1,7 +1,8 @@
 import { type FC, useState } from 'react';
-import { Menu, Select, Switch, Slider, TextInput } from '@mantine/core';
+import { Menu, Select, Switch, Slider, TextInput, Tooltip } from '@mantine/core';
 import type { AppMenuElement, MenuItem } from '@/Shared/Interfaces/IAppMenuElement';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
+import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
 import classes from './AppMenuBar.module.css';
 
 const ICON_PROPS = { size: 16, style: { display: 'block' } };
@@ -80,70 +81,125 @@ const MenuDropdownElement: FC<MenuDropdownElementProps> = ({
   );
 };
 
+interface SliderState {
+  isHovered: boolean;
+  isDragging: boolean;
+}
+
 interface AppMenuBarProps {
   elements: AppMenuElement[];
 }
 
-const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => (
-  <div className={classes.root} role="menubar" aria-label="Application menu">
-    {elements.map((el, idx) => {
-      switch (el.type) {
-        case 'menu':
-          return <MenuDropdownElement key={idx} label={el.label} icon={el.icon} items={el.items} />;
-        case 'combobox':
-          return (
-            <div key={idx} className={classes.element}>
-              <Select
-                data={el.options}
-                value={el.value}
-                onChange={v => v && el.onChange(v)}
-                placeholder={el.label}
-                size="sm"
-                className={classes.select}
-                comboboxProps={{ withinPortal: true }}
-              />
-            </div>
-          );
-        case 'switch':
-          return (
-            <div key={idx} className={classes.element}>
-              <Switch
+const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => {
+  const [sliderStates, setSliderStates] = useState<Record<number, SliderState>>({});
+
+  const setSliderState = (idx: number, state: Partial<SliderState>) => {
+    setSliderStates(prev => ({
+      ...prev,
+      [idx]: { ...(prev[idx] ?? { isHovered: false, isDragging: false }), ...state },
+    }));
+  };
+
+  return (
+    <div className={classes.root} role="menubar" aria-label="Application menu">
+      {elements.map((el, idx) => {
+        switch (el.type) {
+          case 'menu':
+            return (
+              <MenuDropdownElement
+                key={idx}
                 label={el.label}
-                checked={el.checked}
-                onChange={e => el.onChange(e.currentTarget.checked)}
-                size="sm"
+                icon={el.icon}
+                items={el.items}
+                rightSection={el.rightSection}
               />
-            </div>
-          );
-        case 'slider':
-          return (
-            <div key={idx} className={classes.element}>
-              {el.label && <span className={classes.sliderLabel}>{el.label}</span>}
-              <Slider
-                min={el.min}
-                max={el.max}
-                value={el.value}
-                onChange={el.onChange}
-                size="sm"
-                className={classes.slider}
-              />
-            </div>
-          );
-        case 'text-input':
-          return (
-            <div key={idx} className={classes.element}>
-              <TextInput
-                placeholder={el.placeholder}
-                value={el.value}
-                onChange={e => el.onChange(e.currentTarget.value)}
-                size="sm"
-                className={classes.textInput}
-              />
-            </div>
-          );
-      }
-    })}
-  </div>
-);
+            );
+          case 'combobox':
+            return (
+              <div key={idx} className={classes.element}>
+                <Select
+                  data={el.options}
+                  value={el.value}
+                  onChange={v => v && el.onChange(v)}
+                  placeholder={el.label}
+                  size="sm"
+                  className={classes.select}
+                  comboboxProps={{ withinPortal: true }}
+                />
+              </div>
+            );
+          case 'switch':
+            return (
+              <div key={idx} className={classes.element}>
+                <Switch
+                  label={el.label}
+                  checked={el.checked}
+                  onChange={e => el.onChange(e.currentTarget.checked)}
+                  size="sm"
+                />
+              </div>
+            );
+          case 'slider': {
+            const sliderState = sliderStates[idx] ?? { isHovered: false, isDragging: false };
+            const isTooltipOpen = sliderState.isHovered || sliderState.isDragging;
+            const labelFormat = el.labelFormat ?? ((val: number) => String(val));
+
+            return (
+              <Tooltip
+                key={idx}
+                label={labelFormat(el.value)}
+                position="bottom"
+                withArrow
+                opened={isTooltipOpen}
+              >
+                <div
+                  className={classes.element}
+                  onMouseEnter={() => setSliderState(idx, { isHovered: true })}
+                  onMouseLeave={() => setSliderState(idx, { isHovered: false })}
+                >
+                  {el.label && <span className={classes.sliderLabel}>{el.label}</span>}
+                  <Slider
+                    min={el.min}
+                    max={el.max}
+                    value={el.value}
+                    onChange={val => {
+                      el.onChange(val);
+                      setSliderState(idx, { isDragging: true });
+                    }}
+                    onChangeEnd={val => {
+                      el.onChange(val);
+                      setSliderState(idx, { isDragging: false });
+                    }}
+                    size="sm"
+                    className={classes.slider}
+                    marks={el.marks}
+                  />
+                </div>
+              </Tooltip>
+            );
+          }
+          case 'text-input':
+            return (
+              <div key={idx} className={classes.element}>
+                <TextInput
+                  placeholder={el.placeholder}
+                  value={el.value}
+                  onChange={e => el.onChange(e.currentTarget.value)}
+                  size="sm"
+                  className={classes.textInput}
+                />
+              </div>
+            );
+          case 'dirty-indicator':
+            return (
+              <span key={idx} style={{ marginLeft: 'auto' }}>
+                <DirtyIndicator />
+              </span>
+            );
+        }
+      })}
+    </div>
+  );
+};
 
 export default AppMenuBar;

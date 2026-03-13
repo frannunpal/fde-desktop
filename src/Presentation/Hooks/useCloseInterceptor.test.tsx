@@ -239,4 +239,37 @@ describe('useCloseInterceptor with modal store', () => {
 
     expect(handleDiscard).toHaveBeenCalledTimes(1);
   });
+
+  it('should use updated isDirtyGetter when getter changes between renders', async () => {
+    const win = makeWindow({ id: 'win1', isOpen: true });
+    useDesktopStore.getState().openWindow(win);
+    const windowId = win.id;
+
+    const handleDiscard = vi.fn();
+
+    const { rerender } = renderHook(
+      ({ isDirty }) =>
+        useCloseInterceptor({
+          isDirtyGetter: () => isDirty,
+          windowId,
+          onDiscard: handleDiscard,
+        }),
+      { initialProps: { isDirty: false } },
+    );
+
+    let interceptor = getCloseInterceptor(windowId);
+    expect(interceptor?.()).toBe(true);
+
+    rerender({ isDirty: true });
+
+    interceptor = getCloseInterceptor(windowId);
+    act(() => {
+      const result = interceptor?.();
+      expect(result).toBe(false);
+    });
+
+    const state = useCloseModalStore.getState();
+    expect(state.isOpen).toBe(true);
+    expect(state.windowId).toBe(windowId);
+  });
 });

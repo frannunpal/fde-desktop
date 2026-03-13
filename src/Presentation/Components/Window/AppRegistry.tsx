@@ -1,14 +1,21 @@
 import type { FC } from 'react';
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
-import type { WindowContentProps, MenuBarBuilder } from '@/Shared/Interfaces/IWindowContentProps';
+import type {
+  WindowContentProps,
+  MenuBarBuilder,
+  MenuBarComponent,
+} from '@/Shared/Interfaces/IWindowContentProps';
 
 import CalendarApp from '@presentation/Components/Apps/CalendarApp/CalendarApp';
 import FilesApp from '@presentation/Components/Apps/FilesApp/FilesApp';
 import PdfApp from '@presentation/Components/Apps/PdfApp/PdfApp';
+import { PdfMenuBar } from '@presentation/Components/Apps/PdfApp/PdfMenuBar';
 import StorybookApp from '@presentation/Components/Apps/StorybookApp/StorybookApp';
 import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageViewerApp';
+import { ImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/ImageViewerMenuBar';
 import NotesApp from '@presentation/Components/Apps/NotesApp/NotesApp';
+import { NotesMenuBar } from '@presentation/Components/Apps/NotesApp/NotesMenuBar';
 import SettingsApp from '@presentation/Components/Apps/SettingsApp/SettingsApp';
+import { SettingsMenuBar } from '@presentation/Components/Apps/SettingsApp/SettingsMenuBar';
 import LinkedinApp from '@presentation/Components/Apps/LinkekinApp/LinkedinApp';
 import GithubApp from '@presentation/Components/Apps/GithubApp/GithubApp';
 import DosEmulatorApp from '@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp';
@@ -17,64 +24,16 @@ import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateI
 import DeviceInfoApp from '@presentation/Components/Apps/DeviceInfoApp/DeviceInfoApp';
 import WelcomeApp from '@presentation/Components/Apps/WelcomeApp';
 import MenuEditApp from '@presentation/Components/Apps/MenuEditApp/MenuEditApp';
+import { MenuEditMenuBar } from '@presentation/Components/Apps/MenuEditApp/MenuEditMenuBar';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
-
-import { buildImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/buildImageViewerMenuBar';
-import { buildPdfViewerMenuBar } from '@presentation/Components/Apps/PdfApp/buildPdfViewerMenuBar';
-import { buildNotesMenuBar } from '@presentation/Components/Apps/NotesApp/buildNotesMenuBar';
-import { buildSettingsMenuBar } from '@presentation/Components/Apps/SettingsApp/buildSettingsMenuBar';
-
-import { useDesktopStore } from '@presentation/Store/desktopStore';
 
 type AppComponent = FC<WindowContentProps>;
 
 interface AppRegistryEntry {
   component: AppComponent;
   buildMenuBar?: MenuBarBuilder;
+  MenuBarComponent?: MenuBarComponent;
 }
-
-const buildPdfMenuBar: MenuBarBuilder = (window: WindowEntity) => {
-  const closeWindow = useDesktopStore.getState().closeWindow;
-  return buildPdfViewerMenuBar(
-    () => (window.contentData?.setPickerOpen as (() => void) | undefined)?.(),
-    () => closeWindow(window.id),
-  );
-};
-
-const buildImageViewerMenuBarFn: MenuBarBuilder = (window: WindowEntity) => {
-  const closeWindow = useDesktopStore.getState().closeWindow;
-  return buildImageViewerMenuBar(
-    () => (window.contentData?.setPickerOpen as (() => void) | undefined)?.(),
-    () => closeWindow(window.id),
-  );
-};
-
-const buildNotesMenuBarFn: MenuBarBuilder = (window: WindowEntity) => {
-  const closeWindow = useDesktopStore.getState().closeWindow;
-  const actions = window.contentData?.actions as
-    | { new: () => void; save: () => void; saveAs: () => void }
-    | undefined;
-  const isDirty = window.contentData?.isDirty as boolean | undefined;
-  return buildNotesMenuBar(
-    () => actions?.new(),
-    () => (window.contentData?.setPickerOpen as (() => void) | undefined)?.(),
-    () => actions?.save(),
-    () => actions?.saveAs(),
-    () => closeWindow(window.id),
-    isDirty ?? false,
-  );
-};
-
-const buildSettingsMenuBarFn: MenuBarBuilder = (window: WindowEntity) => {
-  const closeWindow = useDesktopStore.getState().closeWindow;
-  const actions = window.contentData?.actions as { discard: () => void } | undefined;
-  const isDirty = window.contentData?.isDirty as boolean | undefined;
-  return buildSettingsMenuBar(
-    () => actions?.discard(),
-    () => closeWindow(window.id),
-    isDirty ?? false,
-  );
-};
 
 const registry: Record<string, AppRegistryEntry> = {
   welcome: {
@@ -88,18 +47,18 @@ const registry: Record<string, AppRegistryEntry> = {
   },
   pdf: {
     component: PdfApp,
-    buildMenuBar: buildPdfMenuBar,
+    MenuBarComponent: PdfMenuBar,
   },
   storybook: {
     component: StorybookApp,
   },
   'image-viewer': {
     component: ImageViewerApp,
-    buildMenuBar: buildImageViewerMenuBarFn,
+    MenuBarComponent: ImageViewerMenuBar,
   },
   notepad: {
     component: NotesApp,
-    buildMenuBar: buildNotesMenuBarFn,
+    MenuBarComponent: NotesMenuBar,
   },
   createItem: {
     component: CreateItemApp,
@@ -109,7 +68,7 @@ const registry: Record<string, AppRegistryEntry> = {
   },
   settings: {
     component: SettingsApp,
-    buildMenuBar: buildSettingsMenuBarFn,
+    MenuBarComponent: SettingsMenuBar,
   },
   linkedin: {
     component: LinkedinApp,
@@ -131,6 +90,7 @@ const registry: Record<string, AppRegistryEntry> = {
   },
   menuedit: {
     component: MenuEditApp,
+    MenuBarComponent: MenuEditMenuBar,
   },
 };
 
@@ -140,4 +100,8 @@ export const getAppComponent = (content: string): AppComponent => {
 
 export const getMenuBarBuilder = (content: string): MenuBarBuilder | undefined => {
   return registry[content]?.buildMenuBar;
+};
+
+export const getMenuBarComponent = (content: string): MenuBarComponent | undefined => {
+  return registry[content]?.MenuBarComponent;
 };

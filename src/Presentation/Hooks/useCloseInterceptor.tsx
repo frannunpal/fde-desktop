@@ -40,6 +40,10 @@ export function useCloseInterceptor({
   const onSaveRef = useRef(onSave);
 
   useEffect(() => {
+    isDirtyGetterRef.current = isDirtyGetter;
+  }, [isDirtyGetter]);
+
+  useEffect(() => {
     onDiscardRef.current = onDiscard;
   }, [onDiscard]);
 

@@ -3,7 +3,6 @@ import { Box, Card, Group, Text, ActionIcon, UnstyledButton, TextInput } from '@
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
-import { useIsDirty } from '@presentation/Hooks/useIsDirty';
 import { useFolderName } from '@presentation/Hooks/useFolderName';
 import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
@@ -20,11 +19,8 @@ import {
   type DropTarget,
   ACCEPTED_TYPES,
 } from '@presentation/Hooks/useDragDrop';
+import { useMenuEditStore } from './menuEditStore';
 import classes from './MenuEditApp.module.css';
-
-interface FolderSnapshot {
-  folders: LauncherFolder[];
-}
 
 const FolderItem: FC<{
   folder: LauncherFolder;
@@ -71,6 +67,12 @@ const FolderItem: FC<{
             value={editingName}
             onChange={e => onSetEditingName(e.target.value)}
             onBlur={() => onRename(folder.id)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onRename(folder.id);
+              }
+            }}
             autoFocus
             size="xs"
             style={{ flex: 1 }}
@@ -261,6 +263,7 @@ const DraggableAppFromAvailable: FC<{
 
 const MenuEditAppContent: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
   const { t } = useTranslation('menuedit');
+  const windowId = win?.id;
 
   const launcherFolders = useDesktopStore(state => state.launcherFolders);
   const setLauncherFolders = useDesktopStore(state => state.setLauncherFolders);
@@ -271,45 +274,53 @@ const MenuEditAppContent: FC<WindowContentProps> = ({ window: win, notifyReady }
 
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
-
-  const snapshotRef = useRef<FolderSnapshot | null>(null);
-
-  const getCurrentState = useCallback(
-    (): FolderSnapshot => ({
-      folders: useDesktopStore.getState().launcherFolders,
-    }),
-    [],
-  );
-
-  const { isDirty } = useIsDirty({
-    snapshotRef,
-    getCurrentState,
-    initialSnapshot: { folders: launcherFolders },
-  });
+  const initializedRef = useRef(false);
 
   useEffect(() => {
-    notifyReady?.({ isDirty });
-  }, [isDirty, notifyReady]);
+    if (!windowId) return;
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    useMenuEditStore.getState().reset(windowId);
+  }, [windowId]);
 
-  const isDirtyGetter = useCallback(() => {
-    if (!snapshotRef.current) return false;
-    const current: FolderSnapshot = {
-      folders: useDesktopStore.getState().launcherFolders,
-    };
-    return JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
-  }, []);
+  useEffect(() => {
+    if (!windowId) return;
+    const store = useMenuEditStore.getState();
+    if (store.getSnapshot(windowId) === null) {
+      store.takeSnapshot(windowId, launcherFolders);
+    } else {
+      const snapshot = store.getSnapshot(windowId);
+      if (snapshot) {
+        const isDirty = JSON.stringify(launcherFolders) !== JSON.stringify(snapshot);
+        store.setIsDirty(windowId, isDirty);
+      }
+    }
+  }, [windowId, launcherFolders]);
+
+  const handleSave = useCallback(() => {
+    if (!windowId) return;
+    useMenuEditStore.getState().takeSnapshot(windowId, launcherFolders);
+  }, [windowId, launcherFolders]);
 
   const revertToSnapshot = useCallback(() => {
-    const snapshot = snapshotRef.current;
-    if (!snapshot) return;
-    setLauncherFolders(snapshot.folders);
-  }, [setLauncherFolders]);
+    if (!windowId) return;
+    const snapshot = useMenuEditStore.getState().getSnapshot(windowId);
+    if (snapshot) {
+      setLauncherFolders(snapshot);
+    }
+  }, [windowId, setLauncherFolders]);
+
+  const isDirtyGetter = useCallback(() => {
+    if (!windowId) return false;
+    const snapshot = useMenuEditStore.getState().getSnapshot(windowId);
+    return JSON.stringify(launcherFolders) !== JSON.stringify(snapshot ?? []);
+  }, [windowId, launcherFolders]);
 
   useCloseInterceptor({
     isDirtyGetter,
     windowId: win?.id,
     onDiscard: revertToSnapshot,
-    onSave: () => {},
+    onSave: handleSave,
   });
 
   const handleCreateFolder = useCallback(() => {
@@ -321,6 +332,14 @@ const MenuEditAppContent: FC<WindowContentProps> = ({ window: win, notifyReady }
     setEditingFolderId(folder.id);
     setEditingName(folder.name);
   }, [createLauncherFolder, launcherFolders.length, t]);
+
+  useEffect(() => {
+    notifyReady?.({
+      createFolder: handleCreateFolder,
+      save: handleSave,
+      discard: revertToSnapshot,
+    });
+  }, [handleCreateFolder, handleSave, revertToSnapshot, notifyReady]);
 
   const handleEditFolder = useCallback(
     (folderId: string) => {

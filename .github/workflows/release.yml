@@ -7,13 +7,45 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
+  cleanup-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete artifacts older than 7 days
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const artifacts = await github.rest.actions.listArtifactsForRepo({
+              owner,
+              repo,
+              per_page: 100
+            });
+
+            const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+            let deleted = 0;
+
+            for (const artifact of artifacts.data.artifacts) {
+              if (new Date(artifact.created_at) < oneWeekAgo) {
+                await github.rest.actions.deleteArtifact({
+                  owner,
+                  repo,
+                  artifact_id: artifact.id
+                });
+                console.log(`Deleted: ${artifact.name} (ID: ${artifact.id})`);
+                deleted++;
+              }
+            }
+            console.log(`Total artifacts deleted: ${deleted}`);
+
   prepare:
+    needs: cleanup-artifacts
     runs-on: ubuntu-latest
     if: "!contains(github.event.head_commit.message, 'chore: bump version')"
     outputs:
@@ -158,6 +190,7 @@ jobs:
         with:
           name: release-${{ matrix.platform }}
           path: dist-zips/*.zip
+          retention-days: 7
 
   create-release:
     needs: [prepare, build-electron]

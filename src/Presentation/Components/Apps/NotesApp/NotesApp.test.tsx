@@ -5,7 +5,6 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 import type { NotesAppActions } from './NotesApp';
-import { buildNotesMenuBar } from './buildNotesMenuBar';
 
 // ── TipTap mock ───────────────────────────────────────────────────────────────
 // TipTap relies on ProseMirror APIs not available in JSDOM.
@@ -122,10 +121,6 @@ vi.mock('react-icons/lu', () => ({
   LuHeading2: () => <svg />,
 }));
 
-vi.mock('@presentation/Components/Shared/DirtyIndicator/DirtyIndicator', () => ({
-  default: () => <span title="Unsaved changes">dirty</span>,
-}));
-
 // ── FilePickerApp mock ────────────────────────────────────────────────────────
 // Capture onConfirm so tests can simulate a file being selected in the picker.
 let capturedPickerConfirm: ((node: unknown) => void) | undefined;
@@ -211,6 +206,23 @@ vi.mock('@presentation/Store/AppTempMemory', () => ({
   },
 }));
 
+const mockNotesStoreState: Record<string, { isDirty: boolean }> = {};
+
+vi.mock('@presentation/Components/Apps/NotesApp/notesStore', () => ({
+  useNotesStore: {
+    getState: () => ({
+      reset: (windowId: string) => {
+        mockNotesStoreState[windowId] = { isDirty: false };
+      },
+      setIsDirty: (windowId: string, isDirty: boolean) => {
+        mockNotesStoreState[windowId] = { isDirty };
+      },
+      getIsDirty: (windowId: string) => mockNotesStoreState[windowId]?.isDirty ?? false,
+    }),
+  },
+  useIsDirty: (windowId: string) => mockNotesStoreState[windowId]?.isDirty ?? false,
+}));
+
 const { default: NotesApp } = await import('./NotesApp');
 
 // ── fetch mock ────────────────────────────────────────────────────────────────
@@ -243,6 +255,7 @@ describe('NotesApp', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     capturedOnUpdate = undefined;
+    Object.keys(mockNotesStoreState).forEach(key => delete mockNotesStoreState[key]);
     // Default: fetch returns empty so it doesn't interfere with unrelated tests
     mockFetch.mockResolvedValue({ ok: false, text: () => Promise.resolve('') });
   });
@@ -289,39 +302,15 @@ describe('NotesApp', () => {
   // ── Dirty state ────────────────────────────────────────────────────────────
 
   describe('Dirty state', () => {
-    it('should show the dirty indicator after the editor is updated', () => {
+    it('should update store isDirty to true after the editor is updated', () => {
       // Arrange
-      renderNotesApp();
+      const { win } = renderNotesApp();
 
       // Act — simulate TipTap onUpdate firing
       act(() => capturedOnUpdate?.());
 
-      // Assert
-      expect(screen.getAllByTitle('Unsaved changes').length).toBeGreaterThan(0);
-    });
-
-    it('should expose isDirty in contentData when the editor content changes', () => {
-      // Arrange
-      const { win } = renderNotesApp();
-
-      // Act
-      act(() => capturedOnUpdate?.());
-
-      // Assert — contentData.isDirty is updated
-      expect(win.contentData?.isDirty).toBe(true);
-    });
-
-    it('should set isDirty to false in contentData after handleNew resets dirty state', () => {
-      // Arrange
-      const { win } = renderNotesApp();
-      act(() => capturedOnUpdate?.());
-      expect(win.contentData?.isDirty).toBe(true);
-
-      // Act — trigger new via registered actions
-      act(() => getActions(win).new());
-
-      // Assert
-      expect(win.contentData?.isDirty).toBe(false);
+      // Assert — verify store was updated
+      expect(mockNotesStoreState[win.id]?.isDirty).toBe(true);
     });
   });
 
@@ -620,88 +609,6 @@ describe('NotesApp', () => {
       // Assert — updateFile called in-place, no modal
       expect(mockUpdateFile).toHaveBeenCalledWith('existing-file', expect.any(String));
       expect(screen.queryByRole('dialog', { name: 'Save file' })).not.toBeInTheDocument();
-    });
-  });
-
-  // ── buildNotesMenuBar ──────────────────────────────────────────────────────
-
-  describe('buildNotesMenuBar', () => {
-    it('should return a single File menu', () => {
-      const menuBar = buildNotesMenuBar(vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn(), false);
-      expect(menuBar).toHaveLength(1);
-      expect(menuBar[0]).toMatchObject({ type: 'menu', label: 'common:menu.file' });
-    });
-
-    it('should include New, Open, Save, Save As, and Exit items', () => {
-      const menuBar = buildNotesMenuBar(vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn(), false);
-      const items = (menuBar[0] as { items: Array<{ type: string; label?: string }> }).items;
-      const labels = items.filter(i => i.type === 'item').map(i => i.label);
-      expect(labels).toContain('common:actions.new');
-      expect(labels).toContain('common:actions.open');
-      expect(labels).toContain('common:actions.save');
-      expect(labels).toContain('common:actions.saveAs');
-      expect(labels).toContain('common:actions.exit');
-    });
-
-    it('should call onNew when New item is clicked', () => {
-      // Arrange
-      const onNew = vi.fn();
-      const menuBar = buildNotesMenuBar(onNew, vi.fn(), vi.fn(), vi.fn(), vi.fn(), false);
-      const items = (
-        menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
-      ).items;
-
-      // Act
-      items.find(i => i.label === 'common:actions.new')!.onClick!();
-
-      // Assert
-      expect(onNew).toHaveBeenCalledOnce();
-    });
-
-    it('should call onOpen when Open item is clicked', () => {
-      // Arrange
-      const onOpen = vi.fn();
-      const menuBar = buildNotesMenuBar(vi.fn(), onOpen, vi.fn(), vi.fn(), vi.fn(), false);
-      const items = (
-        menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
-      ).items;
-
-      // Act
-      items.find(i => i.label === 'common:actions.open')!.onClick!();
-
-      // Assert
-      expect(onOpen).toHaveBeenCalledOnce();
-    });
-
-    it('should call onExit when Exit item is clicked', () => {
-      // Arrange
-      const onExit = vi.fn();
-      const menuBar = buildNotesMenuBar(vi.fn(), vi.fn(), vi.fn(), vi.fn(), onExit, false);
-      const items = (
-        menuBar[0] as { items: Array<{ type: string; label?: string; onClick?: () => void }> }
-      ).items;
-
-      // Act
-      items.find(i => i.label === 'common:actions.exit')!.onClick!();
-
-      // Assert
-      expect(onExit).toHaveBeenCalledOnce();
-    });
-
-    it('should disable Save when isDirty is false', () => {
-      const menuBar = buildNotesMenuBar(vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn(), false);
-      const items = (
-        menuBar[0] as { items: Array<{ type: string; label?: string; disabled?: boolean }> }
-      ).items;
-      expect(items.find(i => i.label === 'common:actions.save')?.disabled).toBe(true);
-    });
-
-    it('should enable Save when isDirty is true', () => {
-      const menuBar = buildNotesMenuBar(vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn(), true);
-      const items = (
-        menuBar[0] as { items: Array<{ type: string; label?: string; disabled?: boolean }> }
-      ).items;
-      expect(items.find(i => i.label === 'common:actions.save')?.disabled).toBe(false);
     });
   });
 

@@ -11,7 +11,16 @@ export type AppComponent = FC<WindowContentProps>;
 
 export type MenuBarBuilder = (window: WindowEntity) => AppMenuElement[] | undefined;
 
+export interface MenuBarComponentProps {
+  windowId: string;
+  onExit: () => void;
+  contentData?: Record<string, unknown>;
+}
+
+export type MenuBarComponent = FC<MenuBarComponentProps>;
+
 export interface AppRegistration {
   component: AppComponent;
   buildMenuBar?: MenuBarBuilder;
+  MenuBarComponent?: MenuBarComponent;
 }

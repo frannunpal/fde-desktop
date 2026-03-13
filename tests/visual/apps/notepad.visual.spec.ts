@@ -51,4 +51,33 @@ test.describe('Notepad Visual', () => {
       await expect(toolbar).toHaveScreenshot('notepad-toolbar.png');
     }
   });
+
+  test('notepad menubar when clean', async ({ page }) => {
+    await openAppFromLauncher(page, 'notepad');
+
+    const notepadWindow = page.locator('[data-testid="window-notepad"]');
+    await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+
+    const menuBar = notepadWindow.locator('[role="menubar"]').first();
+    await expect(menuBar).toBeVisible({ timeout: 5000 });
+
+    await expect(menuBar).toHaveScreenshot('notepad-menubar-clean.png');
+  });
+
+  test('notepad menubar with dirty indicator', async ({ page }) => {
+    await openAppFromLauncher(page, 'notepad');
+
+    const notepadWindow = page.locator('[data-testid="window-notepad"]');
+    await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+
+    const editor = notepadWindow.locator('.ProseMirror').first();
+    await expect(editor).toBeVisible({ timeout: 5000 });
+
+    await editor.click();
+    await page.keyboard.type('Modified content');
+    await page.waitForTimeout(300);
+
+    const menuBar = notepadWindow.locator('[role="menubar"]').first();
+    await expect(menuBar).toHaveScreenshot('notepad-menubar-dirty.png');
+  });
 });
