@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Switch } from '@mantine/core';
 import SettingsSection from './SettingsSection';
 

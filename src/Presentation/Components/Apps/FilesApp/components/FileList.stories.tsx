@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import FileList from './FileList';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 

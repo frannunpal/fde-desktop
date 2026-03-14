@@ -87,16 +87,13 @@ test.describe('DOS Emulator E2E Tests', () => {
       const doomWindow = page.locator('[data-testid="window-doom"]');
       await expect(doomWindow).toBeVisible({ timeout: 5000 });
 
-      const loadingIndicator = doomWindow.locator('text=/loading/i');
-      const isShowingLoading = await loadingIndicator.isVisible().catch(() => false);
-
-      if (isShowingLoading) {
-        await expect(loadingIndicator).toBeVisible();
-        await page.waitForTimeout(5000);
-      }
-
+      // With code splitting, loading may be very brief, so just wait for the header
       const header = doomWindow.locator('[class*="header"]');
-      await expect(header).toBeVisible({ timeout: 10000 });
+      await expect(header).toBeVisible({ timeout: 15000 });
+
+      const bundleName = header.locator('[class*="bundleName"]');
+      await expect(bundleName).toBeVisible({ timeout: 5000 });
+      await expect(bundleName).toContainText('DOOM');
     });
 
     test('shows DOOM name in header', async ({ page }) => {

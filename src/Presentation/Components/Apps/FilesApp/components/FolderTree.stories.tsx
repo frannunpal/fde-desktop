@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import FolderTree from './FolderTree';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 

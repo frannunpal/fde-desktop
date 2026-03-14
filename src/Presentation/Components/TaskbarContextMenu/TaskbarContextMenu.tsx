@@ -25,9 +25,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   onMinimizeWindow,
   onMaximizeWindow,
   onRestoreWindow,
-  onWindowMenuClose,
-  onPanelMenuClose,
-  onLauncherMenuClose,
+  onClose,
 }) => {
   const { t } = useTranslation('contextMenu');
   const ICON_PROPS = { size: 14, style: { display: 'block' } };
@@ -103,7 +101,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   }, [menuPosition, activeMenuInfo]);
 
   const handleEditLauncher = () => {
-    onLauncherMenuClose();
+    onClose();
     openWindow({
       title: appName,
       content: 'menuedit',
@@ -118,7 +116,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   };
 
   const handleOpenSettings = () => {
-    onLauncherMenuClose();
+    onClose();
     openApp('settings');
   };
 
@@ -132,7 +130,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
     <>
       <Menu
         opened={windowMenuOpened}
-        onClose={onWindowMenuClose}
+        onClose={onClose}
         closeOnClickOutside
         closeOnEscape
         closeOnItemClick
@@ -187,7 +185,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
 
       <Menu
         opened={panelMenuOpened}
-        onClose={onPanelMenuClose}
+        onClose={onClose}
         closeOnClickOutside
         closeOnEscape
         closeOnItemClick
@@ -209,7 +207,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
 
       <Menu
         opened={launcherMenuOpened}
-        onClose={onLauncherMenuClose}
+        onClose={onClose}
         closeOnClickOutside
         closeOnEscape
         closeOnItemClick

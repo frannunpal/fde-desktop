@@ -3,7 +3,7 @@ import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps
 import ExternalLinkApp from '@presentation/Components/Shared/ExternalLinkApp/ExternalLinkApp';
 
 const GITHUB_CONFIG = {
-  icon: 'BiLogoGithub',
+  icon: 'FiGithub',
   iconColor: '#000',
   title: 'GitHub',
   url: 'https://github.com/frannunpal',

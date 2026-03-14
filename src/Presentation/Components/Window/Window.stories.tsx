@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import Window from './Window';
 import CalendarApp from '@/Presentation/Components/Apps/CalendarApp/CalendarApp';
 

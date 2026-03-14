@@ -459,6 +459,87 @@ const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
 
 When `isDirty` is true and the user tries to close the window, a modal appears with Save/Discard options.
 
+## Advanced: Window-Scoped State
+
+If your app needs to maintain separate state for each window instance (e.g., multiple NotesApp windows with different content), use the `createWindowStateStore` factory.
+
+### When to Use
+
+Use window-scoped state when:
+
+- Your app can have multiple windows open simultaneously
+- Each window needs its own state (dirty flag, zoom level, content, etc.)
+- You want to avoid global state pollution
+
+### Basic Usage
+
+```tsx
+// src/Presentation/Components/Apps/MyApp/myAppStore.ts
+import { createWindowStateStore } from '@presentation/Store/factories/createWindowStateStore';
+
+interface MyWindowState {
+  content: string;
+  isDirty: boolean;
+}
+
+const DEFAULT_STATE: MyWindowState = {
+  content: '',
+  isDirty: false,
+};
+
+export const useMyAppStore = createWindowStateStore<MyWindowState>(DEFAULT_STATE);
+
+// Convenience selector
+export const useContent = (windowId: string) =>
+  useMyAppStore(s => s.states[windowId]?.content ?? '');
+```
+
+### Using in Your Component
+
+```tsx
+const MyApp: FC<WindowContentProps> = ({ window: win }) => {
+  const windowId = win?.id ?? '';
+  const content = useContent(windowId);
+  const { getState, setState, reset } = useMyAppStore.getState().actions;
+
+  const handleChange = (newContent: string) => {
+    setState(windowId, { content: newContent, isDirty: true });
+  };
+
+  useEffect(() => {
+    // Reset state when window closes
+    return () => reset(windowId);
+  }, [windowId]);
+
+  return <textarea value={content} onChange={e => handleChange(e.target.value)} />;
+};
+```
+
+### For Dirty-State-Only Apps
+
+If you only need to track `isDirty`, use the simpler `createDirtyStateStore`:
+
+```tsx
+import { createDirtyStateStore } from '@presentation/Store/factories/createWindowStateStore';
+
+export const useMyAppStore = createDirtyStateStore();
+
+// In component
+const isDirty = useMyAppStore(s => s.states[windowId]?.isDirty ?? false);
+useMyAppStore.getState().setIsDirty(windowId, true);
+```
+
+### Existing Implementations
+
+For reference, see how existing apps implement window-scoped state:
+
+- `settingsAppStore.ts` - Simple dirty state tracking
+- `notesStore.ts` - Simple dirty state tracking
+- `menuEditStore.ts` - Dirty state + snapshot
+- `imageViewerStore.ts` - Zoom state with multiple properties
+
+Note: These existing stores use hand-written patterns for historical reasons. New apps should prefer `createWindowStateStore` for consistency.
+
 ## Next Step
 
 Got your app created? Then learn [testing.md](./testing.md) to know how to test all this properly, or check [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md) for detailed menu bar and file picker integration.

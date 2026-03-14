@@ -67,14 +67,60 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          mantine: ['@mantine/core', '@mantine/hooks', '@mantine/dates'],
-          motion: ['framer-motion'],
-          'icons-vsc': ['react-icons/vsc'],
-          'icons-fc': ['react-icons/fc'],
-          'icons-bi': ['react-icons/bi'],
-          'icons-lu': ['react-icons/lu'],
-          tiptap: ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/markdown'],
+        manualChunks(id) {
+          // Core dependencies
+          if (
+            id.includes('@mantine/core') ||
+            id.includes('@mantine/hooks') ||
+            id.includes('@mantine/dates')
+          ) {
+            return 'mantine';
+          }
+          if (id.includes('framer-motion')) {
+            return 'motion';
+          }
+
+          // Icons - loaded on demand
+          if (id.includes('react-icons/vsc')) {
+            return 'icons-vsc';
+          }
+          if (id.includes('react-icons/fc')) {
+            return 'icons-fc';
+          }
+          if (id.includes('react-icons/fi')) {
+            return 'icons-fi';
+          }
+
+          // Editor
+          if (id.includes('@tiptap')) {
+            return 'tiptap';
+          }
+
+          // App chunks - lazy loaded apps
+          if (id.includes('/Apps/NotesApp/')) {
+            return 'app-notepad';
+          }
+          if (id.includes('/Apps/MenuEditApp/')) {
+            return 'app-menuedit';
+          }
+          if (id.includes('/Apps/CalendarApp/')) {
+            return 'app-calendar';
+          }
+          if (id.includes('/Apps/DosEmulatorApp/')) {
+            return 'app-dos';
+          }
+          if (id.includes('/Apps/DeviceInfoApp/')) {
+            return 'app-device-info';
+          }
+          if (id.includes('/Apps/StorybookApp/')) {
+            return 'app-storybook';
+          }
+          if (id.includes('/Apps/LinkekinApp/')) {
+            return 'ExternalLinkApp'; // Small chunk for external link apps
+          }
+          if (id.includes('/Apps/GithubApp/')) {
+            return 'ExternalLinkApp'; // Share chunk with LinkedinApp
+          }
         },
       },
     },

@@ -1,11 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react';
-import { useEffect, useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import TaskbarContextMenu from './TaskbarContextMenu';
-import { useDesktopStore } from '@/Presentation/Store/desktopStore';
-import { useSettingsStore } from '@/Presentation/Store/settingsStore';
 import { WindowButtonRegistryProvider } from '@/Presentation/Hooks/useWindowButtonRegistry';
-import { useFcIconElement } from '@/Presentation/Hooks/useFcIcon';
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
+import { useTaskbarContextMenu } from '@/Presentation/Hooks/useTaskbarContextMenu';
 
 const meta: Meta<typeof TaskbarContextMenu> = {
   title: 'Common components/TaskbarContextMenu',
@@ -19,9 +15,7 @@ const meta: Meta<typeof TaskbarContextMenu> = {
     onMinimizeWindow: () => {},
     onMaximizeWindow: () => {},
     onRestoreWindow: () => {},
-    onWindowMenuClose: () => {},
-    onPanelMenuClose: () => {},
-    onLauncherMenuClose: () => {},
+    onClose: () => {},
   },
   decorators: [
     Story => (
@@ -68,6 +62,7 @@ export const WindowMenuMaximized: Story = {
 };
 
 export const PanelMenu: Story = {
+  name: 'Panel menu',
   args: {
     windowMenuOpened: false,
     panelMenuOpened: true,
@@ -75,7 +70,17 @@ export const PanelMenu: Story = {
   },
 };
 
-export const BothClosed: Story = {
+export const LauncherMenu: Story = {
+  name: 'Launcher menu',
+  args: {
+    windowMenuOpened: false,
+    panelMenuOpened: false,
+    launcherMenuOpened: true,
+  },
+};
+
+export const AllClosed: Story = {
+  name: 'All menus closed',
   args: {
     windowMenuOpened: false,
     panelMenuOpened: false,
@@ -83,99 +88,26 @@ export const BothClosed: Story = {
   },
 };
 
-const STORY_WINDOWS = [
-  {
-    title: 'Notepad',
-    content: 'notepad',
-    icon: '📝',
-    fcIcon: 'FcEditImage',
-    x: 0,
-    y: 0,
-    width: 600,
-    height: 400,
-    minWidth: 200,
-    minHeight: 150,
-  },
-  {
-    title: 'Terminal',
-    content: 'terminal',
-    icon: '💻',
-    fcIcon: 'FcCommandLine',
-    x: 0,
-    y: 0,
-    width: 600,
-    height: 400,
-    minWidth: 200,
-    minHeight: 150,
-  },
-] as const;
+const InteractiveExample = () => {
+  const {
+    windowMenuOpened,
+    panelMenuOpened,
+    launcherMenuOpened,
+    position,
+    targetWindowId,
+    openWindowMenu,
+    openPanelMenu,
+    closeMenu,
+  } = useTaskbarContextMenu();
 
-const TaskbarButton = ({
-  window,
-  onContextMenu,
-}: {
-  window: WindowEntity;
-  onContextMenu: (e: React.MouseEvent) => void;
-}) => {
-  const icon = useFcIconElement(window.fcIcon ?? '', { size: 16 });
-  return (
-    <button
-      key={window.id}
-      style={{
-        height: 36,
-        padding: '0 12px',
-        background: 'var(--mantine-color-default)',
-        border: '1px solid var(--mantine-color-default-border)',
-        borderRadius: 6,
-        color: 'var(--mantine-color-text)',
-        cursor: 'pointer',
-        fontSize: 13,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-      }}
-      onContextMenu={onContextMenu}
-    >
-      {icon}
-      {window.title}
-    </button>
-  );
-};
+  const windows = [
+    { id: 'win-1', title: 'Notepad', state: 'normal' as const },
+    { id: 'win-2', title: 'Files', state: 'minimized' as const },
+  ];
 
-const InteractiveRender = () => {
-  const [windowMenuOpened, setWindowMenuOpened] = useState(false);
-  const [panelMenuOpened, setPanelMenuOpened] = useState(false);
-  const [launcherMenuOpened, setLauncherMenuOpened] = useState(false);
-  const [menuPosition, setMenuPosition] = useState({ x: 0, y: 0 });
-  const [targetWindowId, setTargetWindowId] = useState<string | null>(null);
-  const windows = useDesktopStore(state => state.windows);
-  const openWindow = useDesktopStore(state => state.openWindow);
-  const minimizeWindow = useDesktopStore(state => state.minimizeWindow);
-  const maximizeWindow = useDesktopStore(state => state.maximizeWindow);
-  const restoreWindow = useDesktopStore(state => state.restoreWindow);
-  const closeWindow = useDesktopStore(state => state.closeWindow);
-  const taskbarBg = useSettingsStore(state => state.theme.taskbar);
-
-  const targetWindowState = targetWindowId
-    ? (windows.find(w => w.id === targetWindowId)?.state ?? null)
-    : null;
-
-  useEffect(() => {
-    useDesktopStore.setState({ windows: [] });
-    STORY_WINDOWS.forEach(w => openWindow(w));
-  }, [openWindow]);
-
-  const openMenu = (e: React.MouseEvent, windowId?: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setMenuPosition({ x: e.clientX, y: e.clientY - 8 });
-    if (windowId) {
-      setTargetWindowId(windowId);
-      setWindowMenuOpened(true);
-    } else {
-      setPanelMenuOpened(true);
-    }
-  };
+  const currentState = targetWindowId
+    ? (windows.find(w => w.id === targetWindowId)?.state ?? 'normal')
+    : 'normal';
 
   return (
     <div
@@ -183,57 +115,63 @@ const InteractiveRender = () => {
         height: '100vh',
         background: 'var(--mantine-color-body)',
         display: 'flex',
-        alignItems: 'flex-end',
+        flexDirection: 'column',
       }}
     >
+      <div style={{ flex: 1, padding: 20 }}>
+        <p style={{ color: 'var(--mantine-color-text)' }}>
+          Right-click on any button below to open its context menu. The menu state is now unified -
+          opening one menu will automatically close any other open menu.
+        </p>
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          {windows.map(w => (
+            <button
+              key={w.id}
+              onContextMenu={e => openWindowMenu(e, w.id)}
+              style={{
+                padding: '8px 16px',
+                background: 'var(--mantine-color-default)',
+                border: '1px solid var(--mantine-color-default-border)',
+                borderRadius: 4,
+                cursor: 'pointer',
+              }}
+            >
+              {w.title}
+            </button>
+          ))}
+        </div>
+      </div>
       <div
         style={{
-          width: '100%',
-          height: 48,
-          background: taskbarBg,
-          borderTop: '1px solid var(--mantine-color-default-border)',
-          display: 'flex',
-          alignItems: 'center',
-          padding: '0 8px',
-          gap: 4,
+          padding: 20,
+          background: 'var(--mantine-color-gray-1)',
+          borderTop: '1px solid var(--mantine-color-gray-3)',
         }}
-        onContextMenu={e => openMenu(e)}
+        onContextMenu={e => {
+          e.preventDefault();
+          openPanelMenu(e);
+        }}
       >
-        {windows.map(w => (
-          <TaskbarButton key={w.id} window={w} onContextMenu={e => openMenu(e, w.id)} />
-        ))}
+        <span>Right-click on this area for panel menu</span>
       </div>
       <TaskbarContextMenu
         windowMenuOpened={windowMenuOpened}
         panelMenuOpened={panelMenuOpened}
         launcherMenuOpened={launcherMenuOpened}
-        menuPosition={menuPosition}
+        menuPosition={position}
         targetWindowId={targetWindowId}
-        targetWindowState={targetWindowState}
-        onCloseWindow={id => {
-          closeWindow(id);
-          setWindowMenuOpened(false);
-        }}
-        onMinimizeWindow={id => {
-          minimizeWindow(id);
-          setWindowMenuOpened(false);
-        }}
-        onMaximizeWindow={id => {
-          maximizeWindow(id);
-          setWindowMenuOpened(false);
-        }}
-        onRestoreWindow={id => {
-          restoreWindow(id);
-          setWindowMenuOpened(false);
-        }}
-        onWindowMenuClose={() => setWindowMenuOpened(false)}
-        onPanelMenuClose={() => setPanelMenuOpened(false)}
-        onLauncherMenuClose={() => setLauncherMenuOpened(false)}
+        targetWindowState={currentState}
+        onCloseWindow={() => closeMenu()}
+        onMinimizeWindow={() => closeMenu()}
+        onMaximizeWindow={() => closeMenu()}
+        onRestoreWindow={() => closeMenu()}
+        onClose={() => closeMenu()}
       />
     </div>
   );
 };
 
 export const Interactive: Story = {
-  render: () => <InteractiveRender />,
+  name: 'Interactive Example',
+  render: () => <InteractiveExample />,
 };

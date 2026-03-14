@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi } from 'vitest';
+import {
+  getAppComponent,
+  getMenuBarBuilder,
+  getMenuBarComponent,
+  isLazyApp,
+  getAppName,
+} from './helperRegistry';
+import { registry } from './AppRegistry';
 
 // Mock all app modules to isolate the registry logic from their dependencies
 vi.mock('@presentation/Components/Apps/CalendarApp/CalendarApp', () => ({
@@ -52,35 +60,33 @@ vi.mock('@presentation/Store/desktopStore', () => ({
   useDesktopStore: { getState: vi.fn(() => ({ closeWindow: vi.fn() })) },
 }));
 
-const { getAppComponent, getMenuBarBuilder, getMenuBarComponent } = await import('./AppRegistry');
-
 describe('AppRegistry', () => {
   describe('getAppComponent', () => {
-    it('should return CalendarApp for "calendar"', () => {
-      expect(typeof getAppComponent('calendar')).toBe('function');
+    it('should return a component for "calendar"', () => {
+      expect(getAppComponent('calendar')).toBeDefined();
     });
 
-    it('should return FilesApp for "files"', () => {
+    it('should return a component for "files"', () => {
       expect(typeof getAppComponent('files')).toBe('function');
     });
 
-    it('should return PdfApp for "pdf"', () => {
+    it('should return a component for "pdf"', () => {
       expect(typeof getAppComponent('pdf')).toBe('function');
     });
 
-    it('should return StorybookApp for "storybook"', () => {
-      expect(typeof getAppComponent('storybook')).toBe('function');
+    it('should return a component for "storybook"', () => {
+      expect(getAppComponent('storybook')).toBeDefined();
     });
 
-    it('should return ImageViewerApp for "image-viewer"', () => {
+    it('should return a component for "image-viewer"', () => {
       expect(typeof getAppComponent('image-viewer')).toBe('function');
     });
 
-    it('should return NotesApp for "notepad"', () => {
-      expect(typeof getAppComponent('notepad')).toBe('function');
+    it('should return a component for "notepad"', () => {
+      expect(getAppComponent('notepad')).toBeDefined();
     });
 
-    it('should return CreateItemApp for "createItem"', () => {
+    it('should return a component for "createItem"', () => {
       expect(typeof getAppComponent('createItem')).toBe('function');
     });
 
@@ -89,11 +95,11 @@ describe('AppRegistry', () => {
     });
 
     it('should return a component for "linkedin"', () => {
-      expect(typeof getAppComponent('linkedin')).toBe('function');
+      expect(getAppComponent('linkedin')).toBeDefined();
     });
 
     it('should return a component for "github"', () => {
-      expect(typeof getAppComponent('github')).toBe('function');
+      expect(getAppComponent('github')).toBeDefined();
     });
 
     it('should return a component for unknown content types', () => {
@@ -141,7 +147,7 @@ describe('AppRegistry', () => {
     });
 
     it('should return a component for "notepad"', () => {
-      expect(typeof getMenuBarComponent('notepad')).toBe('function');
+      expect(getMenuBarComponent('notepad')).toBeDefined();
     });
 
     it('should return a component for "settings"', () => {
@@ -158,6 +164,65 @@ describe('AppRegistry', () => {
 
     it('should return undefined for unknown content types', () => {
       expect(getMenuBarComponent('unknown-app')).toBeUndefined();
+    });
+  });
+
+  describe('isLazyApp', () => {
+    it('should return false for synchronous apps', () => {
+      expect(isLazyApp('files')).toBe(false);
+      expect(isLazyApp('settings')).toBe(false);
+      expect(isLazyApp('pdf')).toBe(false);
+      expect(isLazyApp('image-viewer')).toBe(false);
+    });
+
+    it('should return true for lazy-loaded apps', () => {
+      expect(isLazyApp('calendar')).toBe(true);
+      expect(isLazyApp('notepad')).toBe(true);
+      expect(isLazyApp('storybook')).toBe(true);
+    });
+
+    it('should return false for unknown apps', () => {
+      expect(isLazyApp('unknown-app')).toBe(false);
+    });
+  });
+
+  describe('getAppName', () => {
+    it('should return app name for known apps', () => {
+      expect(getAppName('files')).toBe('Files');
+      expect(getAppName('settings')).toBe('Settings');
+      expect(getAppName('notepad')).toBe('Notepad');
+      expect(getAppName('calendar')).toBe('Calendar');
+    });
+
+    it('should return undefined for unknown apps', () => {
+      expect(getAppName('unknown-app')).toBeUndefined();
+    });
+  });
+
+  describe('registry', () => {
+    it('should contain all expected apps', () => {
+      const expectedApps = [
+        'welcome',
+        'calendar',
+        'files',
+        'pdf',
+        'storybook',
+        'image-viewer',
+        'notepad',
+        'createItem',
+        'terminal',
+        'settings',
+        'linkedin',
+        'github',
+        'dos-emulator',
+        'doom',
+        'uploader',
+        'device-info',
+        'menuedit',
+      ];
+      expectedApps.forEach(appId => {
+        expect(registry[appId]).toBeDefined();
+      });
     });
   });
 });

@@ -28,9 +28,7 @@ const baseProps = {
   onMinimizeWindow: vi.fn(),
   onMaximizeWindow: vi.fn(),
   onRestoreWindow: vi.fn(),
-  onWindowMenuClose: vi.fn(),
-  onPanelMenuClose: vi.fn(),
-  onLauncherMenuClose: vi.fn(),
+  onClose: vi.fn(),
 };
 
 describe('TaskbarContextMenu', () => {
@@ -70,7 +68,7 @@ describe('TaskbarContextMenu', () => {
   it('should call onCloseWindow with targetWindowId when Close window is clicked', () => {
     // Arrange
     const handleClose = vi.fn();
-    const handleWindowMenuClose = vi.fn();
+    const onClose = vi.fn();
 
     // Act
     render(
@@ -80,7 +78,7 @@ describe('TaskbarContextMenu', () => {
         targetWindowId="win-42"
         targetWindowState="normal"
         onCloseWindow={handleClose}
-        onWindowMenuClose={handleWindowMenuClose}
+        onClose={onClose}
       />,
       { wrapper },
     );
@@ -88,7 +86,6 @@ describe('TaskbarContextMenu', () => {
 
     // Assert
     expect(handleClose).toHaveBeenCalledWith('win-42');
-    expect(handleWindowMenuClose).toHaveBeenCalledOnce();
   });
 
   it('should not call onCloseWindow when targetWindowId is null', () => {
@@ -264,14 +261,10 @@ describe('TaskbarContextMenu', () => {
       expect(screen.queryByText('contextMenu:launcher.title')).not.toBeInTheDocument();
     });
 
-    it('should call onLauncherMenuClose when Edit Launcher is clicked', () => {
+    it('should call onClose when Edit Launcher is clicked', () => {
       const handleClose = vi.fn();
       render(
-        <TaskbarContextMenu
-          {...baseProps}
-          launcherMenuOpened={true}
-          onLauncherMenuClose={handleClose}
-        />,
+        <TaskbarContextMenu {...baseProps} launcherMenuOpened={true} onClose={handleClose} />,
         { wrapper },
       );
 
@@ -294,15 +287,11 @@ describe('TaskbarContextMenu', () => {
       );
     });
 
-    it('should call onLauncherMenuClose and openApp when Settings is clicked', () => {
+    it('should call onClose and openApp when Settings is clicked', () => {
       const handleClose = vi.fn();
       mockOpenApp.mockClear();
       render(
-        <TaskbarContextMenu
-          {...baseProps}
-          launcherMenuOpened={true}
-          onLauncherMenuClose={handleClose}
-        />,
+        <TaskbarContextMenu {...baseProps} launcherMenuOpened={true} onClose={handleClose} />,
         { wrapper },
       );
 

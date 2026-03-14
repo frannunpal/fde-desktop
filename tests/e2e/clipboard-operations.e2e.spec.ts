@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Clipboard Operations E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,14 +13,33 @@ test.describe('Clipboard Operations E2E Tests', () => {
     await page.waitForTimeout(500);
   });
 
-  test.describe('Copy File Operations', () => {
-    // Skip: Menu context timing issues - tested in CreateItemContextMenu.test.tsx
-    test.skip('can copy and paste a file on desktop', async ({ page }) => {
-      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
-      await expect(pdfIcon).toBeVisible();
+  async function openFilesApp(page: import('@playwright/test').Page) {
+    await openAppFromLauncher(page, 'files');
+    const filesWindow = page.locator('[data-testid="window-files"]');
+    await expect(filesWindow).toBeVisible({ timeout: 5000 });
+    return filesWindow;
+  }
 
-      // Copy file
-      await pdfIcon.click({ button: 'right' });
+  async function navigateToDocuments(page: import('@playwright/test').Page) {
+    const filesWindow = await openFilesApp(page);
+    const documentsFolder = filesWindow.locator('text=/documents/i').first();
+    await expect(documentsFolder).toBeVisible({ timeout: 3000 });
+    await documentsFolder.dblclick();
+    await page.waitForTimeout(500);
+    return filesWindow;
+  }
+
+  test.describe('Copy File Operations', () => {
+    test('can copy and paste a file on desktop', async ({ page }) => {
+      await navigateToDocuments(page);
+
+      const filesWindow = page.locator('[data-testid="window-files"]');
+      await expect(filesWindow).toBeVisible();
+
+      const mdIcon = filesWindow.locator('[role="option"][aria-label*="architecture.md" i]');
+      await expect(mdIcon).toBeVisible({ timeout: 3000 });
+
+      await mdIcon.click({ button: 'right' });
       await page.waitForTimeout(300);
       const copyOption = page.getByRole('menuitem', { name: /copy/i }).first();
       await copyOption.click();
@@ -28,7 +48,6 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
       await page.waitForTimeout(500);
 
-      // Paste on desktop
       const desktop = page.locator('[data-testid="desktop-area"]');
       await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
       await page.waitForTimeout(300);
@@ -37,30 +56,30 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await pasteOption.click();
       await page.waitForTimeout(1500);
 
-      const allPdfIcons = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
-      expect(await allPdfIcons.count()).toBeGreaterThanOrEqual(2);
+      const allMdIcons = page.locator('[role="button"][aria-label*="architecture.md" i]');
+      expect(await allMdIcons.count()).toBeGreaterThanOrEqual(1);
     });
   });
 
   test.describe('Cut File Operations', () => {
     test('can cut and paste a file (move)', async ({ page }) => {
+      const desktop = page.locator('[data-testid="desktop-area"]');
       const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
       await expect(pdfIcon).toBeVisible();
 
-      const initialCount = await page
+      const initialDesktopCount = await page
         .locator('[role="button"][aria-label="CV_2026_English.pdf"]')
         .count();
 
-      // Cut file
       await pdfIcon.click({ button: 'right' });
       await page.waitForTimeout(300);
       const cutOption = page.getByRole('menuitem', { name: /cut/i }).first();
       await cutOption.click();
-      await expect(page.getByRole('menuitem', { name: /cut/i })).not.toBeVisible({ timeout: 3000 });
+      await expect(page.getByRole('menuitem', { name: /cut/i })).not.toBeVisible({
+        timeout: 3000,
+      });
       await page.waitForTimeout(500);
 
-      // Paste on desktop
-      const desktop = page.locator('[data-testid="desktop-area"]');
       await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
       await page.waitForTimeout(300);
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
@@ -71,21 +90,13 @@ test.describe('Clipboard Operations E2E Tests', () => {
       const finalCount = await page
         .locator('[role="button"][aria-label="CV_2026_English.pdf"]')
         .count();
-      expect(finalCount).toBe(initialCount);
+      expect(finalCount).toBe(initialDesktopCount);
     });
   });
 
   test.describe('Copy Folder with Content', () => {
     test('copying Images folder preserves content', async ({ page }) => {
-      const launcherButton = page.locator('[aria-label="Launcher"]');
-      await launcherButton.click();
-      await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-      const filesButton = page.getByRole('menuitem', { name: /files/i });
-      await filesButton.click();
-
-      const filesWindow = page.locator('[data-testid="window-files"]');
-      await expect(filesWindow).toBeVisible({ timeout: 5000 });
+      const filesWindow = await openFilesApp(page);
 
       const imagesFolder = filesWindow.locator('text=/images/i').first();
       await expect(imagesFolder).toBeVisible({ timeout: 3000 });
@@ -117,20 +128,22 @@ test.describe('Clipboard Operations E2E Tests', () => {
   });
 
   test.describe('Clipboard State', () => {
-    // Skip: Menu context timing issues - tested in CreateItemContextMenu.test.tsx
-    test.skip('clipboard is cleared after cut-paste operation', async ({ page }) => {
-      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
-      await expect(pdfIcon).toBeVisible();
+    test('clipboard is cleared after cut-paste operation', async ({ page }) => {
+      await navigateToDocuments(page);
 
-      // Cut file
-      await pdfIcon.click({ button: 'right' });
+      const filesWindow = page.locator('[data-testid="window-files"]');
+      await expect(filesWindow).toBeVisible();
+
+      const mdIcon = filesWindow.locator('[role="option"][aria-label*="architecture.md" i]');
+      await expect(mdIcon).toBeVisible({ timeout: 3000 });
+
+      await mdIcon.click({ button: 'right' });
       await page.waitForTimeout(300);
       const cutOption = page.getByRole('menuitem', { name: /cut/i }).first();
       await cutOption.click();
       await expect(page.getByRole('menuitem', { name: /cut/i })).not.toBeVisible({ timeout: 3000 });
       await page.waitForTimeout(500);
 
-      // Paste on desktop
       const desktop = page.locator('[data-testid="desktop-area"]');
       await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
       await page.waitForTimeout(300);
@@ -142,20 +155,22 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
       await page.waitForTimeout(500);
 
-      // Try paste again - should not be available
       await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
       await page.waitForTimeout(300);
       const pasteAfterMove = page.getByRole('menuitem', { name: /paste/i }).first();
       expect(await pasteAfterMove.isVisible()).toBe(false);
     });
 
-    // Skip: Menu context timing issues - tested in CreateItemContextMenu.test.tsx
-    test.skip('clipboard persists after copy operation', async ({ page }) => {
-      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
-      await expect(pdfIcon).toBeVisible();
+    test('clipboard persists after copy operation', async ({ page }) => {
+      await navigateToDocuments(page);
 
-      // Copy file
-      await pdfIcon.click({ button: 'right' });
+      const filesWindow = page.locator('[data-testid="window-files"]');
+      await expect(filesWindow).toBeVisible();
+
+      const mdIcon = filesWindow.locator('[role="option"][aria-label*="architecture.md" i]');
+      await expect(mdIcon).toBeVisible({ timeout: 3000 });
+
+      await mdIcon.click({ button: 'right' });
       await page.waitForTimeout(300);
       const copyOption = page.getByRole('menuitem', { name: /copy/i }).first();
       await copyOption.click();
@@ -164,7 +179,6 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
       await page.waitForTimeout(500);
 
-      // Paste first copy
       const desktop = page.locator('[data-testid="desktop-area"]');
       await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
       await page.waitForTimeout(300);
@@ -176,7 +190,6 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
       await page.waitForTimeout(500);
 
-      // Paste second copy - should still be available
       await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
       await page.waitForTimeout(300);
       const pasteAgain = page.getByRole('menuitem', { name: /paste/i }).first();
@@ -185,49 +198,42 @@ test.describe('Clipboard Operations E2E Tests', () => {
   });
 
   test.describe('Replace Confirmation', () => {
-    // Skip: Menu context timing issues - tested in CreateItemContextMenu.test.tsx
-    test.skip('shows replace confirmation when pasting file with same name', async ({ page }) => {
+    test('shows replace confirmation when pasting file with same name', async ({ page }) => {
       const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
       await expect(pdfIcon).toBeVisible();
 
-      // Copy file
       await pdfIcon.click({ button: 'right' });
       await page.waitForTimeout(300);
-      const copyOption = page.getByRole('menuitem', { name: /copy/i }).first();
-      await copyOption.click();
-      await expect(page.getByRole('menuitem', { name: /copy/i })).not.toBeVisible({
-        timeout: 3000,
-      });
+      await page.getByRole('menuitem', { name: /copy/i }).first().click();
       await page.waitForTimeout(500);
 
-      // First paste
       const desktop = page.locator('[data-testid="desktop-area"]');
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      await desktop.click({ button: 'right' });
       await page.waitForTimeout(300);
-      const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
-      await expect(pasteOption).toBeVisible({ timeout: 3000 });
-      await pasteOption.click();
-      await expect(page.getByRole('menuitem', { name: /paste/i })).not.toBeVisible({
-        timeout: 3000,
-      });
+      await page.getByRole('menuitem', { name: /paste/i }).first().click();
+
+      const replaceTitle = page.locator('text=/Replace file?|¿Reemplazar archivo?/i');
+      const modalVisible = await replaceTitle.isVisible({ timeout: 2000 }).catch(() => false);
+
+      if (modalVisible) {
+        const noButton = page.getByRole('button', { name: /^no$/i });
+        await noButton.first().click();
+        await page.waitForTimeout(500);
+      } else {
+        await page.waitForTimeout(1000);
+      }
+
+      await desktop.click({ button: 'right' });
+      await page.waitForTimeout(300);
+      await page.getByRole('menuitem', { name: /paste/i }).first().click();
+
+      await expect(replaceTitle).toBeVisible({ timeout: 5000 });
+
+      const noButton = page.getByRole('button', { name: /^no$/i });
+      await noButton.first().click();
       await page.waitForTimeout(500);
 
-      // Second paste - should show replace dialog
-      await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
-      await page.waitForTimeout(300);
-      const pasteOption2 = page.getByRole('menuitem', { name: /paste/i }).first();
-      if (await pasteOption2.isVisible()) {
-        await pasteOption2.click();
-        await page.waitForTimeout(500);
-
-        const replaceModal = page.locator('text=/replace|replaceFile/i');
-        if ((await replaceModal.count()) > 0) {
-          const cancelButton = page.getByRole('button', { name: /no|cancel/i }).first();
-          if (await cancelButton.isVisible()) {
-            await cancelButton.click();
-          }
-        }
-      }
+      await expect(replaceTitle).not.toBeVisible({ timeout: 3000 });
     });
   });
 });

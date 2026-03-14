@@ -25,11 +25,6 @@ test.describe('Notepad Visual', () => {
   test('notepad with content loaded from file', async ({ page }) => {
     const mdIcon = page.locator('[role="button"][aria-label*=".md"]').first();
 
-    if ((await mdIcon.count()) === 0) {
-      test.skip();
-      return;
-    }
-
     await mdIcon.dblclick();
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');

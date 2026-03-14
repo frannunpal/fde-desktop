@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import CreateItemApp from './CreateItemApp';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 

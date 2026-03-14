@@ -16,8 +16,8 @@ vi.mock('@presentation/Hooks/useWindowButtonRegistry', () => ({
 vi.mock('@presentation/Hooks/useFcIcon', () => ({
   useFcIconElement: (name: string) => (name ? <svg data-testid="fc-icon" /> : null),
 }));
-vi.mock('@presentation/Hooks/useBiIcon', () => ({
-  useBiIconElement: (name: string) => (name ? <svg data-testid={`icon-${name}`} /> : null),
+vi.mock('@presentation/Hooks/useFiIcon', () => ({
+  useFiIconElement: (name: string) => (name ? <svg data-testid={`icon-${name}`} /> : null),
 }));
 vi.mock('@presentation/Hooks/useAppName', () => ({
   useAppName: () => 'Notepad',
@@ -279,10 +279,10 @@ describe('Window component', () => {
   });
 
   it('should render menu bar for apps with a registered menu builder', () => {
-    // Act — notepad has buildNotesMenuBarFn registered in AppRegistry
-    render(<Window window={makeWindow({ content: 'notepad' })} />, { wrapper });
+    // Act — settings has SettingsMenuBar registered in AppRegistry (synchronous)
+    render(<Window window={makeWindow({ content: 'settings' })} />, { wrapper });
 
-    // Assert — NotesApp menu bar includes a 'File' menu
+    // Assert — SettingsApp menu bar includes a 'File' menu
     expect(screen.getByRole('menubar')).toBeInTheDocument();
     expect(screen.getByText('common:menu.file')).toBeInTheDocument();
   });

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import PdfApp from './PdfApp';
 import { makeWindow, AppWithPickerOpen, createDocumentFsNodes } from '@/Shared/Testing/Storybook';
 

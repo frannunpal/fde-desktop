@@ -8,9 +8,9 @@ vi.mock('@presentation/Hooks/useFcIcon', () => ({
     name ? <svg data-testid="fc-icon" {...props} /> : null,
 }));
 
-vi.mock('@presentation/Hooks/useBiIcon', () => ({
-  useBiIconElement: (name: string, props?: { size?: number; color?: string }) =>
-    name ? <svg data-testid="bi-icon" {...props} /> : null,
+vi.mock('@presentation/Hooks/useFiIcon', () => ({
+  useFiIconElement: (name: string, props?: { size?: number; color?: string }) =>
+    name ? <svg data-testid="fi-icon" {...props} /> : null,
 }));
 
 vi.mock('@presentation/Hooks/useVscIcon', () => ({
@@ -28,10 +28,10 @@ describe('AppIcon', () => {
     expect(screen.queryByText('📝')).not.toBeInTheDocument();
   });
 
-  it('should render the bi icon when fcIcon starts with Bi', () => {
-    render(<AppIcon fcIcon="BiLogoLinkedin" fallback="🔗" />);
+  it('should render the fi icon when fcIcon starts with Fi', () => {
+    render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" />);
 
-    expect(screen.getByTestId('bi-icon')).toBeInTheDocument();
+    expect(screen.getByTestId('fi-icon')).toBeInTheDocument();
     expect(screen.queryByText('🔗')).not.toBeInTheDocument();
   });
 
@@ -54,17 +54,17 @@ describe('AppIcon', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('should pass color prop to bi icon', () => {
-    render(<AppIcon fcIcon="BiLogoLinkedin" fallback="🔗" color="#0A66C2" />);
+  it('should pass color prop to fi icon', () => {
+    render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" color="#0A66C2" />);
 
-    const biIcon = screen.getByTestId('bi-icon');
-    expect(biIcon).toHaveAttribute('color', '#0A66C2');
+    const fiIcon = screen.getByTestId('fi-icon');
+    expect(fiIcon).toHaveAttribute('color', '#0A66C2');
   });
 
   it('should pass size prop to icons', () => {
-    render(<AppIcon fcIcon="BiLogoLinkedin" fallback="🔗" size={32} />);
+    render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" size={32} />);
 
-    const biIcon = screen.getByTestId('bi-icon');
-    expect(biIcon).toHaveAttribute('size', '32');
+    const fiIcon = screen.getByTestId('fi-icon');
+    expect(fiIcon).toHaveAttribute('size', '32');
   });
 });

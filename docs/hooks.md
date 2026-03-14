@@ -181,23 +181,6 @@ useLanguageSync(); // No return value, applies side effects
 
 ---
 
-### useI18n
-
-Convenience hook for internationalization. Wraps `useTranslation` from react-i18next and provides easy language switching.
-
-```typescript
-const { t, language, changeLanguage } = useI18n();
-
-// Translate text
-const label = t('common:buttons.save');
-
-// Change language (updates both store and i18next)
-changeLanguage('es');
-```
-
-**Location**: `src/Presentation/Hooks/useI18n.ts`
-
----
 
 ### useAppName
 

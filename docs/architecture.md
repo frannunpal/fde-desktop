@@ -73,7 +73,7 @@ This is where all the React stuff lives:
   - **DesktopIcon/**: Icons on the desktop that open apps
   - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator, MenuEdit)
   - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, CollapsibleSection, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useI18n, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
@@ -249,7 +249,6 @@ The project uses react-i18next for internationalization:
 
 - **Infrastructure/i18n.ts**: i18n configuration with automatic language detection
 - **Shared/Locales/**: Translation files organized by language (`en/`, `es/`)
-- **useI18n hook**: Custom hook for translations and language switching
 
 Supported languages:
 
@@ -292,6 +291,57 @@ Split global state into multiple focused stores:
 
 - **settingsStore**: Separated user preferences (wallpaper, font, theme, custom colors) from desktop state
 - **closeModalStore**: Dedicated store for close confirmation dialogs
+
+### Window-Scoped State Factory
+
+New apps should use the `createWindowStateStore` factory for per-window state:
+
+```typescript
+// Instead of writing 40+ lines of boilerplate:
+const useMyStore = createWindowStateStore<MyState>(defaultState);
+
+// Provides:
+// - states: Record<string, T>
+// - actions.getState(id)
+// - actions.setState(id, updates)
+// - actions.reset(id)
+```
+
+Location: `src/Presentation/Store/factories/createWindowStateStore.ts`
+
+For dirty-state-only tracking, use `createDirtyStateStore()` which includes optimization to skip updates when value hasn't changed.
+
+### Code Splitting
+
+Large apps are lazy-loaded to reduce initial bundle size:
+
+**Lazy-loaded apps:**
+
+- `notepad` (NotesApp with TipTap editor)
+- `menuedit` (MenuEditApp with drag-drop)
+- `calendar` (CalendarApp)
+- `dos-emulator` / `doom` (DosEmulatorApp)
+- `device-info` (DeviceInfoApp)
+- `storybook` (StorybookApp)
+- `linkedin` / `github` (ExternalLinkApp)
+
+**Synchronously loaded apps:**
+
+- `welcome` (WelcomeApp - default home)
+- `files` (FilesApp - file manager)
+- `settings` (SettingsApp)
+- `pdf` (PdfApp)
+- `image-viewer` (ImageViewerApp)
+- `uploader` (UploaderApp)
+
+```typescript
+// AppRegistry.tsx uses React.lazy() for lazy apps
+const NotesApp = lazy(() => import('@presentation/Components/Apps/NotesApp/NotesApp'));
+```
+
+**Loading component:** `AppLoading` displays a spinner while lazy apps load.
+
+**Prefetch:** Apps are prefetched after 3 seconds idle time via `requestIdleCallback`.
 
 ### Enhanced Menu Bar System
 

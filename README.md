@@ -6,7 +6,7 @@ Since a few years back, I wanted to recreate the feeling of a real desktop insid
 
 Built this with React and TypeScript because I needed the type safety for the window state management. Drag and drop and resizing comes from [react-rnd](https://github.com/bokuweb/react-rnd), which saved me weeks of writing that logic from scratch also [zustand](https://github.com/pmndrs/zustand), because that's what **we** the cool guys use nowadays :D.
 
-You can access the app RIGHT NOW(!!!) as a website hosted in **[github-pages](https://frannunpal.github.io/fran-desktop/)** or **[Download the latest release](https://github.com/frannunpal/fran-desktop/releases)** for your operating system
+You can access the app RIGHT NOW(!!!) as a website hosted in **[github-pages](https://frannunpal.github.io/)** or **[Download the latest release](https://github.com/frannunpal/frannunpal.github.io/releases)** for your operating system
 
 ## What it actually does
 
@@ -102,11 +102,13 @@ It's a solid proof-of-concept with production-like patterns. Here's where we are
 - [x] Streaming download hook with progress tracking
 - [x] Taskbar context menu (minimize, maximize, restore, close)
 - [x] Internationalization (i18n) with English and Spanish support
-
-> **Note:** Current translations are machine-generated. If you find any translation errors, please report them in [Issues](https://github.com/frannunpal/fran-desktop/issues).
-
+- [x] E2E and visual tests
+- [x] Lazy loading
+- [x] "Uploader" app (Since everything stays locally in your machine, it only adds the files you select to the desktop)
+- [x] Launcher with folders and an editor
+- [x] Fully fledged Settings panel
+- [x] SOME Drag and drop support, with more to come!
 - [ ] More built-in apps (Terminal, etc.)
-- [ ] E2E tests (WIP)
 - [ ] Mobile/touch support
 
 ## Contributing
@@ -128,7 +130,7 @@ Of course!
 
 ## License
 
-MIT. Do whatever you want with it. I'd appreciate credit but won't sue you if you forget.
+Apache 2.0 with restrictions.
 
 ## Things I stole ideas from
 

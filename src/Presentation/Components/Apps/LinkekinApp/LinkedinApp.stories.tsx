@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import LinkedinApp from './LinkedinApp';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 import AppWithPickerOpen from '@/Shared/Testing/Utils/AppWithPickerOpen';
@@ -19,7 +19,7 @@ export const Default: Story = {
         id: 'win-linkedin',
         title: 'Linkedin',
         content: 'linkedin',
-        fcIcon: 'BiLogoLinkedinSquare',
+        fcIcon: 'FiLinkedin',
         width: 1100,
         height: 700,
         x: 0,

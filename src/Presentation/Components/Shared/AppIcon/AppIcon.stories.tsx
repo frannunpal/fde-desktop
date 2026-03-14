@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import AppIcon from './AppIcon';
 
 const meta: Meta<typeof AppIcon> = {
@@ -8,11 +8,11 @@ const meta: Meta<typeof AppIcon> = {
   argTypes: {
     fcIcon: {
       control: 'select',
-      options: ['FcSettings', 'FcFolder', 'FcDocument', 'FcCalendar', 'BiGithub', 'BiLinkedin'],
-      description: 'Fc* or Bi* icon name',
+      options: ['FcSettings', 'FcFolder', 'FcDocument', 'FcCalendar', 'FiGithub', 'FiLinkedin'],
+      description: 'Fc*, Fi*, or Vsc* icon name',
     },
     size: { control: { type: 'number', min: 8, max: 96 }, description: 'Icon size in pixels' },
-    color: { control: 'color', description: 'Color (applies to Bi icons only)' },
+    color: { control: 'color', description: 'Color (applies to Fi icons only)' },
     iconUrl: { control: 'text', description: 'Custom icon image URL' },
     fallback: { control: 'text', description: 'Emoji or text fallback when no icon matches' },
   },
@@ -28,9 +28,9 @@ export const FcIcon: Story = {
   },
 };
 
-export const BiIcon: Story = {
+export const FiIcon: Story = {
   args: {
-    fcIcon: 'BiGithub',
+    fcIcon: 'FiGithub',
     size: 32,
     color: '#333',
   },

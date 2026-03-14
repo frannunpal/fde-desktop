@@ -1,7 +1,7 @@
 import { type FC, useEffect, useRef } from 'react';
 import { Button, Center, Stack, Text } from '@mantine/core';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import BiIcon from '@presentation/Components/Shared/BiIcon/BiIcon';
+import { useFiIconElement } from '@presentation/Hooks/useFiIcon';
 import classes from './ExternalLinkApp.module.css';
 
 export interface ExternalLinkAppConfig {
@@ -37,10 +37,13 @@ const ExternalLinkApp: FC<WindowContentProps & { config: ExternalLinkAppConfig }
     globalThis.window.open(config.url, '_blank', 'noopener,noreferrer');
   };
 
+  const IconComponent = useFiIconElement(config.icon, { size: 48, color: config.iconColor });
+  const ButtonIcon = useFiIconElement(config.icon, { size: 16, color: config.iconColor });
+
   return (
     <Center className={classes.container}>
       <Stack align="center" gap="md">
-        <BiIcon name={config.icon} size={48} color={config.iconColor} />
+        {IconComponent}
         <Text size="lg" fw={500}>
           {config.title}
         </Text>
@@ -49,10 +52,7 @@ const ExternalLinkApp: FC<WindowContentProps & { config: ExternalLinkAppConfig }
           <br />
           Click below to go to my {config.title} profile.
         </Text>
-        <Button
-          leftSection={<BiIcon name={config.icon} size={16} color={config.iconColor} />}
-          onClick={handleOpenInBrowser}
-        >
+        <Button leftSection={ButtonIcon} onClick={handleOpenInBrowser}>
           {config.buttonLabel}
         </Button>
       </Stack>

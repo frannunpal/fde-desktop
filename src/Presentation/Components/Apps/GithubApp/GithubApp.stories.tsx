@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import GithubApp from './GithubApp';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 import AppWithPickerOpen from '@/Shared/Testing/Utils/AppWithPickerOpen';
@@ -19,7 +19,7 @@ export const Default: Story = {
         id: 'win-github',
         title: 'GitHub',
         content: 'github',
-        fcIcon: 'BiLogoGithub',
+        fcIcon: 'FiGithub',
         width: 640,
         height: 480,
         x: 0,

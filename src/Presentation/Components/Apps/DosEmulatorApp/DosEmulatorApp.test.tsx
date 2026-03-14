@@ -30,7 +30,11 @@ vi.mock('@presentation/Hooks/useJsDos', () => ({
 
 vi.mock('@presentation/Hooks/useFcIcon', () => ({
   useFcIconElement: vi.fn(() => null),
-  useBiIconElement: vi.fn(() => null),
+  useFiIconElement: vi.fn(() => null),
+}));
+
+vi.mock('@presentation/Hooks/useFiIcon', () => ({
+  useFiIconElement: vi.fn(() => null),
 }));
 
 const { default: DosEmulatorApp } = await import('./DosEmulatorApp');

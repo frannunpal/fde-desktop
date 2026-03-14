@@ -31,6 +31,7 @@ export const MIME_TO_APP_MAP: Record<string, string> = {
   'text/plain': 'notepad',
   'text/markdown': 'notepad',
   'text/x-markdown': 'notepad',
+  'application/json': 'notepad',
 };
 
 /**

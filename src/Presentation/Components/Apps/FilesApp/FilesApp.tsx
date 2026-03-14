@@ -3,6 +3,7 @@ import { Text, Breadcrumbs, Anchor } from '@mantine/core';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
+import { useNotifications } from '@presentation/Hooks/useNotifications';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import FolderTree from './components/FolderTree';
@@ -16,6 +17,7 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
   const openContextMenu = useDesktopStore(state => state.openContextMenu);
   const setFilesCurrentFolderId = useDesktopStore(state => state.setFilesCurrentFolderId);
   const openApp = useOpenApp();
+  const { notify } = useNotifications();
   const [currentFolderId, setCurrentFolderIdLocal] = useState<string | null>(
     initialFolderId ?? null,
   );
@@ -70,12 +72,27 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
 
   const handleOpenFile = useCallback(
     (node: FileNode) => {
-      const result = getAppIdForMime(node);
-      if (result) {
-        openApp(result.appId, { contentData: result.contentData });
+      try {
+        const result = getAppIdForMime(node);
+        if (result) {
+          openApp(result.appId, { contentData: result.contentData });
+        } else {
+          const mimeType = node.mimeType || 'unknown';
+          console.warn(`[FilesApp] Unsupported file type: ${node.name} (${mimeType})`);
+          notify(
+            'Unsupported file type',
+            `Cannot open "${node.name}". File type "${mimeType}" is not supported.`,
+            { fcIcon: 'FcDeleteRow' },
+          );
+        }
+      } catch (error) {
+        console.error('[FilesApp] Error opening file:', error);
+        notify('Error opening file', `An unexpected error occurred while opening "${node.name}".`, {
+          fcIcon: 'FcHighPriority',
+        });
       }
     },
-    [openApp],
+    [openApp, notify],
   );
 
   const crumbs = buildBreadcrumbs();

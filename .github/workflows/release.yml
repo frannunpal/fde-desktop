@@ -17,40 +17,108 @@ jobs:
   cleanup-artifacts:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete artifacts older than 7 days
+      - name: Get last 2 releases
+        id: releases
+        run: |
+          RELEASES=$(gh release list --repo frannunpal/frannunpal.github.io --limit 2 --json tagName --jq '.[].tagName' | tr '\n' ',' | sed 's/,$//')
+          echo "releases=$RELEASES" >> $GITHUB_OUTPUT
+          echo "Keeping releases: $RELEASES"
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+      - name: Delete old artifacts (main repo)
         uses: actions/github-script@v7
         with:
           script: |
+            const keepReleases = '${{ steps.releases.outputs.releases }}'.split(',').filter(Boolean);
             const { owner, repo } = context.repo;
+
             const artifacts = await github.rest.actions.listArtifactsForRepo({
               owner,
               repo,
               per_page: 100
             });
 
-            const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
             let deleted = 0;
-
             for (const artifact of artifacts.data.artifacts) {
-              if (new Date(artifact.created_at) < oneWeekAgo) {
+              const shouldKeep = keepReleases.some(r => artifact.name.includes(r));
+              
+              if (!shouldKeep) {
                 await github.rest.actions.deleteArtifact({
                   owner,
                   repo,
                   artifact_id: artifact.id
                 });
-                console.log(`Deleted: ${artifact.name} (ID: ${artifact.id})`);
+                console.log(`Deleted: ${artifact.name}`);
                 deleted++;
+              } else {
+                console.log(`Kept: ${artifact.name}`);
               }
             }
-            console.log(`Total artifacts deleted: ${deleted}`);
+            console.log(`Main repo - Total deleted: ${deleted}`);
 
-  prepare:
+      - name: Delete old artifacts (deploy repo)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const keepReleases = '${{ steps.releases.outputs.releases }}'.split(',').filter(Boolean);
+            const owner = 'frannunpal';
+            const repo = 'frannunpal.github.io';
+
+            const artifacts = await github.rest.actions.listArtifactsForRepo({
+              owner,
+              repo,
+              per_page: 100
+            });
+
+            let deleted = 0;
+            for (const artifact of artifacts.data.artifacts) {
+              const shouldKeep = keepReleases.some(r => artifact.name.includes(r));
+              
+              if (!shouldKeep) {
+                await github.rest.actions.deleteArtifact({
+                  owner,
+                  repo,
+                  artifact_id: artifact.id
+                });
+                console.log(`Deleted: ${artifact.name}`);
+                deleted++;
+              } else {
+                console.log(`Kept: ${artifact.name}`);
+              }
+            }
+            console.log(`Deploy repo - Total deleted: ${deleted}`);
+
+  test:
     needs: cleanup-artifacts
     runs-on: ubuntu-latest
     if: "!contains(github.event.head_commit.message, 'chore: bump version')"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Type check
+        run: bunx tsc --noEmit
+
+      - name: Copy docs to public
+        run: bun run copy-docs
+
+      - name: Run tests
+        run: bun run test:run
+
+  bump-version:
+    needs: test
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.bump.outputs.new_version }}
-      sha: ${{ steps.push.outputs.sha }}
       changelog: ${{ steps.changelog.outputs.changelog }}
     steps:
       - name: Checkout repository
@@ -66,9 +134,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install
-
-      - name: Run tests
-        run: bun run test:run
 
       - name: Get previous tag
         id: prev_tag
@@ -102,23 +167,42 @@ jobs:
           echo "new_version=$new_version" >> $GITHUB_OUTPUT
 
       - name: Commit and push version bump
-        id: push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add package.json
           git commit -m "chore: bump version to v${{ steps.bump.outputs.new_version }}"
           git push --no-verify
+
+  create-tag:
+    needs: bump-version
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Create and push tag
+        id: push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase
+          git tag v${{ needs.bump-version.outputs.version }}
+          git push --tags
           echo "sha=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
 
   deploy-pages:
-    needs: prepare
+    needs: create-tag
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
+          ref: ${{ needs.create-tag.outputs.sha }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v1
@@ -133,7 +217,7 @@ jobs:
 
       - name: Generate version.json
         run: |
-          echo "{\"version\":\"${{ needs.prepare.outputs.version }}\",\"sha\":\"$(git rev-parse --short HEAD)\",\"buildAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > dist/version.json
+          echo "{\"version\":\"${{ needs.bump-version.outputs.version }}\",\"sha\":\"$(git rev-parse --short HEAD)\",\"buildAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > dist/version.json
 
       - name: Build Storybook
         run: bun run build-storybook --output-dir dist/storybook
@@ -146,11 +230,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "deploy: v${{ needs.prepare.outputs.version }}"
+          git commit -m "deploy: v${{ needs.bump-version.outputs.version }}"
           git push --force https://x-access-token:${{ secrets.DEPLOY_TOKEN }}@github.com/frannunpal/frannunpal.github.io.git main
 
   build-electron:
-    needs: prepare
+    needs: create-tag
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -164,7 +248,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
+          ref: ${{ needs.create-tag.outputs.sha }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v1
@@ -188,18 +272,18 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.platform }}
+          name: release-${{ matrix.platform }}-v${{ needs.bump-version.outputs.version }}
           path: dist-zips/*.zip
           retention-days: 7
 
   create-release:
-    needs: [prepare, build-electron]
+    needs: [bump-version, build-electron]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
+          ref: ${{ needs.create-tag.outputs.sha }}
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -210,12 +294,12 @@ jobs:
       - name: Create Release on public repo
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v${{ needs.prepare.outputs.version }}
-          name: Fran Desktop v${{ needs.prepare.outputs.version }}
+          tag_name: v${{ needs.bump-version.outputs.version }}
+          name: Fran Desktop v${{ needs.bump-version.outputs.version }}
           repository: frannunpal/frannunpal.github.io
           body: |
             ## Changes in this release:
-            ${{ needs.prepare.outputs.changelog }}
+            ${{ needs.bump-version.outputs.changelog }}
           draft: false
           prerelease: false
           files: |

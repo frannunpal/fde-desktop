@@ -1,107 +1,118 @@
-import type { FC } from 'react';
-import type {
-  WindowContentProps,
-  MenuBarBuilder,
-  MenuBarComponent,
-} from '@/Shared/Interfaces/IWindowContentProps';
+import type { MenuBarComponent } from '@/Shared/Interfaces/IWindowContentProps';
+import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
+import { initRegistry, type AppRegistryEntry, type AppComponent } from './helperRegistry';
+import {
+  CalendarApp,
+  StorybookApp,
+  DeviceInfoApp,
+  LinkedinApp,
+  GithubApp,
+  DosEmulatorApp,
+  MenuEditApp,
+  NotesApp,
+  NotesMenuBar,
+  MenuEditMenuBar,
+} from './lazyApps';
 
-import CalendarApp from '@presentation/Components/Apps/CalendarApp/CalendarApp';
+// Core apps - loaded synchronously (always needed immediately)
+import WelcomeApp from '@presentation/Components/Apps/WelcomeApp';
 import FilesApp from '@presentation/Components/Apps/FilesApp/FilesApp';
-import PdfApp from '@presentation/Components/Apps/PdfApp/PdfApp';
-import { PdfMenuBar } from '@presentation/Components/Apps/PdfApp/PdfMenuBar';
-import StorybookApp from '@presentation/Components/Apps/StorybookApp/StorybookApp';
-import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageViewerApp';
-import { ImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/ImageViewerMenuBar';
-import NotesApp from '@presentation/Components/Apps/NotesApp/NotesApp';
-import { NotesMenuBar } from '@presentation/Components/Apps/NotesApp/NotesMenuBar';
 import SettingsApp from '@presentation/Components/Apps/SettingsApp/SettingsApp';
 import { SettingsMenuBar } from '@presentation/Components/Apps/SettingsApp/SettingsMenuBar';
-import LinkedinApp from '@presentation/Components/Apps/LinkekinApp/LinkedinApp';
-import GithubApp from '@presentation/Components/Apps/GithubApp/GithubApp';
-import DosEmulatorApp from '@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp';
+import PdfApp from '@presentation/Components/Apps/PdfApp/PdfApp';
+import { PdfMenuBar } from '@presentation/Components/Apps/PdfApp/PdfMenuBar';
+import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageViewerApp';
+import { ImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/ImageViewerMenuBar';
 import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
-import DeviceInfoApp from '@presentation/Components/Apps/DeviceInfoApp/DeviceInfoApp';
-import WelcomeApp from '@presentation/Components/Apps/WelcomeApp';
-import MenuEditApp from '@presentation/Components/Apps/MenuEditApp/MenuEditApp';
-import { MenuEditMenuBar } from '@presentation/Components/Apps/MenuEditApp/MenuEditMenuBar';
-import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
-
-type AppComponent = FC<WindowContentProps>;
-
-interface AppRegistryEntry {
-  component: AppComponent;
-  buildMenuBar?: MenuBarBuilder;
-  MenuBarComponent?: MenuBarComponent;
-}
 
 const registry: Record<string, AppRegistryEntry> = {
   welcome: {
     component: WelcomeApp,
+    appName: 'Welcome',
   },
   calendar: {
-    component: CalendarApp,
+    component: CalendarApp as AppComponent,
+    isLazy: true,
+    appName: 'Calendar',
   },
   files: {
     component: FilesApp,
+    appName: 'Files',
   },
   pdf: {
     component: PdfApp,
     MenuBarComponent: PdfMenuBar,
+    appName: 'PDF',
   },
   storybook: {
-    component: StorybookApp,
+    component: StorybookApp as AppComponent,
+    isLazy: true,
+    appName: 'Storybook',
   },
   'image-viewer': {
     component: ImageViewerApp,
     MenuBarComponent: ImageViewerMenuBar,
+    appName: 'Image Viewer',
   },
   notepad: {
-    component: NotesApp,
-    MenuBarComponent: NotesMenuBar,
+    component: NotesApp as AppComponent,
+    MenuBarComponent: NotesMenuBar as MenuBarComponent,
+    isLazy: true,
+    appName: 'Notepad',
   },
   createItem: {
     component: CreateItemApp,
+    appName: 'Create Item',
   },
   terminal: {
-    component: () => <AppEmptyState />,
+    component: AppEmptyState as AppComponent,
+    appName: 'Terminal',
   },
   settings: {
     component: SettingsApp,
     MenuBarComponent: SettingsMenuBar,
+    appName: 'Settings',
   },
   linkedin: {
-    component: LinkedinApp,
+    component: LinkedinApp as AppComponent,
+    isLazy: true,
+    appName: 'LinkedIn',
   },
   github: {
-    component: GithubApp,
+    component: GithubApp as AppComponent,
+    isLazy: true,
+    appName: 'GitHub',
   },
   'dos-emulator': {
-    component: DosEmulatorApp,
+    component: DosEmulatorApp as AppComponent,
+    isLazy: true,
+    appName: 'DOS Emulator',
   },
   doom: {
-    component: DosEmulatorApp,
+    component: DosEmulatorApp as AppComponent,
+    isLazy: true,
+    appName: 'DOOM',
   },
   uploader: {
     component: UploaderApp,
+    appName: 'Uploader',
   },
   'device-info': {
-    component: DeviceInfoApp,
+    component: DeviceInfoApp as AppComponent,
+    isLazy: true,
+    appName: 'Device Info',
   },
   menuedit: {
-    component: MenuEditApp,
-    MenuBarComponent: MenuEditMenuBar,
+    component: MenuEditApp as AppComponent,
+    MenuBarComponent: MenuEditMenuBar as MenuBarComponent,
+    isLazy: true,
+    appName: 'Menu Editor',
   },
 };
 
-export const getAppComponent = (content: string): AppComponent => {
-  return registry[content]?.component ?? AppEmptyState;
-};
+// Initialize helper registry
+initRegistry(registry);
 
-export const getMenuBarBuilder = (content: string): MenuBarBuilder | undefined => {
-  return registry[content]?.buildMenuBar;
-};
-
-export const getMenuBarComponent = (content: string): MenuBarComponent | undefined => {
-  return registry[content]?.MenuBarComponent;
-};
+export { registry };
+export type { AppRegistryEntry, AppComponent };

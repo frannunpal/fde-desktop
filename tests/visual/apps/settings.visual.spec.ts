@@ -46,8 +46,6 @@ test.describe('Settings Visual', () => {
 
       const menuBar = settingsWindow.locator('[role="menubar"]').first();
       await expect(menuBar).toHaveScreenshot('settings-menubar-dirty.png');
-    } else {
-      test.skip();
     }
   });
 });

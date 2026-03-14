@@ -1,7 +1,7 @@
 import '@mantine/core/styles.css';
 import { useEffect, useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { MantineProvider, Center, Loader, Text, Stack } from '@mantine/core';
+import { MantineProvider } from '@mantine/core';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { toMantineTheme } from '@infrastructure/Adapters/MantineThemeAdapter';
@@ -21,6 +21,7 @@ import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButto
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import { useNotifications } from '@presentation/Hooks/useNotifications';
+import { prefetchApps } from '@infrastructure/prefetchApps';
 
 let seedStarted = false;
 
@@ -38,6 +39,16 @@ function App() {
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
+
+  // Hide initial loader once filesystem is ready
+  useEffect(() => {
+    if (!isFsReady) return;
+    const loader = document.getElementById('initial-loader');
+    if (loader) {
+      loader.classList.add('hidden');
+      setTimeout(() => loader.remove(), 200);
+    }
+  }, [isFsReady]);
 
   const handleDesktopContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -60,6 +71,29 @@ function App() {
   useAppUpdate();
   useApplyFont();
   useLanguageSync();
+
+  // Prefetch lazy-loaded apps after initial load
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      prefetchApps([
+        { id: 'notepad', loader: () => import('@presentation/Components/Apps/NotesApp/NotesApp') },
+        {
+          id: 'menuedit',
+          loader: () => import('@presentation/Components/Apps/MenuEditApp/MenuEditApp'),
+        },
+        {
+          id: 'calendar',
+          loader: () => import('@presentation/Components/Apps/CalendarApp/CalendarApp'),
+        },
+        {
+          id: 'dos-emulator',
+          loader: () => import('@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp'),
+        },
+      ]);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (seedStarted) return;
@@ -130,17 +164,9 @@ function App() {
     return [...crumbs, ...trail].join('/');
   };
 
+  // CSS loader is visible while filesystem initializes
   if (!isFsReady) {
-    return (
-      <MantineProvider theme={toMantineTheme(theme)} forceColorScheme={theme.mode}>
-        <Center style={{ width: '100vw', height: '100vh' }}>
-          <Stack align="center" gap="md">
-            <Loader size="lg" />
-            <Text c="dimmed">Loading...</Text>
-          </Stack>
-        </Center>
-      </MantineProvider>
-    );
+    return null;
   }
 
   return (

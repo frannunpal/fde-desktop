@@ -27,18 +27,13 @@ test.describe('Desktop Icons Positioning E2E Tests', () => {
       const taskbar = page.locator('[aria-label="Taskbar"]');
       const taskbarBox = await taskbar.boundingBox();
 
-      if (!taskbarBox) {
-        test.skip(true, 'Taskbar not found');
-        return;
-      }
-
       const icons = page.locator('[role="button"][aria-label]');
       const count = await icons.count();
 
       for (let i = 0; i < count; i++) {
         const iconBox = await icons.nth(i).boundingBox();
         if (iconBox) {
-          expect(iconBox.y + iconBox.height).toBeLessThan(taskbarBox.y);
+          expect(iconBox.y + iconBox.height).toBeLessThan(taskbarBox?.y);
         }
       }
     });

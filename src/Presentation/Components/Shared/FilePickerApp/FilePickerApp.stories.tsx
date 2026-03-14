@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import FilePickerApp, { FilePickerModal, FileSaveModal } from './FilePickerApp';
 import { makeWindow, AppWithPickerOpen, createFullFsNodes } from '@/Shared/Testing/Storybook';
 

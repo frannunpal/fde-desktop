@@ -1,35 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
   TASKBAR_HEIGHT,
-  TASKBAR_HEIGHT_WITH_MARGIN,
-  TASKBAR_DEFAULT_POSITION,
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
   ICON_MARGIN,
   DEFAULT_VIEWPORT_HEIGHT,
 } from './layout';
-import type { TaskbarPosition } from './layout';
 
 describe('layout constants', () => {
   describe('taskbar constants', () => {
     it('should have TASKBAR_HEIGHT of 48 pixels', () => {
       expect(TASKBAR_HEIGHT).toBe(48);
-    });
-
-    it('should have TASKBAR_HEIGHT_WITH_MARGIN greater than TASKBAR_HEIGHT', () => {
-      expect(TASKBAR_HEIGHT_WITH_MARGIN).toBeGreaterThan(TASKBAR_HEIGHT);
-      expect(TASKBAR_HEIGHT_WITH_MARGIN).toBe(56);
-    });
-
-    it('should have bottom as default position', () => {
-      expect(TASKBAR_DEFAULT_POSITION).toBe('bottom');
-    });
-  });
-
-  describe('TaskbarPosition type', () => {
-    it('should allow all position values', () => {
-      const positions: TaskbarPosition[] = ['bottom', 'top', 'left', 'right'];
-      expect(positions).toHaveLength(4);
     });
   });
 

@@ -1,4 +1,4 @@
-import { createElement, type FC, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createElement, type FC, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
 import { ActionIcon, Group, Modal, Text, Button } from '@mantine/core';
@@ -17,8 +17,16 @@ import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import { minimizeVariant, restoreVariant, maximizeTransition } from '@shared/Constants/Animations';
 import { APPS } from '@shared/Constants/apps';
 import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
+import AppLoading from '@presentation/Components/Shared/AppLoading/AppLoading';
 import classes from './Window.module.css';
-import { getAppComponent, getMenuBarBuilder, getMenuBarComponent } from './AppRegistry';
+import {
+  getAppComponent,
+  getMenuBarBuilder,
+  getMenuBarComponent,
+  isLazyApp,
+  getAppName,
+} from './helperRegistry';
+import './AppRegistry'; // Initialize registry (side-effect import)
 import DynamicMenuBarRenderer from './DynamicMenuBarRenderer';
 import { AppReadyProvider } from './AppReadyContext';
 import { useAppReady } from './useAppReady';
@@ -40,6 +48,8 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
   const appComponent = useMemo(() => getAppComponent(win.content), [win.content]);
   const buildMenuBar = useMemo(() => getMenuBarBuilder(win.content), [win.content]);
   const MenuBarComp = useMemo(() => getMenuBarComponent(win.content), [win.content]);
+  const lazy = useMemo(() => isLazyApp(win.content), [win.content]);
+  const appName = useMemo(() => getAppName(win.content), [win.content]);
 
   const closeWindow = useDesktopStore(s => s.closeWindow);
 
@@ -47,15 +57,25 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
   const winWithContentData = { ...win, contentData: appContentData };
   const computedMenuBar = buildMenuBar ? buildMenuBar(winWithContentData) : undefined;
 
+  const content = lazy ? (
+    <Suspense fallback={<AppLoading message={appName ? `Loading ${appName}...` : undefined} />}>
+      {createElement(appComponent, { window: win, notifyReady })}
+    </Suspense>
+  ) : (
+    createElement(appComponent, { window: win, notifyReady })
+  );
+
   return (
     <>
       {MenuBarComp ? (
-        <DynamicMenuBarRenderer
-          component={MenuBarComp}
-          windowId={win.id}
-          contentData={appContentData}
-          onExit={() => closeWindow(win.id)}
-        />
+        <Suspense fallback={null}>
+          <DynamicMenuBarRenderer
+            component={MenuBarComp}
+            windowId={win.id}
+            contentData={appContentData}
+            onExit={() => closeWindow(win.id)}
+          />
+        </Suspense>
       ) : computedMenuBar && computedMenuBar.length > 0 ? (
         <AppMenuBar elements={computedMenuBar} />
       ) : null}
@@ -70,7 +90,7 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
             }}
           />
         )}
-        {createElement(appComponent, { window: win, notifyReady })}
+        {content}
       </div>
     </>
   );

@@ -89,7 +89,7 @@ test.describe('Apps Visual Tests', () => {
     await expect(taskbar).toHaveScreenshot('taskbar.png');
   });
 
-  test.skip('context menu visual snapshot', async ({ page }) => {
+  test('context menu visual snapshot', async ({ page }) => {
     const desktop = page.locator('body');
 
     await desktop.click({ button: 'right', position: { x: 300, y: 300 } });

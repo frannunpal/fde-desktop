@@ -10,8 +10,6 @@ interface CloseModalState {
 interface CloseModalActions {
   openModal: (windowId: string, onSave: () => void, onDiscard: () => void) => void;
   closeModal: () => void;
-  setOnSave: (onSave: (() => void) | null) => void;
-  setOnDiscard: (onDiscard: (() => void) | null) => void;
 }
 
 export const useCloseModalStore = create<CloseModalState & CloseModalActions>()(set => ({
@@ -29,8 +27,4 @@ export const useCloseModalStore = create<CloseModalState & CloseModalActions>()(
     }),
 
   closeModal: () => set({ isOpen: false, windowId: null, onSave: null, onDiscard: null }),
-
-  setOnSave: onSave => set({ onSave }),
-
-  setOnDiscard: onDiscard => set({ onDiscard }),
 }));

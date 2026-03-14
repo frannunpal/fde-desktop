@@ -94,10 +94,22 @@ const mockStore = {
   },
   openContextMenu: vi.fn(),
   closeContextMenu: vi.fn(),
+  notifications: [],
+  addNotification: vi.fn(),
+  removeNotification: vi.fn(),
 };
 
 vi.mock('@presentation/Store/desktopStore', () => ({
   useDesktopStore: (selector: (s: typeof mockStore) => unknown) => selector(mockStore),
+}));
+
+vi.mock('@presentation/Hooks/useNotifications', () => ({
+  useNotifications: () => ({
+    notify: vi.fn(),
+    notifications: [],
+    addNotification: vi.fn(),
+    removeNotification: vi.fn(),
+  }),
 }));
 
 vi.mock('@shared/Constants/Animations', () => ({

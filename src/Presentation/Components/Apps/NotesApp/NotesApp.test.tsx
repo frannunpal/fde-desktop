@@ -108,19 +108,6 @@ vi.mock('react-icons/vsc', () => ({
   VscJson: () => <svg />,
 }));
 
-vi.mock('react-icons/bi', () => ({
-  BiStrikethrough: () => <svg data-testid="icon-strike" />,
-}));
-
-vi.mock('@presentation/Hooks/useBiIcon', () => ({
-  useBiIconElement: (name: string) => <svg data-testid={`icon-${name}`} />,
-}));
-
-vi.mock('react-icons/lu', () => ({
-  LuHeading1: () => <svg />,
-  LuHeading2: () => <svg />,
-}));
-
 // ── FilePickerApp mock ────────────────────────────────────────────────────────
 // Capture onConfirm so tests can simulate a file being selected in the picker.
 let capturedPickerConfirm: ((node: unknown) => void) | undefined;
@@ -206,21 +193,45 @@ vi.mock('@presentation/Store/AppTempMemory', () => ({
   },
 }));
 
-const mockNotesStoreState: Record<string, { isDirty: boolean }> = {};
+// External reference to store state for tests to access
+const mockNotesStoreState: Record<string, { isDirty: boolean; contentLoaded: boolean }> = {};
+
+const mockNotesStoreImplementation = () => {
+  const store = {
+    states: mockNotesStoreState,
+    getIsDirty: (windowId: string) => mockNotesStoreState[windowId]?.isDirty ?? false,
+    setIsDirty: (windowId: string, isDirty: boolean) => {
+      mockNotesStoreState[windowId] = mockNotesStoreState[windowId] ?? {
+        isDirty: false,
+        contentLoaded: false,
+      };
+      mockNotesStoreState[windowId].isDirty = isDirty;
+    },
+    getContentLoaded: (windowId: string) => mockNotesStoreState[windowId]?.contentLoaded ?? false,
+    setContentLoaded: (windowId: string, loaded: boolean) => {
+      mockNotesStoreState[windowId] = mockNotesStoreState[windowId] ?? {
+        isDirty: false,
+        contentLoaded: false,
+      };
+      mockNotesStoreState[windowId].contentLoaded = loaded;
+    },
+    reset: (windowId: string) => {
+      mockNotesStoreState[windowId] = { isDirty: false, contentLoaded: false };
+    },
+    getState: () => store,
+  };
+  return store;
+};
+
+const mockUseNotesStore = Object.assign(
+  (selector: (s: unknown) => unknown) => selector(mockNotesStoreImplementation()),
+  { getState: mockNotesStoreImplementation },
+);
 
 vi.mock('@presentation/Components/Apps/NotesApp/notesStore', () => ({
-  useNotesStore: {
-    getState: () => ({
-      reset: (windowId: string) => {
-        mockNotesStoreState[windowId] = { isDirty: false };
-      },
-      setIsDirty: (windowId: string, isDirty: boolean) => {
-        mockNotesStoreState[windowId] = { isDirty };
-      },
-      getIsDirty: (windowId: string) => mockNotesStoreState[windowId]?.isDirty ?? false,
-    }),
-  },
+  useNotesStore: mockUseNotesStore,
   useIsDirty: (windowId: string) => mockNotesStoreState[windowId]?.isDirty ?? false,
+  useContentLoaded: (windowId: string) => mockNotesStoreState[windowId]?.contentLoaded ?? false,
 }));
 
 const { default: NotesApp } = await import('./NotesApp');

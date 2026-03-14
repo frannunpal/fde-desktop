@@ -21,7 +21,12 @@ export const IMAGE_MIME_TYPES = new Set([
   'image/bmp',
 ]);
 
-export const TEXT_MIME_TYPES = new Set(['text/plain', 'text/markdown', 'text/x-markdown']);
+export const TEXT_MIME_TYPES = new Set([
+  'text/plain',
+  'text/markdown',
+  'text/x-markdown',
+  'application/json',
+]);
 
 registerAppFileHandler({
   appId: 'pdf',

@@ -4,9 +4,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 
-vi.mock('@presentation/Hooks/useBiIcon', () => ({
-  useBiIconElement: (name: string, props?: { size?: number; color?: string }) =>
-    name ? <svg data-testid={`bi-icon-${name}`} {...props} /> : null,
+vi.mock('@presentation/Hooks/useFiIcon', () => ({
+  useFiIconElement: (name: string, props?: { size?: number; color?: string }) =>
+    name ? <svg data-testid={`fi-icon-${name}`} {...props} /> : null,
 }));
 
 const { default: LinkedinApp } = await import('./LinkedinApp');
@@ -25,7 +25,7 @@ describe('LinkedinApp', () => {
   it('should render the LinkedIn icon', () => {
     render(<LinkedinApp />, { wrapper });
 
-    const icons = screen.getAllByTestId('bi-icon-BiLogoLinkedinSquare');
+    const icons = screen.getAllByTestId('fi-icon-FiLinkedin');
     expect(icons.length).toBeGreaterThanOrEqual(1);
   });
 

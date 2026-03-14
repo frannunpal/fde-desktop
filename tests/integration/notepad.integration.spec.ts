@@ -22,9 +22,16 @@ test.describe('Notepad Integration Tests', () => {
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
 
-    const editor = notepadWindow.locator('.ProseMirror').first();
-    await expect(editor).toBeVisible({ timeout: 5000 });
+    // Wait for lazy-loaded editor content to appear
+    await page.waitForFunction(
+      () => {
+        const editor = document.querySelector('.ProseMirror');
+        return editor && editor.textContent && editor.textContent.length > 0;
+      },
+      { timeout: 10000 },
+    );
 
+    const editor = notepadWindow.locator('.ProseMirror').first();
     const content = await editor.textContent();
     expect(content).not.toBeNull();
     expect(content!.length).toBeGreaterThan(0);
@@ -39,7 +46,14 @@ test.describe('Notepad Integration Tests', () => {
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
 
-    await page.waitForTimeout(1000);
+    // Wait for lazy-loaded editor content to appear
+    await page.waitForFunction(
+      () => {
+        const editor = document.querySelector('.ProseMirror');
+        return editor && editor.textContent && editor.textContent.length > 0;
+      },
+      { timeout: 10000 },
+    );
 
     const editor = notepadWindow.locator('.ProseMirror').first();
     const content = await editor.textContent();
@@ -52,6 +66,15 @@ test.describe('Notepad Integration Tests', () => {
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+
+    // Wait for lazy-loaded editor to appear
+    await page.waitForFunction(
+      () => {
+        const editor = document.querySelector('.ProseMirror');
+        return editor !== null;
+      },
+      { timeout: 10000 },
+    );
 
     const editor = notepadWindow.locator('.ProseMirror').first();
     await expect(editor).toBeVisible({ timeout: 5000 });

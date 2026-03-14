@@ -27,21 +27,6 @@ export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 export const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
-const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
-  en: 'English',
-  es: 'Español',
-};
-
-export const getLanguageName = (lang: SupportedLanguage): string => LANGUAGE_NAMES[lang];
-
-export const getLanguageFlag = (lang: SupportedLanguage): string => {
-  const flags: Record<SupportedLanguage, string> = {
-    en: '🇬🇧',
-    es: '🇪🇸',
-  };
-  return flags[lang];
-};
-
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)

@@ -29,9 +29,6 @@ export const fileSystem = new IndexedDBFileSystem();
 export const clearFileSystem = async () => {
   await fileSystem.clearAll();
 };
-export const clearFileSystemOnly = () => {
-  fileSystem.clear();
-};
 export const resetFileSystem = () => {
   fileSystem.reset();
 };
@@ -40,8 +37,10 @@ export const resetWindowManager = () => windowManager.reset();
 /**
  * Resolves a file URL to its text content.
  * Handles idb:// (blob stored in IndexedDB), http(s)://, and relative paths.
+ * @param url - The URL to resolve
+ * @param signal - Optional AbortSignal for cancellation
  */
-export async function resolveFileUrl(url: string): Promise<string> {
+export async function resolveFileUrl(url: string, signal?: AbortSignal): Promise<string> {
   if (url.startsWith('idb://')) {
     const hash = url.slice('idb://'.length);
     const blob = await fileSystem.getBlob(hash);
@@ -49,7 +48,7 @@ export async function resolveFileUrl(url: string): Promise<string> {
   }
   const base = import.meta.env.BASE_URL as string;
   const src = url.startsWith('http') ? url : `${base}${url}`;
-  const res = await fetch(src);
+  const res = await fetch(src, { signal });
   return res.ok ? res.text() : '';
 }
 

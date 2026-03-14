@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
-import { useBiIconElement } from '@presentation/Hooks/useBiIcon';
+import { useFiIconElement } from '@presentation/Hooks/useFiIcon';
 import { useVscIconElement } from '@presentation/Hooks/useVscIcon';
 
 interface AppIconProps {
@@ -12,18 +12,18 @@ interface AppIconProps {
 }
 
 const AppIcon: FC<AppIconProps> = ({ fcIcon, fallback, iconUrl, size = 20, color }) => {
-  const isBiIcon = fcIcon?.startsWith('Bi');
+  const isFiIcon = fcIcon?.startsWith('Fi');
   const isVscIcon = fcIcon?.startsWith('Vsc');
 
-  const fcElement = useFcIconElement(!isBiIcon && !isVscIcon ? (fcIcon ?? '') : '', { size });
-  const biElement = useBiIconElement(isBiIcon ? (fcIcon ?? '') : '', { size, color });
+  const fcElement = useFcIconElement(!isFiIcon && !isVscIcon ? (fcIcon ?? '') : '', { size });
+  const fiElement = useFiIconElement(isFiIcon ? (fcIcon ?? '') : '', { size, color });
   const vscElement = useVscIconElement(isVscIcon ? (fcIcon ?? '') : '', { size });
 
   if (iconUrl) {
     return <img src={iconUrl} alt="" width={size} height={size} style={{ objectFit: 'contain' }} />;
   }
 
-  if (isBiIcon && biElement) return biElement;
+  if (isFiIcon && fiElement) return fiElement;
   if (isVscIcon && vscElement) return vscElement;
   if (fcElement) return fcElement;
   if (fallback) return <span aria-hidden="true">{fallback}</span>;

@@ -15,11 +15,6 @@ test.describe('File Opening Visual', () => {
   test('opening markdown file shows notepad with content', async ({ page }) => {
     const mdIcon = page.locator('[role="button"][aria-label*=".md"]').first();
 
-    if ((await mdIcon.count()) === 0) {
-      test.skip();
-      return;
-    }
-
     await page.waitForTimeout(500);
     await mdIcon.dblclick();
 
@@ -38,11 +33,6 @@ test.describe('File Opening Visual', () => {
       )
       .first();
 
-    if ((await imageIcon.count()) === 0) {
-      test.skip();
-      return;
-    }
-
     await page.waitForTimeout(500);
     await imageIcon.dblclick();
 
@@ -54,11 +44,6 @@ test.describe('File Opening Visual', () => {
 
   test('opening PDF file shows PDF viewer', async ({ page }) => {
     const pdfIcon = page.locator('[role="button"][aria-label*=".pdf"]').first();
-
-    if ((await pdfIcon.count()) === 0) {
-      test.skip();
-      return;
-    }
 
     await page.waitForTimeout(500);
     await pdfIcon.dblclick();

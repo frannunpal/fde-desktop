@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useClock } from '@presentation/Hooks/useClock';
-import { useContextMenu } from '@presentation/Hooks/useContextMenu';
 import { useWindowButtonRegistry } from '@presentation/Hooks/useWindowButtonRegistry';
+import { useTaskbarContextMenu } from '@presentation/Hooks/useTaskbarContextMenu';
 import Launcher from '@presentation/Components/Launcher/Launcher';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import CalendarApp from '@/Presentation/Components/Apps/CalendarApp/CalendarApp';
@@ -29,8 +29,7 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
       register(win.id, ref.current.getBoundingClientRect());
     }
     return () => unregister(win.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [win.id]);
+  }, [win.id, register, unregister]);
 
   return (
     <button
@@ -72,7 +71,19 @@ const Taskbar: FC = () => {
   const time = useClock();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [targetWindowId, setTargetWindowId] = useState<string | null>(null);
+
+  const {
+    position,
+    targetWindowId,
+    windowMenuOpened,
+    panelMenuOpened,
+    launcherMenuOpened,
+    openWindowMenu,
+    openPanelMenu,
+    openLauncherMenu,
+    closeMenu,
+  } = useTaskbarContextMenu();
+
   const targetWindowState = targetWindowId
     ? (windows.find(w => w.id === targetWindowId)?.state ?? null)
     : null;
@@ -80,20 +91,11 @@ const Taskbar: FC = () => {
   const prevNotifLenRef = useRef(0);
   useEffect(() => {
     if (notifications.length > prevNotifLenRef.current) {
-      setNotifOpen(true); // eslint-disable-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setNotifOpen(true);
     }
     prevNotifLenRef.current = notifications.length;
   }, [notifications.length]);
-
-  const windowMenu = useContextMenu(-8);
-  const panelMenu = useContextMenu(-8);
-  const launcherMenu = useContextMenu(0);
-
-  const handleLauncherContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    launcherMenu.open(e);
-  };
 
   const openWindows = windows.filter(w => w.isOpen);
 
@@ -113,22 +115,18 @@ const Taskbar: FC = () => {
         style={{ background: taskbar }}
         role="toolbar"
         aria-label="Taskbar"
-        onContextMenu={panelMenu.open}
+        onContextMenu={openPanelMenu}
       >
-        <Launcher fcIcon={launcherIcon} onContextMenu={handleLauncherContextMenu} />
+        <Launcher fcIcon={launcherIcon} onContextMenu={openLauncherMenu} />
         {openWindows.map(win => (
           <WindowButton
             key={win.id}
             win={win}
             onClick={() => handleClick(win.id, win.state)}
-            onContextMenu={e => {
-              e.stopPropagation();
-              setTargetWindowId(win.id);
-              windowMenu.open(e);
-            }}
+            onContextMenu={e => openWindowMenu(e, win.id)}
           />
         ))}
-        <div className={classes.systemTray}>
+        <div className={classes.systemTray} data-testid="system-tray">
           <Popover
             opened={notifOpen}
             onChange={setNotifOpen}
@@ -214,25 +212,17 @@ const Taskbar: FC = () => {
         </div>
       </div>
       <TaskbarContextMenu
-        windowMenuOpened={windowMenu.opened}
-        panelMenuOpened={panelMenu.opened}
-        launcherMenuOpened={launcherMenu.opened}
-        menuPosition={
-          windowMenu.opened
-            ? windowMenu.position
-            : panelMenu.opened
-              ? panelMenu.position
-              : launcherMenu.position
-        }
+        windowMenuOpened={windowMenuOpened}
+        panelMenuOpened={panelMenuOpened}
+        launcherMenuOpened={launcherMenuOpened}
+        menuPosition={position}
         targetWindowId={targetWindowId}
         targetWindowState={targetWindowState}
         onCloseWindow={closeWindow}
         onMinimizeWindow={minimizeWindow}
         onMaximizeWindow={maximizeWindow}
         onRestoreWindow={restoreWindow}
-        onWindowMenuClose={windowMenu.close}
-        onPanelMenuClose={panelMenu.close}
-        onLauncherMenuClose={launcherMenu.close}
+        onClose={closeMenu}
       />
     </>
   );

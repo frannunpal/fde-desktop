@@ -28,8 +28,6 @@ test.describe('Language Flag Visual Tests', () => {
         await expect(ukFlag).toHaveScreenshot('flag-uk.png', {
           maxDiffPixelRatio: 0.01,
         });
-      } else {
-        test.skip();
       }
     } else {
       const settingsIcon = page.locator('[aria-label="Settings"]');
@@ -47,8 +45,6 @@ test.describe('Language Flag Visual Tests', () => {
         await expect(settingsWindow2).toHaveScreenshot('language-settings-flag.png', {
           maxDiffPixelRatio: 0.02,
         });
-      } else {
-        test.skip();
       }
     }
   });
@@ -71,11 +67,7 @@ test.describe('Language Flag Visual Tests', () => {
         await expect(spainFlag).toHaveScreenshot('flag-spain.png', {
           maxDiffPixelRatio: 0.01,
         });
-      } else {
-        test.skip();
       }
-    } else {
-      test.skip();
     }
   });
 });

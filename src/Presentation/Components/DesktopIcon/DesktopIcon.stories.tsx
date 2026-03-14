@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import DesktopIcon from './DesktopIcon';
 import { APPS } from '@shared/Constants/apps';
 import { PRESET_ICONS } from '@shared/Constants/Icons';

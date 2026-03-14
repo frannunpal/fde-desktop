@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import FileIcon from './FileIcon';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 

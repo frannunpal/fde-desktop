@@ -86,6 +86,7 @@ Presentation/
 │   ├── Shared/             # Reusable components
 │   │   ├── AppEmptyState/  # Empty state for apps
 │   │   ├── AppIcon/        # App icon
+│   │   ├── AppLoading/     # Loading component for lazy-loaded apps
 │   │   ├── BiIcon/         # BoxIcons loader component
 │   │   ├── CollapsibleSection/ # Collapsible folder/app sections
 │   │   ├── CreateItemApp/  # Create files/folders modal
@@ -122,7 +123,6 @@ Presentation/
 │   ├── useApplyFont.ts     # Apply font globally
 │   ├── useIsDirty.ts       # Track unsaved changes
 │   ├── useCloseInterceptor.tsx # Intercept window close for dirty state
-│   ├── useI18n.ts          # Internationalization hook
 │   ├── useLanguageSync.ts  # Sync store language with i18next
 │   ├── useAppName.ts       # Get translated app name by ID
 │   ├── useFolderName.ts    # Translate predefined folder names
@@ -136,7 +136,8 @@ Presentation/
 │   ├── settingsStore.ts    # User settings (theme, wallpaper, font)
 │   ├── closeModalStore.ts  # Close confirmation dialogs
 │   ├── AppTempMemory.ts    # Temporary snapshots for useIsDirty
-│   └── fsInitFlag.ts       # FS initialization flag
+│   └── factories/
+│       └── createWindowStateStore.ts  # Factory for window-scoped state
 │
 └── Utils/
     └── (presentation utilities)
@@ -233,7 +234,6 @@ Shared/
 | Temp memory store           | `src/Presentation/Store/AppTempMemory.ts`                            |
 | i18n configuration          | `src/Infrastructure/i18n.ts`                                         |
 | Translation files           | `src/Shared/Locales/`                                                |
-| useI18n hook                | `src/Presentation/Hooks/useI18n.ts`                                  |
 | Window component            | `src/Presentation/Components/Window/Window.tsx`                      |
 | Hook for opening apps       | `src/Presentation/Hooks/useOpenApp.ts`                               |
 | Hook for tracking changes   | `src/Presentation/Hooks/useIsDirty.ts`                               |

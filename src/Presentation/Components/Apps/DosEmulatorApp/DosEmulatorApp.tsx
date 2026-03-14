@@ -4,7 +4,7 @@ import { Slider } from '@mantine/core';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import { useJsDos } from '@presentation/Hooks/useJsDos';
-import { useBiIconElement } from '@presentation/Hooks/useFcIcon';
+import { useFiIconElement } from '@presentation/Hooks/useFiIcon';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 import { DOS_BUNDLE_MIME_TYPES, DOS_BUNDLE_EXTENSIONS } from '@/Shared/Interfaces/IDosEmulator';
@@ -43,12 +43,12 @@ const DosEmulatorApp: FC<WindowContentProps> = ({ window: win, notifyReady }) =>
     setVolume,
   } = useJsDos(autoLoad ? { autoLoad } : undefined);
 
-  const PauseIcon = useBiIconElement('BiPause', ICON_PROPS);
-  const PlayIcon = useBiIconElement('BiPlay', ICON_PROPS);
-  const VolumeIcon = useBiIconElement('BiVolume', ICON_PROPS);
-  const MutedIcon = useBiIconElement('BiVolumeMute', ICON_PROPS);
-  const FolderIcon = useBiIconElement('BiFolder', ICON_PROPS);
-  const RestartIcon = useBiIconElement('BiRefresh', ICON_PROPS);
+  const PauseIcon = useFiIconElement('FiPause', ICON_PROPS);
+  const PlayIcon = useFiIconElement('FiPlay', ICON_PROPS);
+  const VolumeIcon = useFiIconElement('FiVolume', ICON_PROPS);
+  const MutedIcon = useFiIconElement('FiVolumeX', ICON_PROPS);
+  const FolderIcon = useFiIconElement('FiFolder', ICON_PROPS);
+  const RestartIcon = useFiIconElement('FiRefreshCw', ICON_PROPS);
 
   useEffect(() => {
     notifyReady?.({

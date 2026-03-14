@@ -2,7 +2,7 @@ import { type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Box, Text, Group, Button, Avatar, Image } from '@mantine/core';
-import { BiLogoLinkedinSquare, BiLogoGithub } from 'react-icons/bi';
+import { FiLinkedin, FiGithub } from 'react-icons/fi';
 import { PROFILE } from '@/Shared/Constants/profileData';
 import classes from './HeroSection.module.css';
 import Yo from '/Yo.jpg';
@@ -26,7 +26,7 @@ const HeroSection: FC = () => {
         initial={{ scale: 0.8, opacity: 0 }}
         whileInView={{ scale: 1, opacity: 1 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.4 }}
       >
         <Avatar size={120} radius="xl" className={classes.avatar}>
           <Image src={Yo} />
@@ -61,7 +61,7 @@ const HeroSection: FC = () => {
             aria-label="LinkedIn"
             className={classes.iconLink}
           >
-            <BiLogoLinkedinSquare size={28} />
+            <FiLinkedin size={28} />
           </a>
           <a
             href={PROFILE.github}
@@ -70,7 +70,7 @@ const HeroSection: FC = () => {
             aria-label="GitHub"
             className={classes.iconLink}
           >
-            <BiLogoGithub size={26} />
+            <FiGithub size={26} />
           </a>
         </Group>
       </motion.div>

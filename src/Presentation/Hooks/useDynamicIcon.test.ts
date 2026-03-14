@@ -9,12 +9,12 @@ import {
 
 describe('useDynamicIcon', () => {
   it('should return null when name is empty', () => {
-    const { result } = renderHook(() => useDynamicIcon('', 'bi'));
+    const { result } = renderHook(() => useDynamicIcon('', 'fi'));
     expect(result.current).toBeNull();
   });
 
   it('should return null initially before loading', () => {
-    const { result } = renderHook(() => useDynamicIcon('BiHome', 'bi'));
+    const { result } = renderHook(() => useDynamicIcon('FiHome', 'fi'));
     expect(result.current).toBeNull();
   });
 
@@ -28,8 +28,8 @@ describe('useDynamicIcon', () => {
     expect(result.current).toBeNull();
   });
 
-  it('should resolve a valid bi icon after async load', async () => {
-    const { result } = renderHook(() => useDynamicIcon('BiHome', 'bi'));
+  it('should resolve a valid fi icon after async load', async () => {
+    const { result } = renderHook(() => useDynamicIcon('FiHome', 'fi'));
 
     await waitFor(() => {
       expect(result.current).not.toBeNull();
@@ -66,12 +66,12 @@ describe('useDynamicIcon', () => {
 
 describe('useDynamicIconElement', () => {
   it('should return null when icon is null', () => {
-    const { result } = renderHook(() => useDynamicIconElement('', 'bi'));
+    const { result } = renderHook(() => useDynamicIconElement('', 'fi'));
     expect(result.current).toBeNull();
   });
 
   it('should return null initially before icon loads', () => {
-    const { result } = renderHook(() => useDynamicIconElement('BiHome', 'bi', { size: 20 }));
+    const { result } = renderHook(() => useDynamicIconElement('FiHome', 'fi', { size: 20 }));
     expect(result.current).toBeNull();
   });
 
@@ -126,11 +126,11 @@ describe('useDynamicIcon - Vite compatibility', () => {
     const module = await import('./useDynamicIcon?raw');
     const code = module.default as string;
 
-    const hasStaticBiImport = /import\s*\(\s*['"]react-icons\/bi['"]\s*\)/.test(code);
+    const hasStaticFiImport = /import\s*\(\s*['"]react-icons\/fi['"]\s*\)/.test(code);
     const hasStaticFcImport = /import\s*\(\s*['"]react-icons\/fc['"]\s*\)/.test(code);
     const hasStaticVscImport = /import\s*\(\s*['"]react-icons\/vsc['"]\s*\)/.test(code);
 
-    expect(hasStaticBiImport).toBe(true);
+    expect(hasStaticFiImport).toBe(true);
     expect(hasStaticFcImport).toBe(true);
     expect(hasStaticVscImport).toBe(true);
   });
@@ -140,7 +140,7 @@ describe('useDynamicIcon - Vite compatibility', () => {
     const code = module.default as string;
 
     const hasConditionalLogic =
-      /if\s*\(\s*library\s*===\s*['"]bi['"]\s*\)/.test(code) && /else\s*\{/.test(code);
+      /if\s*\(\s*library\s*===\s*['"]fi['"]\s*\)/.test(code) && /else\s*\{/.test(code);
 
     expect(hasConditionalLogic).toBe(true);
   });

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import ImageViewerApp from './ImageViewerApp';
 import { makeWindow, AppWithPickerOpen, createImageFsNodes } from '@/Shared/Testing/Storybook';
 

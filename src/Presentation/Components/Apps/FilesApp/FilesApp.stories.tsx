@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import FilesApp from './FilesApp';
 import CreateItemContextMenu from '../../ContextMenu/CreateItemContextMenu';
 import { makeWindow, AppWithPickerOpen, createNestedFsNodes } from '@/Shared/Testing/Storybook';

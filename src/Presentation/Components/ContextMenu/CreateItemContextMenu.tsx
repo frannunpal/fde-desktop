@@ -133,6 +133,14 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   const executePaste = (node: FSNode, replaceExisting: boolean) => {
     if (!parentId) return;
 
+    console.log(
+      '[CreateItemContextMenu] executePaste - parentId:',
+      parentId,
+      'node:',
+      node.name,
+      'action:',
+      clipboard.action,
+    );
     if (clipboard.action === 'cut') {
       moveNode(node.id, parentId);
     } else if (clipboard.action === 'copy') {
@@ -163,6 +171,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   const handlePasteClick = () => {
     if (clipboard.content.length === 0 || !parentId) return;
 
+    console.log('[CreateItemContextMenu] handlePasteClick - parentId:', parentId);
     const node = clipboard.content[0];
     const existingNode = findExistingNode(node.name, parentId);
 
@@ -279,6 +288,9 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
                       leftSection={<AppIcon fcIcon={opt.icon} size={14} />}
                       onClick={() => handleSort(opt.mode)}
                       style={currentSortMode === opt.mode ? { fontWeight: 600 } : undefined}
+                      data-testid={
+                        currentSortMode === opt.mode ? 'sort-option-selected' : undefined
+                      }
                     >
                       {opt.label}
                     </Menu.Item>

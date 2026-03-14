@@ -46,7 +46,5 @@ export interface TaskbarContextMenuProps {
   onMinimizeWindow: (id: string) => void;
   onMaximizeWindow: (id: string) => void;
   onRestoreWindow: (id: string) => void;
-  onWindowMenuClose: () => void;
-  onPanelMenuClose: () => void;
-  onLauncherMenuClose: () => void;
+  onClose: () => void;
 }

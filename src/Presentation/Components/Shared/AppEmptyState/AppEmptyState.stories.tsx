@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import AppEmptyState from './AppEmptyState';
 
 const meta: Meta<typeof AppEmptyState> = {

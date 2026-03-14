@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
 import Taskbar from './Taskbar';
 import { useDesktopStore } from '@presentation/Store/desktopStore';

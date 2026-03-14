@@ -1,12 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { FC } from 'react';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 import AppWithPickerOpen from '@/Shared/Testing/Utils/AppWithPickerOpen';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import { LuHeading1, LuHeading2 } from 'react-icons/lu';
 import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
-import BiIcon from '@presentation/Components/Shared/BiIcon/BiIcon';
 import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
 import classes from './NotesApp.module.css';
 
@@ -123,7 +121,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Strikethrough"
         aria-label="Strikethrough"
       >
-        <BiIcon name="BiStrikethrough" />
+        <s>S</s>
       </button>
       <button
         className={`${classes.toolbarBtn} ${isCode ? classes.active : ''}`}
@@ -140,7 +138,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Heading 1"
         aria-label="Heading 1"
       >
-        <LuHeading1 />
+        <strong>H1</strong>
       </button>
       <button
         className={`${classes.toolbarBtn} ${isH2 ? classes.active : ''}`}
@@ -148,7 +146,7 @@ const MockToolbar: FC<NotesAppToolbarProps> = ({
         title="Heading 2"
         aria-label="Heading 2"
       >
-        <LuHeading2 />
+        <strong>H2</strong>
       </button>
       <span className={classes.separator} />
       <button

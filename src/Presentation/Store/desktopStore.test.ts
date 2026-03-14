@@ -941,7 +941,7 @@ describe('desktopStore', () => {
       const result = await resolveFileUrl('https://example.com/file.md');
 
       // Assert
-      expect(global.fetch).toHaveBeenCalledWith('https://example.com/file.md');
+      expect(global.fetch).toHaveBeenCalledWith('https://example.com/file.md', expect.any(Object));
       expect(result).toBe('content');
     });
 
@@ -964,7 +964,10 @@ describe('desktopStore', () => {
       await resolveFileUrl('Desktop/notes.md');
 
       // Assert
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('Desktop/notes.md'));
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('Desktop/notes.md'),
+        expect.any(Object),
+      );
     });
   });
 

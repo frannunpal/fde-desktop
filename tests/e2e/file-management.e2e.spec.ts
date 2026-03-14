@@ -17,16 +17,20 @@ test.describe('File Management E2E Tests', () => {
     await expect(mdIcon).toBeVisible();
 
     await mdIcon.dblclick();
-    await page.waitForTimeout(1000);
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
 
-    // Wait for editor content to load (ProseMirror is Tiptap's editor class)
-    const editor = notepadWindow.locator('.ProseMirror').first();
-    await expect(editor).toBeVisible({ timeout: 5000 });
+    // Wait for lazy-loaded editor content to appear
+    await page.waitForFunction(
+      () => {
+        const editor = document.querySelector('.ProseMirror');
+        return editor && editor.textContent && editor.textContent.length > 0;
+      },
+      { timeout: 10000 },
+    );
 
-    // Verify content actually loaded
+    const editor = notepadWindow.locator('.ProseMirror').first();
     const content = await editor.textContent();
     expect(content).not.toBeNull();
     expect(content!.length).toBeGreaterThan(0);

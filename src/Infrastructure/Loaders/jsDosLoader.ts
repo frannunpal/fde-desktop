@@ -58,7 +58,3 @@ async function loadJsDos(): Promise<void> {
 export async function ensureJsDosLoaded(): Promise<void> {
   await loadJsDos();
 }
-
-export function isJsDosLoaded(): boolean {
-  return loaded && typeof window.Dos !== 'undefined';
-}

@@ -41,15 +41,9 @@ export function useCloseInterceptor({
 
   useEffect(() => {
     isDirtyGetterRef.current = isDirtyGetter;
-  }, [isDirtyGetter]);
-
-  useEffect(() => {
     onDiscardRef.current = onDiscard;
-  }, [onDiscard]);
-
-  useEffect(() => {
     onSaveRef.current = onSave;
-  }, [onSave]);
+  }, [isDirtyGetter, onDiscard, onSave]);
 
   const handleDiscard = useCallback(() => {
     if (!activeWindowId) return;

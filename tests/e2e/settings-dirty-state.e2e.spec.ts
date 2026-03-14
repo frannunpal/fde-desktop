@@ -53,8 +53,6 @@ test.describe('Settings Dirty State E2E', () => {
 
       const dirtyIndicator = settingsWindow.locator('[title="Unsaved changes"]').first();
       await expect(dirtyIndicator).toBeVisible({ timeout: 3000 });
-    } else {
-      test.skip();
     }
   });
 });

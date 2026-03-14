@@ -19,11 +19,6 @@ test.describe('Image Viewer Visual', () => {
       )
       .first();
 
-    if ((await imageIcon.count()) === 0) {
-      test.skip();
-      return;
-    }
-
     await page.waitForTimeout(500);
     await imageIcon.dblclick();
 
@@ -84,11 +79,6 @@ test.describe('Image Viewer Visual', () => {
       )
       .first();
 
-    if ((await imageIcon.count()) === 0) {
-      test.skip();
-      return;
-    }
-
     await page.waitForTimeout(500);
     await imageIcon.dblclick();
 
@@ -113,7 +103,7 @@ test.describe('Image Viewer Visual', () => {
     const menuBar = imageWindow.getByRole('menubar');
     await expect(menuBar).toBeVisible({ timeout: 3000 });
 
-    await expect(menuBar).toHaveScreenshot('image-viewer-menu-bar.png', { maxDiffPixels: 1000 });
+    await expect(menuBar).toHaveScreenshot('image-viewer-menu-bar.png');
   });
 
   test('image viewer with fit to window disabled', async ({ page }) => {

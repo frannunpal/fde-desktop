@@ -16,5 +16,3 @@ export const DEFAULT_THEME_COLORS: Record<ThemeMode, Theme> = {
     accent: '#4dabf7',
   },
 };
-
-export const DEFAULT_ICON_COLOR = '#228be6';

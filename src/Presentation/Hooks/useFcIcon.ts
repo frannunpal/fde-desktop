@@ -1,8 +1,8 @@
 export {
   useFcIcon,
   useFcIconElement,
-  useBiIcon,
-  useBiIconElement,
+  useFiIcon,
+  useFiIconElement,
   useVscIcon,
   useVscIconElement,
 } from './useDynamicIcon';

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import WelcomeApp from './WelcomeApp';
 import Window from '../../Window/Window';
 import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';

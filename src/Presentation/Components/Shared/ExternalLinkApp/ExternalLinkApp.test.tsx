@@ -6,12 +6,12 @@ import type { ExternalLinkAppConfig } from './ExternalLinkApp';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 import { renderWithMantine } from '@/Shared/Testing/Utils/renderWithMantine';
 
-vi.mock('@presentation/Hooks/useBiIcon', () => ({
-  useBiIconElement: () => null,
+vi.mock('@presentation/Hooks/useFiIcon', () => ({
+  useFiIconElement: () => null,
 }));
 
 const defaultConfig: ExternalLinkAppConfig = {
-  icon: 'BiLogoGithub',
+  icon: 'FiGithub',
   iconColor: '#000',
   title: 'Test App',
   url: 'https://example.com',

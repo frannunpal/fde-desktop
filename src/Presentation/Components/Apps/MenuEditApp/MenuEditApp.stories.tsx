@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import MenuEditApp from './MenuEditApp';
 import { makeWindow, AppWithPickerOpen } from '@/Shared/Testing/Storybook';
 
