@@ -234,7 +234,17 @@ export const useDesktopStore = create<DesktopState>()(
           const desktopFiles = fileSystem.getChildren(desktopFolderId);
           desktopFiles.forEach(node => {
             if (node.type !== 'file') return;
-            if (!get().icons.some(ic => ic.name === node.name)) {
+            const existingIcon = get().icons.find(ic => ic.name === node.name);
+            if (existingIcon) {
+              // Backfill nodeId for icons persisted before nodeId was introduced
+              if (!existingIcon.nodeId) {
+                set({
+                  icons: get().icons.map(ic =>
+                    ic.name === node.name ? { ...ic, nodeId: node.id } : ic,
+                  ),
+                });
+              }
+            } else {
               set({
                 icons: appendDesktopIcon(
                   get().icons,

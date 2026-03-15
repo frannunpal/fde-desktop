@@ -156,6 +156,51 @@ describe('IndexedDBFileSystem', () => {
       const children = fs.getChildren(desktop!.id);
       expect(children).toHaveLength(1);
     });
+
+    it('updates url of existing file when manifest url changed', () => {
+      // Arrange: seed with old url
+      fs.seed({
+        folders: ['Desktop'],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'old/photo.png' },
+        ],
+      });
+
+      // Act: mergeSeed with updated url
+      fs.mergeSeed({
+        folders: ['Desktop'],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' },
+        ],
+      });
+
+      // Assert: url updated, no duplicate
+      const desktop = fs.getRootNodes().find(n => n.name === 'Desktop')!;
+      const children = fs.getChildren(desktop.id);
+      expect(children).toHaveLength(1);
+      expect((children[0] as { url?: string }).url).toBe('Desktop/photo.png');
+    });
+
+    it('updates url of existing file that had no url', () => {
+      // Arrange: seed without url
+      fs.seed({
+        folders: ['Desktop'],
+        files: [{ name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: '' }],
+      });
+
+      // Act: mergeSeed with proper url
+      fs.mergeSeed({
+        folders: ['Desktop'],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' },
+        ],
+      });
+
+      // Assert: url updated
+      const desktop = fs.getRootNodes().find(n => n.name === 'Desktop')!;
+      const children = fs.getChildren(desktop.id);
+      expect((children[0] as { url?: string }).url).toBe('Desktop/photo.png');
+    });
   });
 
   describe('url handling', () => {

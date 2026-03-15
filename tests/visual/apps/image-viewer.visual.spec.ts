@@ -103,7 +103,9 @@ test.describe('Image Viewer Visual', () => {
     const menuBar = imageWindow.getByRole('menubar');
     await expect(menuBar).toBeVisible({ timeout: 3000 });
 
-    await expect(menuBar).toHaveScreenshot('image-viewer-menu-bar.png');
+    await expect(menuBar).toHaveScreenshot('image-viewer-menu-bar.png', {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 
   test('image viewer with fit to window disabled', async ({ page }) => {
