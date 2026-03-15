@@ -2,9 +2,15 @@ import { useRef, useState, useCallback, useEffect, type RefObject } from 'react'
 import type { DosEmulatorState } from '@/Shared/Interfaces/IDosEmulator';
 import { JsDosAdapter } from '@infrastructure/Adapters/JsDosAdapter';
 import { fileSystem } from '@presentation/Store/desktopStore';
+import { resolveUrl, getBaseUrl } from '@/Shared/Utils/getBaseUrl';
 
-const resolveUrl = async (url: string): Promise<string> =>
-  url.startsWith('idb://') ? ((await fileSystem.toBlobUrl(url)) ?? url) : url;
+const resolveBundleUrl = async (url: string): Promise<string> => {
+  if (url.startsWith('idb://')) {
+    const blobUrl = await fileSystem.toBlobUrl(url);
+    return blobUrl ?? url;
+  }
+  return resolveUrl(url);
+};
 
 interface UseJsDosOptions {
   autoLoad?: {
@@ -63,14 +69,14 @@ export function useJsDos(options?: UseJsDosOptions): UseJsDosReturn {
     const adapter = new JsDosAdapter({
       onStateChange: partial => setState(prev => ({ ...prev, ...partial })),
       onExit: () => setState(prev => ({ ...prev, isRunning: false })),
-      pathPrefix: `${import.meta.env.BASE_URL}js-dos/emulators/`,
+      pathPrefix: `${getBaseUrl()}js-dos/emulators/`,
     });
     adapterRef.current = adapter;
 
     if (autoLoadOptions && container) {
-      resolveUrl(autoLoadOptions.url)
-        .then(resolved => adapter.loadBundle(container, resolved, autoLoadOptions.name))
-        .catch(err => {
+      resolveBundleUrl(autoLoadOptions.url)
+        .then((resolved: string) => adapter.loadBundle(container, resolved, autoLoadOptions.name))
+        .catch((err: unknown) => {
           const errorMessage = err instanceof Error ? err.message : 'Failed to load bundle';
           setState(prev => ({ ...prev, error: errorMessage, isLoading: false }));
         });
@@ -99,7 +105,7 @@ export function useJsDos(options?: UseJsDosOptions): UseJsDosReturn {
     setState(prev => ({ ...prev, isLoading: true, error: null }));
 
     try {
-      const resolved = await resolveUrl(url);
+      const resolved = await resolveBundleUrl(url);
       await adapterRef.current.loadBundle(containerRef.current, resolved, name);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load bundle';

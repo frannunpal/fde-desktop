@@ -14,6 +14,7 @@ import { sortDesktopIconsByMode } from '@/Shared/Utils/sortNodes';
 import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { sortDesktopIcons } from '@/Shared/Utils/sortNodes';
+import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 import {
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
@@ -46,8 +47,7 @@ export async function resolveFileUrl(url: string, signal?: AbortSignal): Promise
     const blob = await fileSystem.getBlob(hash);
     return blob ? blob.text() : '';
   }
-  const base = import.meta.env.BASE_URL as string;
-  const src = url.startsWith('http') ? url : `${base}${url}`;
+  const src = resolveUrl(url);
   const res = await fetch(src, { signal });
   return res.ok ? res.text() : '';
 }
@@ -191,7 +191,7 @@ export const useDesktopStore = create<DesktopState>()(
             sha?: string;
           };
 
-          const manifest = (await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r =>
+          const manifest = (await fetch(resolveUrl('fs-manifest.json')).then(r =>
             r.json(),
           )) as FsManifestWithSha;
           const currentSha = manifest.sha ?? null;

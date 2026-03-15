@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useResolvedUrl } from './useResolvedUrl';
 import * as desktopStore from '@presentation/Store/desktopStore';
+import { resetBaseUrlCache, setTestBaseUrl } from '@/Shared/Utils/getBaseUrl';
 
 vi.mock('@presentation/Store/desktopStore', () => ({
   fileSystem: {
@@ -19,10 +20,13 @@ describe('useResolvedUrl', () => {
       createObjectURL: mockCreateObjectURL,
       revokeObjectURL: mockRevokeObjectURL,
     });
+    resetBaseUrlCache();
+    setTestBaseUrl(null);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    setTestBaseUrl(null);
   });
 
   it('returns undefined for undefined url', () => {
@@ -46,9 +50,23 @@ describe('useResolvedUrl', () => {
   });
 
   it('prepends BASE_URL to relative URLs', () => {
+    setTestBaseUrl('/');
     const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_English.pdf'));
-    const expectedBase = import.meta.env.BASE_URL as string;
-    expect(result.current).toBe(`${expectedBase}Desktop/CV_2026_English.pdf`);
+    expect(result.current).toBe('/Desktop/CV_2026_English.pdf');
+  });
+
+  it('handles subdirectory BASE_URL correctly', () => {
+    setTestBaseUrl('/fran-desktop/');
+    resetBaseUrlCache();
+    const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_English.pdf'));
+    expect(result.current).toBe('/fran-desktop/Desktop/CV_2026_English.pdf');
+  });
+
+  it('handles BASE_URL without trailing slash', () => {
+    setTestBaseUrl('/app');
+    resetBaseUrlCache();
+    const { result } = renderHook(() => useResolvedUrl('Desktop/file.jpg'));
+    expect(result.current).toBe('/app/Desktop/file.jpg');
   });
 
   it('resolves idb:// URL to blob URL', async () => {

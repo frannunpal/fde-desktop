@@ -2,7 +2,10 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
+import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { IndexedDBFileSystem } from './IndexedDBFileSystem';
+
+vi.stubGlobal('localStorage', createLocalStorageMock());
 
 describe('IndexedDBFileSystem', () => {
   let fs: IndexedDBFileSystem;

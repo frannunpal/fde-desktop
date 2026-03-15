@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { fileSystem } from '@presentation/Store/desktopStore';
+import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 
 export function useResolvedUrl(url: string | undefined): string | undefined {
   const isIdb = useMemo(() => url?.startsWith('idb://') ?? false, [url]);
@@ -33,11 +34,7 @@ export function useResolvedUrl(url: string | undefined): string | undefined {
   if (!url) return undefined;
 
   if (!isIdb) {
-    if (url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    const base = import.meta.env.BASE_URL as string;
-    return `${base}${url}`;
+    return resolveUrl(url);
   }
 
   return blobUrl;
