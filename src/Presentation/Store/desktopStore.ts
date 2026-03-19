@@ -701,3 +701,13 @@ export const useDesktopStore = create<DesktopState>()(
     },
   ),
 );
+
+// Expose state for E2E testing
+if (typeof window !== 'undefined') {
+  (window as unknown as { __DESKTOP_STATE__: unknown }).__DESKTOP_STATE__ =
+    useDesktopStore.getState();
+
+  useDesktopStore.subscribe(state => {
+    (window as unknown as { __DESKTOP_STATE__: unknown }).__DESKTOP_STATE__ = state;
+  });
+}

@@ -560,3 +560,156 @@ After all tests pass:
 2. **Terminal PTY**: Test WebSocket connection for terminal support (Phase 2.4)
 3. **Production build**: Test `docker compose build prod` and verify nginx serves correctly
 4. **Full test suite**: Run `bun run test:all` to ensure no regressions
+
+---
+
+## Phase 9: Docker E2E Tests
+
+Docker E2E tests verify that the application works correctly when running inside a Docker container with the DockerFileSystemAdapter.
+
+### 9.1 Test Files
+
+Docker-specific tests are located in `tests/docker/`:
+
+| File                             | Description                                       |
+| -------------------------------- | ------------------------------------------------- |
+| `file-seed.docker.spec.ts`       | Verifies files are seeded from `fs-manifest.json` |
+| `file-management.docker.spec.ts` | CRUD operations persist across page reloads       |
+| `runtime.docker.spec.ts`         | Runtime detection and API endpoints               |
+
+### 9.2 Running Docker E2E Tests
+
+```bash
+# Start Docker container, run tests, stop container
+bun run test:docker
+
+# Or step by step:
+bun run test:docker:setup    # Build and start container
+bun run test:docker          # Run Docker E2E tests
+bun run test:docker:teardown # Stop container
+```
+
+### 9.3 Prerequisites
+
+Docker tests require:
+
+1. **Docker running**: `docker info` should succeed
+2. **Ports available**: 5173 (Vite) and 3001 (API)
+3. **Clean workspace**: First run seeds files from manifest
+
+### 9.4 What Docker Tests Verify
+
+| Test              | Verification                              |
+| ----------------- | ----------------------------------------- |
+| Runtime detection | `window.__IN_DOCKER__` is `true`          |
+| API endpoint      | `/api/runtime` returns `{docker: true}`   |
+| Filesystem API    | `/api/fs` lists seeded folders            |
+| File seed         | Desktop has files from `fs-manifest.json` |
+| File persistence  | Created files persist after reload        |
+| CRUD operations   | Create, read, update, delete work         |
+
+### 9.5 Test Flow
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    DOCKER TEST SETUP                          │
+├─────────────────────────────────────────────────────────────┤
+│  1. Build Docker image (docker compose build dev)             │
+│  2. Start container (docker compose up dev -d)               │
+│  3. Wait 15s for server ready                                 │
+│  4. Seed script runs automatically                            │
+│     - Creates folders: Desktop, Documents, Images, Games      │
+│     - Copies files from /app/public/ to /app/workspace/       │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    PLAYWRIGHT TESTS                            │
+├─────────────────────────────────────────────────────────────┤
+│  1. Playwright connects to http://localhost:5173              │
+│  2. Tests verify:                                             │
+│     - Runtime detection (__IN_DOCKER__)                       │
+│     - Filesystem API endpoints                                │
+│     - Seeded files appear in UI                               │
+│     - File operations persist                                  │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    TEARDOWN                                    │
+├─────────────────────────────────────────────────────────────┤
+│  docker compose down (stops container, preserves volumes)     │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 9.6 Debugging Docker Tests
+
+```bash
+# Start container manually and keep it running
+bun run test:docker:setup
+
+# Run tests with UI mode
+bun run test:docker:ui
+
+# Check container logs
+docker compose logs dev --tail 100
+
+# Check seeded files
+docker compose exec dev ls -la /app/workspace/Desktop/
+docker compose exec dev ls -la /app/workspace/Documents/
+
+# Check API directly
+curl http://localhost:5173/api/runtime
+curl 'http://localhost:5173/api/fs?action=readdir&path=/'
+
+# Manual cleanup
+docker compose down -v  # Remove volumes too
+```
+
+### 9.7 Common Issues
+
+#### Tests fail with "Container not ready"
+
+```bash
+# Increase wait time in test:docker:setup
+# In package.json, change sleep 15 to sleep 30
+```
+
+#### Files not seeded
+
+```bash
+# Check seed script logs
+docker compose logs dev | grep -i seed
+
+# Manually run seed script
+docker compose exec dev sh /usr/local/bin/seed-workspace.sh
+
+# Check manifest exists
+docker compose exec dev cat /app/public/fs-manifest.json
+```
+
+#### Port already in use
+
+```bash
+# Find process using port
+lsof -i :5173
+lsof -i :3001
+
+# Kill process
+kill -9 <PID>
+```
+
+### 9.8 CI/CD Integration
+
+For CI/CD pipelines:
+
+```yaml
+# GitHub Actions example
+- name: Run Docker E2E Tests
+  run: |
+    bun run test:docker:setup
+    bun run test:docker
+    bun run test:docker:teardown
+```
+
+**Note:** Ensure Docker is available in your CI environment.

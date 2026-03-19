@@ -53,7 +53,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
       const response = await fetch(`${apiBaseUrl}?action=readdir&path=/`);
       if (response.ok) {
         const entries: FSFileEntry[] = await response.json();
-        await this.syncFromEntries(entries, this.rootFolderId);
+        await this.syncFromEntries(entries, null);
       }
     } catch (error) {
       console.warn('[DockerFS] Failed to initialize from server:', error);
@@ -62,7 +62,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
     this.ready = true;
   }
 
-  private async syncFromEntries(entries: FSFileEntry[], parentId: string): Promise<void> {
+  private async syncFromEntries(entries: FSFileEntry[], parentId: string | null): Promise<void> {
     for (const entry of entries) {
       const id = crypto.randomUUID();
 
@@ -238,13 +238,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
   }
 
   getRootNodes(): FSNode[] {
-    const roots: FSNode[] = [];
-    for (const node of this.nodes.values()) {
-      if (node.parentId === null) {
-        roots.push(node);
-      }
-    }
-    return roots;
+    return Array.from(this.nodes.values()).filter(n => n.parentId === null);
   }
 
   getAllNodes(): FSNode[] {

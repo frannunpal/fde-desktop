@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
 import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { waitForFileSystem } from '../helpers/fs-helpers';
 
 test.describe('DOS Emulator E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await page.reload();
-    await page.waitForLoadState('networkidle');
+    await waitForFileSystem(page);
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
 
     await closeDefaultWelcomeWindow(page);

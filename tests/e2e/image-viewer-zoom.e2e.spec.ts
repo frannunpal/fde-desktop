@@ -1,14 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { setupE2eTest } from '../helpers/e2e-helpers';
 
 test.describe('Image Viewer Zoom/Fit E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
-    await closeDefaultWelcomeWindow(page);
+    await setupE2eTest(page, { waitForFiles: true });
   });
 
   test('should display fit to window switch in menu bar', async ({ page }) => {

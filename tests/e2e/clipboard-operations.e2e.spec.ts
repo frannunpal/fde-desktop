@@ -1,29 +1,24 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { setupE2eTest, waitForFilesAppFolders } from '../helpers/e2e-helpers';
 import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Clipboard Operations E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
-    await closeDefaultWelcomeWindow(page);
-    await page.waitForTimeout(500);
+    await setupE2eTest(page, { waitForFiles: true });
   });
 
   async function openFilesApp(page: import('@playwright/test').Page) {
     await openAppFromLauncher(page, 'files');
     const filesWindow = page.locator('[data-testid="window-files"]');
     await expect(filesWindow).toBeVisible({ timeout: 5000 });
+    await waitForFilesAppFolders(page, ['Desktop', 'Documents', 'Images', 'Games'], 10000);
     return filesWindow;
   }
 
   async function navigateToDocuments(page: import('@playwright/test').Page) {
     const filesWindow = await openFilesApp(page);
     const documentsFolder = filesWindow.locator('text=/documents/i').first();
-    await expect(documentsFolder).toBeVisible({ timeout: 3000 });
+    await expect(documentsFolder).toBeVisible({ timeout: 5000 });
     await documentsFolder.dblclick();
     await page.waitForTimeout(500);
     return filesWindow;

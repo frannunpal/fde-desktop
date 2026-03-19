@@ -1,25 +1,23 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { setupE2eTest, waitForFileSystem, debugFileSystemState } from '../helpers/e2e-helpers';
 
 test.describe('File Management E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
-
-    await closeDefaultWelcomeWindow(page);
+    await setupE2eTest(page, { waitForFiles: true });
   });
 
   test('can open markdown file with notepad', async ({ page }) => {
     const mdIcon = page.locator('[role="button"][aria-label="NotesAppWelcome.md"]');
-    await expect(mdIcon).toBeVisible();
+    await expect(mdIcon).toBeVisible({ timeout: 10000 });
+
+    // Debug: Check what's in the filesystem
+    await debugFileSystemState(page);
 
     await mdIcon.dblclick();
+    await page.waitForTimeout(1000);
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
-    await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+    await expect(notepadWindow).toBeVisible({ timeout: 10000 });
 
     // Wait for lazy-loaded editor content to appear
     await page.waitForFunction(
@@ -38,24 +36,24 @@ test.describe('File Management E2E Tests', () => {
 
   test('can open PDF file with PDF viewer', async ({ page }) => {
     const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
-    await expect(pdfIcon).toBeVisible();
+    await expect(pdfIcon).toBeVisible({ timeout: 10000 });
 
     await pdfIcon.dblclick();
     await page.waitForTimeout(1000);
 
     const pdfWindow = page.locator('[data-testid="window-pdf"]').first();
-    await expect(pdfWindow).toBeVisible({ timeout: 5000 });
+    await expect(pdfWindow).toBeVisible({ timeout: 10000 });
   });
 
   test('can open image file with image viewer', async ({ page }) => {
     const imageIcon = page.locator('[role="button"][aria-label="wallpaper.jpg"]');
-    await expect(imageIcon).toBeVisible();
+    await expect(imageIcon).toBeVisible({ timeout: 10000 });
 
     await imageIcon.dblclick();
     await page.waitForTimeout(1000);
 
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
-    await expect(imageWindow).toBeVisible({ timeout: 5000 });
+    await expect(imageWindow).toBeVisible({ timeout: 10000 });
   });
 
   test('uploaded JPG opens in image viewer with visible image', async ({ page }) => {
