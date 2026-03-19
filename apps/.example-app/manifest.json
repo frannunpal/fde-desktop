@@ -1,0 +1,16 @@
+{
+  "id": "{{APP_ID}}",
+  "name": "{{APP_NAME}}",
+  "version": "1.0.0",
+  "description": "A standalone app for fran-desktop",
+  "icon": "📦",
+  "author": "",
+  "window": {
+    "defaultWidth": 800,
+    "defaultHeight": 600,
+    "minWidth": 400,
+    "minHeight": 300,
+    "canMaximize": true,
+    "alwaysOnTop": false
+  }
+}

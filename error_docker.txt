@@ -1,0 +1,48 @@
+dev-1  | ============================================
+dev-1  |      fran-desktop Dev Container
+dev-1  | ============================================
+dev-1  | 
+dev-1  | [0;32m[Dev][0m Injecting Docker runtime flag...
+dev-1  | [0;32m[Dev][0m Checking dependencies...
+dev-1  | [0;32m[Dev][0m Checking for dependency updates...
+dev-1  | [0m[1mbun install [0m[2mv1.2.23 (cf136713)[0m
+dev-1  | 
+dev-1  | [0m[2m[35m$[0m [2m[1mhusky[0m
+dev-1  | .git can't be found
+dev-1  | Checked [32m754 installs[0m across 778 packages [2m(no changes)[0m [0m[2m[[1m27.00ms[0m[2m][0m[0m
+dev-1  | [0;32m[Dev][0m Checking framework build...
+dev-1  | [0;32m[Dev][0m Building framework...
+dev-1  | [0m[2m[35m$[0m [2m[1mtsc -b && vite build[0m
+dev-1  | [96msrc/Presentation/Store/desktopStore.test.ts[0m:[93m936[0m:[93m7[0m - [91merror[0m[90m TS2741: [0mProperty 'preconnect' is missing in type 'MockInstance<Procedure> & { (...args: any[]): any; new (...args: any[]): any; } & {}' but required in type 'typeof fetch'.
+dev-1  | 
+dev-1  | [7m936[0m       global.fetch = vi
+dev-1  | [7m   [0m [91m      ~~~~~~~~~~~~[0m
+dev-1  | 
+dev-1  |   [96mnode_modules/bun-types/globals.d.ts[0m:[93m2035[0m:[93m19[0m
+dev-1  |     [7m2035[0m   export function preconnect(
+dev-1  |     [7m    [0m [96m                  ~~~~~~~~~~[0m
+dev-1  |     'preconnect' is declared here.
+dev-1  | 
+dev-1  | [96msrc/Presentation/Store/desktopStore.test.ts[0m:[93m950[0m:[93m7[0m - [91merror[0m[90m TS2741: [0mProperty 'preconnect' is missing in type 'MockInstance<Procedure> & { (...args: any[]): any; new (...args: any[]): any; } & {}' but required in type 'typeof fetch'.
+dev-1  | 
+dev-1  | [7m950[0m       global.fetch = vi.fn().mockResolvedValue({ ok: false, text: () => Promise.resolve('') });
+dev-1  | [7m   [0m [91m      ~~~~~~~~~~~~[0m
+dev-1  | 
+dev-1  |   [96mnode_modules/bun-types/globals.d.ts[0m:[93m2035[0m:[93m19[0m
+dev-1  |     [7m2035[0m   export function preconnect(
+dev-1  |     [7m    [0m [96m                  ~~~~~~~~~~[0m
+dev-1  |     'preconnect' is declared here.
+dev-1  | 
+dev-1  | [96msrc/Presentation/Store/desktopStore.test.ts[0m:[93m961[0m:[93m7[0m - [91merror[0m[90m TS2741: [0mProperty 'preconnect' is missing in type 'MockInstance<Procedure> & { (...args: any[]): any; new (...args: any[]): any; } & {}' but required in type 'typeof fetch'.
+dev-1  | 
+dev-1  | [7m961[0m       global.fetch = vi.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve('md') });
+dev-1  | [7m   [0m [91m      ~~~~~~~~~~~~[0m
+dev-1  | 
+dev-1  |   [96mnode_modules/bun-types/globals.d.ts[0m:[93m2035[0m:[93m19[0m
+dev-1  |     [7m2035[0m   export function preconnect(
+dev-1  |     [7m    [0m [96m                  ~~~~~~~~~~[0m
+dev-1  |     'preconnect' is declared here.
+dev-1  | 
+dev-1  | 
+dev-1  | Found 3 errors.
+dev-1  | 

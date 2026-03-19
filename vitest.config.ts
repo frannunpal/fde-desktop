@@ -7,11 +7,7 @@ export default defineConfig({
     globals: true,
     isolate: true,
     setupFiles: ['src/Shared/Testing/__mocks__/jsdom-setup.tsx'],
-    exclude: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/tests/**', // Exclude all Playwright tests
-    ],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/tests/**', '**/src/Server/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

@@ -1,0 +1,112 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+describe('getRuntime', () => {
+  const originalWindow = global.window;
+  const originalNavigator = global.navigator;
+
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    global.window = originalWindow;
+    global.navigator = originalNavigator;
+    vi.restoreAllMocks();
+  });
+
+  it('should return "browser" when window is undefined', async () => {
+    // @ts-expect-error - Testing undefined window
+    delete global.window;
+
+    const { getRuntime } = await import('./getRuntime');
+    expect(getRuntime()).toBe('browser');
+  });
+
+  it('should return "docker" when __IN_DOCKER__ is true', async () => {
+    global.window = {
+      __IN_DOCKER__: true,
+    } as unknown as Window & typeof globalThis;
+
+    const { getRuntime, isDocker } = await import('./getRuntime');
+    expect(getRuntime()).toBe('docker');
+    expect(isDocker()).toBe(true);
+  });
+
+  it('should return "electron" when userAgent contains Electron', async () => {
+    global.window = {} as Window & typeof globalThis;
+    global.navigator = {
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Electron/28.0.0',
+    } as Navigator;
+
+    const { getRuntime, isElectron } = await import('./getRuntime');
+    expect(getRuntime()).toBe('electron');
+    expect(isElectron()).toBe(true);
+  });
+
+  it('should return "browser" when not in Docker or Electron', async () => {
+    global.window = {} as Window & typeof globalThis;
+    global.navigator = {
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0',
+    } as Navigator;
+
+    const { getRuntime, isBrowser } = await import('./getRuntime');
+    expect(getRuntime()).toBe('browser');
+    expect(isBrowser()).toBe(true);
+  });
+
+  it('should prioritize Docker over Electron when both flags are set', async () => {
+    global.window = {
+      __IN_DOCKER__: true,
+    } as unknown as Window & typeof globalThis;
+    global.navigator = {
+      userAgent: 'Electron/28.0.0',
+    } as Navigator;
+
+    const { getRuntime } = await import('./getRuntime');
+    expect(getRuntime()).toBe('docker');
+  });
+
+  it('should return browser when __IN_DOCKER__ is explicitly false', async () => {
+    global.window = {
+      __IN_DOCKER__: false,
+    } as unknown as Window & typeof globalThis;
+    global.navigator = {
+      userAgent: 'Chrome/120.0.0.0',
+    } as Navigator;
+
+    const { getRuntime } = await import('./getRuntime');
+    expect(getRuntime()).toBe('browser');
+  });
+
+  it('should return correct values for helper functions in browser mode', async () => {
+    global.window = {} as Window & typeof globalThis;
+    global.navigator = { userAgent: 'Chrome' } as Navigator;
+
+    const { isDocker, isElectron, isBrowser } = await import('./getRuntime');
+    expect(isDocker()).toBe(false);
+    expect(isElectron()).toBe(false);
+    expect(isBrowser()).toBe(true);
+  });
+
+  it('should return correct values for helper functions in docker mode', async () => {
+    global.window = { __IN_DOCKER__: true } as unknown as Window & typeof globalThis;
+    global.navigator = { userAgent: 'Chrome' } as Navigator;
+
+    const { isDocker, isElectron, isBrowser } = await import('./getRuntime');
+    expect(isDocker()).toBe(true);
+    expect(isElectron()).toBe(false);
+    expect(isBrowser()).toBe(false);
+  });
+
+  it('should return correct values for helper functions in electron mode', async () => {
+    global.window = {} as Window & typeof globalThis;
+    global.navigator = { userAgent: 'Electron/28.0.0' } as Navigator;
+
+    const { isDocker, isElectron, isBrowser } = await import('./getRuntime');
+    expect(isDocker()).toBe(false);
+    expect(isElectron()).toBe(true);
+    expect(isBrowser()).toBe(false);
+  });
+});

@@ -1,0 +1,40 @@
+# Dependencies
+node_modules
+# Note: bun.lock is needed for Docker build
+
+# Build outputs
+dist
+dist-apps
+release
+
+# Development
+.git
+.gitignore
+.husky
+*.md
+!README.md
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Test
+coverage
+test-results
+playwright-report
+
+# Storybook
+storybook-static
+
+# Apps source (we need them but not node_modules inside)
+apps/*/node_modules
+
+# Electron
+electron
+
+# Misc
+.DS_Store
+Thumbs.db
+*.log

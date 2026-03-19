@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { WindowManagerAdapter } from '@infrastructure/Adapters/WindowManagerAdapter';
 import { IndexedDBFileSystem } from '@infrastructure/Adapters/IndexedDBFileSystem';
+import { DockerFileSystemAdapter } from '@infrastructure/Adapters/DockerFileSystemAdapter';
+import { isDocker } from '@shared/Utils/getRuntime';
 import { createDesktopIcon } from '@domain/Entities/DesktopIcon';
 import {
   createLauncherFolder,
@@ -25,12 +27,23 @@ import {
 
 // ─── Adapters (singleton, not persisted) ────────────────────────────────────
 const windowManager = new WindowManagerAdapter();
-export const fileSystem = new IndexedDBFileSystem();
+
+// Factory to create the appropriate filesystem adapter based on runtime
+function createFileSystemAdapter() {
+  if (isDocker()) {
+    console.log('[FileSystem] Using DockerFileSystemAdapter');
+    return new DockerFileSystemAdapter();
+  }
+  console.log('[FileSystem] Using IndexedDBFileSystem');
+  return new IndexedDBFileSystem();
+}
+
+export const fileSystem = createFileSystemAdapter();
 export const clearFileSystem = async () => {
-  await fileSystem.clearAll();
+  await fileSystem.clearAll?.();
 };
 export const resetFileSystem = () => {
-  fileSystem.reset();
+  fileSystem.reset?.();
 };
 export const resetWindowManager = () => windowManager.reset();
 

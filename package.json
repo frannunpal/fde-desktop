@@ -49,8 +49,11 @@
   },
   "scripts": {
     "dev": "bun run copy-docs && vite",
-    "copy-docs": "cp docs/*.md public/Documents/ 2>/dev/null || copy docs\\*.md public\\Documents\\",
+    "dev:api": "IN_DOCKER=true WORKSPACE_PATH=/app/workspace bun run src/Server/index.ts",
+    "copy-docs": "mkdir -p public/Documents && cp docs/*.md public/Documents/ || true",
     "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
@@ -70,6 +73,11 @@
     "test:a11y": "playwright test --project=chromium-accessibility",
     "test:integration": "playwright test --project=chromium-integration",
     "test:integration:ui": "playwright test --project=chromium-integration --ui",
+    "test:docker": "playwright test --project=chromium-docker",
+    "test:docker:ui": "playwright test --project=chromium-docker --ui",
+    "test:docker:setup": "docker compose build dev && docker compose up dev -d && sleep 15",
+    "test:docker:teardown": "docker compose down",
+    "seed:test": "bun test docker/seed-workspace.test.ts",
     "test:playwright": "playwright test",
     "test:all": "bun run test:run && bun run test:playwright",
     "storybook": "storybook dev -p 6006",
@@ -79,7 +87,13 @@
     "electron:dist:win": "bun run build:electron && electron-builder --win",
     "electron:dist:mac": "bun run build:electron && electron-builder --mac",
     "electron:dist:linux": "bun run build:electron && electron-builder --linux",
-    "prepare": "husky"
+    "prepare": "husky",
+    "apps:build": "bun run docker/apps-builder.ts",
+    "apps:watch": "bun run docker/apps-builder.ts --watch",
+    "apps:create": "./docker/create-app.sh",
+    "docker:dev": "docker compose up dev",
+    "docker:prod": "docker compose up prod",
+    "docker:build": "docker compose build"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -112,6 +126,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
+    "@types/bun": "^1.3.11",
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
@@ -124,6 +139,7 @@
     "eslint-plugin-prettier": "^5.5.5",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "eslint-plugin-storybook": "10.2.19",
     "fake-indexeddb": "^6.2.5",
     "globals": "^17.4.0",
     "husky": "^9.1.7",
@@ -133,7 +149,6 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "^7.3.1",
-    "vitest": "^4.1.0",
-    "eslint-plugin-storybook": "10.2.19"
+    "vitest": "^4.1.0"
   }
 }

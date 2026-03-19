@@ -386,10 +386,18 @@ export class IndexedDBFileSystem implements IFileSystem {
       const parent = folderMap.get(f.folder);
       if (!parent) continue;
 
-      const alreadyExists = this.getChildren(parent.id).some(
+      const existingNode = this.getChildren(parent.id).find(
         n => n.type === 'file' && n.name === f.name,
-      );
-      if (alreadyExists) continue;
+      ) as FileNode | undefined;
+
+      if (existingNode) {
+        // Update url if it changed or was missing (fixes stale IDB data from old seeds)
+        if (existingNode.url !== f.url) {
+          const updated: FileNode = { ...existingNode, url: f.url };
+          this.nodes.set(existingNode.id, updated);
+        }
+        continue;
+      }
 
       const file = createFile(f.name, '', parent.id, f.mimeType, f.url);
       this.nodes.set(file.id, file);

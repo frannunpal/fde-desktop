@@ -1,0 +1,68 @@
+import { type FC } from 'react';
+import { Center, Progress, Stack, Text } from '@mantine/core';
+import type { LoadingProgress } from '@/Shared/Types/LoadingState';
+
+export interface DynamicAppLoadingScreenProps {
+  progress: LoadingProgress;
+  windowIcon?: string;
+}
+
+export const DynamicAppLoadingScreen: FC<DynamicAppLoadingScreenProps> = ({
+  progress,
+  windowIcon,
+}) => {
+  const getStateLabel = () => {
+    switch (progress.state) {
+      case 'fetching':
+        return 'Fetching app info...';
+      case 'compiling':
+        return 'Compiling app...';
+      case 'loading':
+        return 'Loading app...';
+      case 'ready':
+        return 'Ready!';
+      case 'error':
+        return 'Error loading app';
+      default:
+        return 'Loading...';
+    }
+  };
+
+  const getProgressColor = () => {
+    if (progress.state === 'error') return 'red';
+    if (progress.state === 'ready') return 'green';
+    return 'blue';
+  };
+
+  return (
+    <Center style={{ width: '100%', height: '100%' }}>
+      <Stack align="center" gap="lg" p="xl">
+        {windowIcon && <Text size="3rem">{windowIcon}</Text>}
+        <Text size="lg" fw={700}>
+          {progress.appName || 'App'}
+        </Text>
+        <Progress
+          value={progress.progress}
+          size="lg"
+          radius="xl"
+          animated={progress.state === 'loading' || progress.state === 'compiling'}
+          style={{ minWidth: 200 }}
+          color={getProgressColor()}
+        />
+        <Text size="sm" c="dimmed">
+          {getStateLabel()}
+        </Text>
+        {progress.state === 'error' && (
+          <Text size="xs" c="red" ta="center">
+            {progress.error}
+          </Text>
+        )}
+        <Text size="xs" c="gray">
+          {progress.progress}%
+        </Text>
+      </Stack>
+    </Center>
+  );
+};
+
+export default DynamicAppLoadingScreen;

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useNotifications } from '@presentation/Hooks/useNotifications';
-import { isElectron } from '@shared/Utils/isElectron';
+import { isElectron } from '@shared/Utils/getRuntime';
 import { isNewerVersion } from '@shared/Utils/isNewerVersion';
 import { fetchLatestRelease } from '@infrastructure/Adapters/GitHubReleaseChecker';
 import { DESKTOP_APPS_ORDER } from '@shared/Constants/apps';

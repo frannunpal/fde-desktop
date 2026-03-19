@@ -64,6 +64,26 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
+  // Serve dist-apps as static files in development
+  publicDir: 'public',
+  server: {
+    fs: {
+      // Allow serving files from dist-apps
+      allow: ['..'],
+    },
+    // Proxy API requests to Bun server
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        ws: true, // WebSocket support for PTY
+      },
+    },
+  },
+  // Configure static file serving for dist-apps
+  preview: {
+    // In preview mode, serve dist-apps from dist directory
+  },
   build: {
     rollupOptions: {
       output: {

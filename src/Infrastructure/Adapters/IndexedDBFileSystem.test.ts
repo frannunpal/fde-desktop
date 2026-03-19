@@ -2,7 +2,55 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
+import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { IndexedDBFileSystem } from './IndexedDBFileSystem';
+import { describeFileSystemAdapter } from './__tests__/FileSystemAdapter.contract';
+
+vi.stubGlobal('localStorage', createLocalStorageMock());
+
+// Manifest SHA test needs to run before contract tests
+// because contract tests may leave async state in jsdom
+describe('IndexedDBFileSystem - Manifest SHA', () => {
+  it('handles SHA operations: save, get, overwrite, clearAll', async () => {
+    indexedDB.deleteDatabase('fran-desktop-fs');
+    const testFs = new IndexedDBFileSystem();
+    await testFs.initialize();
+
+    let sha = await testFs.getManifestSha();
+    expect(sha).toBeNull();
+
+    await testFs.saveManifestSha('first-sha');
+    sha = await testFs.getManifestSha();
+    expect(sha).toBe('first-sha');
+
+    await testFs.saveManifestSha('second-sha');
+    sha = await testFs.getManifestSha();
+    expect(sha).toBe('second-sha');
+
+    await testFs.clearAll();
+    sha = await testFs.getManifestSha();
+    expect(sha).toBeNull();
+  }, 15000);
+});
+
+// Contract tests - ensures parity with DockerFileSystemAdapter
+// skipInit: sync tests bypass IndexedDB initialization
+// skipAfterEach: avoid async cleanup interfering with subsequent tests in jsdom
+describeFileSystemAdapter(
+  'IndexedDBFileSystem',
+  () => {
+    const fs = new IndexedDBFileSystem();
+    (fs as unknown as { ready: boolean }).ready = true;
+    return fs;
+  },
+  {
+    skipInit: true,
+    skipAsync: false,
+    skipClear: true,
+    skipManifest: true,
+    skipAfterEach: true,
+  },
+);
 
 describe('IndexedDBFileSystem', () => {
   let fs: IndexedDBFileSystem;
@@ -153,6 +201,51 @@ describe('IndexedDBFileSystem', () => {
       const children = fs.getChildren(desktop!.id);
       expect(children).toHaveLength(1);
     });
+
+    it('updates url of existing file when manifest url changed', () => {
+      // Arrange: seed with old url
+      fs.seed({
+        folders: ['Desktop'],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'old/photo.png' },
+        ],
+      });
+
+      // Act: mergeSeed with updated url
+      fs.mergeSeed({
+        folders: ['Desktop'],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' },
+        ],
+      });
+
+      // Assert: url updated, no duplicate
+      const desktop = fs.getRootNodes().find(n => n.name === 'Desktop')!;
+      const children = fs.getChildren(desktop.id);
+      expect(children).toHaveLength(1);
+      expect((children[0] as { url?: string }).url).toBe('Desktop/photo.png');
+    });
+
+    it('updates url of existing file that had no url', () => {
+      // Arrange: seed without url
+      fs.seed({
+        folders: ['Desktop'],
+        files: [{ name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: '' }],
+      });
+
+      // Act: mergeSeed with proper url
+      fs.mergeSeed({
+        folders: ['Desktop'],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' },
+        ],
+      });
+
+      // Assert: url updated
+      const desktop = fs.getRootNodes().find(n => n.name === 'Desktop')!;
+      const children = fs.getChildren(desktop.id);
+      expect((children[0] as { url?: string }).url).toBe('Desktop/photo.png');
+    });
   });
 
   describe('url handling', () => {
@@ -211,35 +304,6 @@ describe('IndexedDBFileSystem', () => {
       const blob = new Blob(['test']);
       const hash = await hashBlob(blob);
       expect(hash).toHaveLength(64);
-    });
-  });
-
-  describe('manifest SHA', () => {
-    it('handles SHA operations: save, get, overwrite, clearAll', async () => {
-      const testFs = new IndexedDBFileSystem();
-
-      await new Promise<void>(resolve => {
-        const request = indexedDB.deleteDatabase('fran-desktop-fs');
-        request.onsuccess = () => resolve();
-        request.onerror = () => resolve();
-      });
-
-      await testFs.initialize();
-
-      let sha = await testFs.getManifestSha();
-      expect(sha).toBeNull();
-
-      await testFs.saveManifestSha('first-sha');
-      sha = await testFs.getManifestSha();
-      expect(sha).toBe('first-sha');
-
-      await testFs.saveManifestSha('second-sha');
-      sha = await testFs.getManifestSha();
-      expect(sha).toBe('second-sha');
-
-      await testFs.clearAll();
-      sha = await testFs.getManifestSha();
-      expect(sha).toBeNull();
     });
   });
 });

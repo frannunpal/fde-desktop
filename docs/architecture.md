@@ -516,3 +516,101 @@ Right-click on taskbar buttons shows context menu with window controls:
 - Minimize, Maximize, Restore, Close
 - Dynamic positioning above taskbar
 - State-aware options (only shows applicable actions)
+
+## Docker Architecture
+
+fran-desktop supports running inside Docker containers with full filesystem access and runtime detection.
+
+### Runtime Detection
+
+The framework automatically detects the runtime environment:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Runtime Detection Flow                        │
+│                                                                  │
+│  window.__IN_DOCKER__ = true?                                   │
+│         │                                                        │
+│    YES  │  NO                                                    │
+│         ▼         ▼                                              │
+│    ┌─────────┐  ┌───────────────────────────┐                   │
+│    │ Docker  │  │ navigator.userAgent check │                    │
+│    │  Mode   │  │         │                 │                    │
+│    └─────────┘  │  Electron?  │  Browser?   │                    │
+│                  ▼             ▼             ▼                     │
+│              ┌────────┐  ┌─────────┐  ┌─────────┐                │
+│              │Electron│  │ Browser │  │ Browser │                 │
+│              │  Mode  │  │  Mode   │  │  Mode   │                 │
+│              └────────┘  └─────────┘  └─────────┘                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+```typescript
+// src/Shared/Utils/getRuntime.ts
+export function getRuntime(): 'browser' | 'docker' | 'electron' {
+  if (typeof window === 'undefined') return 'browser';
+  if ((window as any).__IN_DOCKER__ === true) return 'docker';
+  if (/Electron/i.test(navigator.userAgent)) return 'electron';
+  return 'browser';
+}
+```
+
+### FileSystem Adapter Pattern
+
+The filesystem uses the Adapter pattern from the Ports & Adapters architecture:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Domain Layer                                  │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  IFileSystem (Port/Interface)                              │ │
+│  │  - getNode(id): FSNode                                     │ │
+│  │  - createFile(name, content, parentId): FileNode          │ │
+│  │  - createFolder(name, parentId): FolderNode               │ │
+│  │  - delete(id): void                                        │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│                           ▲                                      │
+│                           │ depends on                           │
+└───────────────────────────┼─────────────────────────────────────┘
+                            │
+┌───────────────────────────┼─────────────────────────────────────┐
+│                    Infrastructure Layer                          │
+│  ┌─────────────────┐  ┌─────────────────┐  ┌────────────────┐  │
+│  │ IndexedDBFS     │  │ DockerFS        │  │ ElectronFS     │  │
+│  │ (Browser)       │  │ (Container)      │  │ (Desktop)      │  │
+│  │                 │  │                  │  │                │  │
+│  │ - IndexedDB API │  │ - fetch('/api') │  │ - Node fs      │  │
+│  │ - Blob storage  │  │ - REST endpoints │  │ - electron     │  │
+│  └─────────────────┘  └─────────────────┘  └────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Docker Server Architecture
+
+In Docker mode, two servers run in parallel:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Docker Container                               │
+│                                                                  │
+│  ┌─────────────────┐     ┌─────────────────────────────┐       │
+│  │ Vite Dev Server │     │ Bun API Server              │       │
+│  │ (Port 5173)     │     │ (Port 3001)                 │       │
+│  │                 │     │                             │       │
+│  │ - React app     │     │ - REST /api/fs/*            │       │
+│  │ - Hot reload    │     │ - WebSocket /api/pty        │       │
+│  │ - Proxy /api/*  │────▶│ - Static files from dist/   │       │
+│  │                 │     │                             │       │
+│  └─────────────────┘     └─────────────────────────────┘       │
+│           │                           │                          │
+│           └───────────┬───────────────┘                          │
+│                       ▼                                          │
+│              /app/workspace/                                      │
+│              (Persisted files)                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+For detailed Docker implementation, see:
+
+- [docker-deep-dive.md](./docker-deep-dive.md) - Complete Docker architecture guide
+- [docker-troubleshooting.md](./docker-troubleshooting.md) - Common issues and solutions

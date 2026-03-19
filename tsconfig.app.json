@@ -35,5 +35,6 @@
       "@shared/*": ["src/Shared/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/Server/**/*"]
 }

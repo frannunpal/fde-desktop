@@ -1,0 +1,67 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.apps
+      target: development
+    ports:
+      - '5173:5173'
+      - '3001:3001'
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./apps:/app/apps
+      - ./package.json:/app/package.json
+      - ./bun.lock:/app/bun.lock
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - node_modules:/app/node_modules
+      - dist:/app/dist
+      - dist-apps:/app/dist-apps
+      - workspace:/app/workspace
+    environment:
+      - NODE_ENV=development
+      - APPS_PATH=/app/apps
+      - APPS_DIST=/app/dist-apps
+      - VERBOSE=true
+      - IN_DOCKER=true
+      - WORKSPACE_PATH=/app/workspace
+    stdin_open: true
+    tty: true
+
+  builder:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.apps
+      target: builder
+    volumes:
+      - ./apps:/app/apps:ro
+      - dist-apps:/app/dist-apps
+    environment:
+      - APPS_PATH=/app/apps
+      - APPS_DIST=/app/dist-apps
+    command: ['bun', 'run', '/app/docker/apps-builder.ts']
+
+  prod:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.apps
+      target: production
+    ports:
+      - '80:80'
+    volumes:
+      - ./apps:/input/apps:ro
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://localhost/health']
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  node_modules:
+  dist:
+  dist-apps:
+  workspace:

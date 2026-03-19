@@ -1,803 +1,673 @@
-# ACTION PLAN - fran-desktop
+# ACTION PLAN - Docker Workspace Seed + E2E Tests
 
-## RESUMEN DE TAREAS
+## Goal
 
-| #   | Tarea                                 | Prioridad | Archivos aproximados |
-| --- | ------------------------------------- | --------- | -------------------- |
-| 1   | **Bug "Burn Everything" - IndexedDB** | Alta      | ~7 archivos          |
-| 2   | **Bug banderas en Windows**           | Media     | ~5 archivos          |
-| 3   | **Welcome App (Landing Page)**        | Alta      | ~20 archivos         |
-| 4   | **Tests unitarios**                   | Media     | Incluidos en #1-3    |
-| 5   | **Tests E2E + Visual con Playwright** | Media     | ~3 archivos          |
+Implement workspace seeding in Docker containers and create E2E tests that run against Docker environment.
 
----
+## Context
 
-## TAREA 1: Bug "Burn Everything" - IndexedDB
+Currently, when Docker container starts, `/app/workspace` is empty. The frontend expects files from `fs-manifest.json` to exist. We need to seed the workspace during container startup.
 
-### Problema
+Also, Playwright tests run locally against the browser. We need separate tests that run against Docker to verify:
 
-Cuando añades archivos nuevos a `public/`, no aparecen en navegadores donde ya se usó la app porque `useAppUpdate` compara SHA de `version.json` que no refleja cambios en el filesystem.
+1. Seed works correctly
+2. File operations work in Docker environment
+3. Runtime detection works
 
-### Solución: SHA en `fs-manifest.json`
+## Architecture Overview
 
-El SHA se calculará basándose en los archivos definidos en `fs-manifest.json`. Esto permite añadir archivos a `public/` sin que aparezcan automáticamente en la web (solo aparecen si están en el manifest).
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    DOCKER BUILD                              │
+├─────────────────────────────────────────────────────────────┤
+│  1. COPY public/ → /app/public/                              │
+│  2. Install jq for JSON parsing                             │
+│  3. COPY seed-workspace.sh → /usr/local/bin/                │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    ENTRYPOINT                                │
+├─────────────────────────────────────────────────────────────┤
+│  ENV: WORKSPACE_PATH=/app/workspace (default)                │
+│                                                              │
+│  CHECK: WORKSPACE_PATH == /app/workspace?                    │
+│    ├─ NO → create_folders() only, no files                  │
+│    └─ YES → continue                                          │
+│                                                              │
+│  CHECK: workspace empty?                                     │
+│    ├─ NO → skip seed, keep existing files                   │
+│    └─ YES → seed_from_manifest()                             │
+│                                                              │
+│  SEED:                                                        │
+│    for file in manifest.files:                               │
+│      cp $PUBLIC/$file.url $WORKSPACE/$file.folder/            │
+└─────────────────────────────────────────────────────────────┘
+```
 
-### Comportamiento esperado
+## Phase 1: Seed del Workspace en Docker
 
-| Escenario                              | manifest.sha | IndexedDB SHA | ¿Acción? | Resultado                 |
-| -------------------------------------- | ------------ | ------------- | -------- | ------------------------- |
-| Primera visita                         | `abc12345`   | `null`        | Seed     | BD inicializada           |
-| App ya usada                           | `abc12345`   | `abc12345`    | Ninguna  | Sin cambios               |
-| Archivo nuevo en manifest              | `def67890`   | `abc12345`    | Merge    | Nuevo archivo aparece     |
-| Burn everything                        | `def67890`   | `null`        | Seed     | BD regenerada             |
-| Archivo en public/ pero NO en manifest | -            | -             | -        | No aparece (intencionado) |
+### 1.1 Files to Create
 
-### Archivos a modificar/crear
+#### `docker/seed-workspace.sh`
 
-| Archivo                                                   | Tipo      | Cambios                                               |
-| --------------------------------------------------------- | --------- | ----------------------------------------------------- |
-| `src/Shared/Interfaces/IFileSystem.ts`                    | Modificar | Añadir `getManifestSha()`, `saveManifestSha(sha)`     |
-| `src/Infrastructure/Adapters/IndexedDBFileSystem.ts`      | Modificar | `DB_VERSION=2`, `METADATA_STORE`, implementar métodos |
-| `src/Infrastructure/Adapters/IndexedDBFileSystem.test.ts` | Modificar | Tests para nuevos métodos                             |
-| `src/Presentation/Store/desktopStore.ts`                  | Modificar | Lógica SHA en `initFs()`                              |
-| `src/Presentation/Store/desktopStore.test.ts`             | Modificar | Tests de initFs con SHA                               |
-| `public/fs-manifest.json`                                 | Modificar | Añadir campo `"sha": ""`                              |
-| `vite.config.ts`                                          | Modificar | Script para calcular SHA en build                     |
+```bash
+#!/bin/sh
+# Seed workspace from fs-manifest.json
+set -e
 
-### Implementación detallada
+WORKSPACE_PATH="${WORKSPACE_PATH:-/app/workspace}"
+PUBLIC_PATH="${PUBLIC_PATH:-/app/public}"
+MANIFEST_FILE="${MANIFEST_FILE:-/app/public/fs-manifest.json}"
+DEFAULT_FOLDERS="Desktop Documents Images Games"
 
-#### 1.1 Interface IFileSystem.ts
+log() { printf "[Seed] %s\n" "$1"; }
+warn() { printf "[Seed] WARN: %s\n" "$1"; }
+
+create_folders() {
+  log "Creating folders in $WORKSPACE_PATH..."
+  for folder in $DEFAULT_FOLDERS; do
+    mkdir -p "$WORKSPACE_PATH/$folder"
+  done
+}
+
+is_workspace_empty() {
+  [ ! -d "$WORKSPACE_PATH" ] || [ -z "$(ls -A "$WORKSPACE_PATH" 2>/dev/null)" ]
+}
+
+seed_files() {
+  if [ ! -f "$MANIFEST_FILE" ]; then
+    warn "Manifest not found: $MANIFEST_FILE"
+    return 1
+  fi
+
+  log "Seeding files from manifest..."
+
+  # Create folders from manifest
+  folders=$(jq -r '.folders[]' "$MANIFEST_FILE" 2>/dev/null)
+  for folder in $folders; do
+    mkdir -p "$WORKSPACE_PATH/$folder"
+  done
+
+  # Copy files from manifest
+  file_count=0
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+
+    name=$(echo "$line" | jq -r '.name')
+    folder=$(echo "$line" | jq -r '.folder')
+    url=$(echo "$line" | jq -r '.url')
+
+    src="$PUBLIC_PATH/$url"
+    dst="$WORKSPACE_PATH/$folder/$name"
+
+    if [ -f "$src" ]; then
+      mkdir -p "$(dirname "$dst")"
+      cp "$src" "$dst"
+      file_count=$((file_count + 1))
+    else
+      warn "File not found: $src"
+    fi
+  done <<EOF
+$(jq -c '.files[]' "$MANIFEST_FILE" 2>/dev/null)
+EOF
+
+  log "Seeded $file_count files"
+}
+
+main() {
+  mkdir -p "$WORKSPACE_PATH"
+
+  # Custom workspace path - only create folders
+  if [ "$WORKSPACE_PATH" != "/app/workspace" ]; then
+    log "Custom WORKSPACE_PATH: $WORKSPACE_PATH"
+    log "Creating folders only (no files)"
+    create_folders
+    exit 0
+  fi
+
+  # Workspace already has content - skip
+  if ! is_workspace_empty; then
+    log "Workspace has content, skipping seed"
+    exit 0
+  fi
+
+  # Seed from manifest
+  create_folders
+  seed_files
+}
+
+main "$@"
+```
+
+#### `docker/seed-workspace.test.ts`
 
 ```typescript
-export interface IFileSystem {
-  // ... existing methods
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { $ } from 'bun';
+import { mkdirSync, rmSync, writeFileSync, existsSync } from 'fs';
+import { join } from 'path';
 
-  // New methods for manifest versioning
-  getManifestSha(): string | null;
-  saveManifestSha(sha: string): void;
-}
+const TEST_DIR = '/tmp/seed-test';
+const TEST_WORKSPACE = join(TEST_DIR, 'workspace');
+const TEST_PUBLIC = join(TEST_DIR, 'public');
+const TEST_MANIFEST = join(TEST_PUBLIC, 'fs-manifest.json');
+
+describe('seed-workspace.sh', () => {
+  beforeEach(() => {
+    // Cleanup
+    rmSync(TEST_DIR, { recursive: true, force: true });
+    // Setup directories
+    mkdirSync(TEST_WORKSPACE, { recursive: true });
+    mkdirSync(TEST_PUBLIC, { recursive: true });
+    mkdirSync(join(TEST_PUBLIC, 'Desktop'), { recursive: true });
+    mkdirSync(join(TEST_PUBLIC, 'Documents'), { recursive: true });
+    // Create test manifest
+    writeFileSync(
+      TEST_MANIFEST,
+      JSON.stringify({
+        sha: '',
+        folders: ['Desktop', 'Documents'],
+        files: [
+          { name: 'test.txt', folder: 'Desktop', mimeType: 'text/plain', url: 'Desktop/test.txt' },
+          {
+            name: 'note.md',
+            folder: 'Documents',
+            mimeType: 'text/markdown',
+            url: 'Documents/note.md',
+          },
+        ],
+      }),
+    );
+    // Create test files
+    writeFileSync(join(TEST_PUBLIC, 'Desktop', 'test.txt'), 'test content');
+    writeFileSync(join(TEST_PUBLIC, 'Documents', 'note.md'), '# Note');
+  });
+
+  afterEach(() => {
+    rmSync(TEST_DIR, { recursive: true, force: true });
+  });
+
+  it('creates folders when workspace is empty', async () => {
+    // Run seed
+    const result =
+      await $`WORKSPACE_PATH=${TEST_WORKSPACE} PUBLIC_PATH=${TEST_PUBLIC} MANIFEST_FILE=${TEST_MANIFEST} seed-workspace.sh`.quiet();
+
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(join(TEST_WORKSPACE, 'Desktop'))).toBe(true);
+    expect(existsSync(join(TEST_WORKSPACE, 'Documents'))).toBe(true);
+  });
+
+  it('copies files from manifest', async () => {
+    await $`WORKSPACE_PATH=${TEST_WORKSPACE} PUBLIC_PATH=${TEST_PUBLIC} MANIFEST_FILE=${TEST_MANIFEST} seed-workspace.sh`.quiet();
+
+    expect(existsSync(join(TEST_WORKSPACE, 'Desktop', 'test.txt'))).toBe(true);
+    expect(existsSync(join(TEST_WORKSPACE, 'Documents', 'note.md'))).toBe(true);
+  });
+
+  it('skips seed when workspace has content', async () => {
+    // Create existing file
+    writeFileSync(join(TEST_WORKSPACE, 'existing.txt'), 'existing');
+
+    const result =
+      await $`WORKSPACE_PATH=${TEST_WORKSPACE} PUBLIC_PATH=${TEST_PUBLIC} MANIFEST_FILE=${TEST_MANIFEST} seed-workspace.sh`.quiet();
+
+    expect(result.exitCode).toBe(0);
+    // Should NOT create new files
+    expect(existsSync(join(TEST_WORKSPACE, 'Desktop', 'test.txt'))).toBe(false);
+  });
+
+  it('only creates folders for custom WORKSPACE_PATH', async () => {
+    const customWorkspace = join(TEST_DIR, 'custom-workspace');
+
+    await $`WORKSPACE_PATH=${customWorkspace} PUBLIC_PATH=${TEST_PUBLIC} MANIFEST_FILE=${TEST_MANIFEST} seed-workspace.sh`.quiet();
+
+    expect(existsSync(join(customWorkspace, 'Desktop'))).toBe(true);
+    expect(existsSync(join(customWorkspace, 'Documents'))).toBe(true);
+    // Should NOT copy files
+    expect(existsSync(join(customWorkspace, 'Desktop', 'test.txt'))).toBe(false);
+  });
+
+  it('skips missing files with warning', async () => {
+    // Remove one file
+    rmSync(join(TEST_PUBLIC, 'Desktop', 'test.txt'), { force: true });
+
+    const result =
+      await $`WORKSPACE_PATH=${TEST_WORKSPACE} PUBLIC_PATH=${TEST_PUBLIC} MANIFEST_FILE=${TEST_MANIFEST} seed-workspace.sh`;
+
+    expect(result.exitCode).toBe(0);
+    // Should complete without error
+    expect(result.stdout).toContain('Seeded 1 files');
+    // Missing file should not crash
+    expect(existsSync(join(TEST_WORKSPACE, 'Documents', 'note.md'))).toBe(true);
+  });
+});
 ```
 
-#### 1.2 IndexedDBFileSystem.ts
+### 1.2 Files to Modify
 
-```typescript
-const DB_VERSION = 2;  // Incrementado de 1 a 2
-const METADATA_STORE = 'metadata';
+#### `docker/Dockerfile.apps`
 
-// En openDatabase():
-request.onupgradeneeded = () => {
-  const db = request.result;
-  if (!db.objectStoreNames.contains(NODES_STORE))
-    db.createObjectStore(NODES_STORE);
-  if (!db.objectStoreNames.contains(BLOBS_STORE))
-    db.createObjectStore(BLOBS_STORE);
-  if (!db.objectStoreNames.contains(METADATA_STORE))
-    db.createObjectStore(METADATA_STORE);  // NUEVO
-};
+Add after line 16 (after `COPY . .`):
 
-// Nuevos métodos:
-getManifestSha(): string | null {
-  // Leer clave 'manifestSha' del metadata store
-  // Retorna null si no existe
-}
+```dockerfile
+# Install jq for seed script
+RUN apt-get update && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
 
-saveManifestSha(sha: string): void {
-  // Guardar sha en metadata store con clave 'manifestSha'
-}
-
-// Actualizar clearAll() para también limpiar metadata
+# Copy seed script
+COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
+RUN chmod +x /usr/local/bin/seed-workspace.sh
 ```
 
-#### 1.3 desktopStore.ts - initFs
+#### `docker/entrypoint.dev.sh`
 
-```typescript
-initFs: async () => {
-  if (fileSystem.isReady()) return;
+Add after Step 3 (apps manifest):
 
-  try {
-    await fileSystem.initialize();
-
-    const manifest = await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r => r.json());
-    const currentSha = manifest.sha;
-    const savedSha = fileSystem.getManifestSha();
-
-    if (fileSystem.isEmpty()) {
-      // Primera vez - seed completo
-      fileSystem.seed(manifest);
-      fileSystem.saveManifestSha(currentSha);
-    } else if (savedSha !== currentSha) {
-      // Versión nueva - merge de cambios
-      fileSystem.mergeSeed(manifest);
-      fileSystem.saveManifestSha(currentSha);
-    }
-
-    set({
-      fsNodes: fileSystem.getAllNodes(),
-      desktopFolderId: getDesktopFolderId(),
-      isFsReady: true,
-    });
-
-    // ... resto del código (iconos de apps, sync desktop, sort)
-  } catch (error) {
-    console.error('Failed to initialize filesystem:', error);
-    set({ isFsReady: true });
-  }
-};
+```bash
+# ============================================
+# Step 5: Seed workspace
+# ============================================
+log "Seeding workspace..."
+export PUBLIC_PATH=/app/public
+export MANIFEST_FILE=/app/public/fs-manifest.json
+seed-workspace.sh || warn "Seed failed, continuing..."
 ```
 
-#### 1.4 vite.config.ts - SHA script
+#### `package.json`
 
-```typescript
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-
-function manifestShaPlugin() {
-  return {
-    name: 'manifest-sha',
-    writeBundle() {
-      const manifestPath = path.resolve('dist/fs-manifest.json');
-      if (!fs.existsSync(manifestPath)) return;
-
-      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
-
-      // Calcular SHA basado en carpetas y archivos del manifest
-      const content = JSON.stringify({
-        folders: manifest.folders,
-        files: manifest.files.map(f => ({ name: f.name, folder: f.folder })),
-      });
-      const sha = crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
-
-      manifest.sha = sha;
-      fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
-    },
-  };
-}
-
-// Añadir a plugins array:
-plugins: [
-  // ... other plugins
-  manifestShaPlugin(),
-];
-```
-
----
-
-## TAREA 2: Bug Banderas en Windows
-
-### Problema
-
-Windows no soporta emoji de banderas de país (🇬🇧, 🇪🇸) y muestra las letras "GB" y "ES" en lugar de las banderas.
-
-### Solución: SVGs inline
-
-Crear componente `LanguageFlag` con SVGs dibujados para UK y España.
-
-### Archivos a crear/modificar
-
-| Archivo                                                                      | Tipo      |
-| ---------------------------------------------------------------------------- | --------- |
-| `src/Presentation/Components/Shared/LanguageFlag/LanguageFlag.tsx`           | Nuevo     |
-| `src/Presentation/Components/Shared/LanguageFlag/LanguageFlag.module.css`    | Nuevo     |
-| `src/Presentation/Components/Shared/LanguageFlag/LanguageFlag.test.tsx`      | Nuevo     |
-| `src/Presentation/Components/Shared/LanguageFlag/index.ts`                   | Nuevo     |
-| `src/Presentation/Components/Taskbar/LanguageSelector.tsx`                   | Modificar |
-| `src/Presentation/Components/Apps/SettingsApp/sections/LanguageSettings.tsx` | Modificar |
-
-### Implementación
-
-#### LanguageFlag.tsx
-
-```tsx
-import { FC } from 'react';
-import type { SupportedLanguage } from '@/Infrastructure/i18n';
-import classes from './LanguageFlag.module.css';
-
-interface LanguageFlagProps {
-  lang: SupportedLanguage;
-  size?: number;
-}
-
-const FLAGS: Record<SupportedLanguage, JSX.Element> = {
-  en: (
-    <svg viewBox="0 0 60 40" className={classes.flag}>
-      {/* Union Jack - UK Flag */}
-      <rect fill="#012169" width="60" height="40" />
-      {/* White diagonals */}
-      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" strokeWidth="6" />
-      {/* Red diagonals */}
-      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" strokeWidth="4" />
-      {/* White cross */}
-      <path d="M30,0 V40 M0,20 H60" stroke="#fff" strokeWidth="10" />
-      {/* Red cross */}
-      <path d="M30,0 V40 M0,20 H60" stroke="#C8102E" strokeWidth="6" />
-    </svg>
-  ),
-  es: (
-    <svg viewBox="0 0 60 40" className={classes.flag}>
-      {/* Spain Flag */}
-      <rect fill="#C60B1E" width="60" height="40" />
-      <rect fill="#FFC400" y="10" width="60" height="20" />
-      {/* Simplified coat of arms - optional */}
-    </svg>
-  ),
-};
-
-export const LanguageFlag: FC<LanguageFlagProps> = ({ lang, size = 20 }) => (
-  <div
-    style={{ width: size * 1.5, height: size }}
-    className={classes.container}
-    aria-label={lang === 'en' ? 'English' : 'Español'}
-  >
-    {FLAGS[lang]}
-  </div>
-);
-
-export default LanguageFlag;
-```
-
-#### LanguageFlag.module.css
-
-```css
-.container {
-  display: inline-flex;
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.flag {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-```
-
-#### Actualizaciones en LanguageSelector.tsx y LanguageSettings.tsx
-
-```tsx
-// Reemplazar:
-<span style={{ fontSize: 24 }}>{LANGUAGE_FLAGS[lang]}</span>
-
-// Por:
-<LanguageFlag lang={lang} size={24} />
-```
-
----
-
-## TAREA 3: Welcome App (Landing Page)
-
-### Estructura de archivos
-
-```
-src/Presentation/Components/Apps/WelcomeApp/
-├── WelcomeApp.tsx
-├── WelcomeApp.module.css
-├── WelcomeApp.test.tsx
-├── index.ts
-├── constants/
-│   └── profileData.ts
-└── components/
-    ├── HeroSection.tsx
-    ├── HeroSection.module.css
-    ├── HeroSection.test.tsx
-    ├── SkillsBar.tsx
-    ├── SkillsBar.module.css
-    ├── SkillsBar.test.tsx
-    ├── ExperienceCard.tsx
-    ├── ExperienceCard.module.css
-    ├── ExperienceCard.test.tsx
-    ├── TechTags.tsx
-    ├── TechTags.module.css
-    ├── TechTags.test.tsx
-    ├── CircularProgress.tsx
-    ├── CircularProgress.module.css
-    └── CircularProgress.test.tsx
-```
-
-### Datos del perfil (profileData.ts)
-
-```typescript
-export const PROFILE = {
-  name: 'Francisco Núñez Palomares',
-  title: 'Fullstack Developer & DevOps',
-  email: 'frannunpal@gmail.com',
-  phone: '+34 600 275 210',
-  location: 'Spain',
-  linkedin: 'https://www.linkedin.com/in/francisco-núñez-palomares-74a484171/',
-  github: 'https://github.com/frannunpal',
-  cvUrls: {
-    en: 'Desktop/CV_2026_English.pdf',
-    es: 'Desktop/CV 2026.pdf',
-  },
-};
-
-export const EXPERIENCE = [
-  {
-    company: 'MyNexoria',
-    role: 'Fullstack Developer & DevOps',
-    period: '2025 - Present',
-    description: 'MVP solo: React, NestJS, PostgreSQL. 50 beta users, 2 pilots.',
-  },
-  {
-    company: 'Grupo MasMovil',
-    role: 'Frontend Developer & DevOps',
-    period: '2024 - 2025',
-    description: 'Customer service management for MasOrange group (React, Kubernetes).',
-  },
-  {
-    company: 'Ericsson',
-    role: 'DevOps & Frontend Developer',
-    period: '2022 - 2024',
-    description: 'Microservices migration to Kubernetes/GCP for 5G deployment.',
-  },
-  {
-    company: 'Kenmei Technologies',
-    role: 'R&D Frontend Developer',
-    period: '2019 - 2021',
-    description: 'Data visualization for telecom with React & deck.gl.',
-  },
-  {
-    company: 'Lexcontrol',
-    role: 'Project Leader',
-    period: '2016 - 2019',
-    description: 'Compliance system, 85% frontend code, Scrum Master.',
-  },
-  {
-    company: 'Grupo Criptana',
-    role: 'Systems Admin & Odoo',
-    period: '2016 - 2019',
-    description: 'ERP implementation, React app, system administration.',
-  },
-];
-
-export const SKILLS = {
-  technical: [
-    { name: 'React / TypeScript', level: 95 },
-    { name: 'Node.js / NestJS', level: 85 },
-    { name: 'Kubernetes / Docker', level: 90 },
-    { name: 'GCP / AWS', level: 80 },
-    { name: 'PostgreSQL / MySQL', level: 85 },
-    { name: 'Python / Django', level: 75 },
-  ],
-  soft: [
-    { name: 'Team Leadership', level: 90 },
-    { name: 'Scrum Master', level: 95 },
-    { name: 'Product Owner', level: 85 },
-    { name: 'Problem Solving', level: 90 },
-  ],
-};
-
-export const LANGUAGES = [
-  { code: 'es', name: 'Spanish', level: 100, native: true },
-  { code: 'en', name: 'English', level: 72, cert: 'B2' },
-];
-
-export const TECH_STACK = [
-  'React',
-  'TypeScript',
-  'Node.js',
-  'NestJS',
-  'Python',
-  'Django',
-  'Kubernetes',
-  'Docker',
-  'Helm',
-  'Jenkins',
-  'GCP',
-  'AWS',
-  'PostgreSQL',
-  'MySQL',
-  'Firebase',
-  'Jest',
-  'Testing Library',
-  'SCSS',
-  'Tailwind',
-  'Mantine',
-  'deck.gl',
-  'Git',
-  'Jira',
-];
-```
-
-### Animaciones Framer Motion
-
-| Componente           | Animación                                  | Implementación                                                                                  |
-| -------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| **SkillsBar**        | Barras que se llenan al entrar en viewport | `initial={{ width: 0 }}` + `whileInView={{ width: level + '%' }}` + `viewport={{ once: true }}` |
-| **ExperienceCard**   | Tarjetas que flotan desde abajo            | `initial={{ y: 50, opacity: 0 }}` + `whileInView` + `whileHover={{ y: -5 }}`                    |
-| **TechTags**         | Tags aparecen uno a uno                    | `variants={{ visible: { transition: { staggerChildren: 0.05 } } }}` con variante para cada tag  |
-| **CircularProgress** | Gráfico radial animado                     | `strokeDashoffset` animado con `transition={{ duration: 1 }}`                                   |
-
-### Avatar placeholder
-
-```tsx
-interface AvatarProps {
-  src?: string; // Opcional: foto del usuario
-  name: string; // Para generar iniciales "FN"
-  size?: number; // Default: 120
-}
-
-// Si no hay src, mostrar iniciales "FN" con gradiente del tema
-// background: linear-gradient(135deg, var(--mantine-primary-color-filled) 0%, ... 100%)
-```
-
-### Registro de la App
-
-#### apps.ts
-
-```typescript
-{
-  id: 'welcome',
-  name: 'Welcome',
-  icon: '👋',
-  fcIcon: 'FcBusinessContact',
-  defaultWidth: 900,
-  defaultHeight: 700,
-  minWidth: 600,
-  minHeight: 500,
-}
-```
-
-#### desktopStore.ts
-
-```typescript
-// Añadir 'welcome' en PRIMERA posición
-const DESKTOP_APPS = [
-  'welcome', // <--- Primera posición
-  'notepad',
-  'uploader',
-  'files',
-  'storybook',
-  'settings',
-  'linkedin',
-  'github',
-  'doom',
-  'terminal',
-];
-```
-
-#### AppRegistry.tsx
-
-```tsx
-// Añadir import y registro
-const WelcomeApp = lazy(() => import('@presentation/Components/Apps/WelcomeApp'));
-
-const APP_COMPONENTS: Record<string, LazyExoticComponent<FC<WindowContentProps>>> = {
-  // ...existing
-  welcome: WelcomeApp,
-};
-```
-
-#### Traducciones
+Add scripts:
 
 ```json
-// en/welcome.json
 {
-  "hero": {
-    "title": "Fullstack Developer & DevOps",
-    "downloadCV": "Download CV",
-    "contactMe": "Contact Me"
-  },
-  "skills": {
-    "technical": "Technical Skills",
-    "soft": "Soft Skills"
-  },
-  "experience": "Professional Experience",
-  "techStack": "Tech Stack",
-  "languages": "Languages"
-}
-
-// es/welcome.json
-{
-  "hero": {
-    "title": "Fullstack Developer & DevOps",
-    "downloadCV": "Descargar CV",
-    "contactMe": "Contactar"
-  },
-  "skills": {
-    "technical": "Habilidades Técnicas",
-    "soft": "Habilidades Blandas"
-  },
-  "experience": "Experiencia Profesional",
-  "techStack": "Stack Tecnológico",
-  "languages": "Idiomas"
+  "scripts": {
+    "seed:test": "bun test docker/seed-workspace.test.ts",
+    "seed:workspace": "seed-workspace.sh"
+  }
 }
 ```
 
+### 1.3 Documentation to Update
+
+#### `docs/testing_docker.md`
+
+Add section:
+
+````markdown
+## Phase 9: Docker E2E Tests
+
+### Prerequisites
+
+Docker must be running and port 5173 available.
+
+### Running Docker E2E Tests
+
+```bash
+# Start Docker container
+bun run test:docker:setup
+
+# Run Docker E2E tests
+bun run test:docker
+
+# Run with UI
+bun run test:docker:ui
+
+# Stop container when done
+bun run test:docker:teardown
+```
+````
+
+### Test Files
+
+Docker-specific tests are in `tests/docker/` with `.docker.spec.ts` extension:
+
+- `file-seed.docker.spec.ts` - Verifies seed from manifest
+- `file-management.docker.spec.ts` - CRUD operations in Docker
+- `runtime.docker.spec.ts` - Runtime detection tests
+
+````
+
 ---
 
-## TAREA 4: Tests Unitarios
+## Phase 2: Docker E2E Tests
 
-### Tests existentes que deben actualizarse
+### 2.1 Configuration
 
-| Archivo                       | Tests a añadir                                                     |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `IndexedDBFileSystem.test.ts` | `getManifestSha()`, `saveManifestSha()`, `clearAll()` con metadata |
-| `desktopStore.test.ts`        | `initFs()` con SHA diferente, SHA igual, primera vez               |
-| `LanguageFlag.test.tsx`       | Renderizado de SVGs UK y España, prop `size`                       |
-| `WelcomeApp.test.tsx`         | Renderizado, apertura de CV, links, scroll                         |
-| Tests de componentes Welcome  | Animaciones, props, interacciones                                  |
+#### `playwright.config.ts` (add project)
 
----
-
-## TAREA 5: Tests E2E + Visual con Playwright
-
-### Archivos a crear
-
-| Archivo                                     | Descripción                                 |
-| ------------------------------------------- | ------------------------------------------- |
-| `tests/e2e/welcome-app.e2e.spec.ts`         | Tests funcionales E2E de Welcome App        |
-| `tests/visual/welcome-app.visual.spec.ts`   | Tests de screenshot comparison para Welcome |
-| `tests/visual/language-flag.visual.spec.ts` | Tests de screenshot para banderas           |
-
-### Tests funcionales (E2E)
+Add to projects array:
 
 ```typescript
-// tests/e2e/welcome-app.e2e.spec.ts
-import { test, expect } from '@playwright/test';
-import { closeDefaultPdfWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+{
+  name: 'chromium-docker',
+  testMatch: '**/*.docker.spec.ts',
+  testDir: './tests/docker',
+  use: {
+    ...devices['Desktop Chrome'],
+    viewport: { width: 1280, height: 720 },
+    baseURL: 'http://localhost:5173',
+  },
+},
+````
 
-test.describe('Welcome App E2E', () => {
+### 2.2 Test Files to Create
+
+#### `tests/docker/file-seed.docker.spec.ts`
+
+```typescript
+import { test, expect } from '@playwright/test';
+
+test.describe('Docker: File Seed', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+  });
+
+  test('folders exist after seed', async ({ page }) => {
+    // Open Files app
+    const filesIcon = page.locator('[aria-label*="Files"]').first();
+    await filesIcon.dblclick();
+
+    // Wait for Files window
+    await page.waitForSelector('[data-testid="window-files"], [data-windowid]', {
+      timeout: 5000,
+    });
+
+    // Check folders from manifest
+    for (const folder of ['Desktop', 'Documents', 'Images', 'Games']) {
+      const folderElement = page.locator(`text="${folder}"`).first();
+      await expect(folderElement, `Folder ${folder} should exist`).toBeVisible({
+        timeout: 5000,
+      });
+    }
+  });
+
+  test('seeded files exist in Desktop', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    // Check Desktop files appear as icons
+    const desktopFiles = ['CV_2026_English.pdf', 'NotesAppWelcome.md', 'wallpaper.jpg'];
+
+    for (const file of desktopFiles) {
+      const icon = page.locator(`[aria-label*="${file}"]`);
+      await expect(icon, `File ${file} should be on Desktop`).toBeVisible({
+        timeout: 5000,
+      });
+    }
+  });
+
+  test('seeded files can be opened', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    // Double-click a markdown file
+    const mdIcon = page.locator('[aria-label*="NotesAppWelcome.md"]');
+    await mdIcon.dblclick();
+
+    // Verify Notepad opens
+    const notepadWindow = page.locator('[data-testid="window-notepad"]');
+    await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+  });
+});
+```
+
+#### `tests/docker/file-management.docker.spec.ts`
+
+```typescript
+import { test, expect } from '@playwright/test';
+
+test.describe('Docker: File Management Persistence', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+  });
+
+  test('create file persists after page reload', async ({ page }) => {
+    // Create file via API
+    const response = await page.request.post('http://localhost:5173/api/fs', {
+      headers: { 'Content-Type': 'application/json' },
+      data: { path: '/test-create.txt', content: 'Created in Docker' },
+    });
+    expect(response.ok()).toBe(true);
+
+    // Reload page
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await closeDefaultPdfWindow(page);
+
+    // Verify file still exists via API
+    const readResponse = await page.request.get(
+      'http://localhost:5173/api/fs?action=read&path=/test-create.txt',
+    );
+    expect(readResponse.ok()).toBe(true);
+    const data = await readResponse.json();
+    expect(data.content).toBe('Created in Docker');
   });
 
-  test('should open Welcome app from desktop icon', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
-    await welcomeIcon.dblclick();
+  test('create folder persists after page reload', async ({ page }) => {
+    // Create folder via API
+    const response = await page.request.put('http://localhost:5173/api/fs', {
+      headers: { 'Content-Type': 'application/json' },
+      data: { path: '/test-folder' },
+    });
+    expect(response.ok()).toBe(true);
 
-    const window = page.locator('[data-testid="window-welcome"]');
-    await expect(window).toBeVisible({ timeout: 5000 });
+    // Reload page
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+
+    // Verify folder exists
+    const listResponse = await page.request.get(
+      'http://localhost:5173/api/fs?action=readdir&path=/',
+    );
+    expect(listResponse.ok()).toBe(true);
+    const data = await listResponse.json();
+    expect(data.some((item: { name: string }) => item.name === 'test-folder')).toBe(true);
+
+    // Cleanup
+    await page.request.delete('http://localhost:5173/api/fs?path=/test-folder');
   });
 
-  test('should display correct profile information', async ({ page }) => {
-    // Open Welcome app
-    await page.locator('[aria-label="Welcome"]').dblclick();
-    await page.waitForSelector('[data-testid="window-welcome"]');
+  test('delete file persists after page reload', async ({ page }) => {
+    // Create file
+    await page.request.post('http://localhost:5173/api/fs', {
+      headers: { 'Content-Type': 'application/json' },
+      data: { path: '/to-delete.txt', content: 'Delete me' },
+    });
 
-    // Check name
-    await expect(page.locator('text=Francisco Núñez Palomares')).toBeVisible();
+    // Reload
+    await page.reload();
+    await page.waitForLoadState('networkidle');
 
-    // Check title
-    await expect(page.locator('text=Fullstack Developer & DevOps')).toBeVisible();
-  });
+    // Delete via API
+    const deleteResponse = await page.request.delete(
+      'http://localhost:5173/api/fs?path=/to-delete.txt',
+    );
+    expect(deleteResponse.ok()).toBe(true);
 
-  test('should have working LinkedIn link', async ({ page }) => {
-    await page.locator('[aria-label="Welcome"]').dblclick();
-    await page.waitForSelector('[data-testid="window-welcome"]');
+    // Reload again
+    await page.reload();
+    await page.waitForLoadState('networkidle');
 
-    const linkedinLink = page.locator('a[href*="linkedin.com"]');
-    await expect(linkedinLink).toHaveAttribute('href', /linkedin\.com/);
-  });
-
-  test('should have working GitHub link', async ({ page }) => {
-    await page.locator('[aria-label="Welcome"]').dblclick();
-    await page.waitForSelector('[data-testid="window-welcome"]');
-
-    const githubLink = page.locator('a[href*="github.com"]');
-    await expect(githubLink).toHaveAttribute('href', 'https://github.com/frannunpal');
+    // Verify file is gone
+    const readResponse = await page.request.get(
+      'http://localhost:5173/api/fs?action=read&path=/to-delete.txt',
+    );
+    expect(readResponse.status()).toBe(404);
   });
 });
 ```
 
-### Tests visuales (screenshot)
+#### `tests/docker/runtime.docker.spec.ts`
 
 ```typescript
-// tests/visual/welcome-app.visual.spec.ts
 import { test, expect } from '@playwright/test';
-import { closeDefaultPdfWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
 
-test.describe('Welcome App Visual Tests', () => {
-  test('screenshot hero section - light theme', async ({ page }) => {
+test.describe('Docker: Runtime Detection', () => {
+  test('detects Docker environment', async ({ page }) => {
     await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem(
-        'fran-desktop:settings',
-        JSON.stringify({
-          state: { theme: { mode: 'light' } },
-        }),
-      );
-    });
-    await page.reload();
-    await closeDefaultPdfWindow(page);
 
-    await page.locator('[aria-label="Welcome"]').dblclick();
-    await page.waitForSelector('[data-testid="window-welcome"]');
-
-    const hero = page.locator('[data-testid="hero-section"]');
-    await expect(hero).toHaveScreenshot('welcome-hero-light.png', {
-      maxDiffPixelRatio: 0.02,
+    // Check runtime flag
+    const isDocker = await page.evaluate(() => {
+      return (window as unknown as { __IN_DOCKER__: boolean }).__IN_DOCKER__;
     });
+
+    expect(isDocker).toBe(true);
   });
 
-  test('screenshot hero section - dark theme', async ({ page }) => {
+  test('uses DockerFileSystemAdapter', async ({ page }) => {
     await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem(
-        'fran-desktop:settings',
-        JSON.stringify({
-          state: { theme: { mode: 'dark' } },
-        }),
-      );
-    });
-    await page.reload();
-    await closeDefaultPdfWindow(page);
+    await page.waitForLoadState('networkidle');
 
-    await page.locator('[aria-label="Welcome"]').dblclick();
-    await page.waitForSelector('[data-testid="window-welcome"]');
+    // Check that API calls go to /api/fs
+    const requests: string[] = [];
 
-    const hero = page.locator('[data-testid="hero-section"]');
-    await expect(hero).toHaveScreenshot('welcome-hero-dark.png', {
-      maxDiffPixelRatio: 0.02,
+    page.on('request', request => {
+      if (request.url().includes('/api/fs')) {
+        requests.push(request.url());
+      }
     });
+
+    // Trigger filesystem action
+    await page.request.get('http://localhost:5173/api/fs?action=readdir&path=/');
+
+    expect(requests.length).toBeGreaterThan(0);
   });
 
-  test('screenshot skills section - animated', async ({ page }) => {
-    await page.goto('/');
-    await closeDefaultPdfWindow(page);
+  test('runtime API returns correct info', async ({ page }) => {
+    const response = await page.request.get('http://localhost:5173/api/runtime');
+    expect(response.ok()).toBe(true);
 
-    await page.locator('[aria-label="Welcome"]').dblclick();
-    await page.waitForSelector('[data-testid="window-welcome"]');
-
-    // Scroll to skills section
-    await page.locator('[data-testid="skills-section"]').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1000); // Wait for animation
-
-    const skills = page.locator('[data-testid="skills-section"]');
-    await expect(skills).toHaveScreenshot('welcome-skills.png', {
-      maxDiffPixelRatio: 0.02,
-    });
+    const data = await response.json();
+    expect(data.docker).toBe(true);
+    expect(data.workspace).toBe('/app/workspace');
   });
 });
 ```
+
+### 2.3 Scripts in package.json
+
+```json
+{
+  "scripts": {
+    "test:docker": "playwright test --project=chromium-docker",
+    "test:docker:ui": "playwright test --project=chromium-docker --ui",
+    "test:docker:setup": "docker compose up dev -d && sleep 15",
+    "test:docker:teardown": "docker compose down"
+  }
+}
+```
+
+### 2.4 Helpers (optional)
+
+#### `tests/helpers/docker-helpers.ts`
 
 ```typescript
-// tests/visual/language-flag.visual.spec.ts
-import { test, expect } from '@playwright/test';
+import { APIRequestContext } from '@playwright/test';
 
-test.describe('Language Flag Visual Tests', () => {
-  test('screenshot UK flag', async ({ page }) => {
-    await page.goto('/');
-
-    // Open settings to see language selector
-    await page.locator('[aria-label="Settings"]').dblclick();
-    await page.waitForSelector('[data-testid="window-settings"]');
-
-    // Navigate to language section
-    const languageSection = page.locator('text=Language').first();
-    await languageSection.click();
-
-    const ukFlag = page.locator('[aria-label="English"]');
-    await expect(ukFlag).toHaveScreenshot('flag-uk.png', {
-      maxDiffPixelRatio: 0.01,
-    });
+export async function createFileViaAPI(
+  request: APIRequestContext,
+  path: string,
+  content: string,
+): Promise<boolean> {
+  const response = await request.post('http://localhost:5173/api/fs', {
+    headers: { 'Content-Type': 'application/json' },
+    data: { path, content },
   });
+  return response.ok();
+}
 
-  test('screenshot Spain flag', async ({ page }) => {
-    await page.goto('/');
+export async function deleteFileViaAPI(request: APIRequestContext, path: string): Promise<boolean> {
+  const response = await request.delete(`http://localhost:5173/api/fs?path=${path}`);
+  return response.ok();
+}
 
-    await page.locator('[aria-label="Settings"]').dblclick();
-    await page.waitForSelector('[data-testid="window-settings"]');
-
-    const languageSection = page.locator('text=Language').first();
-    await languageSection.click();
-
-    const spainFlag = page.locator('[aria-label="Español"]');
-    await expect(spainFlag).toHaveScreenshot('flag-spain.png', {
-      maxDiffPixelRatio: 0.01,
-    });
-  });
-});
+export async function listFilesViaAPI(
+  request: APIRequestContext,
+  path: string,
+): Promise<Array<{ name: string; type: string }>> {
+  const response = await request.get(`http://localhost:5173/api/fs?action=readdir&path=${path}`);
+  if (!response.ok()) return [];
+  return response.json();
+}
 ```
 
 ---
 
-## ORDEN DE IMPLEMENTACIÓN
+## Phase 3: Update Existing Tests
 
-### Fase 1: Bug crítico (IndexedDB)
+### 3.1 `src/Infrastructure/Adapters/DockerFileSystemAdapter.ts`
 
-1. Modificar `src/Shared/Interfaces/IFileSystem.ts`
-2. Actualizar `src/Infrastructure/Adapters/IndexedDBFileSystem.ts`
-3. Actualizar tests en `src/Infrastructure/Adapters/IndexedDBFileSystem.test.ts`
-4. Modificar `src/Presentation/Store/desktopStore.ts`
-5. Actualizar tests en `src/Presentation/Store/desktopStore.test.ts`
-6. Añadir placeholder SHA en `public/fs-manifest.json`
-7. Añadir plugin SHA en `vite.config.ts`
+Update JSDoc:
 
-### Fase 2: Bug visual (Banderas)
-
-8. Crear `src/Presentation/Components/Shared/LanguageFlag/LanguageFlag.tsx`
-9. Crear `src/Presentation/Components/Shared/LanguageFlag/LanguageFlag.module.css`
-10. Crear `src/Presentation/Components/Shared/LanguageFlag/index.ts`
-11. Crear `src/Presentation/Components/Shared/LanguageFlag/LanguageFlag.test.tsx`
-12. Modificar `src/Presentation/Components/Taskbar/LanguageSelector.tsx`
-13. Modificar `src/Presentation/Components/Apps/SettingsApp/sections/LanguageSettings.tsx`
-
-### Fase 3: Welcome App
-
-14. Crear `src/Presentation/Components/Apps/WelcomeApp/constants/profileData.ts`
-15. Crear `src/Presentation/Components/Apps/WelcomeApp/WelcomeApp.tsx`
-16. Crear `src/Presentation/Components/Apps/WelcomeApp/WelcomeApp.module.css`
-17. Crear `src/Presentation/Components/Apps/WelcomeApp/components/HeroSection.tsx`
-18. Crear `src/Presentation/Components/Apps/WelcomeApp/components/HeroSection.module.css`
-19. Crear `src/Presentation/Components/Apps/WelcomeApp/components/SkillsBar.tsx`
-20. Crear `src/Presentation/Components/Apps/WelcomeApp/components/SkillsBar.module.css`
-21. Crear `src/Presentation/Components/Apps/WelcomeApp/components/ExperienceCard.tsx`
-22. Crear `src/Presentation/Components/Apps/WelcomeApp/components/ExperienceCard.module.css`
-23. Crear `src/Presentation/Components/Apps/WelcomeApp/components/TechTags.tsx`
-24. Crear `src/Presentation/Components/Apps/WelcomeApp/components/TechTags.module.css`
-25. Crear `src/Presentation/Components/Apps/WelcomeApp/components/CircularProgress.tsx`
-26. Crear `src/Presentation/Components/Apps/WelcomeApp/components/CircularProgress.module.css`
-27. Crear tests unitarios para todos los componentes
-28. Actualizar `src/Shared/Constants/apps.ts`
-29. Actualizar `src/Presentation/Store/desktopStore.ts` (DESKTOP_APPS)
-30. Actualizar `src/Presentation/Components/Window/AppRegistry.tsx`
-31. Crear `src/Shared/Locales/en/welcome.json`
-32. Crear `src/Shared/Locales/es/welcome.json`
-33. Actualizar `src/Shared/Locales/en/apps.json`
-34. Actualizar `src/Shared/Locales/es/apps.json`
-
-### Fase 4: Tests E2E + Visual
-
-35. Crear `tests/e2e/welcome-app.e2e.spec.ts`
-36. Crear `tests/visual/welcome-app.visual.spec.ts`
-37. Crear `tests/visual/language-flag.visual.spec.ts`
-38. Actualizar `tests/e2e/desktop-icons.e2e.spec.ts` (añadir Welcome)
-
-### Fase 5: Validación final
-
-39. Ejecutar `npm run test` y verificar tests unitarios
-40. Ejecutar `npm run lint` y corregir errores
-41. Ejecutar `npm run typecheck` y verificar tipos
-42. Ejecutar `npm run build` y verificar build
-43. Ejecutar tests E2E con `npx playwright test`
-44. Verificar "Burn Everything" en navegador
-45. Verificar banderas en Windows
-46. Verificar Welcome App en ambos temas (light/dark)
+```typescript
+/**
+ * FileSystem adapter for Docker environment.
+ *
+ * Note: `seed()` and `mergeSeed()` are not supported in Docker.
+ * The filesystem is seeded server-side during container startup.
+ * Use the REST API to manage files.
+ */
+```
 
 ---
 
-## NOTAS IMPORTANTES
+## Summary Checklist
 
-### Linter y Typecheck
+### Phase 1: Seed
 
-- NO añadir comentarios innecesarios
-- Seguir las reglas de `programming_rules.md`
-- Usar imports con alias `@/` como en el resto del proyecto
+- [ ] Create `docker/seed-workspace.sh`
+- [ ] Create `docker/seed-workspace.test.ts`
+- [ ] Modify `docker/Dockerfile.apps` (add jq, copy script)
+- [ ] Modify `docker/entrypoint.dev.sh` (call seed)
+- [ ] Add scripts to `package.json`
+- [ ] Run `bun run seed:test` - all pass
 
-### Tests
+### Phase 2: E2E Tests
 
-- Todos los archivos nuevos deben tener su test unitario
-- Los tests de Domain y Application usan mocks
-- Los tests de Presentation usan React Testing Library
-- Seguir patrón AAA (Arrange-Act-Assert)
+- [ ] Add project to `playwright.config.ts`
+- [ ] Create `tests/docker/file-seed.docker.spec.ts`
+- [ ] Create `tests/docker/file-management.docker.spec.ts`
+- [ ] Create `tests/docker/runtime.docker.spec.ts`
+- [ ] Add scripts to `package.json`
+- [ ] Run `bun run test:docker` - all pass
 
-### Commits
+### Phase 3: Documentation
 
-- NO hacer commits a menos que el usuario lo pida explícitamente
-- Seguir conventional commits: `feat:`, `fix:`, `test:`, etc.
-
-### Animaciones Framer Motion
-
-- Usar `whileInView` con `viewport={{ once: true }}` para animaciones on scroll
-- Usar `staggerChildren` para animaciones secuenciales
-- Importar de `framer-motion`: `motion`, `useInView`, `useAnimation`
+- [ ] Update `docs/testing_docker.md`
+- [ ] Update `docs/docker-deep-dive.md` (seed section)
 
 ---
 
-## CHECKLIST FINAL
+## Test Commands
 
-- [ ] Bug IndexedDB resuelto
-- [ ] Bug banderas resuelto
-- [ ] Welcome App funcional
-- [ ] Todos los tests unitarios pasan
-- [ ] Todos los tests E2E pasan
-- [ ] Todos los tests visuales pasan
-- [ ] Lint pasa
-- [ ] Typecheck pasa
-- [ ] Build pasa
-- [ ] Manual testing en navegador completo
+```bash
+# Phase 1: Seed tests
+bun run seed:test
+
+# Phase 2: Docker E2E tests
+bun run test:docker:setup    # Start container
+bun run test:docker          # Run tests
+bun run test:docker:teardown # Stop container
+
+# All tests together
+bun run test:docker:setup && bun run test:docker && bun run test:docker:teardown
+```
+
+---
+
+## File Summary
+
+| File                                                     | Action | Description                 |
+| -------------------------------------------------------- | ------ | --------------------------- |
+| `docker/seed-workspace.sh`                               | Create | Seed script                 |
+| `docker/seed-workspace.test.ts`                          | Create | Unit tests for seed         |
+| `docker/Dockerfile.apps`                                 | Modify | Add jq, copy script         |
+| `docker/entrypoint.dev.sh`                               | Modify | Call seed script            |
+| `package.json`                                           | Modify | Add scripts                 |
+| `playwright.config.ts`                                   | Modify | Add chromium-docker project |
+| `tests/docker/file-seed.docker.spec.ts`                  | Create | Seed verification tests     |
+| `tests/docker/file-management.docker.spec.ts`            | Create | CRUD persistence tests      |
+| `tests/docker/runtime.docker.spec.ts`                    | Create | Runtime detection tests     |
+| `tests/helpers/docker-helpers.ts`                        | Create | Helper functions            |
+| `docs/testing_docker.md`                                 | Update | Add Docker E2E section      |
+| `src/Infrastructure/Adapters/DockerFileSystemAdapter.ts` | Modify | Update JSDoc                |

@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["bun"],
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+
+    /* Path aliases */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@domain/*": ["src/Domain/*"],
+      "@application/*": ["src/Application/*"],
+      "@infrastructure/*": ["src/Infrastructure/*"],
+      "@presentation/*": ["src/Presentation/*"],
+      "@shared/*": ["src/Shared/*"]
+    }
+  },
+  "include": ["src/Server/**/*"]
+}
