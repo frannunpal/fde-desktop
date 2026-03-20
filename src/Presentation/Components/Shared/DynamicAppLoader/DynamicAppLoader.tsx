@@ -24,6 +24,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
   const [loaded, setLoaded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const loadApp = useCallback(async () => {
     try {
@@ -43,7 +44,14 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
 
       setProgress(p => ({ ...p, state: 'loading', progress: 30, appName: appMeta.name }));
 
-      const progressInterval = setInterval(() => {
+      progressIntervalRef.current = setInterval(() => {
+        if (!mountedRef.current) {
+          if (progressIntervalRef.current) {
+            clearInterval(progressIntervalRef.current);
+            progressIntervalRef.current = null;
+          }
+          return;
+        }
         setProgress(p => ({
           ...p,
           progress: Math.min(p.progress + 5, 90),
@@ -61,7 +69,10 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         document.head.appendChild(script);
       });
 
-      clearInterval(progressInterval);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
 
       await new Promise(resolve => setTimeout(resolve, 100));
 
@@ -72,6 +83,10 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         notifyReady?.();
       }, 50);
     } catch (err) {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
       const message = err instanceof Error ? err.message : 'Unknown error';
       setProgress(p => ({
         ...p,
@@ -89,6 +104,10 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
 
     return () => {
       mountedRef.current = false;
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
     };
   }, [loadApp]);
 

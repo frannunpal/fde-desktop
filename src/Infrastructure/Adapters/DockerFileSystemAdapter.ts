@@ -94,8 +94,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
   }
 
   private getMimeType(filename: string): string {
-    const ext = filename.split('.').pop()?.toLowerCase() || '';
-    return getMimeTypeFromExtension(ext) || 'application/octet-stream';
+    return getMimeTypeFromExtension(filename) || 'application/octet-stream';
   }
 
   isReady(): boolean {
