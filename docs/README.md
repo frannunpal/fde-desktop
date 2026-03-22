@@ -4,21 +4,24 @@ This directory contains comprehensive documentation for the fran-desktop project
 
 ## Architecture & Guides
 
-| Document                                     | Description                                                                                     |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [architecture.md](./architecture.md)         | Complete architecture overview: layers, components, data flow, state management, recent changes |
-| [folder-structure.md](./folder-structure.md) | How the code is organized on disk                                                               |
-| [hooks.md](./hooks.md)                       | Custom React hooks reference                                                                    |
-| [testing.md](./testing.md)                   | Testing strategy and guidelines                                                                 |
-| [i18n.md](./i18n.md)                         | Internationalization setup and usage                                                            |
+| Document                                     | Description                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| [architecture.md](./architecture.md)         | Complete architecture overview: layers, components, data flow, state management |
+| [folder-structure.md](./folder-structure.md) | How the code is organized on disk                                               |
+| [hooks.md](./hooks.md)                       | Custom React hooks reference                                                    |
+| [i18n.md](./i18n.md)                         | Internationalization setup and usage                                            |
 
 ## Docker & Deployment
 
-| Document                                                 | Description                                                                                                 |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [docker-deep-dive.md](./docker-deep-dive.md)             | Complete Docker architecture: multi-stage builds, runtime detection, dual-server setup, filesystem adapters |
-| [docker-troubleshooting.md](./docker-troubleshooting.md) | Common Docker issues and solutions                                                                          |
-| [testing_docker.md](./testing_docker.md)                 | Step-by-step testing guide for Docker functionality                                                         |
+| Document                                                   | Description                                                |
+| ---------------------------------------------------------- | ---------------------------------------------------------- |
+| [docker/README.md](./docker/README.md)                     | Quick start, profiles, environment variables               |
+| [docker/architecture.md](./docker/architecture.md)         | Multi-stage builds, runtime detection, hybrid architecture |
+| [docker/development.md](./docker/development.md)           | Development workflow with Docker                           |
+| [docker/production.md](./docker/production.md)             | Production deployment (supervisord hybrid)                 |
+| [docker/apps-development.md](./docker/apps-development.md) | Developing user apps in production                         |
+| [docker/troubleshooting.md](./docker/troubleshooting.md)   | Common Docker issues and solutions                         |
+| [docker/testing.md](./docker/testing.md)                   | Docker integration testing guide                           |
 
 ## App Development
 
@@ -32,7 +35,7 @@ This directory contains comprehensive documentation for the fran-desktop project
 ## Quick Start
 
 1. **Understanding the architecture**: Start with [architecture.md](./architecture.md)
-2. **Running in Docker**: See [docker-deep-dive.md](./docker-deep-dive.md)
+2. **Running in Docker**: See [docker/README.md](./docker/README.md)
 3. **Creating an app**: Follow [how-to-create-an-app.md](./how-to-create-an-app.md)
 4. **Adding dynamic apps**: Read [dynamic-apps.md](./dynamic-apps.md)
 

@@ -1,4 +1,14 @@
-import { readDir, readFile, writeFile, createDir, deletePath, stat, exists } from '../workspace';
+import {
+  readDir,
+  readFile,
+  writeFile,
+  createDir,
+  deletePath,
+  stat,
+  exists,
+  sanitizePath,
+} from '../workspace';
+import { existsSync, statSync } from 'fs';
 
 interface FSRequest {
   path: string;
@@ -45,6 +55,19 @@ export async function handleFSRequest(req: Request): Promise<Response> {
         case 'exists':
           return jsonResponse({ path: pathParam, exists: exists(pathParam) });
 
+        case 'file': {
+          const safePath = sanitizePath(pathParam);
+          if (!existsSync(safePath)) {
+            return jsonError('File not found', 404);
+          }
+          const stats = statSync(safePath);
+          if (!stats.isFile()) {
+            return jsonError('Not a file', 400);
+          }
+          const file = Bun.file(safePath);
+          return new Response(file);
+        }
+
         default:
           if (url.pathname.endsWith('/readdir')) {
             return jsonResponse(readDir(pathParam));
@@ -55,7 +78,7 @@ export async function handleFSRequest(req: Request): Promise<Response> {
           if (url.pathname.endsWith('/stat')) {
             return jsonResponse(stat(pathParam));
           }
-          return jsonError('Invalid action. Use: readdir, read, stat, exists', 400);
+          return jsonError('Invalid action. Use: readdir, read, stat, exists, file', 400);
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
@@ -64,6 +87,38 @@ export async function handleFSRequest(req: Request): Promise<Response> {
   }
 
   if (method === 'POST') {
+    const action = url.searchParams.get('action');
+
+    // Handle binary file upload (for blobs)
+    if (action === 'writeBinary') {
+      try {
+        const safePath = sanitizePath(pathParam);
+
+        // Ensure parent directory exists
+        const { dirname } = await import('path');
+        const parentDir = dirname(safePath);
+        if (!existsSync(parentDir)) {
+          const { mkdirSync } = await import('fs');
+          mkdirSync(parentDir, { recursive: true });
+        }
+
+        // Read the request body as ArrayBuffer and write to file
+        const buffer = await req.arrayBuffer();
+        const { writeFile: writeBinaryFile } = await import('fs/promises');
+        await writeBinaryFile(safePath, Buffer.from(buffer));
+
+        return jsonResponse({
+          path: pathParam,
+          size: buffer.byteLength,
+          written: true,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        return jsonError(message, 500);
+      }
+    }
+
+    // Handle text file write
     try {
       const body = await parseBody(req);
       const { path: bodyPath, content } = body;

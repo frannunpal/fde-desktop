@@ -5,7 +5,7 @@ import type { FileNode } from './FileNode';
 import type { FolderNode } from './FolderNode';
 import type { DesktopIconInput } from '@/Shared/Types/DesktopIconTypes';
 import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
-import type { FsManifest } from '@/Infrastructure/Adapters/IndexedDBFileSystem';
+import type { FsManifest } from '@/Shared/Interfaces/IFileSystem';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import type { LauncherFolder, LauncherFolderInput } from '@domain/Entities/LauncherFolder';
 
@@ -65,7 +65,7 @@ export interface DesktopState {
   setFilesCurrentFolderId: (id: string | null) => void;
 
   // Update slice
-  mergeSeed: (manifest: FsManifest) => void;
+  mergeSeed: (manifest: FsManifest) => Promise<void>;
   mergeDesktopApps: (appIds: readonly string[]) => void;
   reorderDesktopApps: (appIds: readonly string[]) => void;
 

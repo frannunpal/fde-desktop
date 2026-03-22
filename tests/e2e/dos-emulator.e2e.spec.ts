@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { setupE2eTest, waitForDosBundle, closeDefaultWelcomeWindow } from '../helpers/e2e-helpers';
 import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 import { waitForFileSystem } from '../helpers/fs-helpers';
 
@@ -242,6 +242,9 @@ test.describe('DOS Emulator E2E Tests', () => {
       // Should open in DOS Emulator
       const dosWindow = page.locator('[data-testid="window-dos-emulator"]');
       await expect(dosWindow).toBeVisible({ timeout: 10000 });
+
+      // Wait for bundle to load
+      await waitForDosBundle(page, 15000);
 
       // Verify header shows the bundle name
       const bundleName = dosWindow.locator('[class*="bundleName"]');

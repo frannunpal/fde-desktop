@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+const DB_NAME = 'fran-desktop-fs';
+
 export const SEEDED_FILES = {
   DESKTOP: [
     'CV_2026_English.pdf',
@@ -11,6 +13,33 @@ export const SEEDED_FILES = {
   IMAGES: ['wallpaper.jpg', 'wallpaper2.jpg', 'sample-image.png'] as const,
   GAMES: ['DOOM.jsdos'] as const,
 } as const;
+
+export async function clearIndexedDB(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    return new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('fran-desktop-fs');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => {
+        setTimeout(() => resolve(), 100);
+      };
+    });
+  });
+}
+
+export async function waitForContextMenu(page: Page, timeout = 5000): Promise<void> {
+  await page.waitForSelector('[role="menu"]', { timeout });
+  await page.waitForTimeout(100);
+}
+
+export async function waitForImageLoad(
+  page: Page,
+  imgLocator: import('@playwright/test').Locator,
+  timeout = 5000,
+): Promise<void> {
+  await imgLocator.waitFor({ state: 'visible', timeout });
+  await imgLocator.waitForFunction(el => (el as HTMLImageElement).complete, { timeout });
+}
 
 export async function waitForFileSystem(page: Page, timeout = 15000): Promise<void> {
   await page.waitForFunction(
@@ -95,6 +124,47 @@ export async function waitForFilesAppFolders(
       return true;
     },
     expectedFolders as unknown as string[],
+    { timeout },
+  );
+}
+
+export async function waitForEditorContent(page: Page, timeout = 15000): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const editor = document.querySelector('.ProseMirror');
+      if (!editor) return false;
+      const text = editor.textContent;
+      return text && text.trim().length > 0;
+    },
+    { timeout },
+  );
+}
+
+export async function waitForBlobUrlImage(
+  page: Page,
+  windowTestId: string,
+  timeout = 10000,
+): Promise<void> {
+  await page.waitForFunction(
+    testId => {
+      const win = document.querySelector(`[data-testid="${testId}"]`);
+      if (!win) return false;
+      const img = win.querySelector('img');
+      if (!img) return false;
+      const src = img.getAttribute('src') || '';
+      return src.startsWith('blob:') || src.startsWith('http');
+    },
+    windowTestId,
+    { timeout },
+  );
+}
+
+export async function waitForDosBundle(page: Page, timeout = 15000): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const bundleEl = document.querySelector('[class*="bundleName"]');
+      return bundleEl && bundleEl.textContent && bundleEl.textContent.trim().length > 0;
+    },
     { timeout },
   );
 }

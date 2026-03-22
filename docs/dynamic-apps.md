@@ -442,3 +442,78 @@ import { clearManifestCache, fetchAppManifest } from '@shared/Constants/dynamicA
 clearManifestCache();
 await fetchAppManifest();
 ```
+
+## Developing Apps in Docker
+
+When running in production mode with Docker, users can develop their own apps dynamically.
+
+### Docker Production Mode
+
+In production mode, the container runs:
+
+1. **Nginx** (port 80) - Serves static files
+2. **API Server** (port 3001) - Backend services
+3. **Apps Watcher** - Monitors `./apps/` for changes
+
+### Creating Apps
+
+```bash
+# Use the Vue template
+./docker/create-app.sh my-app "My App"
+
+# Install dependencies
+cd apps/my-app
+bun install
+bun run dev
+```
+
+See `apps/example-app/` for a complete Vue 3 + TypeScript example.
+
+### File Watching
+
+Changes to files in `./apps/` are automatically detected and rebuilt:
+
+```bash
+# Watcher logs
+docker compose logs prod | grep watcher
+
+# Manually rebuild
+docker compose exec prod bun run /app/docker/apps-builder.ts --clean
+```
+
+### Types
+
+Include the framework API types in your app:
+
+```typescript
+// src/types/fran-api.d.ts
+declare global {
+  interface Window {
+    __FRAN_API__?:
+      | {
+          openApp: (appId: string) => void;
+          closeWindow: () => void;
+          showNotification: (options: {
+            title: string;
+            message: string;
+            type?: 'info' | 'success' | 'error';
+          }) => string;
+          // ... more methods
+        }
+      | undefined;
+  }
+}
+
+export {};
+```
+
+Access in your app:
+
+```typescript
+const fran = window.__FRAN_API__;
+fran?.showNotification({ title: 'Hi', message: 'Hello' });
+```
+
+### More Information
+
+See [docs/docker/apps-development.md](./docker/apps-development.md) for complete documentation on developing user apps in Docker.

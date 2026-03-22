@@ -1,0 +1,144 @@
+#!/bin/bash
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+HASH_FILE="$PROJECT_ROOT/.docker-build-hash"
+
+cd "$PROJECT_ROOT"
+
+log() { echo -e "\033[32m[Docker]\033[0m $1"; }
+warn() { echo -e "\033[33m[Docker]\033[0m WARN: $1"; }
+info() { echo -e "\033[36m[Docker]\033[0m $1"; }
+
+compute_hash() {
+    local hash=""
+    for file in package.json bun.lock docker/Dockerfile.apps docker/entrypoint.dev.sh docker/seed-workspace.sh; do
+        if [ -f "$file" ]; then
+            hash+=$(md5sum "$file" | cut -d' ' -f1)
+        fi
+    done
+    echo "$hash" | md5sum | cut -d' ' -f1
+}
+
+container_exists() {
+    docker compose ps -q dev 2>/dev/null | grep -q .
+}
+
+container_running() {
+    local state=$(docker compose ps dev --format json 2>/dev/null | jq -r '.State' 2>/dev/null || echo "")
+    [ "$state" = "running" ]
+}
+
+health_ready() {
+    curl -s -m 5 http://127.0.0.1:5173 > /dev/null 2>&1 && return 0
+    curl -s -m 5 http://localhost:5173 > /dev/null 2>&1 && return 0
+    return 1
+}
+
+image_exists() {
+    docker image inspect fran-desktop-dev:latest > /dev/null 2>&1
+}
+
+needs_rebuild() {
+    if [ "$FORCE_REBUILD" = "true" ]; then
+        log "Force rebuild requested"
+        return 0
+    fi
+    
+    if ! image_exists; then
+        log "No Docker image found, need to build"
+        return 0
+    fi
+    
+    if [ ! -f "$HASH_FILE" ]; then
+        log "No previous build hash found, need to build"
+        return 0
+    fi
+    
+    local current_hash=$(compute_hash)
+    local saved_hash=$(cat "$HASH_FILE")
+    
+    if [ "$current_hash" != "$saved_hash" ]; then
+        log "Files changed since last build, rebuilding..."
+        return 0
+    fi
+    
+    log "No relevant files changed, skipping build"
+    return 1
+}
+
+save_hash() {
+    compute_hash > "$HASH_FILE"
+    log "Build hash saved: $(cat "$HASH_FILE")"
+}
+
+wait_for_ready() {
+    log "Waiting for container to be ready..."
+    local max_retries=180
+    local retry=0
+    local wait_time=3
+    
+    while [ $retry -lt $max_retries ]; do
+        if health_ready; then
+            log "Container ready after ${retry}s!"
+            return 0
+        fi
+        
+        if [ $wait_time -lt 15 ]; then
+            wait_time=$((wait_time * 2))
+        fi
+        
+        sleep $wait_time
+        retry=$((retry + wait_time))
+        
+        if [ $((retry % 15)) -eq 0 ]; then
+            info "Still waiting... (${retry}s elapsed)"
+            docker logs fran-desktop-dev-1 --tail 3 2>/dev/null || true
+            docker port fran-desktop-dev-1 5173 2>/dev/null || true
+        fi
+    done
+    
+    warn "Container not ready after ${max_retries}s"
+    docker logs fran-desktop-dev-1 --tail 30
+    docker port fran-desktop-dev-1
+    return 1
+}
+
+FORCE_REBUILD="false"
+for arg in "$@"; do
+    case $arg in
+        --force-rebuild)
+            FORCE_REBUILD="true"
+            shift
+            ;;
+    esac
+done
+
+if container_running && health_ready; then
+    log "Container already running and ready, skipping setup"
+    exit 0
+fi
+
+if container_exists && ! container_running; then
+    log "Found stopped container, removing..."
+    docker compose down
+fi
+
+if needs_rebuild; then
+    log "Building Docker image with progress output..."
+    docker compose build dev --progress=plain
+    save_hash
+else
+    log "Using existing Docker image"
+fi
+
+log "Starting Docker container..."
+docker compose up dev -d
+
+if ! wait_for_ready; then
+    warn "Tests may fail due to container not being ready"
+    exit 1
+fi
+
+exit 0

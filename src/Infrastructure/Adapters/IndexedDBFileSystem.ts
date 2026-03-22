@@ -342,7 +342,7 @@ export class IndexedDBFileSystem implements IFileSystem {
     this.db = null;
   }
 
-  seed(manifest: FsManifest): void {
+  async seed(manifest: FsManifest): Promise<void> {
     const folderMap = new Map<string, FolderNode>();
 
     for (const name of manifest.folders) {
@@ -362,10 +362,10 @@ export class IndexedDBFileSystem implements IFileSystem {
       }
     }
 
-    this.persistAllNodes();
+    await this.persistAllNodes();
   }
 
-  mergeSeed(manifest: FsManifest): void {
+  async mergeSeed(manifest: FsManifest): Promise<void> {
     const folderMap = new Map<string, FolderNode>();
 
     for (const name of manifest.folders) {
@@ -406,7 +406,7 @@ export class IndexedDBFileSystem implements IFileSystem {
       folderMap.set(f.folder, updatedParent);
     }
 
-    this.persistAllNodes();
+    await this.persistAllNodes();
   }
 
   createFile(name: string, content: string, parentId: string | null, url?: string): FileNode {

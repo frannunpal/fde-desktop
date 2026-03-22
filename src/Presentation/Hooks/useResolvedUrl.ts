@@ -1,13 +1,20 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { fileSystem } from '@presentation/Store/desktopStore';
+import { isDocker } from '@shared/Utils/getRuntime';
 
 export function useResolvedUrl(url: string | undefined): string | undefined {
-  const isIdb = useMemo(() => url?.startsWith('idb://') ?? false, [url]);
+  const needsBlobResolution = useMemo(
+    () => (url?.startsWith('idb://') || (isDocker() && url?.startsWith('/api/fs'))) ?? false,
+    [url],
+  );
+
+  const isApiFsUrl = useMemo(() => url?.startsWith('/api/fs') ?? false, [url]);
+
   const [blobUrl, setBlobUrl] = useState<string | undefined>(undefined);
   const revokeRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (!url || !isIdb) return;
+    if (!url || !needsBlobResolution) return;
 
     let cancelled = false;
 
@@ -28,11 +35,15 @@ export function useResolvedUrl(url: string | undefined): string | undefined {
       }
       setBlobUrl(undefined);
     };
-  }, [url, isIdb]);
+  }, [url, needsBlobResolution]);
 
   if (!url) return undefined;
 
-  if (!isIdb) {
+  if (isApiFsUrl && needsBlobResolution) {
+    return blobUrl;
+  }
+
+  if (!needsBlobResolution) {
     if (url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://')) {
       return url;
     }

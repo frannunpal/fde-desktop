@@ -5,7 +5,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-TEMPLATE_DIR="$(dirname "$SCRIPT_DIR")/apps/.example-app"
+TEMPLATE_DIR="$(dirname "$SCRIPT_DIR")/apps/example-app"
 APPS_DIR="${APPS_PATH:-$(dirname "$SCRIPT_DIR")/apps}"
 
 APP_ID="${1:-}"
@@ -56,24 +56,36 @@ for file in "$APP_DIR"/**/* "$APP_DIR"/*; do
   [ -f "$file" ] || continue
   
   # Replace on all platforms
-  sed -i "s/{{APP_ID}}/$APP_ID/g" "$file" 2>/dev/null || true
-  sed -i "s/{{APP_NAME}}/$APP_NAME/g" "$file" 2>/dev/null || true
+  sed -i "s/example-app/$APP_ID/g" "$file" 2>/dev/null || true
+  sed -i "s/Example App/$APP_NAME/g" "$file" 2>/dev/null || true
 done
 
-# Update package.json name if exists
+# Update manifest.json if exists
+if [ -f "$APP_DIR/manifest.json" ]; then
+  tmp=$(mktemp)
+  jq --arg id "$APP_ID" --arg name "$APP_NAME" '.id = $id | .name = $name' "$APP_DIR/manifest.json" > "$tmp" 2>/dev/null && \
+    mv "$tmp" "$APP_DIR/manifest.json" || \
+    rm -f "$tmp"
+fi
+
+# Update package.json if exists
 if [ -f "$APP_DIR/package.json" ]; then
-  # Use temp file for portability
   tmp=$(mktemp)
   jq --arg name "$APP_ID" '.name = $name' "$APP_DIR/package.json" > "$tmp" 2>/dev/null && \
     mv "$tmp" "$APP_DIR/package.json" || \
     rm -f "$tmp"
 fi
 
+# Update vite.config.ts outDir if exists
+if [ -f "$APP_DIR/vite.config.ts" ]; then
+  sed -i "s|outDir: '../../dist-apps/[^']*'|outDir: '../../dist-apps/$APP_ID'|g" "$APP_DIR/vite.config.ts" 2>/dev/null || true
+fi
+
 echo "✓ App created at: $APP_DIR"
 echo ""
 echo "Next steps:"
 echo "  cd $APP_DIR"
-echo "  bun install     # or: bun install"
+echo "  bun install"
 echo "  bun run dev     # Start development server"
 echo ""
-echo "Edit src/index.tsx to start building your app!"
+echo "Edit src/App.vue to start building your app!"

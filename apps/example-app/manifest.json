@@ -1,8 +1,8 @@
 {
-  "id": "{{APP_ID}}",
-  "name": "{{APP_NAME}}",
+  "id": "example-app",
+  "name": "Example App",
   "version": "1.0.0",
-  "description": "A standalone app for fran-desktop",
+  "description": "A Vue 3 app demonstrating fran-desktop integration",
   "icon": "📦",
   "author": "",
   "window": {

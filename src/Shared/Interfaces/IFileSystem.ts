@@ -2,6 +2,18 @@ import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 import type { FileNode } from './FileNode';
 import type { FolderNode } from './FolderNode';
 
+export interface FsManifestFile {
+  name: string;
+  folder: string;
+  mimeType: string;
+  url: string;
+}
+
+export interface FsManifest {
+  folders: string[];
+  files: FsManifestFile[];
+}
+
 export interface IFileSystem {
   getNode(id: string): FSNode | undefined;
   getChildren(folderId: string): FSNode[];
@@ -24,4 +36,6 @@ export interface IFileSystem {
   getManifestSha(): Promise<string | null>;
   saveManifestSha(sha: string): Promise<void>;
   isEmpty?(): boolean;
+  seed(manifest: FsManifest): Promise<void>;
+  mergeSeed(manifest: FsManifest): Promise<void>;
 }

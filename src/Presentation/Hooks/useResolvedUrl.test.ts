@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useResolvedUrl } from './useResolvedUrl';
-import * as desktopStore from '@presentation/Store/desktopStore';
+import * as desktopStore from '@/Presentation/Store/desktopStore';
+import * as getRuntime from '@/Shared/Utils/getRuntime';
 
-vi.mock('@presentation/Store/desktopStore', () => ({
+vi.mock('@/Presentation/Store/desktopStore', () => ({
   fileSystem: {
     toBlobUrl: vi.fn(),
   },
+}));
+
+vi.mock('@/Shared/Utils/getRuntime', () => ({
+  isDocker: vi.fn(),
 }));
 
 describe('useResolvedUrl', () => {
@@ -19,6 +24,7 @@ describe('useResolvedUrl', () => {
       createObjectURL: mockCreateObjectURL,
       revokeObjectURL: mockRevokeObjectURL,
     });
+    vi.mocked(getRuntime.isDocker).mockReturnValue(false);
   });
 
   afterEach(() => {
@@ -70,6 +76,51 @@ describe('useResolvedUrl', () => {
 
     await waitFor(() => {
       expect(result.current).toBeUndefined();
+    });
+  });
+
+  describe('Docker mode', () => {
+    beforeEach(() => {
+      vi.mocked(getRuntime.isDocker).mockReturnValue(true);
+    });
+
+    it('resolves /api/fs URL to blob URL in Docker mode', async () => {
+      vi.mocked(desktopStore.fileSystem.toBlobUrl).mockResolvedValue(
+        'blob:http://localhost/blob-uuid',
+      );
+
+      const { result } = renderHook(() =>
+        useResolvedUrl('/api/fs?action=file&path=/Desktop/image.png'),
+      );
+
+      await waitFor(() => {
+        expect(result.current).toBe('blob:http://localhost/blob-uuid');
+      });
+      expect(desktopStore.fileSystem.toBlobUrl).toHaveBeenCalledWith(
+        '/api/fs?action=file&path=/Desktop/image.png',
+      );
+    });
+
+    it('returns undefined when /api/fs blob not found in Docker mode', async () => {
+      vi.mocked(desktopStore.fileSystem.toBlobUrl).mockResolvedValue(null);
+
+      const { result } = renderHook(() => useResolvedUrl('/api/fs?action=file&path=/missing.png'));
+
+      await waitFor(() => {
+        expect(result.current).toBeUndefined();
+      });
+    });
+  });
+
+  describe('non-Docker mode', () => {
+    it('returns /api/fs URL as-is when not in Docker mode', () => {
+      vi.mocked(getRuntime.isDocker).mockReturnValue(false);
+
+      const { result } = renderHook(() =>
+        useResolvedUrl('/api/fs?action=file&path=/Desktop/image.png'),
+      );
+
+      expect(result.current).toBe('/api/fs?action=file&path=/Desktop/image.png');
     });
   });
 });

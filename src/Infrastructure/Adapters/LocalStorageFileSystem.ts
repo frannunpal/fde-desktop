@@ -51,7 +51,7 @@ export class LocalStorageFileSystem implements IFileSystem {
     this.nodes.clear();
   }
 
-  seed(manifest: FsManifest): void {
+  async seed(manifest: FsManifest): Promise<void> {
     const folderMap = new Map<string, FolderNode>();
     for (const name of manifest.folders) {
       const folder = createFolder(name, null);
@@ -71,7 +71,7 @@ export class LocalStorageFileSystem implements IFileSystem {
     this.persist();
   }
 
-  mergeSeed(manifest: FsManifest): void {
+  async mergeSeed(manifest: FsManifest): Promise<void> {
     const folderMap = new Map<string, FolderNode>();
 
     for (const name of manifest.folders) {

@@ -16,6 +16,8 @@ const EXTENSION_MAP: Record<string, string> = {
   '.js': 'text/javascript',
   '.json': 'application/json',
   '.xml': 'text/xml',
+  '.jsdos': 'application/jsdos',
+  '.zip': 'application/zip',
 };
 
 export function getMimeTypeFromExtension(filename: string): string | undefined {

@@ -35,7 +35,7 @@ interface FileContent {
   encoding: 'utf-8' | 'base64';
 }
 
-function sanitizePath(userPath: string): string {
+export function sanitizePath(userPath: string): string {
   // Handle root path
   if (userPath === '/' || userPath === '') {
     return WORKSPACE_PATH;

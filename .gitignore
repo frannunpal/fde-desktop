@@ -48,4 +48,9 @@ dist-electron
 /blob-report/
 /playwright/.cache/
 
+# Docker build hash cache
+.docker-build-hash
+
 storybook-static
+
+*.txt

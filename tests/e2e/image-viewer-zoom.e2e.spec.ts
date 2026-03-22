@@ -74,14 +74,15 @@ test.describe('Image Viewer Zoom/Fit E2E Tests', () => {
   test('should not apply transform when fit to window is enabled', async ({ page }) => {
     const imageIcon = page.locator('[role="button"][aria-label="wallpaper.jpg"]');
     await expect(imageIcon).toBeVisible();
+
     await imageIcon.dblclick();
 
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
     await expect(imageWindow).toBeVisible({ timeout: 5000 });
 
-    await page.waitForTimeout(500);
-
     const img = imageWindow.locator('img').first();
+    await expect(img).toBeVisible({ timeout: 5000 });
+
     const style = await img.getAttribute('style');
     expect(style).toBeNull();
   });
@@ -94,13 +95,16 @@ test.describe('Image Viewer Zoom/Fit E2E Tests', () => {
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
     await expect(imageWindow).toBeVisible({ timeout: 5000 });
 
+    // Wait for image content to render
     await page.waitForTimeout(500);
+
+    const img = imageWindow.locator('img').first();
+    await expect(img).toBeVisible({ timeout: 5000 });
 
     const fitSwitch = imageWindow.getByRole('switch', { name: /fit to window/i });
     await fitSwitch.click();
     await expect(fitSwitch).not.toBeChecked();
 
-    const img = imageWindow.locator('img').first();
     const style = await img.getAttribute('style');
     expect(style).toContain('transform');
   });

@@ -1,0 +1,175 @@
+# fran-desktop Docker Guide
+
+Quick start guide for running fran-desktop in Docker.
+
+## Quick Start
+
+### Development Mode
+
+```bash
+# Build and start
+docker compose --profile dev build
+docker compose --profile dev up
+
+# Or use the scripts
+./scripts/docker-dev.sh build
+```
+
+Access: http://localhost:5173
+
+### Production Mode
+
+```bash
+# Build and start (default profile)
+docker compose build
+docker compose up
+
+# Or use the scripts
+./scripts/docker-prod.sh build
+```
+
+Access: http://localhost:5173
+
+## Profiles
+
+| Profile | Command                            | Services     |
+| ------- | ---------------------------------- | ------------ |
+| `dev`   | `docker compose --profile dev up`  | dev, builder |
+| `prod`  | `docker compose --profile prod up` | prod         |
+| default | `docker compose up`                | prod         |
+
+## Services
+
+| Service         | Internal Port | External Port | Description                  |
+| --------------- | ------------- | ------------- | ---------------------------- |
+| Frontend (dev)  | 5173          | 5173          | Vite dev server              |
+| API (dev)       | 3001          | 3001          | Bun API server               |
+| Frontend (prod) | 8080          | 5173          | Nginx server                 |
+| API (prod)      | 3001          | -             | Internal (proxied via nginx) |
+
+**Note:** Production runs nginx on port 8080 internally (mapped to 5173 externally) because the container runs as a non-root user.
+
+## Environment Variables
+
+| Variable         | Default        | Description                        |
+| ---------------- | -------------- | ---------------------------------- |
+| `NODE_ENV`       | -              | development/production             |
+| `IN_DOCKER`      | true           | Runtime detection                  |
+| `EXTERNAL_PORT`  | 5173           | Port exposed to user (for display) |
+| `WORKSPACE_PATH` | /app/workspace | User files directory               |
+| `APPS_PATH`      | /app/apps      | Dynamic apps source                |
+| `APPS_DIST`      | /app/dist-apps | Compiled apps output               |
+
+## User Permissions
+
+Production containers run as the `bun` user (non-root) with UID/GID matching your host user:
+
+```bash
+# Build with your UID/GID (automatic on most systems)
+UID=$(id -u) GID=$(id -g) docker compose build prod
+
+# Or use defaults (UID=1000, GID=1000)
+docker compose build prod
+```
+
+This ensures files created in volumes (like `/app/workspace`) are accessible from your host.
+
+## Documentation
+
+- [Architecture](./architecture.md) - Docker architecture overview
+- [Development](./development.md) - Development workflow
+- [Production](./production.md) - Production deployment (hybrid mode)
+- [Apps Development](./apps-development.md) - Developing user apps
+- [Troubleshooting](./troubleshooting.md) - Common issues
+- [Testing](./testing.md) - Docker integration tests
+
+## Quick Reference
+
+```bash
+# Development
+docker compose --profile dev up        # Start dev environment
+docker compose --profile dev build     # Build dev image
+docker compose logs dev -f             # View logs
+docker compose exec dev sh             # Enter container
+
+# Production
+docker compose up                      # Start prod (default)
+docker compose build                    # Build prod image
+docker compose logs prod -f            # View logs
+
+# Cleanup
+docker compose down                     # Stop containers
+docker compose down -v                  # Stop and remove volumes
+docker compose build --no-cache        # Rebuild from scratch
+```
+
+Access: http://localhost:5173
+
+### Production Mode
+
+```bash
+# Build and start (default profile)
+docker compose build
+docker compose up
+
+# Or use the scripts
+./scripts/docker-prod.sh build
+```
+
+Access: http://localhost:80
+
+## Profiles
+
+| Profile | Command                            | Services     |
+| ------- | ---------------------------------- | ------------ |
+| `dev`   | `docker compose --profile dev up`  | dev, builder |
+| `prod`  | `docker compose --profile prod up` | prod         |
+| default | `docker compose up`                | prod         |
+
+## Services
+
+| Service         | Port | Description                  |
+| --------------- | ---- | ---------------------------- |
+| Frontend (dev)  | 5173 | Vite dev server              |
+| API (dev)       | 3001 | Bun API server               |
+| Frontend (prod) | 80   | Nginx server                 |
+| API (prod)      | 3001 | Internal (proxied via nginx) |
+
+## Environment Variables
+
+| Variable         | Default        | Description            |
+| ---------------- | -------------- | ---------------------- |
+| `NODE_ENV`       | -              | development/production |
+| `IN_DOCKER`      | true           | Runtime detection      |
+| `WORKSPACE_PATH` | /app/workspace | User files directory   |
+| `APPS_PATH`      | /app/apps      | Dynamic apps source    |
+| `APPS_DIST`      | /app/dist-apps | Compiled apps output   |
+
+## Documentation
+
+- [Architecture](./architecture.md) - Docker architecture overview
+- [Development](./development.md) - Development workflow
+- [Production](./production.md) - Production deployment (hybrid mode)
+- [Apps Development](./apps-development.md) - Developing user apps
+- [Troubleshooting](./troubleshooting.md) - Common issues
+- [Testing](./testing.md) - Docker integration tests
+
+## Quick Reference
+
+```bash
+# Development
+docker compose --profile dev up        # Start dev environment
+docker compose --profile dev build     # Build dev image
+docker compose logs dev -f             # View logs
+docker compose exec dev sh             # Enter container
+
+# Production
+docker compose up                      # Start prod (default)
+docker compose build                    # Build prod image
+docker compose logs prod -f            # View logs
+
+# Cleanup
+docker compose down                     # Stop containers
+docker compose down -v                  # Stop and remove volumes
+docker compose build --no-cache        # Rebuild from scratch
+```

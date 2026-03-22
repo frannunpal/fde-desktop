@@ -2,7 +2,7 @@ import { createFile, createFolder } from '@domain/Entities/FileSystem';
 import type { FSNode } from '@domain/Entities/FileSystem';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import type { IFileSystem } from '@/Shared/Interfaces/IFileSystem';
+import type { IFileSystem, FsManifest } from '@/Shared/Interfaces/IFileSystem';
 import { getMimeTypeFromExtension } from '@/Shared/Utils/getMimeTypeFromExtension';
 import { hashBlob } from '@/Shared/Utils/hashBlob';
 import type { CreateFolderOptions } from '@/Shared/Interfaces/CreateFolderOptions';
@@ -74,7 +74,8 @@ export class DockerFileSystemAdapter implements IFileSystem {
         const children = await this.fetchReaddir(entry.path);
         await this.syncFromEntries(children, id);
       } else {
-        const file = createFile(entry.name, '', parentId, this.getMimeType(entry.name));
+        const url = `/api/fs?action=file&path=${encodeURIComponent(entry.path)}`;
+        const file = createFile(entry.name, '', parentId, this.getMimeType(entry.name), url);
         this.nodes.set(id, { ...file, id });
         this.pathToId.set(entry.path, id);
       }
@@ -118,21 +119,20 @@ export class DockerFileSystemAdapter implements IFileSystem {
   createFile(name: string, content: string, parentId: string | null, url?: string): FileNode {
     const id = crypto.randomUUID();
     const parentPath = parentId ? this.getPathFromId(parentId) : '/';
+    const filePath = parentPath ? `${parentPath}/${name}`.replace('//', '/') : `/${name}`;
 
-    const file = createFile(name, content, parentId, this.getMimeType(name), url);
+    // Auto-generate URL if not provided
+    const fileUrl = url ?? `/api/fs?action=file&path=${encodeURIComponent(filePath)}`;
+
+    const file = createFile(name, content, parentId, this.getMimeType(name), fileUrl);
 
     const fileWithId: FileNode = { ...file, id };
     this.nodes.set(id, fileWithId);
+    this.pathToId.set(filePath, id);
 
-    if (parentPath) {
-      this.pathToId.set(`${parentPath}/${name}`.replace('//', '/'), id);
-    }
-
-    this.writeFileToServer(parentPath ? `${parentPath}/${name}` : `/${name}`, content).catch(
-      error => {
-        console.warn(`[DockerFS] Failed to create file on server:`, error);
-      },
-    );
+    this.writeFileToServer(filePath, content).catch(error => {
+      console.warn(`[DockerFS] Failed to create file on server:`, error);
+    });
 
     return fileWithId;
   }
@@ -277,20 +277,16 @@ export class DockerFileSystemAdapter implements IFileSystem {
     this.pathToId.set('/', this.rootFolderId);
   }
 
-  seed(_manifest: {
-    folders: string[];
-    files: { name: string; folder: string; mimeType: string; url: string }[];
-  }): void {
+  seed(_manifest: FsManifest): Promise<void> {
     // In Docker, filesystem is managed by the server, not seeded
     console.warn('[DockerFS] seed() not supported in Docker filesystem');
+    return Promise.resolve();
   }
 
-  mergeSeed(_manifest: {
-    folders: string[];
-    files: { name: string; folder: string; mimeType: string; url: string }[];
-  }): void {
+  mergeSeed(_manifest: FsManifest): Promise<void> {
     // In Docker, filesystem is managed by the server, not merged
     console.warn('[DockerFS] mergeSeed() not supported in Docker filesystem');
+    return Promise.resolve();
   }
 
   async saveManifestSha(_sha: string): Promise<void> {
@@ -314,18 +310,52 @@ export class DockerFileSystemAdapter implements IFileSystem {
     await this.writeFileToServer(path, content);
   }
 
-  // Blob operations (not typically used in Docker, but required by interface)
-  async saveBlob(_blob: Blob): Promise<string> {
-    const hash = await hashBlob(_blob);
-    return `idb://${hash}`;
+  // Blob operations
+  async saveBlob(blob: Blob): Promise<string> {
+    const hash = await hashBlob(blob);
+    const ext = blob.type.split('/')[1] || 'bin';
+    const path = `/.blobs/${hash}.${ext}`;
+
+    try {
+      await fetch(`${apiBaseUrl}?action=writeBinary&path=${encodeURIComponent(path)}`, {
+        method: 'POST',
+        body: blob,
+      });
+    } catch (error) {
+      console.warn(`[DockerFS] Failed to save blob ${path}:`, error);
+    }
+
+    return `/api/fs?action=file&path=${encodeURIComponent(path)}`;
   }
 
-  async getBlob(_hash: string): Promise<Blob | null> {
-    return null;
+  async getBlob(url: string): Promise<Blob | null> {
+    if (!url.startsWith('/api/fs')) return null;
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      return await response.blob();
+    } catch {
+      return null;
+    }
   }
 
-  async toBlobUrl(_url: string): Promise<string | null> {
-    return _url;
+  async toBlobUrl(url: string): Promise<string | null> {
+    if (!url.startsWith('/api/fs') && !url.startsWith('idb://')) return null;
+
+    if (url.startsWith('idb://')) {
+      // Legacy idb:// URLs - not supported in Docker, return null
+      return null;
+    }
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      return URL.createObjectURL(blob);
+    } catch {
+      return null;
+    }
   }
 
   async clearAll(): Promise<void> {

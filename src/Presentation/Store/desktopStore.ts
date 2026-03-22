@@ -211,12 +211,12 @@ export const useDesktopStore = create<DesktopState>()(
           const savedSha = await fileSystem.getManifestSha();
 
           if (fileSystem.isEmpty()) {
-            fileSystem.seed(manifest);
+            await fileSystem.seed(manifest);
             if (currentSha) {
               await fileSystem.saveManifestSha(currentSha);
             }
           } else if (savedSha !== currentSha && currentSha !== null) {
-            fileSystem.mergeSeed(manifest);
+            await fileSystem.mergeSeed(manifest);
             await fileSystem.saveManifestSha(currentSha);
           }
 
@@ -241,13 +241,14 @@ export const useDesktopStore = create<DesktopState>()(
             }
           }
 
-          // Sync Desktop/ files to desktop icons
+          // Sync Desktop/ files to desktop icons and fix stale nodeIds
           const desktopFolderId = getDesktopFolderId();
           if (!desktopFolderId) return;
           const desktopFiles = fileSystem.getChildren(desktopFolderId);
           desktopFiles.forEach(node => {
             if (node.type !== 'file') return;
-            if (!get().icons.some(ic => ic.name === node.name)) {
+            const existingIcon = get().icons.find(ic => ic.name === node.name);
+            if (!existingIcon) {
               set({
                 icons: appendDesktopIcon(
                   get().icons,
@@ -258,6 +259,13 @@ export const useDesktopStore = create<DesktopState>()(
                     nodeId: node.id,
                   },
                   get().viewportHeight,
+                ),
+              });
+            } else if (existingIcon.nodeId !== node.id) {
+              // Fix stale nodeId from persisted icons
+              set({
+                icons: get().icons.map(ic =>
+                  ic.name === node.name ? { ...ic, nodeId: node.id } : ic,
                 ),
               });
             }
@@ -391,8 +399,8 @@ export const useDesktopStore = create<DesktopState>()(
       },
 
       // ── Update ──────────────────────────────────────────────────────────────
-      mergeSeed: manifest => {
-        fileSystem.mergeSeed(manifest);
+      mergeSeed: async manifest => {
+        await fileSystem.mergeSeed(manifest);
         set({ fsNodes: fileSystem.getAllNodes(), desktopFolderId: getDesktopFolderId() });
       },
 
