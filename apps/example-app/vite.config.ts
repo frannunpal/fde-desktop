@@ -5,15 +5,14 @@ import { resolve } from 'path';
 export default defineConfig({
   plugins: [vue()],
   build: {
+    lib: {
+      entry: resolve(__dirname, 'src/main.ts'),
+      name: 'ExampleApp',
+      formats: ['es'],
+      fileName: 'index',
+    },
     outDir: '../../dist-apps/example-app',
     emptyOutDir: true,
-    rollupOptions: {
-      output: {
-        entryFileNames: 'index.js',
-        chunkFileNames: 'chunks/[name]-[hash].js',
-        assetFileNames: 'assets/[name]-[hash].[ext]',
-      },
-    },
   },
   resolve: {
     alias: {

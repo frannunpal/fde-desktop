@@ -69,7 +69,7 @@ RUN chmod +x /usr/local/bin/seed-workspace.sh
 RUN mkdir -p /app/workspace
 
 # Copy entrypoint script
-COPY docker/entrypoint.dev.sh /entrypoint.sh
+COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 EXPOSE 5173 3001
@@ -168,6 +168,9 @@ COPY --from=build --chown=bun:bun /app/dist/ /usr/share/nginx/html/
 COPY --from=build --chown=bun:bun /app/storybook-static/ /usr/share/nginx/html/storybook/
 COPY --from=build --chown=bun:bun /app/dist-apps/ /usr/share/nginx/html/dist-apps/
 
+# Ensure nginx directory is writable by bun user for runtime modifications
+RUN chown -R bun:bun /usr/share/nginx/html
+
 # Copy minimal node_modules for API and watcher
 COPY --from=deps-minimal --chown=bun:bun /app/node_modules /app/node_modules
 COPY --chown=bun:bun package.json bun.lock /app/
@@ -183,7 +186,7 @@ COPY --chown=bun:bun src/Server /app/src/Server/
 # Copy configurations
 COPY docker/nginx.prod.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
-COPY docker/entrypoint.prod-hybrid.sh /entrypoint.sh
+COPY docker/entrypoint.sh /entrypoint.sh
 
 # Create directories with correct ownership for non-root nginx
 RUN mkdir -p /app/workspace \

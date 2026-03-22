@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Example App - Standalone Development</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #1a1a2e;
+        color: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" style="width: 100vw; height: 100vh"></div>
+    <script type="module" src="/src/main.ts"></script>
+    <script>
+      // Provide mock FRAN_API for standalone development
+      window.__FRAN_API__ = {
+        // Window management
+        openApp: (appId, options) => {
+          console.log(`[Mock] openApp called: ${appId}`, options);
+          alert(`Would open app: ${appId}`);
+        },
+        closeWindow: () => {
+          console.log('[Mock] closeWindow called');
+          alert('Window would close (mock)');
+        },
+        minimizeWindow: () => console.log('[Mock] minimizeWindow'),
+        maximizeWindow: () => console.log('[Mock] maximizeWindow'),
+        restoreWindow: () => console.log('[Mock] restoreWindow'),
+        focusWindow: () => console.log('[Mock] focusWindow'),
+
+        // Notifications
+        showNotification: opts => {
+          console.log(`[Mock] showNotification`, opts);
+          alert(`[${opts.type || 'info'}] ${opts.title}: ${opts.message}`);
+          return 'mock-notification-id';
+        },
+        hideNotification: id => console.log(`[Mock] hideNotification: ${id}`),
+
+        // Window state
+        getWindows: () => [],
+        getActiveWindow: () => null,
+
+        // Events
+        on: (event, callback) => {
+          console.log(`[Mock] registered event: ${event}`);
+          return () => console.log(`[Mock] unsubscribed from: ${event}`);
+        },
+        off: (event, callback) => console.log(`[Mock] off: ${event}`),
+      };
+
+      // Use the same container ID format as fran-desktop
+      const container = document.getElementById('app');
+      container.id = 'app-container-example-app';
+    </script>
+  </body>
+</html>

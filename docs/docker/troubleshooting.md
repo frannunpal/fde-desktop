@@ -51,7 +51,7 @@ COPY --chown=bun:bun . .
 **Option B: Create directories in entrypoint**
 
 ```sh
-# entrypoint.dev.sh
+# entrypoint.sh
 mkdir -p public/Documents
 ```
 
@@ -306,7 +306,7 @@ Entrypoint script has errors or missing `exec` for foreground process.
 #### Solution
 
 ```sh
-# entrypoint.dev.sh
+# entrypoint.sh
 
 # WRONG: Script ends without foreground process
 bun build
@@ -340,7 +340,7 @@ RUN mkdir -p /app/workspace
 Or create in entrypoint:
 
 ```sh
-# entrypoint.dev.sh
+# entrypoint.sh
 mkdir -p /app/workspace
 ```
 

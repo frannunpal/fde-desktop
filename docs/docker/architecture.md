@@ -97,27 +97,25 @@ Total savings: **~700MB** per production build.
 - WebSocket terminal (PTY)
 - Apps watcher for dynamic apps
 
-### Entrypoint: entrypoint.dev.sh
+### Entrypoint: entrypoint.sh
+
+The unified entrypoint handles both development and production modes based on `NODE_ENV`:
 
 ```sh
 # 1. Inject Docker runtime flag
-sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' index.html
+# Dev: /app/index.html
+# Prod: /usr/share/nginx/html/index.html
+sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' $INDEX_HTML
 
-# 2. Install dependencies (if needed)
-bun install --frozen-lockfile &
+# Development mode (NODE_ENV=development):
+#   - Install dependencies (if needed)
+#   - Build framework (if needed)
+#   - Seed workspace
+#   - Start apps watcher
+#   - Start API server + Vite dev server
 
-# 3. Build framework (if needed)
-bun run build &
-
-# 4. Seed workspace
-seed-workspace.sh
-
-# 5. Start apps watcher
-bun run docker/apps-builder.ts --watch &
-
-# 6. Start servers
-PORT=3001 bun run src/Server/index.ts &
-exec bun run dev --host
+# Production mode (NODE_ENV=production):
+#   - Start supervisord (nginx + API + watcher)
 ```
 
 ## Production Architecture

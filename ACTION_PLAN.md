@@ -24,7 +24,7 @@ Implement workspace seeding in Docker containers and create E2E tests that run a
 - [x] Create `docker/seed-workspace.sh` - Seed script with conditional logic
 - [x] Create `docker/seed-workspace.test.ts` - 9/9 tests passing
 - [x] Modify `docker/Dockerfile.apps` - Added jq, docs copy, seed script
-- [x] Modify `docker/entrypoint.dev.sh` - Step 4 calls seed script
+- [x] Modify `docker/entrypoint.sh` - Step 4 calls seed script
 - [x] Add scripts to `package.json` - `seed:test`, `test:docker:*`
 - [x] Fix `DockerFileSystemAdapter.getRootNodes()` - Handle both `null` and virtual root parent
 
@@ -35,7 +35,7 @@ Implement workspace seeding in Docker containers and create E2E tests that run a
 | `docker/seed-workspace.sh`      | ✅ Created  | Seeds `/app/workspace` from manifest |
 | `docker/seed-workspace.test.ts` | ✅ Created  | Bun tests for seed script            |
 | `docker/Dockerfile.apps`        | ✅ Modified | Installs jq, copies docs and script  |
-| `docker/entrypoint.dev.sh`      | ✅ Modified | Calls seed script on startup         |
+| `docker/entrypoint.sh`      | ✅ Modified | Calls seed script on startup         |
 | `vitest.config.ts`              | ✅ Modified | Excludes `docker/**` from Vitest     |
 
 ---
@@ -199,7 +199,7 @@ bun run test:all          # Vitest + Playwright (not Docker)
 | File                                                     | Changes                                 |
 | -------------------------------------------------------- | --------------------------------------- |
 | `docker/Dockerfile.apps`                                 | Install jq, copy docs, copy seed script |
-| `docker/entrypoint.dev.sh`                               | Call seed script on startup             |
+| `docker/entrypoint.sh`                               | Call seed script on startup             |
 | `package.json`                                           | Add test scripts                        |
 | `vitest.config.ts`                                       | Exclude docker/\*\*                     |
 | `playwright.config.ts`                                   | Add chromium-docker project             |

@@ -13,7 +13,7 @@ info() { echo -e "\033[36m[Docker]\033[0m $1"; }
 
 compute_hash() {
     local hash=""
-    for file in package.json bun.lock docker/Dockerfile.apps docker/entrypoint.dev.sh docker/seed-workspace.sh; do
+    for file in package.json bun.lock docker/Dockerfile.apps docker/entrypoint.sh docker/seed-workspace.sh; do
         if [ -f "$file" ]; then
             hash+=$(md5sum "$file" | cut -d' ' -f1)
         fi
