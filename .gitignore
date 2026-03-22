@@ -54,3 +54,5 @@ dist-electron
 storybook-static
 
 *.txt
+
+dist-apps/

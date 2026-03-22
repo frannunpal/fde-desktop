@@ -24,7 +24,6 @@ const VERBOSE = process.env.VERBOSE === 'true';
 const HMR_PORT = process.env.HMR_PORT || '3001';
 
 // Cache of file hashes for change detection
-const fileHashCache = new Map<string, string>();
 // Cache of app hashes for polling mode
 const appHashCache = new Map<string, string>();
 
@@ -329,7 +328,7 @@ function clean(): void {
         } else {
           // Remove file
           // Note: Using fs.rmSync would be cleaner but may not exist in all environments
-          const { rmSync, unlinkSync, rmdirSync } = require('fs');
+          const { unlinkSync } = require('fs');
           unlinkSync(path);
         }
       }
