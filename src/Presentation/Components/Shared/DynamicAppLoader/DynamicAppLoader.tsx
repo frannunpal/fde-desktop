@@ -2,7 +2,12 @@ import { type FC, useState, useEffect, useCallback, useRef } from 'react';
 import { DynamicAppLoadingScreen } from './DynamicAppLoadingScreen';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import type { LoadingProgress } from '@/Shared/Types/LoadingState';
-import { fetchAppManifest, type DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import {
+  fetchAppManifest,
+  type DynamicAppManifest,
+  clearManifestCache,
+} from '@shared/Constants/dynamicApps';
+import { useDynamicAppHMR } from '@shared/Hooks/useDynamicAppHMR';
 
 interface DynamicAppLoaderProps {
   appId: string;
@@ -16,12 +21,38 @@ const INITIAL_PROGRESS: LoadingProgress = {
   appName: '',
 };
 
+interface LoadedApp {
+  scriptId: string;
+  loadedAt: number;
+}
+
+const loadedApps = new Map<string, LoadedApp>();
+
+function clearLoadedApp(appId: string): void {
+  const loaded = loadedApps.get(appId);
+  if (loaded) {
+    const script = document.getElementById(loaded.scriptId);
+    if (script) {
+      script.remove();
+    }
+    loadedApps.delete(appId);
+  }
+
+  const container = document.getElementById(`app-container-${appId}`);
+  if (container) {
+    container.innerHTML = '';
+  }
+
+  clearManifestCache();
+}
+
 export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon, notifyReady }) => {
   const [progress, setProgress] = useState<LoadingProgress>({
     ...INITIAL_PROGRESS,
     appName: appId,
   });
   const [loaded, setLoaded] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
   const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -58,10 +89,11 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         }));
       }, 100);
 
+      const scriptId = `app-script-${appId}-${Date.now()}`;
       const script = document.createElement('script');
-      script.src = `/dist-apps/${appMeta.entry}`;
+      script.src = `/dist-apps/${appMeta.entry}?t=${Date.now()}`;
       script.async = true;
-      script.id = `app-script-${appId}`;
+      script.id = scriptId;
 
       await new Promise<void>((resolve, reject) => {
         script.onload = () => resolve();
@@ -75,6 +107,8 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
       }
 
       await new Promise(resolve => setTimeout(resolve, 100));
+
+      loadedApps.set(appId, { scriptId, loadedAt: Date.now() });
 
       setProgress(p => ({ ...p, state: 'ready', progress: 100 }));
       setLoaded(true);
@@ -98,6 +132,21 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
     }
   }, [appId, notifyReady]);
 
+  const handleReload = useCallback(
+    (reloadedAppId: string) => {
+      if (reloadedAppId === appId) {
+        console.log(`[DynamicAppLoader] Reloading app ${appId}`);
+        clearLoadedApp(appId);
+        setLoaded(false);
+        setProgress({ ...INITIAL_PROGRESS, appName: appId });
+        setReloadKey(k => k + 1);
+      }
+    },
+    [appId],
+  );
+
+  useDynamicAppHMR(handleReload);
+
   useEffect(() => {
     mountedRef.current = true;
     loadApp();
@@ -109,7 +158,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         progressIntervalRef.current = null;
       }
     };
-  }, [loadApp]);
+  }, [loadApp, reloadKey]);
 
   if (progress.state === 'error') {
     return <DynamicAppLoadingScreen progress={progress} windowIcon={windowIcon} />;

@@ -13,33 +13,43 @@ export type OpenAppOptions = {
 
 /**
  * Returns a stable `openApp(appId, options?)` callback that looks up app
- * metadata, picks a random desktop position (unless overridden) and calls
- * `openWindow` on the desktop store.
+ * metadata from static or dynamic apps, picks a random desktop position
+ * (unless overridden) and calls `openWindow` on the desktop store.
  */
 export const useOpenApp = () => {
   const openWindow = useDesktopStore(state => state.openWindow);
+  const dynamicApps = useDesktopStore(state => state.dynamicApps);
   const adaptiveDimensions = useAdaptiveDimensions();
 
   return useCallback(
     (appId: string, { contentData, position }: OpenAppOptions = {}) => {
       const app = APPS.find(a => a.id === appId);
+      const dynamicApp = dynamicApps.find(a => a.id === appId);
       const { x, y } = position ?? randomWindowPosition();
       openWindow({
-        title: app?.name ?? appId.charAt(0).toUpperCase() + appId.slice(1),
+        title: app?.name ?? dynamicApp?.name ?? appId.charAt(0).toUpperCase() + appId.slice(1),
         content: appId,
-        icon: app?.icon,
+        icon: app?.icon ?? dynamicApp?.icon,
         fcIcon: app?.fcIcon,
         iconUrl: app?.iconUrl,
         iconColor: app?.iconColor,
-        canMaximize: app?.canMaximize,
+        canMaximize: app?.canMaximize ?? dynamicApp?.window?.canMaximize,
         x,
         y,
-        width: app?.defaultWidth ?? adaptiveDimensions.defaultWidth,
-        height: app?.defaultHeight ?? adaptiveDimensions.defaultHeight,
+        width:
+          app?.defaultWidth ?? dynamicApp?.window?.defaultWidth ?? adaptiveDimensions.defaultWidth,
+        height:
+          app?.defaultHeight ??
+          dynamicApp?.window?.defaultHeight ??
+          adaptiveDimensions.defaultHeight,
         minWidth:
-          app?.minWidth === false ? undefined : (app?.minWidth ?? adaptiveDimensions.minWidth),
+          app?.minWidth === false || dynamicApp?.window?.minWidth === false
+            ? undefined
+            : (app?.minWidth ?? dynamicApp?.window?.minWidth ?? adaptiveDimensions.minWidth),
         minHeight:
-          app?.minHeight === false ? undefined : (app?.minHeight ?? adaptiveDimensions.minHeight),
+          app?.minHeight === false || dynamicApp?.window?.minHeight === false
+            ? undefined
+            : (app?.minHeight ?? dynamicApp?.window?.minHeight ?? adaptiveDimensions.minHeight),
         contentData: {
           ...contentData,
           ...(app?.autoLoad ? { autoLoad: app.autoLoad } : {}),
@@ -47,6 +57,6 @@ export const useOpenApp = () => {
         alwaysOnTop: app?.alwaysOnTop,
       });
     },
-    [openWindow, adaptiveDimensions],
+    [openWindow, dynamicApps, adaptiveDimensions],
   );
 };

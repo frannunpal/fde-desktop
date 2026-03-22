@@ -2,6 +2,7 @@ import { serve } from 'bun';
 import { resolve } from 'path';
 import { handleFSRequest } from './routes/fs';
 import { handlePTYOpen, handlePTYMessage, handlePTYClose } from './routes/pty';
+import { handleHMROpen, handleHMRClose, handleHMRMessage, broadcastHMREvent } from './routes/hmr';
 import type { PTYData } from './types';
 
 const PORT = parseInt(process.env.PORT || '5173', 10);
@@ -33,10 +34,22 @@ async function handleAPIRequest(req: Request): Promise<Response> {
     );
   }
 
+  // HMR broadcast endpoint (called by apps-builder)
+  if (url.pathname === '/api/hmr/broadcast' && req.method === 'POST') {
+    try {
+      const body = await req.json();
+      broadcastHMREvent(body as { type: 'reload' | 'update'; appId: string; timestamp: number });
+      return new Response('OK', { status: 200 });
+    } catch (err) {
+      console.error('[Server] HMR broadcast error:', err);
+      return new Response('Bad Request', { status: 400 });
+    }
+  }
+
   return new Response('Not Found', { status: 404 });
 }
 
-serve<PTYData>({
+serve<{ type: 'pty' | 'hmr'; wsData: unknown }>({
   port: PORT,
 
   async fetch(req, server) {
@@ -45,7 +58,18 @@ serve<PTYData>({
     // WebSocket for PTY
     if (url.pathname === '/api/pty') {
       const upgraded = server.upgrade(req, {
-        data: { process: null } satisfies PTYData,
+        data: { type: 'pty' as const, wsData: { process: null } },
+      });
+      if (!upgraded) {
+        return new Response('WebSocket upgrade failed', { status: 400 });
+      }
+      return undefined;
+    }
+
+    // WebSocket for HMR
+    if (url.pathname === '/api/hmr') {
+      const upgraded = server.upgrade(req, {
+        data: { type: 'hmr' as const, wsData: { id: crypto.randomUUID() } },
       });
       if (!upgraded) {
         return new Response('WebSocket upgrade failed', { status: 400 });
@@ -85,9 +109,27 @@ serve<PTYData>({
   },
 
   websocket: {
-    open: handlePTYOpen,
-    message: handlePTYMessage,
-    close: handlePTYClose,
+    open(ws) {
+      if (ws.data.type === 'pty') {
+        handlePTYOpen(ws as unknown as Parameters<typeof handlePTYOpen>[0]);
+      } else {
+        handleHMROpen(ws as unknown as Parameters<typeof handleHMROpen>[0]);
+      }
+    },
+    message(ws, message) {
+      if (ws.data.type === 'pty') {
+        handlePTYMessage(ws as unknown as Parameters<typeof handlePTYMessage>[0], message);
+      } else {
+        handleHMRMessage(ws as unknown as Parameters<typeof handleHMRMessage>[0], message);
+      }
+    },
+    close(ws) {
+      if (ws.data.type === 'pty') {
+        handlePTYClose(ws as unknown as Parameters<typeof handlePTYClose>[0]);
+      } else {
+        handleHMRClose(ws as unknown as Parameters<typeof handleHMRClose>[0]);
+      }
+    },
   },
 
   error(error) {
@@ -96,4 +138,7 @@ serve<PTYData>({
 });
 
 console.log(`[Server] Listening on http://localhost:${PORT}`);
+console.log('[Server] WebSocket endpoints:');
+console.log('[Server]   - /api/pty (PTY terminal)');
+console.log('[Server]   - /api/hmr (Hot Module Replacement)');
 console.log('[Server] Press Ctrl+C to stop');

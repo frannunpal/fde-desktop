@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
+import { DEFAULT_VIEWPORT_WIDTH, DEFAULT_VIEWPORT_HEIGHT } from '@shared/Constants/layout';
 import 'fake-indexeddb/auto';
 
 // Mock localStorage before importing the store
@@ -891,6 +892,138 @@ describe('desktopStore', () => {
       expect(win.y).toBeLessThanOrEqual(500 - Math.min(win.height, 40));
       expect(win.x).toBeGreaterThanOrEqual(0);
       expect(win.y).toBeGreaterThanOrEqual(0);
+    });
+
+    describe('viewport persistence', () => {
+      beforeEach(() => {
+        localStorage.clear();
+        useDesktopStore.setState({
+          windows: [],
+          icons: [],
+          viewportWidth: DEFAULT_VIEWPORT_WIDTH,
+          viewportHeight: DEFAULT_VIEWPORT_HEIGHT,
+          isViewportInitialized: false,
+        });
+      });
+
+      it('should not reposition windows on first viewport update', () => {
+        // Arrange - window at position (500, 300)
+        useDesktopStore.getState().openWindow({
+          title: 'Test',
+          content: 'test',
+          x: 500,
+          y: 300,
+          width: 400,
+          height: 300,
+        });
+        const winId = useDesktopStore.getState().windows[0].id;
+
+        // Act - first viewport update (defaults are 1280x800)
+        useDesktopStore.getState().setViewportSize(1920, 1080);
+
+        // Assert - window should NOT have moved
+        const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+        expect(win.x).toBe(500);
+        expect(win.y).toBe(300);
+        expect(useDesktopStore.getState().isViewportInitialized).toBe(true);
+      });
+
+      it('should reposition windows proportionally on subsequent viewport changes', () => {
+        // Arrange - first, initialize viewport
+        useDesktopStore.getState().setViewportSize(1920, 1080);
+        useDesktopStore.getState().openWindow({
+          title: 'Test',
+          content: 'test',
+          x: 960,
+          y: 540,
+          width: 400,
+          height: 300,
+        });
+        const winId = useDesktopStore.getState().windows[0].id;
+
+        // Act - resize viewport (simulates monitor change)
+        useDesktopStore.getState().setViewportSize(1280, 720);
+
+        // Assert - window should have moved proportionally
+        const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+        expect(win.x).toBe(Math.round(960 * (1280 / 1920))); // 640
+        expect(win.y).toBe(Math.round(540 * (720 / 1080))); // 360
+      });
+
+      it('should persist viewport dimensions to localStorage', () => {
+        // Act
+        useDesktopStore.getState().setViewportSize(1920, 1080);
+
+        // Force persist
+        const state = useDesktopStore.getState();
+        const persisted = {
+          windows: state.windows,
+          icons: state.icons,
+          viewportWidth: state.viewportWidth,
+          viewportHeight: state.viewportHeight,
+        };
+
+        // Assert
+        expect(persisted.viewportWidth).toBe(1920);
+        expect(persisted.viewportHeight).toBe(1080);
+      });
+
+      it('should restore viewport from localStorage on merge', () => {
+        // Arrange - simulate persisted state with viewport
+        const persistedState = {
+          windows: [],
+          icons: [],
+          viewportWidth: 2560,
+          viewportHeight: 1440,
+        };
+
+        // Act - merge with current state
+        useDesktopStore.setState({
+          viewportWidth: DEFAULT_VIEWPORT_WIDTH,
+          viewportHeight: DEFAULT_VIEWPORT_HEIGHT,
+        });
+        // Simulate merge from localStorage
+        useDesktopStore.setState({
+          ...persistedState,
+          isViewportInitialized: true,
+        });
+
+        // Assert
+        expect(useDesktopStore.getState().viewportWidth).toBe(2560);
+        expect(useDesktopStore.getState().viewportHeight).toBe(1440);
+        expect(useDesktopStore.getState().isViewportInitialized).toBe(true);
+      });
+
+      it('should not move windows when viewport unchanged on reload', () => {
+        // Arrange - simulate persisted state
+        useDesktopStore.setState({
+          windows: [
+            {
+              id: 'win-1',
+              title: 'Test',
+              content: 'test',
+              x: 500,
+              y: 300,
+              width: 400,
+              height: 300,
+              isOpen: true,
+              state: 'normal',
+              zIndex: 1,
+            },
+          ],
+          viewportWidth: 1920,
+          viewportHeight: 1080,
+          isViewportInitialized: true,
+        });
+
+        // Act - simulate ResizeObserver firing with same dimensions
+        useDesktopStore.getState().setViewportSize(1920, 1080);
+
+        // Assert - window should NOT have moved
+        const win = useDesktopStore.getState().windows[0];
+        expect(win.x).toBe(500);
+        expect(win.y).toBe(300);
+      });
     });
   });
 

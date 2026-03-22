@@ -76,8 +76,13 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
-        ws: true, // WebSocket support for PTY
+        // WebSocket handled separately via Bun server, not Vite proxy
+        ws: false,
       },
+    },
+    // Ignore dist-apps from Vite's HMR to prevent full page reloads
+    watch: {
+      ignored: ['**/dist-apps/**'],
     },
   },
   // Configure static file serving for dist-apps

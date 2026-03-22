@@ -14,12 +14,19 @@ import {
 } from 'fs';
 import { join, basename } from 'path';
 import { execSync } from 'child_process';
+import { createHash } from 'crypto';
 
 const APPS_DIR = process.env.APPS_PATH || join(import.meta.dir, '..', 'apps');
 const DIST_DIR = process.env.APPS_DIST || join(import.meta.dir, '..', 'dist-apps');
 const WATCH_MODE = process.argv.includes('--watch');
 const CLEAN_MODE = process.argv.includes('--clean');
 const VERBOSE = process.env.VERBOSE === 'true';
+const HMR_PORT = process.env.HMR_PORT || '3001';
+
+// Cache of file hashes for change detection
+const fileHashCache = new Map<string, string>();
+// Cache of app hashes for polling mode
+const appHashCache = new Map<string, string>();
 
 function log(msg: string) {
   console.log(`\x1b[32m[Builder]\x1b[0m ${msg}`);
@@ -76,6 +83,89 @@ interface AppsManifest {
     entry: string;
     window: Record<string, unknown>;
   }>;
+}
+
+// Compute hash of all source files in an app
+function computeAppHash(app: AppEntry): string {
+  const hash = createHash('md5');
+
+  // Hash manifest
+  const manifestPath = join(app.dir, 'manifest.json');
+  if (existsSync(manifestPath)) {
+    hash.update(readFileSync(manifestPath));
+  }
+
+  // Recursively hash all files in src/
+  function hashDirectory(dir: string): void {
+    if (!existsSync(dir)) return;
+
+    const entries = readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        hashDirectory(path);
+      } else if (
+        entry.isFile() &&
+        !entry.name.endsWith('.test.ts') &&
+        !entry.name.endsWith('.test.tsx')
+      ) {
+        hash.update(readFileSync(path));
+      }
+    }
+  }
+
+  const srcDir = join(app.dir, 'src');
+  hashDirectory(srcDir);
+
+  // Hash package.json if exists
+  const pkgPath = join(app.dir, 'package.json');
+  if (existsSync(pkgPath)) {
+    hash.update(readFileSync(pkgPath));
+  }
+
+  // Hash vite.config if exists
+  const vitePath = join(app.dir, 'vite.config.ts');
+  if (existsSync(vitePath)) {
+    hash.update(readFileSync(vitePath));
+  }
+
+  return hash.digest('hex');
+}
+
+// Check if app has changed since last build
+function hasAppChanged(app: AppEntry): boolean {
+  const currentHash = computeAppHash(app);
+  const prevHash = appHashCache.get(app.id);
+
+  if (currentHash !== prevHash) {
+    appHashCache.set(app.id, currentHash);
+    return true;
+  }
+  return false;
+}
+
+// Notify HMR server about app reload
+async function notifyHMRSync(appId: string): Promise<void> {
+  try {
+    const response = await fetch(`http://localhost:${HMR_PORT}/api/hmr/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'reload',
+        appId,
+        timestamp: Date.now(),
+      }),
+    });
+
+    if (response.ok) {
+      info(`HMR notification sent for ${appId}`);
+    } else {
+      warn(`HMR notification failed for ${appId}: ${response.status}`);
+    }
+  } catch (err) {
+    // HMR server might not be running, that's OK
+    info(`HMR server not available: ${err}`);
+  }
 }
 
 function discoverApps(): AppEntry[] {
@@ -248,19 +338,33 @@ function clean(): void {
 
 async function watch(): Promise<void> {
   // Try to load chokidar
+  // @ts-ignore - chokidar is optional, we have a polling fallback
   let chokidar: any;
   try {
+    // @ts-ignore
     chokidar = await import('chokidar');
   } catch {
-    warn('chokidar not installed, falling back to polling (5 second interval)');
+    warn('chokidar not installed, falling back to hash-based polling (5 second interval)');
 
-    // Polling fallback
-    setInterval(() => {
+    // Hash-based polling fallback (much better than always rebuilding)
+    log('Using hash-based change detection...');
+    setInterval(async () => {
       const apps = discoverApps();
+      let hasChanges = false;
+
       for (const app of apps) {
-        buildApp(app);
+        if (hasAppChanged(app)) {
+          log(`Change detected in ${app.id}`);
+          if (buildApp(app)) {
+            hasChanges = true;
+            await notifyHMRSync(app.id);
+          }
+        }
       }
-      generateManifest(apps);
+
+      if (hasChanges) {
+        generateManifest(apps);
+      }
     }, 5000);
 
     return;
@@ -274,7 +378,7 @@ async function watch(): Promise<void> {
     awaitWriteFinish: true,
   });
 
-  watcher.on('change', (filePath: string) => {
+  watcher.on('change', async (filePath: string) => {
     const parts = filePath.split(/[/\\]/);
     const appsIndex = parts.indexOf('apps');
     if (appsIndex === -1 || appsIndex + 1 >= parts.length) {
@@ -285,9 +389,10 @@ async function watch(): Promise<void> {
     if (appId) {
       log(`Change detected in ${appId}`);
       const app = discoverApps().find(a => a.id === appId);
-      if (app) {
+      if (app && hasAppChanged(app)) {
         if (buildApp(app)) {
           generateManifest(discoverApps());
+          await notifyHMRSync(appId);
         }
       }
     }

@@ -1227,7 +1227,7 @@ function y(e, ...t) {
       n,
       11,
       [
-        // eslint-disable-next-line no-restricted-syntax
+         
         e + t.map((r) => {
           var i, c;
           return (c = (i = r.toString) == null ? void 0 : i.call(r)) != null ? c : JSON.stringify(r);
@@ -1548,7 +1548,7 @@ function xo(e, t) {
   var n, o;
   Ne = e, Ne ? (Ne.enabled = !0, $t.forEach(({ event: s, args: r }) => Ne.emit(s, ...r)), $t = []) : /* handle late devtools injection - only do this if we are in an actual */ /* browser environment to avoid the timer handle stalling test runner exit */ /* (#4815) */ typeof window < "u" && // some envs mock window but not fully
   window.HTMLElement && // also exclude jsdom
-  // eslint-disable-next-line no-restricted-syntax
+   
   !((o = (n = window.navigator) == null ? void 0 : n.userAgent) != null && o.includes("jsdom")) ? ((t.__VUE_DEVTOOLS_HOOK_REPLAY__ = t.__VUE_DEVTOOLS_HOOK_REPLAY__ || []).push((r) => {
     xo(r, t);
   }), setTimeout(() => {

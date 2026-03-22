@@ -10,6 +10,7 @@ import {
   updateLauncherFolder as updateFolder,
 } from '@domain/Entities/LauncherFolder';
 import { DEFAULT_LAUNCHER_FOLDERS } from '@shared/Constants/launcherFolders';
+import { fetchAppManifest } from '@shared/Constants/dynamicApps';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import { sortDesktopIconsByMode } from '@/Shared/Utils/sortNodes';
@@ -226,6 +227,18 @@ export const useDesktopStore = create<DesktopState>()(
             isFsReady: true,
           });
 
+          // Load dynamic apps manifest first
+          let dynamicAppsData: Awaited<ReturnType<typeof fetchAppManifest>> = null;
+          try {
+            dynamicAppsData = await fetchAppManifest();
+            if (dynamicAppsData?.apps?.length) {
+              set({ dynamicApps: dynamicAppsData.apps });
+              console.log(`[DesktopStore] Loaded ${dynamicAppsData.apps.length} dynamic apps`);
+            }
+          } catch (error) {
+            console.warn('[DesktopStore] Failed to load dynamic apps manifest:', error);
+          }
+
           // Seed app icons first so file icons don't overlap them (reverse alphabetical order)
           for (const appId of DESKTOP_APPS_ORDER) {
             const app = APPS.find(a => a.id === appId);
@@ -238,6 +251,21 @@ export const useDesktopStore = create<DesktopState>()(
                   get().viewportHeight,
                 ),
               });
+            }
+          }
+
+          // Add dynamic app icons to desktop
+          if (dynamicAppsData?.apps?.length) {
+            for (const app of dynamicAppsData.apps) {
+              if (!get().icons.some(ic => ic.appId === app.id)) {
+                set({
+                  icons: appendDesktopIcon(
+                    get().icons,
+                    { name: app.name, icon: app.icon, appId: app.id },
+                    get().viewportHeight,
+                  ),
+                });
+              }
             }
           }
 
@@ -506,13 +534,22 @@ export const useDesktopStore = create<DesktopState>()(
       // ── Viewport ────────────────────────────────────────────────────────────
       viewportWidth: DEFAULT_VIEWPORT_WIDTH,
       viewportHeight: DEFAULT_VIEWPORT_HEIGHT,
+      isViewportInitialized: false,
 
       setViewportSize: (width, height) => {
         const oldWidth = get().viewportWidth;
         const oldHeight = get().viewportHeight;
+        const isInitialized = get().isViewportInitialized;
+
         if (oldWidth === width && oldHeight === height) return;
 
         set({ viewportWidth: width, viewportHeight: height });
+
+        // First time: just mark as initialized, don't reposition anything
+        if (!isInitialized) {
+          set({ isViewportInitialized: true });
+          return;
+        }
 
         // ── Recalculate icon positions if the number of rows changed ──
         if (oldHeight !== height) {
@@ -656,6 +693,13 @@ export const useDesktopStore = create<DesktopState>()(
           ),
         }));
       },
+
+      // ── Dynamic apps ───────────────────────────────────────────────────────
+      dynamicApps: [],
+
+      setDynamicApps: apps => {
+        set({ dynamicApps: apps });
+      },
     }),
     {
       name: 'fran-desktop',
@@ -666,6 +710,8 @@ export const useDesktopStore = create<DesktopState>()(
         desktopSortMode: state.desktopSortMode,
         filesSortMode: state.filesSortMode,
         launcherFolders: state.launcherFolders,
+        viewportWidth: state.viewportWidth,
+        viewportHeight: state.viewportHeight,
       }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DesktopState>;
@@ -674,20 +720,28 @@ export const useDesktopStore = create<DesktopState>()(
           .filter(w => !TRANSIENT_WINDOWS.includes(w.content))
           .map(w => {
             const app = APPS.find(a => a.id === w.content);
+            const dynamicApp = (p.dynamicApps ?? current.dynamicApps)?.find(
+              a => a.id === w.content,
+            );
             return {
               ...w,
-              icon: w.icon ?? app?.icon,
+              icon: w.icon ?? app?.icon ?? dynamicApp?.icon,
               fcIcon: w.fcIcon ?? app?.fcIcon,
+              iconUrl: w.iconUrl ?? app?.iconUrl,
               iconColor: app?.iconColor,
-              canMaximize: app?.canMaximize,
+              canMaximize: app?.canMaximize ?? dynamicApp?.window?.canMaximize,
               minWidth:
-                app?.minWidth === false
+                app?.minWidth === false || dynamicApp?.window?.minWidth === false
                   ? undefined
-                  : (app?.minWidth ?? DEFAULT_WINDOW_DIMENSIONS.minWidth),
+                  : (app?.minWidth ??
+                    dynamicApp?.window?.minWidth ??
+                    DEFAULT_WINDOW_DIMENSIONS.minWidth),
               minHeight:
-                app?.minHeight === false
+                app?.minHeight === false || dynamicApp?.window?.minHeight === false
                   ? undefined
-                  : (app?.minHeight ?? DEFAULT_WINDOW_DIMENSIONS.minHeight),
+                  : (app?.minHeight ??
+                    dynamicApp?.window?.minHeight ??
+                    DEFAULT_WINDOW_DIMENSIONS.minHeight),
             };
           });
         windowManager.loadWindows(mergedWindows);
@@ -699,11 +753,18 @@ export const useDesktopStore = create<DesktopState>()(
           (a, b) => a.order - b.order,
         );
 
+        // Viewport: mark as initialized if we have persisted values
+        const hasPersistedViewport = p.viewportWidth != null && p.viewportHeight != null;
+
         return {
           ...current,
           ...p,
           windows: mergedWindows,
           launcherFolders: mergedLauncherFolders,
+          // Use persisted viewport or defaults, mark initialized if we have persisted values
+          viewportWidth: p.viewportWidth ?? current.viewportWidth,
+          viewportHeight: p.viewportHeight ?? current.viewportHeight,
+          isViewportInitialized: hasPersistedViewport ? true : current.isViewportInitialized,
         };
       },
     },

@@ -1,5 +1,5 @@
 import { type FC } from 'react';
-import { Center, Progress, Stack, Text } from '@mantine/core';
+import { Center, Progress, Stack, Text, useMantineTheme } from '@mantine/core';
 import type { LoadingProgress } from '@/Shared/Types/LoadingState';
 
 export interface DynamicAppLoadingScreenProps {
@@ -11,6 +11,8 @@ export const DynamicAppLoadingScreen: FC<DynamicAppLoadingScreenProps> = ({
   progress,
   windowIcon,
 }) => {
+  const theme = useMantineTheme();
+
   const getStateLabel = () => {
     switch (progress.state) {
       case 'fetching':
@@ -31,7 +33,7 @@ export const DynamicAppLoadingScreen: FC<DynamicAppLoadingScreenProps> = ({
   const getProgressColor = () => {
     if (progress.state === 'error') return 'red';
     if (progress.state === 'ready') return 'green';
-    return 'blue';
+    return theme.primaryColor;
   };
 
   return (

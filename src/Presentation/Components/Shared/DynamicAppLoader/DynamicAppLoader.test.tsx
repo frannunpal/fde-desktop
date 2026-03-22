@@ -9,6 +9,11 @@ import * as dynamicApps from '@shared/Constants/dynamicApps';
 
 vi.mock('@shared/Constants/dynamicApps', () => ({
   fetchAppManifest: vi.fn(),
+  clearManifestCache: vi.fn(),
+}));
+
+vi.mock('@shared/Hooks/useDynamicAppHMR', () => ({
+  useDynamicAppHMR: vi.fn(),
 }));
 
 describe('DynamicAppLoader', () => {

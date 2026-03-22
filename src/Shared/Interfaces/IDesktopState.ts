@@ -8,6 +8,7 @@ import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
 import type { FsManifest } from '@/Shared/Interfaces/IFileSystem';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import type { LauncherFolder, LauncherFolderInput } from '@domain/Entities/LauncherFolder';
+import type { DynamicAppManifest } from '@shared/Constants/dynamicApps';
 
 export type ClipboardAction = 'copy' | 'cut' | null;
 
@@ -77,6 +78,7 @@ export interface DesktopState {
   // Viewport slice
   viewportWidth: number;
   viewportHeight: number;
+  isViewportInitialized: boolean;
   setViewportSize: (width: number, height: number) => void;
 
   // Sort slice
@@ -97,6 +99,10 @@ export interface DesktopState {
   moveLauncherFolder: (id: string, newOrder: number) => void;
   addAppToFolder: (appId: string, folderId: string) => void;
   removeAppFromFolder: (appId: string, folderId: string) => void;
+
+  // Dynamic apps slice
+  dynamicApps: DynamicAppManifest[];
+  setDynamicApps: (apps: DynamicAppManifest[]) => void;
 }
 
 export interface NotificationItem {

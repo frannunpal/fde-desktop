@@ -13,9 +13,12 @@ import { useCollapsible } from '@presentation/Hooks/useCollapsible';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import CollapsibleSection from '@presentation/Components/Shared/CollapsibleSection/CollapsibleSection';
 import { APPS, type AppEntry } from '@shared/Constants/apps';
+import { type DynamicAppManifest } from '@shared/Constants/dynamicApps';
 import type { LauncherProps } from '@/Shared/Interfaces/IComponentProps';
 import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
 import classes from './Launcher.module.css';
+
+const CUSTOM_APPS_FOLDER_ID = 'launcher-folder-custom-apps';
 
 interface AppButtonProps {
   appId: string;
@@ -46,6 +49,28 @@ const AppButton: FC<AppButtonProps> = ({ appId, app, onOpen }) => {
   );
 };
 
+interface DynamicAppButtonProps {
+  app: DynamicAppManifest;
+  onOpen: (appId: string) => void;
+}
+
+const DynamicAppButton: FC<DynamicAppButtonProps> = ({ app, onOpen }) => {
+  return (
+    <button
+      key={app.id}
+      className={classes.appButton}
+      onClick={() => onOpen(app.id)}
+      role="menuitem"
+      aria-label={app.name}
+    >
+      <span className={classes.appIcon}>
+        <AppIcon fallback={app.icon} />
+      </span>
+      <Text size="sm">{app.name}</Text>
+    </button>
+  );
+};
+
 interface FolderSectionProps {
   folder: LauncherFolder;
   isExpanded: boolean;
@@ -72,6 +97,29 @@ const FolderSection: FC<FolderSectionProps> = ({ folder, isExpanded, apps, onTog
   );
 };
 
+interface DynamicAppsFolderProps {
+  isExpanded: boolean;
+  apps: DynamicAppManifest[];
+  onToggle: () => void;
+  onOpen: (appId: string) => void;
+}
+
+const DynamicAppsFolder: FC<DynamicAppsFolderProps> = ({ isExpanded, apps, onToggle, onOpen }) => {
+  return (
+    <CollapsibleSection
+      key={CUSTOM_APPS_FOLDER_ID}
+      title="Custom Apps"
+      fcIcon="FcExtension"
+      expanded={isExpanded}
+      onToggle={onToggle}
+    >
+      {apps.map(app => (
+        <DynamicAppButton key={app.id} app={app} onOpen={onOpen} />
+      ))}
+    </CollapsibleSection>
+  );
+};
+
 const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => {
   const icon = useFcIconElement(fcIcon, { size: 22, style: { display: 'block' } });
   const [open, setOpen] = useState(false);
@@ -79,6 +127,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   const openApp = useOpenApp();
   const taskbar = useSettingsStore(state => state.theme.taskbar);
   const launcherFolders = useDesktopStore(state => state.launcherFolders);
+  const dynamicApps = useDesktopStore(state => state.dynamicApps);
   const { panelVariants } = useAnimationDuration();
   const rootRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -129,6 +178,12 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
       });
   }, [launcherFolders, searchQuery, allApps]);
 
+  const filteredDynamicApps = useMemo(() => {
+    if (!searchQuery.trim()) return dynamicApps;
+    const query = searchQuery.toLowerCase();
+    return dynamicApps.filter(app => app.name.toLowerCase().includes(query));
+  }, [dynamicApps, searchQuery]);
+
   useEffect(() => {
     if (searchQuery.trim() && open) {
       const folderIdsWithMatches = filteredFolders.map(f => f.id);
@@ -137,8 +192,11 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
           toggle(id);
         }
       });
+      if (filteredDynamicApps.length > 0 && !expanded.has(CUSTOM_APPS_FOLDER_ID)) {
+        toggle(CUSTOM_APPS_FOLDER_ID);
+      }
     }
-  }, [searchQuery, filteredFolders, open, expanded, toggle]);
+  }, [searchQuery, filteredFolders, filteredDynamicApps, open, expanded, toggle]);
 
   useEffect(() => {
     if (!open) {
@@ -274,6 +332,15 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                 );
               })}
 
+              {dynamicApps.length > 0 && (
+                <DynamicAppsFolder
+                  isExpanded={expanded.has(CUSTOM_APPS_FOLDER_ID)}
+                  apps={filteredDynamicApps}
+                  onToggle={() => handleToggleFolder(CUSTOM_APPS_FOLDER_ID)}
+                  onOpen={handleOpen}
+                />
+              )}
+
               {filteredAppsWithoutFolder.length > 0 && (
                 <div className={classes.appsSection}>
                   {filteredAppsWithoutFolder.map(app => (
@@ -281,6 +348,15 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                   ))}
                 </div>
               )}
+
+              {searchQuery &&
+                filteredAppsWithoutFolder.length === 0 &&
+                filteredFolders.length === 0 &&
+                filteredDynamicApps.length === 0 && (
+                  <Text size="sm" c="dimmed" ta="center" mt="md">
+                    No apps found
+                  </Text>
+                )}
 
               {searchQuery &&
                 filteredAppsWithoutFolder.length === 0 &&
