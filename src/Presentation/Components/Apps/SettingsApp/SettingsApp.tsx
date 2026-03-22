@@ -1,6 +1,7 @@
 import { type FC, useCallback, useState, useRef, useEffect } from 'react';
 import { Card, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { getVersionString } from '@shared/Constants/version';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
@@ -232,35 +233,40 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         {ActiveSection ? (
           <ActiveSection />
         ) : (
-          <div className={classes.overviewPadding}>
-            <Text fw={500} mb="md" size="sm" c="dimmed">
-              {t('all')}
+          <Stack className={classes.overviewPadding} h="100%" justify="space-between" gap={0}>
+            <div>
+              <Text fw={500} mb="md" size="sm" c="dimmed">
+                {t('all')}
+              </Text>
+              <SimpleGrid cols={2} spacing="sm">
+                {SETTINGS_SECTIONS.map(section => (
+                  <Card
+                    key={section.id}
+                    withBorder
+                    padding="md"
+                    radius="md"
+                    className={classes.sectionCard}
+                    onClick={() => handleSelectSection(section.id)}
+                    role="button"
+                    aria-label={`Open ${section.label} settings`}
+                  >
+                    <Stack gap={6} align="flex-start">
+                      <AppIcon fcIcon={section.fcIcon} size={28} />
+                      <Text size="sm" fw={500}>
+                        {t(`sections.${section.id}.label`)}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {t(`sections.${section.id}.description`)}
+                      </Text>
+                    </Stack>
+                  </Card>
+                ))}
+              </SimpleGrid>
+            </div>
+            <Text size="xs" c="dimmed" ta="center" className={classes.versionFooter}>
+              {getVersionString()}
             </Text>
-            <SimpleGrid cols={2} spacing="sm">
-              {SETTINGS_SECTIONS.map(section => (
-                <Card
-                  key={section.id}
-                  withBorder
-                  padding="md"
-                  radius="md"
-                  className={classes.sectionCard}
-                  onClick={() => handleSelectSection(section.id)}
-                  role="button"
-                  aria-label={`Open ${section.label} settings`}
-                >
-                  <Stack gap={6} align="flex-start">
-                    <AppIcon fcIcon={section.fcIcon} size={28} />
-                    <Text size="sm" fw={500}>
-                      {t(`sections.${section.id}.label`)}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {t(`sections.${section.id}.description`)}
-                    </Text>
-                  </Stack>
-                </Card>
-              ))}
-            </SimpleGrid>
-          </div>
+          </Stack>
         )}
       </main>
     </div>

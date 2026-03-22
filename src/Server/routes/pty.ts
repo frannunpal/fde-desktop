@@ -21,7 +21,6 @@ export function handlePTYOpen(ws: ServerWebSocket<PTYData>): void {
   ws.send(JSON.stringify({ type: 'ready', cwd: WORKSPACE_PATH }));
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function handlePTYMessage(
   ws: ServerWebSocket<PTYData>,
   message: string | Buffer,

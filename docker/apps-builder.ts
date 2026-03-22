@@ -3,7 +3,15 @@
 // No requiere jq ni bash - usa Bun para JSON
 // Usage: bun run docker/apps-builder.js [--watch] [--clean]
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync, statSync } from 'fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  copyFileSync,
+  statSync,
+} from 'fs';
 import { join, basename } from 'path';
 import { execSync } from 'child_process';
 
@@ -103,8 +111,9 @@ function discoverApps(): AppEntry[] {
       dir: join(APPS_DIR, entry.name),
       manifest,
       hasOwnDeps: existsSync(join(APPS_DIR, entry.name, 'package.json')),
-      hasViteConfig: existsSync(join(APPS_DIR, entry.name, 'vite.config.ts')) ||
-                     existsSync(join(APPS_DIR, entry.name, 'vite.config.js')),
+      hasViteConfig:
+        existsSync(join(APPS_DIR, entry.name, 'vite.config.ts')) ||
+        existsSync(join(APPS_DIR, entry.name, 'vite.config.js')),
     });
   }
 
@@ -213,7 +222,7 @@ function generateManifest(apps: AppEntry[]): void {
 
 function clean(): void {
   log(`Cleaning ${DIST_DIR}...`);
-  
+
   if (existsSync(DIST_DIR)) {
     try {
       // Remove all contents
@@ -233,7 +242,7 @@ function clean(): void {
       warn(`Could not fully clean ${DIST_DIR}: ${err}`);
     }
   }
-  
+
   mkdirSync(DIST_DIR, { recursive: true });
 }
 
@@ -244,7 +253,7 @@ async function watch(): Promise<void> {
     chokidar = await import('chokidar');
   } catch {
     warn('chokidar not installed, falling back to polling (5 second interval)');
-    
+
     // Polling fallback
     setInterval(() => {
       const apps = discoverApps();
@@ -253,7 +262,7 @@ async function watch(): Promise<void> {
       }
       generateManifest(apps);
     }, 5000);
-    
+
     return;
   }
 
@@ -337,7 +346,7 @@ function main(): void {
 
   // Discover apps
   const apps = discoverApps();
-  
+
   if (apps.length === 0) {
     warn('No apps found');
     const manifest: AppsManifest = {
@@ -346,7 +355,7 @@ function main(): void {
       apps: [],
     };
     writeFileSync(join(DIST_DIR, 'apps-manifest.json'), JSON.stringify(manifest, null, 2));
-    
+
     if (!WATCH_MODE) {
       log('Build complete (no apps)');
     }
