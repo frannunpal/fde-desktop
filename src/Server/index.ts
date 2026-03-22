@@ -4,6 +4,7 @@ import { handleFSRequest } from './routes/fs';
 import { handlePTYOpen, handlePTYMessage, handlePTYClose } from './routes/pty';
 import { handleHMROpen, handleHMRClose, handleHMRMessage, broadcastHMREvent } from './routes/hmr';
 import type { PTYData } from './types';
+import type { HMRMessage } from './routes/hmr';
 
 const PORT = parseInt(process.env.PORT || '5173', 10);
 const IS_DOCKER = process.env.IN_DOCKER === 'true';
@@ -38,7 +39,7 @@ async function handleAPIRequest(req: Request): Promise<Response> {
   if (url.pathname === '/api/hmr/broadcast' && req.method === 'POST') {
     try {
       const body = await req.json();
-      broadcastHMREvent(body as { type: 'reload' | 'update'; appId: string; timestamp: number });
+      broadcastHMREvent(body as HMRMessage);
       return new Response('OK', { status: 200 });
     } catch (err) {
       console.error('[Server] HMR broadcast error:', err);

@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { toMantineTheme } from '@infrastructure/Adapters/MantineThemeAdapter';
+import { initializeFranApi, isFranApiInitialized } from '@infrastructure/Adapters/FranApiAdapter';
 import DesktopArea from '@presentation/Components/DesktopArea/DesktopArea';
 import Window from '@presentation/Components/Window/Window';
 import Taskbar from '@presentation/Components/Taskbar/Taskbar';
@@ -39,6 +40,14 @@ function App() {
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
+
+  // Initialize FranAPI before any app can use it
+  useEffect(() => {
+    if (!isFranApiInitialized()) {
+      console.log('[App] Initializing FranAPI...');
+      initializeFranApi();
+    }
+  }, []);
 
   // Hide initial loader once filesystem is ready
   useEffect(() => {

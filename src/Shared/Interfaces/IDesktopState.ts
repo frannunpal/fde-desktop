@@ -103,6 +103,8 @@ export interface DesktopState {
   // Dynamic apps slice
   dynamicApps: DynamicAppManifest[];
   setDynamicApps: (apps: DynamicAppManifest[]) => void;
+  handleDynamicAppRegistered: (manifest: DynamicAppManifest) => void;
+  handleDynamicAppUnregistered: (appId: string) => void;
 }
 
 export interface NotificationItem {

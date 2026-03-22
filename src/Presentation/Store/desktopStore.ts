@@ -10,13 +10,14 @@ import {
   updateLauncherFolder as updateFolder,
 } from '@domain/Entities/LauncherFolder';
 import { DEFAULT_LAUNCHER_FOLDERS } from '@shared/Constants/launcherFolders';
-import { fetchAppManifest } from '@shared/Constants/dynamicApps';
+import { fetchAppManifest, type DynamicAppManifest } from '@shared/Constants/dynamicApps';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import { sortDesktopIconsByMode } from '@/Shared/Utils/sortNodes';
 import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { sortDesktopIcons } from '@/Shared/Utils/sortNodes';
+import { useDynamicAppStore } from './dynamicAppStore';
 import {
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
@@ -699,6 +700,46 @@ export const useDesktopStore = create<DesktopState>()(
 
       setDynamicApps: apps => {
         set({ dynamicApps: apps });
+      },
+
+      handleDynamicAppRegistered: (manifest: DynamicAppManifest) => {
+        set(state => {
+          if (state.dynamicApps.some(a => a.id === manifest.id)) {
+            return state;
+          }
+          return { dynamicApps: [...state.dynamicApps, manifest] };
+        });
+
+        const existingIcon = get().icons.find(ic => ic.appId === manifest.id);
+        if (!existingIcon) {
+          set(state => ({
+            icons: appendDesktopIcon(
+              state.icons,
+              {
+                name: manifest.name,
+                icon: manifest.icon || 'FcDataSheet',
+                appId: manifest.id,
+              },
+              state.viewportHeight,
+            ),
+          }));
+        }
+      },
+
+      handleDynamicAppUnregistered: (appId: string) => {
+        set(state => ({
+          dynamicApps: state.dynamicApps.filter(a => a.id !== appId),
+        }));
+
+        set(state => ({
+          icons: state.icons.filter(ic => ic.appId !== appId),
+        }));
+
+        get()
+          .windows.filter(w => w.content === appId)
+          .forEach(w => get().closeWindow(w.id));
+
+        useDynamicAppStore.getState().clearApp(appId);
       },
     }),
     {

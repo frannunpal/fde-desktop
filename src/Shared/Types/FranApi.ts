@@ -81,6 +81,9 @@ export interface FranDesktopAPI {
     callback: (data: FranEventPayloads[T]) => void,
   ) => () => void;
   off: <T extends FranEventType>(event: T, callback: (data: FranEventPayloads[T]) => void) => void;
+
+  appReady: (appId: string) => void;
+  registerAppInstance: (appId: string, instance: unknown) => void;
 }
 
 declare global {

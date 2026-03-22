@@ -4,6 +4,8 @@
 
 Dynamic apps are standalone applications that run inside fran-desktop windows. Each app is compiled independently with its own dependencies (React, Preact, Vue, etc.) and communicates with the framework through the `window.__FRAN_API__` interface.
 
+Dynamic apps are loaded at runtime from the `apps/` directory and can be added or modified without rebuilding the entire framework.
+
 ## Architecture
 
 ```
@@ -14,13 +16,13 @@ Dynamic apps are standalone applications that run inside fran-desktop windows. E
 │  │  ┌─────────────┐  ┌─────────────┐  ┌──────────────────────┐     │  │
 │  │  │   Stores    │  │   Hooks     │  │  window.__FRAN_API__ │     │  │
 │  │  │ desktopStore│  │ useOpenApp  │  │  (Public API)        │     │  │
-│  │  │ settingsStore│  │ useTheme    │  │                      │     │  │
+│  │  │dynamicAppStore│  │ useTheme    │  │                      │     │  │
 │  │  └─────────────┘  └─────────────┘  └──────────────────────┘     │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
-                                    │
-                                    │ window.__FRAN_API__
-                                    ▼
+                                     │
+                                     │ window.__FRAN_API__
+                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    App Independiente (Contenedor DOM)                   │
 │  ┌───────────────────────────────────────────────────────────────────┐  │
@@ -48,7 +50,7 @@ apps/
 │   ├── vite.config.ts      # Optional: Build config (auto-generated if missing)
 │   ├── tsconfig.json       # Optional: TypeScript config
 │   └── src/
-│       └── index.ts        # Required: Entry point
+│       └── main.ts        # Required: Entry point
 ```
 
 ## manifest.json
@@ -132,6 +134,10 @@ interface FranDesktopAPI {
   // Events
   on<T extends FranEventType>(event: T, callback: (data: FranEventPayloads[T]) => void): () => void;
   off<T extends FranEventType>(event: T, callback: (data: FranEventPayloads[T]) => void): void;
+
+  // Dynamic app lifecycle
+  appReady(appId: string): void;
+  registerAppInstance(appId: string, instance: unknown): void;
 }
 ```
 
@@ -160,9 +166,232 @@ if (fran) {
 }
 ```
 
+## App Lifecycle
+
+Dynamic apps must notify the framework when they're ready. This ensures proper loading state management and prevents the app from being displayed before initialization is complete.
+
+### Ready Notification
+
+When your app is mounted and ready to display, call:
+
+```typescript
+window.__FRAN_API__?.registerAppInstance?.('my-app', appInstance);
+```
+
+### Container Waiting Pattern
+
+Your app must wait for the container element before mounting. The container ID follows the pattern `app-container-{appId}`:
+
+```typescript
+const APP_ID = 'my-app';
+
+function waitForContainer(): Promise<HTMLElement> {
+  return new Promise((resolve, reject) => {
+    const startTime = Date.now();
+    const CONTAINER_ID = `app-container-${APP_ID}`;
+    const READY_TIMEOUT = 10000;
+
+    const check = () => {
+      const container = document.getElementById(CONTAINER_ID);
+      if (container) {
+        resolve(container);
+        return;
+      }
+      if (Date.now() - startTime >= READY_TIMEOUT) {
+        reject(new Error(`Container not found after ${READY_TIMEOUT}ms`));
+        return;
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  });
+}
+```
+
+### Complete Vue 3 Example
+
+```typescript
+// apps/my-app/src/main.ts
+import { createApp } from 'vue';
+import App from './App.vue';
+import './index.css';
+
+const APP_ID = 'my-app';
+
+function waitForContainer(): Promise<HTMLElement> {
+  return new Promise((resolve, reject) => {
+    const startTime = Date.now();
+    const CONTAINER_ID = `app-container-${APP_ID}`;
+    const READY_TIMEOUT = 10000;
+
+    const check = () => {
+      const container = document.getElementById(CONTAINER_ID);
+      if (container) {
+        resolve(container);
+        return;
+      }
+      if (Date.now() - startTime >= READY_TIMEOUT) {
+        reject(new Error(`Container not found after ${READY_TIMEOUT}ms`));
+        return;
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  });
+}
+
+function init() {
+  waitForContainer()
+    .then(container => {
+      // Clean up previous instance (for HMR)
+      const fran = (window as any).__FRAN_API__;
+      const prevState = fran?.getAppState?.(APP_ID);
+
+      if (prevState?.instance && typeof prevState.instance.unmount === 'function') {
+        try {
+          prevState.instance.unmount();
+          container.innerHTML = '';
+        } catch (e) {
+          console.warn('[my-app] Error unmounting previous instance:', e);
+        }
+      }
+
+      // Create and mount new instance
+      const instance = createApp(App);
+      instance.mount(container);
+
+      // Notify framework that app is ready
+      fran?.registerAppInstance?.(APP_ID, instance);
+      console.log('[my-app] Vue app initialized and registered');
+    })
+    .catch(err => {
+      console.error('[my-app] Failed to initialize:', err);
+    });
+}
+
+init();
+```
+
+### Ready Timeout
+
+If `registerAppInstance` is not called within 10 seconds, the framework will:
+
+1. Log a warning to the console
+2. Show a notification to the user
+3. Display the app anyway (loading screen will be removed)
+
+## CSS Configuration
+
+Dynamic apps must bundle CSS inside JavaScript to ensure styles load correctly. The `vite-plugin-css-injected-by-js` plugin handles this automatically.
+
+### For Apps with Custom Vite Config
+
+1. Install the plugin:
+
+```bash
+cd apps/my-app
+bun add -D vite-plugin-css-injected-by-js
+```
+
+2. Add to your `vite.config.ts`:
+
+```typescript
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
+import { resolve } from 'path';
+
+export default defineConfig({
+  plugins: [
+    vue(),
+    // @ts-expect-error - Vite version compatibility
+    cssInjectedByJsPlugin(),
+  ],
+  build: {
+    lib: {
+      entry: resolve(__dirname, 'src/main.ts'),
+      name: 'MyApp',
+      formats: ['es'],
+      fileName: 'index',
+    },
+    outDir: '../../dist-apps/my-app',
+  },
+});
+```
+
+### For Apps Without Vite Config
+
+The `docker/apps-builder.ts` automatically generates a config with the CSS plugin included. No additional setup required.
+
+### How It Works
+
+Without the plugin, Vite generates separate CSS files:
+
+```
+dist-apps/my-app/
+├── index.js     (JavaScript)
+├── style.css    (CSS - won't load automatically)
+└── manifest.json
+```
+
+With the plugin, CSS is injected inline:
+
+```
+dist-apps/my-app/
+├── index.js     (JavaScript + CSS inline)
+└── manifest.json
+```
+
+This ensures the framework loads styles when loading the app.
+
+## Hot Module Replacement (HMR)
+
+When running in Docker with `--watch` mode, dynamic apps support hot reloading.
+
+### How HMR Works
+
+1. The `apps-builder.ts` monitors `apps/` for file changes
+2. When a change is detected, Vite rebuilds the app
+3. A WebSocket notification is sent to all connected clients
+4. The framework unmounts the old instance and loads the new one
+
+### HMR Requirements
+
+- Only works in Docker mode (`window.__IN_DOCKER__ === true`)
+- Apps must implement `registerAppInstance` for clean unmounting
+- Apps should clean up previous instances before mounting
+
+### Clean Unmounting for HMR
+
+```typescript
+function init() {
+  waitForContainer().then(container => {
+    const fran = (window as any).__FRAN_API__;
+
+    // Clean up previous instance if exists (HMR)
+    const prevState = fran?.getAppState?.(APP_ID);
+    if (prevState?.instance && typeof prevState.instance.unmount === 'function') {
+      try {
+        prevState.instance.unmount();
+        container.innerHTML = '';
+      } catch (e) {
+        console.warn('[my-app] Error unmounting previous:', e);
+      }
+    }
+
+    // Mount new instance
+    const instance = createApp(App);
+    instance.mount(container);
+
+    // Register for HMR cleanup
+    fran?.registerAppInstance?.(APP_ID, instance);
+  });
+}
+```
+
 ## Creating a New App
 
-### Using the template script
+### Using the Template Script
 
 ```bash
 ./docker/create-app.sh my-game "My Game"
@@ -172,10 +401,11 @@ This creates a new app in `apps/my-game/` with:
 
 - `manifest.json` - Pre-configured metadata
 - `package.json` - Dependencies
-- `vite.config.ts` - Build configuration
-- `src/index.ts` - Example entry point
+- `vite.config.ts` - Build configuration with CSS injection
+- `src/main.ts` - Entry point with lifecycle setup
+- `src/App.vue` - Example Vue component
 
-### Manual creation
+### Manual Creation
 
 1. Create the app folder:
 
@@ -209,37 +439,63 @@ mkdir -p apps/my-app/src
     "dev": "vite",
     "build": "vite build"
   },
-  "dependencies": {},
+  "dependencies": {
+    "vue": "^3.4.0"
+  },
   "devDependencies": {
     "vite": "^5.0.0",
-    "typescript": "^5.3.0"
+    "typescript": "^5.3.0",
+    "vite-plugin-css-injected-by-js": "^4.0.0"
   }
 }
 ```
 
-4. Create entry point (`src/index.ts`):
+4. Create entry point (`src/main.ts`):
 
 ```typescript
+import { createApp } from 'vue';
+import App from './App.vue';
+import './index.css';
+
 const APP_ID = 'my-app';
 
-function init() {
-  const container = document.getElementById(`app-container-${APP_ID}`);
-  if (!container) {
-    console.error('Container not found');
-    return;
-  }
+function waitForContainer(): Promise<HTMLElement> {
+  return new Promise((resolve, reject) => {
+    const startTime = Date.now();
+    const CONTAINER_ID = `app-container-${APP_ID}`;
 
-  container.innerHTML = '<h1>Hello World</h1>';
+    const check = () => {
+      const container = document.getElementById(CONTAINER_ID);
+      if (container) {
+        resolve(container);
+        return;
+      }
+      if (Date.now() - startTime >= 10000) {
+        reject(new Error('Container not found'));
+        return;
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  });
 }
 
-document.addEventListener('DOMContentLoaded', () => setTimeout(init, 100));
+function init() {
+  waitForContainer().then(container => {
+    const instance = createApp(App);
+    instance.mount(container);
+    window.__FRAN_API__?.registerAppInstance?.(APP_ID, instance);
+  });
+}
+
+init();
 ```
 
 5. Install dependencies:
 
 ```bash
 cd apps/my-app
-npm install
+bun install
 ```
 
 ## Building Apps
@@ -247,175 +503,60 @@ npm install
 ### Development
 
 ```bash
-# Build all apps
-./docker/apps-builder.sh
+# Build all apps once
+./docker/apps-builder.ts
 
 # Build and watch for changes
-./docker/apps-builder.sh --watch
+./docker/apps-builder.ts --watch
 
 # Clean build
-./docker/apps-builder.sh --clean
+./docker/apps-builder.ts --clean
 ```
 
 ### With Docker
 
 ```bash
 # Development with hot reload
-docker-compose -f docker/docker-compose.yml up
+docker compose up dev
 
 # Production build
-docker-compose -f docker/docker-compose.prod.yml up --build
+docker compose up prod --build
 ```
 
-## Example: Todo App
+## TypeScript Types
+
+Include the framework API types in your app:
 
 ```typescript
-// apps/todo-app/src/index.ts
-
-const APP_ID = 'todo-app';
-
-interface Todo {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-function initApp() {
-  const container = document.getElementById(`app-container-${APP_ID}`);
-  if (!container) return;
-
-  const fran = (window as any).__FRAN_API__;
-  let todos: Todo[] = [];
-
-  function render() {
-    container.innerHTML = `
-      <div style="padding: 20px; font-family: system-ui;">
-        <h1>Todo App</h1>
-        <input id="new-todo" type="text" placeholder="Add todo..." />
-        <button id="add-btn">Add</button>
-        <ul id="todo-list"></ul>
-      </div>
-    `;
-
-    const list = document.getElementById('todo-list');
-    todos.forEach(todo => {
-      const li = document.createElement('li');
-      li.innerHTML = `
-        <input type="checkbox" ${todo.done ? 'checked' : ''} data-id="${todo.id}">
-        <span style="${todo.done ? 'text-decoration: line-through' : ''}">${todo.text}</span>
-        <button data-delete="${todo.id}">Delete</button>
-      `;
-      list?.appendChild(li);
-    });
-
-    // Event listeners
-    document.getElementById('add-btn')?.addEventListener('click', () => {
-      const input = document.getElementById('new-todo') as HTMLInputElement;
-      if (input?.value) {
-        todos.push({ id: crypto.randomUUID(), text: input.value, done: false });
-        input.value = '';
-        render();
-      }
-    });
-  }
-
-  render();
-}
-
-document.addEventListener('DOMContentLoaded', () => setTimeout(initApp, 100));
-```
-
-## Example: Using React/Preact
-
-```bash
-cd apps/my-react-app
-npm install preact
-```
-
-```tsx
-// apps/my-react-app/src/index.tsx
-import { render, h } from 'preact';
-import { useState } from 'preact/hooks';
-import './style.css';
-
-const APP_ID = 'my-react-app';
-
-function App() {
-  const [count, setCount] = useState(0);
-  const fran = (window as any).__FRAN_API__;
-
-  return (
-    <div class="app-container">
-      <h1>My React App</h1>
-      <p>Count: {count}</p>
-      <button onClick={() => setCount(c => c + 1)}>Increment</button>
-      <button onClick={() => fran?.closeWindow()}>Close Window</button>
-    </div>
-  );
-}
-
-function init() {
-  const container = document.getElementById(`app-container-${APP_ID}`);
-  if (container) {
-    render(<App />, container);
+// src/types/fran-api.d.ts
+declare global {
+  interface Window {
+    __FRAN_API__?: {
+      openApp: (appId: string, options?: { contentData?: unknown }) => void;
+      closeWindow: (windowId?: string) => void;
+      minimizeWindow: (windowId?: string) => void;
+      maximizeWindow: (windowId?: string) => void;
+      restoreWindow: (windowId?: string) => void;
+      focusWindow: (windowId?: string) => void;
+      showNotification: (options: {
+        title: string;
+        message: string;
+        type?: 'info' | 'success' | 'error';
+        fcIcon?: string;
+      }) => string;
+      hideNotification: (notificationId: string) => void;
+      getWindows: () => unknown[];
+      getActiveWindow: () => unknown | null;
+      on: (event: string, callback: (data: unknown) => void) => () => void;
+      off: (event: string, callback: (data: unknown) => void) => void;
+      appReady: (appId: string) => void;
+      registerAppInstance: (appId: string, instance: unknown) => void;
+    };
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => setTimeout(init, 100));
+export {};
 ```
-
-## Events
-
-Apps can listen to framework events:
-
-```typescript
-const fran = window.__FRAN_API__;
-
-// Listen to window events
-const unsubscribe = fran?.on('window-closed', data => {
-  console.log('Window closed:', data.windowId);
-});
-
-// Later, unsubscribe
-unsubscribe?.();
-```
-
-### Available Events
-
-| Event                | Payload                 |
-| -------------------- | ----------------------- |
-| `window-opened`      | `{ windowId, content }` |
-| `window-closed`      | `{ windowId }`          |
-| `window-focused`     | `{ windowId }`          |
-| `window-minimized`   | `{ windowId }`          |
-| `window-maximized`   | `{ windowId }`          |
-| `file-opened`        | `{ path, appId? }`      |
-| `file-saved`         | `{ path, success }`     |
-| `theme-changed`      | `{ theme }`             |
-| `notification-shown` | `{ notificationId }`    |
-
-## Loading Screen
-
-When a dynamic app is being loaded, a loading screen with progress is shown:
-
-```
-┌────────────────────────────┐
-│                            │
-│      📦                    │
-│                            │
-│      My App                │
-│                            │
-│  ████████░░░░░░░░  45%     │
-│                            │
-│     Loading app...         │
-│                            │
-└────────────────────────────┘
-```
-
-The progress states are:
-
-1. `idle` → `fetching` → `loading` → `ready`
-2. On error: `idle` → `error` with error message
 
 ## Debugging
 
@@ -426,15 +567,16 @@ The progress states are:
 window.__FRAN_API__?.getWindows();
 ```
 
-### View loaded apps
+### Check loaded apps manifest
 
 ```typescript
-import { getCachedManifest } from '@shared/Constants/dynamicApps';
+import { fetchAppManifest } from '@shared/Constants/dynamicApps';
 
-console.log(getCachedManifest());
+const manifest = await fetchAppManifest();
+console.log(manifest);
 ```
 
-### Force reload
+### Force reload apps cache
 
 ```typescript
 import { clearManifestCache, fetchAppManifest } from '@shared/Constants/dynamicApps';
@@ -443,77 +585,25 @@ clearManifestCache();
 await fetchAppManifest();
 ```
 
-## Developing Apps in Docker
-
-When running in production mode with Docker, users can develop their own apps dynamically.
-
-### Docker Production Mode
-
-In production mode, the container runs:
-
-1. **Nginx** (port 80) - Serves static files
-2. **API Server** (port 3001) - Backend services
-3. **Apps Watcher** - Monitors `./apps/` for changes
-
-### Creating Apps
-
-```bash
-# Use the Vue template
-./docker/create-app.sh my-app "My App"
-
-# Install dependencies
-cd apps/my-app
-bun install
-bun run dev
-```
-
-See `apps/example-app/` for a complete Vue 3 + TypeScript example.
-
-### File Watching
-
-Changes to files in `./apps/` are automatically detected and rebuilt:
-
-```bash
-# Watcher logs
-docker compose logs prod | grep watcher
-
-# Manually rebuild
-docker compose exec prod bun run /app/docker/apps-builder.ts --clean
-```
-
-### Types
-
-Include the framework API types in your app:
+### Check app instance state
 
 ```typescript
-// src/types/fran-api.d.ts
-declare global {
-  interface Window {
-    __FRAN_API__?:
-      | {
-          openApp: (appId: string) => void;
-          closeWindow: () => void;
-          showNotification: (options: {
-            title: string;
-            message: string;
-            type?: 'info' | 'success' | 'error';
-          }) => string;
-          // ... more methods
-        }
-      | undefined;
-  }
-}
-
-export {};
+// In browser console
+import { useDynamicAppStore } from './src/Presentation/Store/dynamicAppStore';
+console.log(useDynamicAppStore.getState());
 ```
 
-Access in your app:
+## Example: Complete Vue 3 App
 
-```typescript
-const fran = window.__FRAN_API__;
-fran?.showNotification({ title: 'Hi', message: 'Hello' });
-```
+See `apps/example-app/` for a complete working example:
 
-### More Information
+- **manifest.json** - App configuration
+- **vite.config.ts** - Build config with CSS injection
+- **src/main.ts** - Lifecycle setup with container waiting and HMR support
+- **src/App.vue** - Main component using `__FRAN_API__`
+- **src/types/fran-api.d.ts** - TypeScript declarations
 
-See [docs/docker/apps-development.md](./docker/apps-development.md) for complete documentation on developing user apps in Docker.
+## More Information
+
+- See [docs/docker/apps-development.md](./docker/apps-development.md) for complete Docker development workflow
+- See [docs/how-to-create-an-app.md](./how-to-create-an-app.md) for creating built-in apps

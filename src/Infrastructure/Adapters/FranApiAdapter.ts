@@ -1,5 +1,6 @@
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useDynamicAppStore } from '@presentation/Store/dynamicAppStore';
 import type {
   FranDesktopAPI,
   OpenAppOptions,
@@ -147,20 +148,20 @@ export function initializeFranApi(): void {
     },
 
     openFileDialog: async (options?: FileDialogOptions): Promise<string | null> => {
-      void options; // Not yet implemented
+      void options;
       console.warn('[FranAPI] openFileDialog not yet implemented');
       return null;
     },
 
     saveFile: async (content: string, options?: SaveDialogOptions): Promise<boolean> => {
       void content;
-      void options; // Not yet implemented
+      void options;
       console.warn('[FranAPI] saveFile not yet implemented');
       return false;
     },
 
     saveFileDialog: async (options?: SaveDialogOptions): Promise<string | null> => {
-      void options; // Not yet implemented
+      void options;
       console.warn('[FranAPI] saveFileDialog not yet implemented');
       return null;
     },
@@ -234,6 +235,14 @@ export function initializeFranApi(): void {
     },
 
     fs: getFileSystemAdapter(),
+
+    appReady: (appId: string) => {
+      useDynamicAppStore.getState().setAppReady(appId);
+    },
+
+    registerAppInstance: (appId: string, instance: unknown) => {
+      useDynamicAppStore.getState().setAppReady(appId, instance);
+    },
   };
 
   (window as unknown as { __FRAN_API__: FranDesktopAPI }).__FRAN_API__ = apiInstance;

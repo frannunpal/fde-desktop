@@ -29,6 +29,10 @@ declare global {
           // Events
           on: (event: string, callback: (data: unknown) => void) => () => void;
           off: (event: string, callback: (data: unknown) => void) => void;
+
+          // Dynamic app lifecycle
+          appReady: (appId: string) => void;
+          registerAppInstance: (appId: string, instance: unknown) => void;
         }
       | undefined;
   }
