@@ -2,13 +2,11 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 
-const localStorageMock = createLocalStorageMock();
-
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 const { useDesktopStore, resetWindowManager } = await import('@presentation/Store/desktopStore');
 const { useCloseModalStore } = await import('@presentation/Store/closeModalStore');

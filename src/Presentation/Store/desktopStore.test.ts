@@ -1,12 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 import { DEFAULT_VIEWPORT_WIDTH, DEFAULT_VIEWPORT_HEIGHT } from '@shared/Constants/layout';
 import 'fake-indexeddb/auto';
 
-// Mock localStorage before importing the store
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 // Import AFTER stubbing so the store picks up the mock
 const { useDesktopStore, resetFileSystem, resolveFileUrl, fileSystem } =

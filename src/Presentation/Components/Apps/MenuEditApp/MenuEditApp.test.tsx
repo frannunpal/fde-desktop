@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
-import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
+import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 
 vi.mock('react-i18next', () => ({
@@ -42,8 +42,7 @@ vi.mock('@presentation/Hooks/useFcIcon', () => ({
   useFcIconElement: (name: string) => <span data-testid={`icon-${name}`} />,
 }));
 
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 const { useDesktopStore } = await import('@presentation/Store/desktopStore');
 const MenuEditApp = (await import('./MenuEditApp')).default;

@@ -2,9 +2,9 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
-import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
+import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 
 vi.mock('framer-motion', () => import('@/Shared/Testing/__mocks__/framer-motion.mock'));
 vi.mock('@presentation/Hooks/useAppName', () => ({
@@ -32,8 +32,7 @@ vi.mock('@presentation/Hooks/useAppName', () => ({
   },
 }));
 
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 const { useDesktopStore } = await import('@presentation/Store/desktopStore');
 const { default: Launcher } = await import('./Launcher');

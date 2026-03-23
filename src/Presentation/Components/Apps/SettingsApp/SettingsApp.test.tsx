@@ -3,11 +3,10 @@ import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 vi.mock('./sections/WallpaperSettings', () => ({
   default: () => <div data-testid="wallpaper-section" />,

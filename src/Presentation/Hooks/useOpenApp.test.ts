@@ -2,11 +2,10 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 vi.mock('@shared/Constants/Animations', () => ({
   randomWindowPosition: () => ({ x: 100, y: 200 }),

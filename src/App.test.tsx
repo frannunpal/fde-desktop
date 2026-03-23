@@ -2,7 +2,7 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 import {
   setTestState,
@@ -13,8 +13,7 @@ import {
   createMockFolderNode,
 } from '@/Shared/Testing/Utils/testHelpers';
 
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 vi.mock('@shared/Constants/Animations', async importOriginal => {
   const actual = await importOriginal<typeof import('@shared/Constants/Animations')>();

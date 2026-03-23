@@ -2,7 +2,7 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 import { makeWindowInput } from '@/Shared/Testing/Utils/makeWindowInput';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
@@ -23,8 +23,7 @@ vi.mock('@presentation/Hooks/useAppName', () => ({
   useAppName: () => 'Notepad',
 }));
 
-const localStorageMock = createLocalStorageMock();
-vi.stubGlobal('localStorage', localStorageMock);
+const localStorageMock = setupDesktopTest();
 
 const { useDesktopStore, resetWindowManager } = await import('@presentation/Store/desktopStore');
 const { default: Window } = await import('./Window');

@@ -19,12 +19,11 @@ import { create } from 'zustand';
  *   someValue: '',
  * };
  *
- * const useMyStore = createWindowStateStore<MyWindowState>(DEFAULT_STATE);
+ * const useMyStore = createWindowStateStore(DEFAULT_STATE);
  *
  * // Use in component
  * const state = useMyStore(s => s.states[windowId]) ?? DEFAULT_STATE;
- * const setState = useMyStore.getState().actions.setState;
- * setState(windowId, { isDirty: true });
+ * useMyStore.getState().actions.setState(windowId, { isDirty: true });
  */
 export function createWindowStateStore<T extends object>(defaultState: T) {
   return create<{
@@ -81,7 +80,7 @@ export function createDirtyStateStore() {
 
     setIsDirty: (windowId: string, isDirty: boolean) => {
       const currentIsDirty = get().states[windowId]?.isDirty ?? false;
-      if (currentIsDirty === isDirty) return; // Skip update if unchanged
+      if (currentIsDirty === isDirty) return;
       set(s => ({
         states: {
           ...s.states,
@@ -93,6 +92,86 @@ export function createDirtyStateStore() {
     reset: (windowId: string) => {
       set(s => ({
         states: { ...s.states, [windowId]: DEFAULT_STATE },
+      }));
+    },
+  }));
+}
+
+/**
+ * Options for creating a window state store with dirty tracking.
+ */
+interface WindowStateWithDirtyOptions<T extends object> {
+  defaultState: T;
+  getDirtyValue: (state: T) => boolean;
+}
+
+/**
+ * Creates a window state store with optimized dirty tracking.
+ * Skips state updates when the dirty value hasn't changed.
+ *
+ * @template T - The state shape for each window (must include isDirty or similar)
+ *
+ * @example
+ * interface NotesWindowState {
+ *   isDirty: boolean;
+ *   contentLoaded: boolean;
+ * }
+ *
+ * const useNotesStore = createWindowStateStoreWithDirty<NotesWindowState>({
+ *   defaultState: { isDirty: false, contentLoaded: false },
+ *   getDirtyValue: (s) => s.isDirty,
+ * });
+ *
+ * // Use setters for state properties
+ * useNotesStore.getState().setIsDirty(windowId, true);
+ */
+export function createWindowStateStoreWithDirty<T extends object>(
+  options: WindowStateWithDirtyOptions<T>,
+) {
+  const { defaultState, getDirtyValue } = options;
+
+  return create<{
+    states: Record<string, T>;
+    getState: (id: string) => T;
+    setState: (id: string, updates: Partial<T>) => void;
+    getIsDirty: (windowId: string) => boolean;
+    setIsDirty: (windowId: string, isDirty: boolean) => void;
+    reset: (windowId: string) => void;
+  }>((set, get) => ({
+    states: {},
+
+    getState: (id: string) => get().states[id] ?? defaultState,
+
+    setState: (id: string, updates: Partial<T>) => {
+      set(s => ({
+        states: {
+          ...s.states,
+          [id]: { ...(s.states[id] ?? defaultState), ...updates },
+        },
+      }));
+    },
+
+    getIsDirty: (windowId: string) => {
+      const state = get().states[windowId];
+      return state ? getDirtyValue(state) : getDirtyValue(defaultState);
+    },
+
+    setIsDirty: (windowId: string, isDirty: boolean) => {
+      const currentState = get().states[windowId] ?? defaultState;
+      const currentIsDirty = getDirtyValue(currentState);
+      if (currentIsDirty === isDirty) return;
+
+      set(s => ({
+        states: {
+          ...s.states,
+          [windowId]: { ...(s.states[windowId] ?? defaultState), isDirty },
+        },
+      }));
+    },
+
+    reset: (windowId: string) => {
+      set(s => ({
+        states: { ...s.states, [windowId]: defaultState },
       }));
     },
   }));
