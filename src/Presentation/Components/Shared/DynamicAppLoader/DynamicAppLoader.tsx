@@ -203,7 +203,6 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
     }
   }, [
     appId,
-    appState?.instance,
     notifyReady,
     setAppLoading,
     setAppLoaded,

@@ -3,7 +3,6 @@ import { resolve } from 'path';
 import { handleFSRequest } from './routes/fs';
 import { handlePTYOpen, handlePTYMessage, handlePTYClose } from './routes/pty';
 import { handleHMROpen, handleHMRClose, handleHMRMessage, broadcastHMREvent } from './routes/hmr';
-import type { PTYData } from './types';
 import type { HMRMessage } from './routes/hmr';
 
 const PORT = parseInt(process.env.PORT || '5173', 10);

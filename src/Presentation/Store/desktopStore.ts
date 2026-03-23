@@ -61,8 +61,12 @@ export async function resolveFileUrl(url: string, signal?: AbortSignal): Promise
     const blob = await fileSystem.getBlob(hash);
     return blob ? blob.text() : '';
   }
-  const base = import.meta.env.BASE_URL as string;
-  const src = url.startsWith('http') ? url : `${base}${url}`;
+  // If URL already starts with http or /, use it directly
+  // Prepending BASE_URL to a root-relative URL would create // which becomes a protocol-relative URL
+  const src =
+    url.startsWith('http') || url.startsWith('/')
+      ? url
+      : `${import.meta.env.BASE_URL as string}${url}`;
   const res = await fetch(src, { signal });
   return res.ok ? res.text() : '';
 }

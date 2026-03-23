@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { clearBrowserCache } from '../helpers/e2e-helpers';
 
 const MANIFEST_URL = '/fs-manifest.json';
 
@@ -23,6 +24,11 @@ test.describe('fs-manifest integration', () => {
     const response = await request.get(MANIFEST_URL);
     expect(response.ok()).toBe(true);
     manifest = await response.json();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    // Clear browser cache to remove any __IN_DOCKER__ flag from previous sessions
+    await clearBrowserCache(page);
   });
 
   test('manifest is accessible via HTTP', async ({ request }) => {

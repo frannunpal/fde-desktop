@@ -1,7 +1,7 @@
 # ============================================
 # Stage 1a: Dependencies - Full (for development with tests)
 # ============================================
-# Installs ALL dependencies including electron, playwright, testing libs
+# Installs ALL dependencies
 # Used by: development stage
 FROM oven/bun:1.2 AS deps
 
@@ -187,6 +187,10 @@ COPY --chown=bun:bun src/Server /app/src/Server/
 COPY docker/nginx.prod.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
+
+# Install jq for seed-workspace.sh (manifest parsing)
+RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/*
 
 # Create directories with correct ownership for non-root nginx
 RUN mkdir -p /app/workspace \
@@ -207,7 +211,15 @@ RUN mkdir -p /app/workspace \
                     /var/log/nginx \
                     /tmp/nginx_* \
                     /var/lib/nginx && \
-    chmod +x /entrypoint.sh
+    chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh
+
+# Seed workspace during build (manifest is in nginx html directory)
+# This populates /app/workspace with files from the fs-manifest.json
+RUN PUBLIC_PATH=/usr/share/nginx/html \
+    MANIFEST_FILE=/usr/share/nginx/html/fs-manifest.json \
+    WORKSPACE_PATH=/app/workspace \
+    /usr/local/bin/seed-workspace.sh && \
+    rm /usr/local/bin/seed-workspace.sh
 
 # Create health check file
 RUN echo "OK" > /usr/share/nginx/html/health && \

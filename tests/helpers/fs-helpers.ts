@@ -1,7 +1,5 @@
 import type { Page } from '@playwright/test';
 
-const DB_NAME = 'fran-desktop-fs';
-
 export const SEEDED_FILES = {
   DESKTOP: [
     'CV_2026_English.pdf',

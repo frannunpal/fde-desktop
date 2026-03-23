@@ -1,17 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 
 describe('getRuntime', () => {
   const originalWindow = global.window;
   const originalNavigator = global.navigator;
 
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
   afterEach(() => {
     global.window = originalWindow;
     global.navigator = originalNavigator;
-    vi.restoreAllMocks();
   });
 
   it('should return "browser" when window is undefined', async () => {
@@ -108,5 +103,62 @@ describe('getRuntime', () => {
     expect(isDocker()).toBe(false);
     expect(isElectron()).toBe(true);
     expect(isBrowser()).toBe(false);
+  });
+
+  describe('isDev', () => {
+    it('should return false when window is undefined', async () => {
+      // @ts-expect-error - Testing undefined window
+      delete global.window;
+
+      const { isDev } = await import('./getRuntime');
+      expect(isDev()).toBe(false);
+    });
+
+    it('should return true when __IS_DEV__ is true', async () => {
+      global.window = { __IS_DEV__: true } as unknown as Window & typeof globalThis;
+
+      const { isDev } = await import('./getRuntime');
+      expect(isDev()).toBe(true);
+    });
+
+    it('should return true when hostname is localhost', async () => {
+      global.window = {
+        __IS_DEV__: false,
+        location: { hostname: 'localhost' },
+      } as unknown as Window & typeof globalThis;
+
+      const { isDev } = await import('./getRuntime');
+      expect(isDev()).toBe(true);
+    });
+
+    it('should return true when hostname is 127.0.0.1', async () => {
+      global.window = {
+        __IS_DEV__: false,
+        location: { hostname: '127.0.0.1' },
+      } as unknown as Window & typeof globalThis;
+
+      const { isDev } = await import('./getRuntime');
+      expect(isDev()).toBe(true);
+    });
+
+    it('should return false when __IS_DEV__ is false and hostname is not localhost', async () => {
+      global.window = {
+        __IS_DEV__: false,
+        location: { hostname: 'example.com' },
+      } as unknown as Window & typeof globalThis;
+
+      const { isDev } = await import('./getRuntime');
+      expect(isDev()).toBe(false);
+    });
+
+    it('should prioritize __IS_DEV__ over hostname', async () => {
+      global.window = {
+        __IS_DEV__: true,
+        location: { hostname: 'example.com' },
+      } as unknown as Window & typeof globalThis;
+
+      const { isDev } = await import('./getRuntime');
+      expect(isDev()).toBe(true);
+    });
   });
 });

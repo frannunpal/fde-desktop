@@ -95,8 +95,9 @@ curl 'http://localhost:5173/api/fs?action=read&path=/test.txt'
 Open browser console (F12):
 
 ```javascript
-// Check runtime
-console.log('Runtime:', window.__IN_DOCKER__);
+// Check runtime flags
+console.log('In Docker:', window.__IN_DOCKER__);
+console.log('Dev mode:', window.__IS_DEV__);
 
 // Check filesystem API
 console.log('FS API:', window.__FRAN_API__?.fs);

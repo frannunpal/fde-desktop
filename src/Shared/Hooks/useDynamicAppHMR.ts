@@ -151,9 +151,12 @@ function disconnect(): void {
 
 export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
   const callbackRef = useRef(callbacksArg);
-  callbackRef.current = callbacksArg;
   const { notify } = useNotifications();
   const connectedRef = useRef(false);
+
+  useEffect(() => {
+    callbackRef.current = callbacksArg;
+  }, [callbacksArg]);
 
   const handleMessage = useCallback(
     (message: HMRMessage) => {

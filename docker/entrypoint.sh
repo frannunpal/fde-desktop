@@ -33,6 +33,14 @@ else
   warn "index.html not found at $INDEX_HTML"
 fi
 
+# Inject development mode flag
+if [ "$NODE_ENV" = "development" ]; then
+  log "Injecting development mode flag..."
+  if [ -f "$INDEX_HTML" ]; then
+    sed -i 's/window.__IS_DEV__ = false;/window.__IS_DEV__ = true;/' "$INDEX_HTML"
+  fi
+fi
+
 # =============================================
 # Development Mode
 # =============================================

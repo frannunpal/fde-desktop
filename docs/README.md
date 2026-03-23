@@ -10,6 +10,7 @@ This directory contains comprehensive documentation for the fran-desktop project
 | [folder-structure.md](./folder-structure.md) | How the code is organized on disk                                               |
 | [hooks.md](./hooks.md)                       | Custom React hooks reference                                                    |
 | [i18n.md](./i18n.md)                         | Internationalization setup and usage                                            |
+| [runtime-flags.md](./runtime-flags.md)       | Runtime detection flags (`__IN_DOCKER__`, `__IS_DEV__`)                         |
 
 ## Docker & Deployment
 

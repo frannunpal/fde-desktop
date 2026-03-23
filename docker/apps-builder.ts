@@ -10,9 +10,9 @@ import {
   readFileSync,
   writeFileSync,
   copyFileSync,
-  statSync,
+  unlinkSync,
 } from 'fs';
-import { join, basename } from 'path';
+import { join } from 'path';
 import { execSync } from 'child_process';
 import { createHash } from 'crypto';
 
@@ -246,7 +246,7 @@ function buildApp(app: AppEntry): boolean {
     } catch {
       try {
         execSync('bun install', { cwd: app.dir, stdio: 'inherit' });
-      } catch (err) {
+      } catch {
         error(`Failed to install dependencies for ${app.id}`);
         return false;
       }
@@ -326,9 +326,6 @@ function clean(): void {
         if (entry.isDirectory()) {
           execSync(`rm -rf "${path}"`, { stdio: 'inherit' });
         } else {
-          // Remove file
-          // Note: Using fs.rmSync would be cleaner but may not exist in all environments
-          const { unlinkSync } = require('fs');
           unlinkSync(path);
         }
       }
@@ -342,10 +339,9 @@ function clean(): void {
 
 async function watch(): Promise<void> {
   // Try to load chokidar
-  // @ts-ignore - chokidar is optional, we have a polling fallback
-  let chokidar: any;
+  // @ts-expect-error - chokidar is optional, we have a polling fallback
+  let chokidar: typeof import('chokidar') | undefined;
   try {
-    // @ts-ignore
     chokidar = await import('chokidar');
   } catch {
     warn('chokidar not installed, falling back to hash-based polling (5 second interval)');
@@ -377,7 +373,7 @@ async function watch(): Promise<void> {
   log('Watching for changes...');
 
   const watcher = chokidar.watch(APPS_DIR, {
-    ignored: /(^|[\/\\])\../,
+    ignored: /(^|[/\\])\../,
     persistent: true,
     awaitWriteFinish: true,
   });

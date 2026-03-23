@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
 import ResetSettings from './ResetSettings';
@@ -57,7 +56,7 @@ describe('ResetSettings', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('should clear localStorage and reload when "burn everything" is clicked', () => {
+  it('should clear localStorage and reload when "burn everything" is clicked', async () => {
     localStorage.setItem('test-key', 'test-value');
 
     render(<ResetSettings />, { wrapper });
@@ -65,11 +64,13 @@ describe('ResetSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
     fireEvent.click(screen.getByRole('button', { name: /yes, burn everything/i }));
 
-    expect(localStorage.length).toBe(0);
-    expect(reloadMock).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(localStorage.length).toBe(0);
+      expect(reloadMock).toHaveBeenCalled();
+    });
   });
 
-  it('should clear localStorage but preserve IndexedDB when "keep files" is clicked', () => {
+  it('should clear localStorage but preserve IndexedDB when "keep files" is clicked', async () => {
     localStorage.setItem('test-key', 'test-value');
 
     render(<ResetSettings />, { wrapper });
@@ -77,8 +78,10 @@ describe('ResetSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
     fireEvent.click(screen.getByRole('button', { name: /yes, but keep my files/i }));
 
-    expect(localStorage.length).toBe(0);
-    expect(reloadMock).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(localStorage.length).toBe(0);
+      expect(reloadMock).toHaveBeenCalled();
+    });
   });
 
   it('should display warning icon in reset button', () => {

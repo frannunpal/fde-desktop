@@ -1,9 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
 import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { clearBrowserCache } from '../helpers/e2e-helpers';
 
 test.describe('Notepad Integration Tests', () => {
   test.beforeEach(async ({ page }) => {
+    // Clear browser cache to remove any __IN_DOCKER__ flag from previous sessions
+    await clearBrowserCache(page);
+
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.reload();

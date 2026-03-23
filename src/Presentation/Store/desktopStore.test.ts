@@ -1102,6 +1102,23 @@ describe('desktopStore', () => {
         expect.any(Object),
       );
     });
+
+    it('handles root-relative URLs correctly (no double-slash)', async () => {
+      // Arrange - URLs that already start with / should NOT get BASE_URL prepended
+      // to avoid creating protocol-relative URLs like //api/fs
+      global.fetch = vi
+        .fn()
+        .mockResolvedValue({ ok: true, text: () => Promise.resolve('content') });
+
+      // Act
+      await resolveFileUrl('/api/fs?action=file&path=/Desktop/test.md');
+
+      // Assert - should be exactly '/api/fs...', not '//api/fs...'
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/fs?action=file&path=/Desktop/test.md',
+        expect.any(Object),
+      );
+    });
   });
 
   // ── reorderDesktopApps ─────────────────────────────────────────────────────────

@@ -357,14 +357,6 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                     No apps found
                   </Text>
                 )}
-
-              {searchQuery &&
-                filteredAppsWithoutFolder.length === 0 &&
-                filteredFolders.length === 0 && (
-                  <Text size="sm" c="dimmed" ta="center" mt="md">
-                    No apps found
-                  </Text>
-                )}
             </div>
           </motion.div>
         )}

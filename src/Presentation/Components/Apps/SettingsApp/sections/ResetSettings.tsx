@@ -1,7 +1,8 @@
 import { type FC, useState, useCallback } from 'react';
-import { Text, Button, Group, Stack, Box } from '@mantine/core';
+import { Button, Group, Stack, Box, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
+import { clearBrowserData } from '@shared/Utils/clearBrowserData';
 
 const ResetSettings: FC = () => {
   const { t } = useTranslation('settings');
@@ -15,15 +16,13 @@ const ResetSettings: FC = () => {
     setModalOpen(false);
   }, []);
 
-  const handleConfirmReset = useCallback(() => {
-    localStorage.clear();
-    indexedDB.deleteDatabase('fran-desktop-fs');
+  const handleConfirmReset = useCallback(async () => {
+    await clearBrowserData();
     window.location.reload();
   }, []);
 
-  const handleKeepFiles = useCallback(() => {
-    localStorage.clear();
-    // Do NOT clear IndexedDB - filesystem persists with user files
+  const handleKeepFiles = useCallback(async () => {
+    await clearBrowserData({ keepIndexedDB: true });
     window.location.reload();
   }, []);
 
