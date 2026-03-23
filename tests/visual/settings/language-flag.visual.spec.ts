@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import { clearBrowserCache } from '../../helpers/e2e-helpers';
 
 test.describe('Language Flag Visual Tests', () => {
   test.beforeEach(async ({ page }) => {
+    await clearBrowserCache(page);
+
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.reload();

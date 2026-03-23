@@ -4,9 +4,12 @@ import {
   openAppFromLauncher,
   openLauncher,
 } from '../../../src/Shared/Testing/Utils/launcherHelpers';
+import { clearBrowserCache } from '../../helpers/e2e-helpers';
 
 test.describe('Apps Visual Tests', () => {
   test.beforeEach(async ({ page }) => {
+    await clearBrowserCache(page);
+
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.reload();

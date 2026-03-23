@@ -5,31 +5,11 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { createAppNameMock } from '@/Shared/Testing/__mocks__/hooks.mock';
 
 vi.mock('framer-motion', () => import('@/Shared/Testing/__mocks__/framer-motion.mock'));
 vi.mock('@presentation/Hooks/useAppName', () => ({
-  useAppName: (appId: string | undefined) => {
-    if (!appId) return '';
-    const names: Record<string, string> = {
-      notepad: 'Notepad',
-      uploader: 'Uploader',
-      files: 'Files',
-      settings: 'Settings',
-      pdf: 'PDF Viewer',
-      calendar: 'Calendar',
-      storybook: 'Storybook',
-      linkedin: 'LinkedIn',
-      github: 'GitHub',
-      'image-viewer': 'Image Viewer',
-      'dos-emulator': 'DOS Emulator',
-      doom: 'DOOM',
-      terminal: 'Terminal',
-      'device-info': 'Device Info',
-      menuedit: 'MenuEdit',
-      welcome: 'Welcome',
-    };
-    return names[appId] ?? appId;
-  },
+  useAppName: createAppNameMock(),
 }));
 
 const localStorageMock = setupDesktopTest();

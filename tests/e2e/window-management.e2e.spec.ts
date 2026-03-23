@@ -6,6 +6,21 @@ test.describe('Window Management E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+
+    await page.evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    });
+
+    await page.evaluate(async () => {
+      const databases = await indexedDB.databases();
+      for (const db of databases) {
+        if (db.name) {
+          indexedDB.deleteDatabase(db.name);
+        }
+      }
+    });
+
     await page.reload();
     await page.waitForLoadState('networkidle');
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });

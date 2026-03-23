@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
 import { openAppFromLauncher } from '../../../src/Shared/Testing/Utils/launcherHelpers';
+import { clearBrowserCache } from '../../helpers/e2e-helpers';
 
 test.describe('Settings Visual', () => {
   test.beforeEach(async ({ page }) => {
+    await clearBrowserCache(page);
+
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.reload();

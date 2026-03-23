@@ -5,17 +5,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import type { ReactNode } from 'react';
 import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
+import { createAppNameMock } from '@/Shared/Testing/__mocks__/hooks.mock';
 
 vi.mock('@presentation/Hooks/useAppName', () => ({
-  useAppName: (appId: string | undefined) => {
-    if (!appId) return '';
-    const names: Record<string, string> = {
-      notepad: 'Notepad',
-      settings: 'Settings',
-      files: 'Files',
-    };
-    return names[appId] ?? appId;
-  },
+  useAppName: createAppNameMock({ notepad: 'Notepad', settings: 'Settings', files: 'Files' }),
 }));
 
 const { default: DesktopIcon } = await import('./DesktopIcon');

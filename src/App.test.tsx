@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
+import { mockUseNotifications, createOpenAppMock } from '@/Shared/Testing/__mocks__/hooks.mock';
 import {
   setTestState,
   createTestFileState,
@@ -14,6 +15,9 @@ import {
 } from '@/Shared/Testing/Utils/testHelpers';
 
 const localStorageMock = setupDesktopTest();
+
+const mockOpenApp = createOpenAppMock();
+const mockNotify = vi.fn();
 
 vi.mock('@shared/Constants/Animations', async importOriginal => {
   const actual = await importOriginal<typeof import('@shared/Constants/Animations')>();
@@ -29,16 +33,11 @@ vi.mock('@presentation/Hooks/useOpenApp', () => ({
 
 vi.mock('@presentation/Hooks/useNotifications', () => ({
   useNotifications: () => ({
+    ...mockUseNotifications(),
     notify: mockNotify,
-    notifications: [],
-    dismiss: vi.fn(),
     addNotification: mockNotify,
-    removeNotification: vi.fn(),
   }),
 }));
-
-const mockOpenApp = vi.fn();
-const mockNotify = vi.fn();
 
 const { useDesktopStore } = await import('@presentation/Store/desktopStore');
 const { default: App } = await import('./App');

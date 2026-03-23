@@ -3,6 +3,7 @@ import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { mockUseNotifications } from '@/Shared/Testing/__mocks__/hooks.mock';
 
 const mockFsNodes = [
   {
@@ -75,12 +76,7 @@ vi.mock('@presentation/Store/desktopStore', () => ({
 }));
 
 vi.mock('@presentation/Hooks/useNotifications', () => ({
-  useNotifications: () => ({
-    notify: vi.fn(),
-    notifications: [],
-    addNotification: vi.fn(),
-    removeNotification: vi.fn(),
-  }),
+  useNotifications: () => mockUseNotifications(),
 }));
 
 vi.mock('@shared/Constants/Animations', () => ({
