@@ -7,17 +7,6 @@ import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 
-vi.mock('react-icons/vsc', () => ({
-  VscFolder: () => <svg data-testid="icon-folder" />,
-  VscFolderOpened: () => <svg />,
-  VscFilePdf: () => <svg />,
-  VscFile: () => <svg />,
-  VscMarkdown: () => <svg />,
-  VscFileMedia: () => <svg data-testid="icon-media" />,
-  VscFileCode: () => <svg />,
-  VscJson: () => <svg />,
-}));
-
 const folderDesktop: FolderNode = {
   id: 'folder-desktop',
   name: 'Desktop',

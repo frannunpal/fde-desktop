@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import './react-icons.mock';
 
 global.ResizeObserver = class ResizeObserver {
   observe() {}

@@ -9,17 +9,6 @@ import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity'
 
 vi.mock('framer-motion', async () => await import('@/Shared/Testing/__mocks__/framer-motion.mock'));
 
-vi.mock('react-icons/vsc', () => ({
-  VscFolder: () => <svg data-testid="icon-folder" />,
-  VscFolderOpened: () => <svg />,
-  VscFilePdf: () => <svg />,
-  VscFile: () => <svg />,
-  VscMarkdown: () => <svg />,
-  VscFileMedia: () => <svg data-testid="icon-media" />,
-  VscFileCode: () => <svg />,
-  VscJson: () => <svg />,
-}));
-
 const folderDesktop: FolderNode = {
   id: 'folder-desktop',
   name: 'Desktop',

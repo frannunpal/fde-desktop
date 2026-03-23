@@ -84,30 +84,6 @@ vi.mock('@tiptap/core', () => ({
   Extension: { create: vi.fn(() => ({})) },
 }));
 
-// ── Icon mocks ────────────────────────────────────────────────────────────────
-vi.mock('react-icons/vsc', () => ({
-  VscBold: () => <svg data-testid="icon-bold" />,
-  VscItalic: () => <svg data-testid="icon-italic" />,
-  VscCode: () => <svg data-testid="icon-code" />,
-  VscSymbolClass: () => <svg />,
-  VscSymbolMethod: () => <svg />,
-  VscListUnordered: () => <svg />,
-  VscListOrdered: () => <svg />,
-  VscQuote: () => <svg />,
-  VscTerminal: () => <svg />,
-  VscDiscard: () => <svg data-testid="icon-undo" />,
-  VscRedo: () => <svg data-testid="icon-redo" />,
-  VscHorizontalRule: () => <svg />,
-  VscFolder: () => <svg />,
-  VscFolderOpened: () => <svg />,
-  VscFilePdf: () => <svg />,
-  VscFile: () => <svg />,
-  VscMarkdown: () => <svg />,
-  VscFileMedia: () => <svg />,
-  VscFileCode: () => <svg />,
-  VscJson: () => <svg />,
-}));
-
 // ── FilePickerApp mock ────────────────────────────────────────────────────────
 // Capture onConfirm so tests can simulate a file being selected in the picker.
 let capturedPickerConfirm: ((node: unknown) => void) | undefined;

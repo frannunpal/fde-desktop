@@ -5,19 +5,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 
-vi.mock('react-icons/vsc', () => ({
-  VscNewFolder: () => <svg />,
-  VscNewFile: () => <svg />,
-  VscFiles: () => <svg />,
-  VscClippy: () => <svg />,
-  VscTrash: () => <svg data-testid="icon-trash" />,
-  VscChevronDown: () => <svg />,
-  VscClose: () => <svg />,
-  VscCheck: () => <svg />,
-  VscFolder: () => <svg />,
-  VscCopy: () => <svg />,
-}));
-
 vi.mock('@presentation/Components/ContextMenu/ContextMenuAnchor', () => ({
   default: () => <div />,
 }));

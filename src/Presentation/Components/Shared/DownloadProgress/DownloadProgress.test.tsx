@@ -6,10 +6,6 @@ import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithM
 import DownloadProgress from './DownloadProgress';
 import type { DownloadState } from '@presentation/Hooks/useDownload';
 
-vi.mock('react-icons/fc', () => ({
-  FcProcess: () => <span data-testid="process-icon">Process</span>,
-}));
-
 const idle: DownloadState = { status: 'idle', loaded: 0, total: null, percent: null, error: null };
 const downloading: DownloadState = {
   status: 'downloading',

@@ -17,13 +17,6 @@ vi.mock('../IconColorPicker/IconColorPicker', () => ({
   PRESET_COLORS: ['#868e96'],
 }));
 
-vi.mock('react-icons/vsc', () => ({
-  VscFolder: () => <svg data-testid="VscFolder" />,
-  VscChevronDown: () => <svg />,
-  VscClose: () => <svg />,
-  VscCheck: () => <svg />,
-}));
-
 const existingFolder: FolderNode = {
   id: 'node-1',
   type: 'folder',

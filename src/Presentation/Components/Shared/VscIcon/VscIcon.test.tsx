@@ -1,23 +1,15 @@
+// @vitest-environment jsdom
+import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { render, screen, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import VscIcon from './VscIcon';
 
-const FakeIcon = (props: Record<string, unknown>) => <svg data-testid="vsc-icon" {...props} />;
-
-vi.mock('react-icons/vsc', () => ({
-  VscFolder: FakeIcon,
-}));
-
 describe('VscIcon', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('renders the icon after dynamic load', async () => {
     render(<VscIcon name="VscFolder" size={24} />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('vsc-icon')).toBeInTheDocument();
+      expect(screen.getByTestId('icon-VscFolder')).toBeInTheDocument();
     });
   });
 
@@ -30,26 +22,26 @@ describe('VscIcon', () => {
     render(<VscIcon name="VscFolder" size={32} />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('vsc-icon')).toBeInTheDocument();
+      expect(screen.getByTestId('icon-VscFolder')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('vsc-icon')).toHaveAttribute('size', '32');
+    expect(screen.getByTestId('icon-VscFolder')).toHaveAttribute('data-size', '32');
   });
 
   it('uses default size of 20 when no size is provided', async () => {
     render(<VscIcon name="VscFolder" />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('vsc-icon')).toBeInTheDocument();
+      expect(screen.getByTestId('icon-VscFolder')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('vsc-icon')).toHaveAttribute('size', '20');
+    expect(screen.getByTestId('icon-VscFolder')).toHaveAttribute('data-size', '20');
   });
 
   it('passes the color prop to the underlying icon', async () => {
     render(<VscIcon name="VscFolder" color="#ff0000" />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('vsc-icon')).toBeInTheDocument();
+      expect(screen.getByTestId('icon-VscFolder')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('vsc-icon')).toHaveAttribute('color', '#ff0000');
+    expect(screen.getByTestId('icon-VscFolder')).toHaveAttribute('data-color', '#ff0000');
   });
 });

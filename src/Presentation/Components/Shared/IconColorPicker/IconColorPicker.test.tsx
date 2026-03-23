@@ -7,31 +7,6 @@ import IconColorPicker from './IconColorPicker';
 import { PRESET_ICONS } from '@/Shared/Constants/Icons';
 import { PRESET_COLORS } from '@/Shared/Constants/Colors';
 
-vi.mock('react-icons/vsc', () => {
-  const icons: Record<string, () => React.ReactElement> = {};
-  [
-    'VscFolder',
-    'VscFolderOpened',
-    'VscHome',
-    'VscServer',
-    'VscDatabase',
-    'VscBook',
-    'VscMail',
-    'VscGithub',
-    'VscCloud',
-    'VscLock',
-    'VscSettingsGear',
-    'VscStar',
-    'VscHeart',
-    'VscMusic',
-    'VscCamera',
-    'VscArchive',
-  ].forEach(name => {
-    icons[name] = () => <svg data-testid={`icon-${name}`} />;
-  });
-  return icons;
-});
-
 const defaultProps = {
   selectedIcon: 'VscFolder',
   selectedColor: '#868e96',

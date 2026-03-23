@@ -4,36 +4,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 
-vi.mock('react-icons/vsc', () => ({
-  VscFolder: ({ size }: { size?: number }) => <svg data-testid="icon-folder" data-size={size} />,
-  VscFolderOpened: () => <svg />,
-  VscFilePdf: () => <svg data-testid="icon-pdf" />,
-  VscFile: () => <svg data-testid="icon-file" />,
-  VscMarkdown: () => <svg />,
-  VscFileMedia: () => <svg />,
-  VscFileCode: () => <svg />,
-  VscJson: () => <svg />,
-  VscNewFolder: () => <svg />,
-  VscNewFile: () => <svg />,
-  VscChevronDown: () => <svg />,
-  VscClose: () => <svg />,
-  VscCheck: () => <svg />,
-  VscHome: () => <svg />,
-  VscServer: () => <svg />,
-  VscDatabase: () => <svg />,
-  VscBook: () => <svg />,
-  VscMail: () => <svg />,
-  VscGithub: () => <svg />,
-  VscCloud: () => <svg />,
-  VscLock: () => <svg />,
-  VscSettingsGear: () => <svg />,
-  VscStar: () => <svg />,
-  VscHeart: () => <svg />,
-  VscMusic: () => <svg />,
-  VscCamera: () => <svg />,
-  VscArchive: () => <svg />,
-}));
-
 const mockFsNodes = [
   {
     id: 'folder-desktop',

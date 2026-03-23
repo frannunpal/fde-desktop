@@ -6,17 +6,6 @@ import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithM
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 
-vi.mock('react-icons/vsc', () => ({
-  VscFolder: () => <svg data-testid="icon-folder" />,
-  VscFolderOpened: () => <svg />,
-  VscFilePdf: () => <svg data-testid="icon-pdf" />,
-  VscFile: () => <svg data-testid="icon-file" />,
-  VscMarkdown: () => <svg />,
-  VscFileMedia: () => <svg data-testid="icon-media" />,
-  VscFileCode: () => <svg />,
-  VscJson: () => <svg />,
-}));
-
 /* ── Fixtures ─────────────────────────────────────────────────── */
 
 const folderDesktop: FolderNode = {
