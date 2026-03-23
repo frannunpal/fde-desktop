@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import { appendDirtyIndicator } from '@/Shared/Hooks/useMenuBarUtils';
 import { useIsDirty } from './notesStore';
 import type { NotesAppActions } from './NotesApp';
 
@@ -62,10 +63,6 @@ export const useNotesMenuBarElements = (options: UseNotesMenuBarOptions): AppMen
       },
     ];
 
-    if (isDirty) {
-      items.push({ type: 'dirty-indicator' as const });
-    }
-
-    return items;
+    return appendDirtyIndicator(items, isDirty);
   }, [t, actions, setPickerOpen, isDirty, onExit]);
 };

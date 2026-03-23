@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import { appendDirtyIndicator } from '@/Shared/Hooks/useMenuBarUtils';
 import { useIsDirty } from './menuEditStore';
 
 interface UseMenuEditMenuBarOptions {
@@ -60,10 +61,6 @@ export const useMenuEditMenuBarElements = (
       },
     ];
 
-    if (isDirty) {
-      items.push({ type: 'dirty-indicator' as const });
-    }
-
-    return items;
+    return appendDirtyIndicator(items, isDirty);
   }, [t, tCommon, isDirty, createFolder, save, discard, onExit]);
 };
