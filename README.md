@@ -32,7 +32,8 @@ I built a handful of apps to prove the system works:
 - **Calendar** - Calendar view
 - **Settings** - Customize wallpaper, launcher icon, font, and theme colors
 - **Storybook** - Storybook playground for component development
-- **Terminal** - Placeholder (coming soon)
+- **Terminal** - Interactive terminal (Docker mode only)
+- **DOS Emulator** - Run DOS games via js-dos bundles
 
 ## Tech choices
 
@@ -107,8 +108,9 @@ It's a solid proof-of-concept with production-like patterns. Here's where we are
 - [x] "Uploader" app (Since everything stays locally in your machine, it only adds the files you select to the desktop)
 - [x] Launcher with folders and an editor
 - [x] Fully fledged Settings panel
-- [x] SOME Drag and drop support, with more to come!
-- [ ] More built-in apps (Terminal, etc.)
+- [x] Drag and drop support for launcher folders
+- [x] Terminal app (Docker mode only - connects to real PTY)
+- [x] Dynamic apps architecture (load external apps at runtime)
 - [ ] Mobile/touch support
 
 ## Contributing

@@ -111,13 +111,13 @@ Presentation/
 │   ├── useClock.ts         # Format current time
 │   ├── useSystemTheme.ts   # Detect/change system theme
 │   ├── useFcIcon.ts        # Load react-icons/fc icons
-│   ├── useDynamicIcon.ts   # Generic icon loader (used by useFcIcon, useBiIcon)
-│   ├── useBiIcon.ts        # Load react-icons/bi icons
+│   ├── useDynamicIcon.ts   # Generic icon loader (used by useFcIcon, useFiIcon, useVscIcon)
+│   ├── useFiIcon.ts        # Load react-icons/fi icons
 │   ├── useVscIcon.ts       # Load react-icons/vsc icons
 │   ├── useResolvedUrl.ts   # Resolve idb:// URLs to blob URLs
 │   ├── useNotifications.ts # System notifications
 │   ├── useContextMenu.ts   # Local context menus
-│   ├── useAppVersion.ts    # Version update detection
+│   ├── useAppUpdate.ts     # Version update detection
 │   ├── useWindowButtonRegistry.ts # Taskbar button positions
 │   ├── useDownload.ts      # Streaming downloads with progress
 │   ├── useApplyFont.ts     # Apply font globally
@@ -182,7 +182,7 @@ Shared/
 │   ├── IWindowManager.ts   # Window manager interface
 │   ├── IThemeProvider.ts   # Theme provider interface
 │   ├── ISettingsState.ts   # Settings state (wallpaper, font, theme, custom colors)
-│   ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, AppRegistration
+│   ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, MenuBarComponentProps
 │   ├── IAppMenuElement.ts  # Menu bar element types
 │   ├── WindowEntity.ts     # Window entity with contentData
 │   └── ... (others)

@@ -1,5 +1,4 @@
 import type { MenuBarComponent } from '@/Shared/Interfaces/IWindowContentProps';
-import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
 import { initRegistry, type AppRegistryEntry, type AppComponent } from './helperRegistry';
 import {
   CalendarApp,
@@ -25,6 +24,8 @@ import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageVi
 import { ImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/ImageViewerMenuBar';
 import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
+import TerminalApp from '@presentation/Components/Apps/TerminalApp/TerminalApp';
+import { TerminalMenuBar } from '@presentation/Components/Apps/TerminalApp/TerminalMenuBar';
 
 const registry: Record<string, AppRegistryEntry> = {
   welcome: {
@@ -66,7 +67,8 @@ const registry: Record<string, AppRegistryEntry> = {
     appName: 'Create Item',
   },
   terminal: {
-    component: AppEmptyState as AppComponent,
+    component: TerminalApp,
+    MenuBarComponent: TerminalMenuBar,
     appName: 'Terminal',
   },
   settings: {

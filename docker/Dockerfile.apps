@@ -9,37 +9,22 @@ WORKDIR /app
 COPY package.json bun.lock ./
 
 RUN echo ">>> [deps] Installing all dependencies..." && \
-    bun install --frozen-lockfile --ignore-scripts
+    bun install --frozen-lockfile
 
 # ============================================
 # Stage 1b: Dependencies - Minimal (for production build)
 # ============================================
-# Filters out heavy dependencies not needed for build:
-# - electron, electron-builder: only for desktop builds
-# - @playwright/test: only for E2E tests
-# - @testing-library/*, jsdom, fake-indexeddb: only for unit tests
-# - husky: only for git hooks (already ignored)
 FROM oven/bun:1.2 AS deps-minimal
 
 WORKDIR /app
 COPY package.json bun.lock ./
 
-# Install jq for JSON filtering
-RUN apt-get update && apt-get install -y --no-install-recommends jq && \
-    rm -rf /var/lib/apt/lists/*
-
-# Filter out heavy test/electron dependencies
-RUN cat package.json | jq 'del(\
-    .devDependencies.electron, \
-    .devDependencies["electron-builder"], \
-    .devDependencies["@playwright/test"], \
-    .devDependencies["@testing-library/jest-dom"], \
-    .devDependencies["@testing-library/react"], \
-    .devDependencies["@testing-library/user-event"], \
-    .devDependencies.jsdom, \
-    .devDependencies["fake-indexeddb"], \
-    .devDependencies.husky \
-  )' > /tmp/package.json && \
+# Install jq and zsh, then filter dependencies in one layer
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends jq zsh && \
+    rm -rf /var/lib/apt/lists/* && \
+    echo ">>> [deps-minimal] Filtering dependencies..." && \
+    jq 'del(.devDependencies.electron, .devDependencies["electron-builder"], .devDependencies["@playwright/test"], .devDependencies["@testing-library/jest-dom"], .devDependencies["@testing-library/react"], .devDependencies["@testing-library/user-event"], .devDependencies.jsdom, .devDependencies["fake-indexeddb"], .devDependencies.husky)' package.json > /tmp/package.json && \
     mv /tmp/package.json package.json && \
     echo ">>> [deps-minimal] Installing minimal dependencies..." && \
     bun install --ignore-scripts
@@ -48,30 +33,56 @@ RUN cat package.json | jq 'del(\
 # Stage 2: Development - Dev Container
 # ============================================
 # Full dependencies for local development with tests
+# Runs nginx + supervisord + api + watcher + vite
 FROM oven/bun:1.2 AS development
 
+# UID/GID configurable for matching host user permissions on bind mounts
+ARG USER_ID=1000
+ARG GROUP_ID=1000
+
 WORKDIR /app
+
+# Install ALL runtime dependencies (matching production)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nginx \
+    supervisor \
+    wget \
+    jq \
+    curl \
+    zsh \
+    gosu && \
+    rm -rf /var/lib/apt/lists/*
+
+# Adjust bun user UID/GID if different from default (1000)
+RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
+        groupmod -g ${GROUP_ID} bun && \
+        usermod -u ${USER_ID} -g ${GROUP_ID} bun; \
+    fi
 
 # Copy pre-built node_modules from deps stage (all dependencies)
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json bun.lock ./
 COPY . .
 
-# Install jq and curl for seed script and health checks
-RUN apt-get update && apt-get install -y --no-install-recommends jq curl && \
-    rm -rf /var/lib/apt/lists/*
-
-# Copy seed script
-COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
-RUN chmod +x /usr/local/bin/seed-workspace.sh
-
-# Create workspace directory for file operations
-RUN mkdir -p /app/workspace
-
-# Copy entrypoint script
+# Copy immutable config files INTO image
+COPY docker/nginx.dev.conf /etc/nginx/nginx.conf
+COPY docker/supervisord.dev.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
 
+# Create directories with correct ownership for bun user
+RUN mkdir -p /app/dist /app/dist-apps /app/workspace \
+    /var/log/supervisor /var/log/nginx \
+    /tmp/nginx_client_body /tmp/nginx_proxy /tmp/nginx_fastcgi \
+    /var/lib/nginx/body /var/lib/nginx/proxy && \
+    chown -R bun:bun /app \
+                    /var/log/supervisor \
+                    /var/log/nginx \
+                    /tmp/nginx_* \
+                    /var/lib/nginx && \
+    chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh
+
+# Container starts as root, drops to bun in entrypoint
 EXPOSE 5173 3001
 
 ENV NODE_ENV=development
@@ -79,7 +90,6 @@ ENV APPS_PATH=/app/apps
 ENV APPS_DIST=/app/dist-apps
 ENV WORKSPACE_PATH=/app/workspace
 
-# Entrypoint: build framework, start watcher + dev server
 CMD ["/entrypoint.sh"]
 
 # ============================================
@@ -138,26 +148,27 @@ RUN echo ">>> [build] Building apps..." && \
 # ============================================
 # Runs nginx (static files) + API server (Bun) + apps watcher
 # Allows users to develop their own apps in production
-# Runs as non-root user (bun) for security
+# Same architecture as development for full parity
 FROM oven/bun:1.2 AS production
 
 # UID/GID configurable for matching host user
-# Base image already has 'bun' user with UID/GID 1000
-# If different UID needed, we modify the existing user
 ARG USER_ID=1000
 ARG GROUP_ID=1000
 
 WORKDIR /app
 
-# Install nginx, supervisord, and wget (for healthcheck)
+# Install ALL runtime dependencies (matching development)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     nginx \
     supervisor \
     wget \
-    && rm -rf /var/lib/apt/lists/*
+    jq \
+    curl \
+    zsh \
+    gosu && \
+    rm -rf /var/lib/apt/lists/*
 
 # Adjust bun user UID/GID if different from default (1000)
-# This allows matching host user for file permissions
 RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
         groupmod -g ${GROUP_ID} bun && \
         usermod -u ${USER_ID} -g ${GROUP_ID} bun; \
@@ -168,44 +179,32 @@ COPY --from=build --chown=bun:bun /app/dist/ /usr/share/nginx/html/
 COPY --from=build --chown=bun:bun /app/storybook-static/ /usr/share/nginx/html/storybook/
 COPY --from=build --chown=bun:bun /app/dist-apps/ /usr/share/nginx/html/dist-apps/
 
-# Ensure nginx directory is writable by bun user for runtime modifications
+# Ensure nginx directory is writable by bun user
 RUN chown -R bun:bun /usr/share/nginx/html
 
 # Copy minimal node_modules for API and watcher
 COPY --from=deps-minimal --chown=bun:bun /app/node_modules /app/node_modules
 COPY --chown=bun:bun package.json bun.lock /app/
 
-# Install chokidar for apps watcher (only needed in Docker production)
+# Install chokidar for apps watcher
 RUN bun add chokidar
 
-# Copy source for apps watcher and API server
+# Copy source for apps watcher and API server (NOT served by nginx)
 COPY --chown=bun:bun apps /app/apps
 COPY --chown=bun:bun docker/apps-builder.ts /app/docker/
 COPY --chown=bun:bun src/Server /app/src/Server/
 
-# Copy configurations
+# Copy immutable config files INTO image
 COPY docker/nginx.prod.conf /etc/nginx/nginx.conf
-COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
+COPY docker/supervisord.prod.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
 
-# Install jq for seed-workspace.sh (manifest parsing)
-RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/*
-
-# Create directories with correct ownership for non-root nginx
+# Create directories with correct ownership for bun user
 RUN mkdir -p /app/workspace \
-    /var/log/supervisor \
-    /var/log/nginx \
-    /tmp/nginx_client_body \
-    /tmp/nginx_proxy \
-    /tmp/nginx_fastcgi \
-    /tmp/nginx_uwsgi \
-    /tmp/nginx_scgi \
-    /var/lib/nginx/body \
-    /var/lib/nginx/proxy \
-    /var/lib/nginx/fastcgi \
-    /var/lib/nginx/uwsgi \
-    /var/lib/nginx/scgi && \
+    /var/log/supervisor /var/log/nginx \
+    /tmp/nginx_client_body /tmp/nginx_proxy /tmp/nginx_fastcgi \
+    /var/lib/nginx/body /var/lib/nginx/proxy && \
     chown -R bun:bun /app \
                     /var/log/supervisor \
                     /var/log/nginx \
@@ -214,7 +213,6 @@ RUN mkdir -p /app/workspace \
     chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh
 
 # Seed workspace during build (manifest is in nginx html directory)
-# This populates /app/workspace with files from the fs-manifest.json
 RUN PUBLIC_PATH=/usr/share/nginx/html \
     MANIFEST_FILE=/usr/share/nginx/html/fs-manifest.json \
     WORKSPACE_PATH=/app/workspace \
@@ -225,9 +223,7 @@ RUN PUBLIC_PATH=/usr/share/nginx/html \
 RUN echo "OK" > /usr/share/nginx/html/health && \
     chown bun:bun /usr/share/nginx/html/health
 
-# Switch to non-root user (uses existing 'bun' user with UID/GID 1000 by default)
-USER bun
-
+# Container starts as root, drops to bun in entrypoint
 EXPOSE 8080 3001
 
 ENV NODE_ENV=production

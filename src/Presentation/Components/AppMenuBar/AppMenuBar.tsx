@@ -1,5 +1,5 @@
 import { type FC, useState } from 'react';
-import { Menu, Select, Switch, Slider, TextInput, Tooltip } from '@mantine/core';
+import { Menu, Select, Switch, Slider, TextInput, Tooltip, NumberInput } from '@mantine/core';
 import type { AppMenuElement, MenuItem } from '@/Shared/Interfaces/IAppMenuElement';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
@@ -187,6 +187,36 @@ const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => {
                   onChange={e => el.onChange(e.currentTarget.value)}
                   size="sm"
                   className={classes.textInput}
+                />
+              </div>
+            );
+          case 'number-input':
+            return (
+              <div key={idx} className={classes.element}>
+                <NumberInput
+                  label={el.label}
+                  value={el.value}
+                  onChange={v => el.onChange(typeof v === 'number' ? v : 0)}
+                  min={el.min}
+                  max={el.max}
+                  step={el.step ?? 1}
+                  placeholder={el.placeholder}
+                  size="sm"
+                  className={classes.numberInput}
+                />
+              </div>
+            );
+          case 'select':
+            return (
+              <div key={idx} className={classes.element}>
+                <Select
+                  label={el.label}
+                  data={el.options}
+                  value={el.value}
+                  onChange={v => v && el.onChange(v)}
+                  size="sm"
+                  className={classes.select}
+                  comboboxProps={{ withinPortal: true }}
                 />
               </div>
             );

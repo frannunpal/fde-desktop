@@ -67,18 +67,10 @@ export default defineConfig({
   // Serve dist-apps as static files in development
   publicDir: 'public',
   server: {
+    port: 5173,
     fs: {
       // Allow serving files from dist-apps
       allow: ['..'],
-    },
-    // Proxy API requests to Bun server
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3001',
-        changeOrigin: true,
-        // WebSocket handled separately via Bun server, not Vite proxy
-        ws: false,
-      },
     },
     // Ignore dist-apps from Vite's HMR to prevent full page reloads
     watch: {

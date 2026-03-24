@@ -46,9 +46,9 @@ Create a new folder in `src/Presentation/Components/Apps/`. For example, for an 
 src/Presentation/Components/Apps/MyApp/
 ├── MyApp.tsx              # Main component (receives WindowContentProps)
 ├── MyApp.module.css       # Styles (optional)
-├── MyApp.test.tsx         # Tests (optional but recommended)
+├── MyApp.test.tsx         # Tests (required)
 ├── MyApp.stories.tsx      # Storybook (optional)
-└── buildMyAppMenuBar.tsx  # Menu bar builder (optional)
+└── MyAppMenuBar.tsx      # Menu bar component (if you need one)
 ```
 
 ### Basic Component Structure with WindowContentProps
@@ -60,15 +60,12 @@ import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps
 import classes from './MyApp.module.css';
 
 const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
-  // Read initial data from window.contentData (passed when opening the app)
   const initialData = win?.contentData as { initialValue?: string } | undefined;
   const [state, setState] = useState(initialData?.initialValue ?? '');
 
-  // Use notifyReady to push data back to the window (for menu bar, etc.)
   useEffect(() => {
     notifyReady?.({
       ...(win?.contentData ?? {}),
-      // Expose actions or state that the menu bar might need
     });
   }, [win, notifyReady]);
 
@@ -113,31 +110,47 @@ const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
 
 After creating your component, register it in `src/Presentation/Components/Window/AppRegistry.tsx`:
 
+### For Synchronous Apps (loaded immediately)
+
 ```tsx
 // In AppRegistry.tsx
 import MyApp from '@presentation/Components/Apps/MyApp/MyApp';
-import { buildMyAppMenuBar } from '@presentation/Components/Apps/MyApp/buildMyAppMenuBar';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import type { MenuBarBuilder } from '@/Shared/Interfaces/IWindowContentProps';
-
-const buildMyAppMenuBarFn: MenuBarBuilder = window => {
-  const closeWindow = useDesktopStore.getState().closeWindow;
-  const actions = window.contentData?.actions as { save: () => void } | undefined;
-  const isDirty = window.contentData?.isDirty as boolean | undefined;
-
-  return buildMyAppMenuBar(
-    () => actions?.save(),
-    () => closeWindow(window.id),
-    isDirty ?? false,
-  );
-};
+import { MyAppMenuBar } from '@presentation/Components/Apps/MyApp/MyAppMenuBar';
 
 const registry: Record<string, AppRegistryEntry> = {
   // ...existing apps...
 
   'my-app': {
     component: MyApp,
-    buildMenuBar: buildMyAppMenuBarFn, // Optional: if you have a menu bar
+    MenuBarComponent: MyAppMenuBar, // Optional: if you have a menu bar
+    appName: 'My App',
+  },
+};
+```
+
+### For Lazy-Loaded Apps (deferred loading)
+
+Large apps should be lazy-loaded to reduce initial bundle size:
+
+```tsx
+// In lazyApps.tsx
+export const MyApp = lazy(() => import('@presentation/Components/Apps/MyApp/MyApp'));
+
+export const MyAppMenuBar = lazy(() =>
+  import('@presentation/Components/Apps/MyApp/MyAppMenuBar').then(m => ({
+    default: m.MyAppMenuBar,
+  })),
+) as MenuBarComponent;
+
+// In AppRegistry.tsx
+import { MyApp, MyAppMenuBar } from './lazyApps';
+
+const registry: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    component: MyApp as AppComponent,
+    MenuBarComponent: MyAppMenuBar,
+    isLazy: true,
+    appName: 'My App',
   },
 };
 ```
@@ -203,7 +216,7 @@ openApp('my-app', {
 - **Access the store**: `useDesktopStore(state => state.windows)` or `useSettingsStore(state => state.theme)`
 - **Manipulate files**: `useDesktopStore(state => state.fsNodes)`
 - **Show notifications**: `useNotifications()`
-- **Use icons**: `useFcIcon('FcHome')`, `useFcIconElement('FcHome', { size: 24 })`, or `useBiIcon('BiHome')` for BoxIcons
+- **Use icons**: `useFcIcon('FcHome')`, `useFcIconElement('FcHome', { size: 24 })`, `useFiIcon('FiHome')` for Feather Icons, or `useVscIcon('VscFile')` for VSCode icons
 - **Communicate with window**: Call `notifyReady` to push actions/state
 - **Resolve file URLs**: `useResolvedUrl(url)` to convert `idb://` URLs to displayable blob URLs (required for files stored in IndexedDB)
 - **Download files**: `useDownload()` for streaming downloads with progress tracking
@@ -213,56 +226,213 @@ openApp('my-app', {
 
 ## How to Add a Menu Bar
 
-Windows can have a menu bar at the top with dropdown menus, switches, sliders, comboboxes, and text inputs. This is powered by the `AppMenuBar` component.
+Windows can have a menu bar at the top with dropdown menus, switches, sliders, comboboxes, and text inputs. There are **two patterns** for building menu bars.
 
-### Step 1: Define the Menu Elements (Pure Function)
+### Two Menu Bar Patterns
 
-Create a file `buildMyAppMenuBar.tsx` with a pure function that returns the menu configuration:
+| Pattern            | Use When                                   | Pros                              |
+| ------------------ | ------------------------------------------ | --------------------------------- |
+| `MenuBarComponent` | Reactive state (sliders, real-time values) | Independent re-renders, smooth UX |
+| `buildMenuBar`     | Static menus, simple actions               | Simpler to implement              |
+
+**Recommendation:** For new apps, use `MenuBarComponent` if you have any reactive state (sliders, switches, zoom controls). Use `buildMenuBar` only for static menus.
+
+---
+
+## Pattern 1: MenuBarComponent (Recommended)
+
+This pattern uses a React component subscribed to a Zustand store. The menu bar re-renders independently from the app, providing smooth UX for reactive elements.
+
+### Files Structure
+
+```
+MyApp/
+├── MyApp.tsx              # Main component
+├── myAppStore.ts          # Zustand store (window-scoped state)
+├── useMyAppMenuBar.ts     # Hook that builds menu elements
+├── MyAppMenuBar.tsx       # Menu bar component
+└── tests...
+```
+
+### Step 1: Create the Zustand Store
+
+```typescript
+// src/Presentation/Components/Apps/MyApp/myAppStore.ts
+import { create } from 'zustand';
+
+interface WindowState {
+  zoom: number;
+  isDirty: boolean;
+}
+
+interface MyAppStore {
+  states: Record<string, WindowState>;
+  getZoom: (windowId: string) => number;
+  getIsDirty: (windowId: string) => boolean;
+  setZoom: (windowId: string, zoom: number) => void;
+  setIsDirty: (windowId: string, isDirty: boolean) => void;
+  reset: (windowId: string) => void;
+}
+
+const DEFAULT_STATE: WindowState = {
+  zoom: 100,
+  isDirty: false,
+};
+
+export const useMyAppStore = create<MyAppStore>((set, get) => ({
+  states: {},
+  getZoom: id => get().states[id]?.zoom ?? DEFAULT_STATE.zoom,
+  getIsDirty: id => get().states[id]?.isDirty ?? DEFAULT_STATE.isDirty,
+  setZoom: (id, zoom) =>
+    set(s => ({
+      states: { ...s.states, [id]: { ...(s.states[id] ?? DEFAULT_STATE), zoom } },
+    })),
+  setIsDirty: (id, isDirty) =>
+    set(s => ({
+      states: { ...s.states, [id]: { ...(s.states[id] ?? DEFAULT_STATE), isDirty } },
+    })),
+  reset: id => set(s => ({ states: { ...s.states, [id]: DEFAULT_STATE } })),
+}));
+
+export const useZoom = (windowId: string) =>
+  useMyAppStore(s => s.states[windowId]?.zoom ?? DEFAULT_STATE.zoom);
+
+export const useIsDirty = (windowId: string) =>
+  useMyAppStore(s => s.states[windowId]?.isDirty ?? DEFAULT_STATE.isDirty);
+```
+
+### Step 2: Create the Menu Elements Hook
+
+```typescript
+// src/Presentation/Components/Apps/MyApp/useMyAppMenuBar.ts
+import { useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import { useZoom, useIsDirty, useMyAppStore } from './myAppStore';
+
+interface UseMyAppMenuBarOptions {
+  windowId: string;
+  onExit: () => void;
+}
+
+export const useMyAppMenuBarElements = (options: UseMyAppMenuBarOptions): AppMenuElement[] => {
+  const { windowId, onExit } = options;
+  const { t } = useTranslation('common');
+
+  const zoom = useZoom(windowId);
+  const isDirty = useIsDirty(windowId);
+  const setZoom = useMyAppStore(s => s.setZoom);
+
+  const handleZoomChange = useCallback(
+    (value: number) => setZoom(windowId, value),
+    [windowId, setZoom],
+  );
+
+  return useMemo(() => {
+    const items: AppMenuElement[] = [
+      {
+        type: 'menu',
+        label: t('menu.file'),
+        items: [
+          { type: 'divider' },
+          { type: 'item', label: t('actions.exit'), icon: 'FcLeave', onClick: onExit },
+        ],
+      },
+      {
+        type: 'slider',
+        label: `Zoom: ${zoom}%`,
+        min: 50,
+        max: 200,
+        value: zoom,
+        onChange: handleZoomChange,
+      },
+    ];
+
+    if (isDirty) {
+      items.push({ type: 'dirty-indicator' });
+    }
+
+    return items;
+  }, [t, onExit, zoom, isDirty, handleZoomChange]);
+};
+```
+
+### Step 3: Create the MenuBar Component
 
 ```tsx
-// src/Presentation/Components/Apps/MyApp/buildMyAppMenuBar.tsx
+// src/Presentation/Components/Apps/MyApp/MyAppMenuBar.tsx
+import { type FC, memo } from 'react';
+import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
+import { useMyAppMenuBarElements } from './useMyAppMenuBar';
+import type { MenuBarComponentProps } from '@/Shared/Interfaces/IWindowContentProps';
+
+export const MyAppMenuBar: FC<MenuBarComponentProps> = memo(({ windowId, onExit, contentData }) => {
+  const elements = useMyAppMenuBarElements({
+    windowId,
+    onExit,
+  });
+
+  return <AppMenuBar elements={elements} />;
+});
+
+MyAppMenuBar.displayName = 'MyAppMenuBar';
+```
+
+### Step 4: Register in AppRegistry
+
+```tsx
+// In AppRegistry.tsx
+import { MyAppMenuBar } from '@presentation/Components/Apps/MyApp/MyAppMenuBar';
+
+const registry: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    component: MyApp,
+    MenuBarComponent: MyAppMenuBar,
+    appName: 'My App',
+  },
+};
+```
+
+---
+
+## Pattern 2: buildMenuBar (Function-Based)
+
+For simpler apps with static menus, use the function-based approach. This is older and causes Window re-renders on every state change.
+
+### Step 1: Define the Menu Builder Function
+
+```tsx
+// src/Presentation/Components/Apps/MyApp/buildMyAppMenuBar.ts
 import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
 
-export const buildMyAppMenuBar = (
-  onOpen: () => void,
-  onSave: () => void,
-  onExit: () => void,
-  isDirty: boolean = false,
-): AppMenuElement[] => [
+export const buildMyAppMenuBar = (onOpen: () => void, onExit: () => void): AppMenuElement[] => [
   {
     type: 'menu',
     label: 'File',
-    icon: 'FcFile',
     items: [
-      { type: 'item', label: 'Open', icon: 'FcPlus', onClick: onOpen },
-      { type: 'item', label: 'Save', icon: 'FcSave', onClick: onSave, disabled: !isDirty },
+      { type: 'item', label: 'Open', icon: 'FcOpenedFolder', onClick: onOpen },
       { type: 'divider' },
-      { type: 'item', label: 'Exit', icon: 'FcClose', onClick: onExit },
+      { type: 'item', label: 'Exit', icon: 'FcLeave', onClick: onExit },
     ],
   },
 ];
 ```
 
-### Step 2: Register the Menu Bar Builder in AppRegistry
-
-In `AppRegistry.tsx`, wrap the pure function to access the window's contentData:
+### Step 2: Register the Menu Bar Builder
 
 ```tsx
 // In AppRegistry.tsx
 import { buildMyAppMenuBar } from '@presentation/Components/Apps/MyApp/buildMyAppMenuBar';
+import { useDesktopStore } from '@presentation/Store/desktopStore';
+import type { MenuBarBuilder } from '@/Shared/Interfaces/IWindowContentProps';
 
-const buildMyAppMenuBarFn: MenuBarBuilder = (window: WindowEntity) => {
+const buildMyAppMenuBarFn: MenuBarBuilder = window => {
   const closeWindow = useDesktopStore.getState().closeWindow;
-
-  // Read data pushed by the app via notifyReady
-  const isDirty = window.contentData?.isDirty as boolean | undefined;
   const setPickerOpen = window.contentData?.setPickerOpen as (() => void) | undefined;
 
   return buildMyAppMenuBar(
-    () => setPickerOpen?.(), // Open file picker
-    () => {}, // Save action
-    () => closeWindow(window.id), // Exit
-    isDirty ?? false,
+    () => setPickerOpen?.(),
+    () => closeWindow(window.id),
   );
 };
 
@@ -270,55 +440,43 @@ const registry: Record<string, AppRegistryEntry> = {
   'my-app': {
     component: MyApp,
     buildMenuBar: buildMyAppMenuBarFn,
+    appName: 'My App',
   },
 };
 ```
 
-### Step 3: Use notifyReady in Your Component
-
-Push the data the menu bar needs from your component:
+### Step 3: Use notifyReady to Expose Actions
 
 ```tsx
 const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
-  const [isDirty, setIsDirty] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   useEffect(() => {
     notifyReady?.({
       ...(win?.contentData ?? {}),
-      isDirty,
       setPickerOpen: () => setPickerOpen(true),
     });
-  }, [win, notifyReady, isDirty]);
-
-  // ... rest of component
+  }, [win, notifyReady]);
 };
 ```
 
-### Element Types
+---
 
-| Type         | Props                                       |
-| ------------ | ------------------------------------------- |
-| `menu`       | `label`, `icon?`, `items[]`                 |
-| `item`       | `label`, `icon?`, `onClick`, `disabled?`    |
-| `divider`    | _(none)_                                    |
-| `combobox`   | `label?`, `options[]`, `value`, `onChange`  |
-| `switch`     | `label`, `checked`, `onChange`              |
-| `slider`     | `label?`, `min`, `max`, `value`, `onChange` |
-| `text-input` | `placeholder?`, `value`, `onChange`         |
+## Menu Element Types
 
-### Icons
+| Type              | Props                                                | Description               |
+| ----------------- | ---------------------------------------------------- | ------------------------- |
+| `menu`            | `label`, `icon?`, `items[]`                          | Dropdown menu             |
+| `item`            | `label`, `icon?`, `onClick`, `disabled?`             | Clickable menu item       |
+| `divider`         | _(none)_                                             | Horizontal separator      |
+| `switch`          | `label`, `checked`, `onChange`                       | Toggle switch             |
+| `slider`          | `label?`, `min`, `max`, `value`, `onChange`          | Slider control            |
+| `select`          | `label?`, `options[]`, `value`, `onChange`           | Dropdown select           |
+| `number-input`    | `label?`, `min`, `max`, `step?`, `value`, `onChange` | Number input              |
+| `text-input`      | `placeholder?`, `value`, `onChange`                  | Text input                |
+| `dirty-indicator` | _(none)_                                             | Unsaved changes indicator |
 
-Use `react-icons/fc` icon names (e.g., `'FcFile'`, `'FcPlus'`, `'FcSearch'`). Find more at [react-icons](https://react-icons.github.io/react-icons/icons/fc/).
-
-### Real Examples
-
-Check these files for complete examples:
-
-- `src/Presentation/Components/Apps/NotesApp/buildNotesMenuBar.tsx` - Menu with New, Save, Save As, Exit
-- `src/Presentation/Components/Apps/ImageViewerApp/buildImageViewerMenuBar.tsx` - Simple File > Open/Exit
-- `src/Presentation/Components/Apps/SettingsApp/buildSettingsMenuBar.tsx` - Menu with Discard and Exit
-- `src/Presentation/Components/Window/Window.stories.tsx` - Storybook stories showing all element types
+For complete documentation on menu bars (including advanced patterns), see [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md).
 
 ## Advanced: notifyReady Pattern
 

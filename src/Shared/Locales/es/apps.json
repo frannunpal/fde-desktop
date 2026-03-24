@@ -98,5 +98,30 @@
     "folderSelected": "Carpeta seleccionada",
     "uploadTo": "Destino",
     "uploadToRoot": "Subiendo a la carpeta raíz"
+  },
+  "terminal": {
+    "notAvailable": "Terminal no disponible",
+    "notAvailableMessage": "La terminal no puede usarse porque este entorno no permite actualmente el acceso a terminal.",
+    "dockerRequired": "Por favor, ejecuta en modo Docker para usar la terminal.",
+    "offlineTitle": "Terminal no disponible",
+    "offlineMessage": "La terminal requiere un entorno Docker para funcionar. Se conecta directamente al shell del contenedor.",
+    "offlineInstructions": "Para usar la terminal, ejecuta la aplicación en modo Docker:",
+    "dockerCommand": "docker compose up dev",
+    "openWelcome": "Abrir Bienvenida",
+    "connecting": "Conectando...",
+    "connected": "Conectado",
+    "disconnected": "Desconectado",
+    "connectionError": "Error de conexión",
+    "menu": {
+      "edit": "Editar",
+      "copy": "Copiar",
+      "paste": "Pegar",
+      "clear": "Limpiar",
+      "reset": "Reiniciar",
+      "reconnect": "Reconectar",
+      "exit": "Salir"
+    },
+    "scrollback": "Líneas",
+    "shell": "Shell"
   }
 }

@@ -4,34 +4,36 @@ services:
   # ============================================
   # Usage: docker compose --profile dev up
   # Or:    docker compose up dev
+  # Architecture: nginx -> supervisord -> api + watcher + vite
   dev:
     profiles: [dev]
     build:
       context: .
       dockerfile: docker/Dockerfile.apps
       target: development
+      args:
+        USER_ID: ${UID:-1000}
+        GROUP_ID: ${GID:-1000}
     ports:
       - '5173:5173'
-      - '3001:3001'
     volumes:
+      # Bind mounts for source code (hot reload)
       - ./src:/app/src
       - ./public:/app/public
       - ./apps:/app/apps
-      - ./package.json:/app/package.json
-      - ./bun.lock:/app/bun.lock
-      - ./vite.config.ts:/app/vite.config.ts
-      - ./tsconfig.json:/app/tsconfig.json
+      # Named volumes for generated data
       - node_modules:/app/node_modules
       - dist:/app/dist
       - dist-apps:/app/dist-apps
       - workspace:/app/workspace
+      # NOTE: nginx.conf, supervisord.conf, entrypoint.sh are INSIDE the image
     environment:
       - NODE_ENV=development
+      - IN_DOCKER=true
+      - WORKSPACE_PATH=/app/workspace
       - APPS_PATH=/app/apps
       - APPS_DIST=/app/dist-apps
       - VERBOSE=true
-      - IN_DOCKER=true
-      - WORKSPACE_PATH=/app/workspace
     stdin_open: true
     tty: true
 
@@ -57,7 +59,8 @@ services:
   # Production environment (default, no profile)
   # ============================================
   # Usage: docker compose up
-  # Runs nginx + API server + apps watcher via supervisord
+  # Architecture: nginx -> supervisord -> api + watcher
+  # Source code is INSIDE the image (compiled), not mounted
   prod:
     build:
       context: .
@@ -69,8 +72,12 @@ services:
     ports:
       - '5173:8080'
     volumes:
-      - ./apps:/app/apps:ro
+      # Named volumes for user data
       - workspace:/app/workspace
+      - dist-apps:/app/dist-apps
+      # Bind mount for user apps (readonly for container, user can modify)
+      - ./apps:/app/apps:ro
+      # NOTE: src is NOT mounted - compiled app is inside the image
     environment:
       - NODE_ENV=production
       - IN_DOCKER=true

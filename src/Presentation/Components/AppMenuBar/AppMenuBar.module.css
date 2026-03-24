@@ -48,9 +48,14 @@
 }
 
 .select,
-.textInput {
+.textInput,
+.numberInput {
   min-width: 100px;
   max-width: 200px;
+}
+
+.numberInput {
+  width: 120px;
 }
 
 .slider {

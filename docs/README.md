@@ -31,6 +31,7 @@ This directory contains comprehensive documentation for the fran-desktop project
 | [dynamic-apps.md](./dynamic-apps.md)                                                                 | How to create standalone apps that run inside fran-desktop |
 | [how-to-create-an-app.md](./how-to-create-an-app.md)                                                 | Step-by-step guide to create built-in apps                 |
 | [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md) | Adding menu bars and file pickers to apps                  |
+| [terminal-app.md](./terminal-app.md)                                                                 | Terminal app architecture (xterm.js + WebSocket PTY)       |
 | [adding-games-to-dos-emulator.md](./adding-games-to-dos-emulator.md)                                 | Adding DOS games to the emulator                           |
 
 ## Quick Start

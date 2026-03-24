@@ -1,7 +1,7 @@
-import type { Subprocess } from 'bun';
+import type { IPty } from 'bun-pty';
 
 export interface PTYData {
-  process: Subprocess<'pipe', 'pipe', 'pipe'> | null;
+  process: IPty | null;
 }
 
 export interface HMRData {

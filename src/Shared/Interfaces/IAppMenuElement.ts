@@ -65,6 +65,25 @@ export interface AppMenuTextInput {
   onChange: (value: string) => void;
 }
 
+export interface AppMenuNumberInput {
+  type: 'number-input';
+  label?: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  placeholder?: string;
+}
+
+export interface AppMenuSelect {
+  type: 'select';
+  label?: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
 export interface AppMenuDirtyIndicator {
   type: 'dirty-indicator';
 }
@@ -75,4 +94,6 @@ export type AppMenuElement =
   | AppMenuSwitch
   | AppMenuSlider
   | AppMenuTextInput
+  | AppMenuNumberInput
+  | AppMenuSelect
   | AppMenuDirtyIndicator;

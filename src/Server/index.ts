@@ -8,9 +8,11 @@ import type { HMRMessage } from './routes/hmr';
 const PORT = parseInt(process.env.PORT || '5173', 10);
 const IS_DOCKER = process.env.IN_DOCKER === 'true';
 const WORKSPACE_PATH = process.env.WORKSPACE_PATH || '/app/workspace';
+const IS_DEV = process.env.NODE_ENV === 'development';
 
 console.log('[Server] Starting fran-desktop server...');
 console.log(`[Server] Docker mode: ${IS_DOCKER}`);
+console.log(`[Server] Development mode: ${IS_DEV}`);
 console.log(`[Server] Workspace: ${WORKSPACE_PATH}`);
 console.log(`[Server] Port: ${PORT}`);
 
@@ -27,6 +29,20 @@ async function handleAPIRequest(req: Request): Promise<Response> {
         docker: IS_DOCKER,
         workspace: WORKSPACE_PATH,
         version: '1.0.0',
+      }),
+      {
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
+  }
+
+  if (url.pathname === '/api/shell') {
+    const defaultShell = process.env.SHELL || '/bin/zsh';
+    const availableShells = ['/bin/sh', '/bin/zsh', '/bin/bash'].filter(() => true);
+    return new Response(
+      JSON.stringify({
+        default: availableShells.includes(defaultShell) ? defaultShell : '/bin/sh',
+        available: availableShells,
       }),
       {
         headers: { 'Content-Type': 'application/json' },
@@ -82,27 +98,33 @@ serve<{ type: 'pty' | 'hmr'; wsData: unknown }>({
       return handleAPIRequest(req);
     }
 
-    // Serve static files from dist/
-    const staticPath = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-    const filePath = resolve(process.cwd(), 'dist', staticPath);
+    // Serve static files - check dist/ first, then public/
+    const staticPaths = IS_DEV ? ['dist', 'public'] : ['dist'];
 
-    try {
-      const file = Bun.file(filePath);
-      if (await file.exists()) {
-        return new Response(file);
+    for (const dir of staticPaths) {
+      const staticPath = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+      const filePath = resolve(process.cwd(), dir, staticPath);
+
+      try {
+        const file = Bun.file(filePath);
+        if (await file.exists()) {
+          return new Response(file);
+        }
+      } catch {
+        // File doesn't exist, try next directory
       }
-    } catch {
-      // File doesn't exist
     }
 
-    // SPA fallback
-    try {
-      const indexFile = Bun.file(resolve(process.cwd(), 'dist', 'index.html'));
-      if (await indexFile.exists()) {
-        return new Response(indexFile);
+    // SPA fallback - serve index.html for client-side routing
+    for (const dir of staticPaths) {
+      try {
+        const indexFile = Bun.file(resolve(process.cwd(), dir, 'index.html'));
+        if (await indexFile.exists()) {
+          return new Response(indexFile);
+        }
+      } catch {
+        // Index doesn't exist
       }
-    } catch {
-      // Index doesn't exist
     }
 
     return new Response('Not Found', { status: 404 });

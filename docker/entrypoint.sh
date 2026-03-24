@@ -2,7 +2,7 @@
 set -e
 
 # =============================================
-# Colors and logging utilities
+# Colors and logging
 # =============================================
 GREEN='\033[0;32m'
 CYAN='\033[0;36m'
@@ -16,25 +16,43 @@ warn()  { printf "${YELLOW}[Entry] WARN:${NC} %s\n" "$1"; }
 error() { printf "${RED}[Entry] ERROR:${NC} %s\n" "$1"; exit 1; }
 
 # =============================================
-# Inject Docker runtime flag
+# Environment detection
 # =============================================
-# Dev: /app/index.html (source)
-# Prod: /usr/share/nginx/html/index.html (built)
+NODE_ENV="${NODE_ENV:-development}"
+IS_PRODUCTION="false"
 if [ "$NODE_ENV" = "production" ]; then
+  IS_PRODUCTION="true"
   INDEX_HTML="/usr/share/nginx/html/index.html"
+  PORT="${EXTERNAL_PORT:-8080}"
+  STATIC_ROOT="/usr/share/nginx/html"
 else
   INDEX_HTML="/app/index.html"
+  PORT="5173"
+  STATIC_ROOT="/app/dist"
 fi
 
+# =============================================
+# Helper functions
+# =============================================
+check_directory() {
+  dir="$1"
+  if [ ! -d "$dir" ]; then
+    warn "Directory missing: $dir, creating..."
+    mkdir -p "$dir"
+  fi
+}
+
+# =============================================
+# Inject runtime flags (as root)
+# =============================================
+log "Injecting Docker runtime flag..."
 if [ -f "$INDEX_HTML" ]; then
-  log "Injecting Docker runtime flag..."
   sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' "$INDEX_HTML"
 else
   warn "index.html not found at $INDEX_HTML"
 fi
 
-# Inject development mode flag
-if [ "$NODE_ENV" = "development" ]; then
+if [ "$IS_PRODUCTION" = "false" ]; then
   log "Injecting development mode flag..."
   if [ -f "$INDEX_HTML" ]; then
     sed -i 's/window.__IS_DEV__ = false;/window.__IS_DEV__ = true;/' "$INDEX_HTML"
@@ -42,145 +60,133 @@ if [ "$NODE_ENV" = "development" ]; then
 fi
 
 # =============================================
-# Development Mode
+# Fix volume ownership (as root)
+# Docker creates named volumes as root, so we need to chown them
 # =============================================
-if [ "$NODE_ENV" = "development" ]; then
-  echo "============================================"
-  echo "     fran-desktop Dev Container"
-  echo "============================================"
-  echo ""
+log "Fixing volume ownership..."
 
+if [ "$IS_PRODUCTION" = "true" ]; then
+  VOLUME_DIRS="/app/dist-apps /app/workspace"
+else
+  VOLUME_DIRS="/app/dist /app/dist-apps /app/node_modules /app/workspace"
+fi
+
+for dir in $VOLUME_DIRS; do
+  if [ -d "$dir" ]; then
+    chown -R bun:bun "$dir" 2>/dev/null || warn "Cannot chown $dir"
+    log "  ✓ $dir"
+  fi
+done
+
+# =============================================
+# Health checks
+# =============================================
+log "Running health checks..."
+check_directory "/app/workspace"
+
+if [ "$IS_PRODUCTION" = "false" ]; then
+  check_directory "/app/dist"
+  check_directory "/app/dist-apps"
+fi
+
+# =============================================
+# Drop privileges
+# All subsequent commands run as bun, not root
+# =============================================
+if [ "$(id -u)" = "0" ]; then
+  log "Dropping privileges to bun user..."
+  exec gosu bun:bun "$0" "$@"
+fi
+
+log "Running as: $(id -un) (UID: $(id -u))"
+
+# =============================================
+# Common exports
+# =============================================
+export IN_DOCKER=true
+export WORKSPACE_PATH=${WORKSPACE_PATH:-/app/workspace}
+
+# =============================================
+# Development-only tasks
+# =============================================
+if [ "$IS_PRODUCTION" = "false" ]; then
+  # Check dependencies
   log "Checking dependencies..."
-
-  # Check if node_modules exists from image build
   if [ ! -d "node_modules" ] || [ ! -d "node_modules/react" ]; then
-    log "Installing dependencies (first run)..."
+    log "Installing dependencies..."
     bun install --frozen-lockfile 2>&1 &
+    wait
   else
-    # Check if bun.lock changed (package.json mounted from host)
     if [ -f "bun.lock" ]; then
       log "Checking for dependency updates..."
       bun install --frozen-lockfile 2>&1 &
+      wait
     fi
   fi
 
-  # Wait for background install if started
-  wait
-
-  # =============================================
   # Build framework if needed
-  # =============================================
   log "Checking framework build..."
-
   if [ ! -f "dist/index.html" ]; then
     log "Building framework..."
     bun run build
   else
     log "Framework already built"
   fi
-
-  # =============================================
-  # Ensure apps-manifest.json exists
-  # =============================================
-  log "Checking apps manifest..."
-
-  mkdir -p dist-apps
-
-  if [ ! -f "dist-apps/apps-manifest.json" ]; then
-    log "Creating initial apps manifest..."
-    TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-    echo "{\"version\":\"1.0.0\",\"generated\":\"$TIMESTAMP\",\"apps\":[]}" > dist-apps/apps-manifest.json
-  else
-    log "Apps manifest exists"
-  fi
-
-  # =============================================
-  # Seed workspace
-  # =============================================
-  log "Seeding workspace..."
-  export PUBLIC_PATH=/app/public
-  export MANIFEST_FILE=/app/public/fs-manifest.json
-  seed-workspace.sh || warn "Seed failed, continuing..."
-
-  # =============================================
-  # Start apps watcher in background
-  # =============================================
-  log "Starting apps watcher..."
-
-  if [ -f "docker/apps-builder.ts" ]; then
-    bun run docker/apps-builder.ts --watch &
-    log "Apps watcher started"
-  else
-    warn "apps-builder.ts not found, skipping watcher"
-  fi
-
-  # =============================================
-  # Start servers
-  # =============================================
-  log "Starting development servers..."
-  log "Environment: $NODE_ENV"
-  log "Port: 5173 (Frontend)"
-  log "Port: 3001 (API)"
-  log "Workspace: $WORKSPACE_PATH"
-  log ""
-  log "============================================"
-  log "  Dev Container ready!"
-  log "  - Frontend: http://localhost:5173"
-  log "  - API: http://localhost:5173/api/*"
-  log "  - PTY WebSocket: ws://localhost:5173/api/pty"
-  log "  Press Ctrl+C to stop"
-  log "============================================"
-  echo ""
-
-  # Export environment for server
-  export IN_DOCKER=true
-  export WORKSPACE_PATH=${WORKSPACE_PATH:-/app/workspace}
-
-  # Start API server in background (port 3001)
-  PORT=3001 bun run src/Server/index.ts &
-  API_PID=$!
-
-  # Start Vite dev server in foreground (port 5173)
-  # Vite will proxy /api/* to localhost:3001
-  exec bun run dev --host
 fi
 
 # =============================================
-# Production Mode
+# Common startup tasks
 # =============================================
-if [ "$NODE_ENV" = "production" ]; then
-  # Use localhost for display (container hostname is not useful)
-  # EXTERNAL_PORT is the port exposed to the user (from docker-compose)
-  HOSTNAME="localhost"
-  EXTERNAL_PORT=${EXTERNAL_PORT:-8080}
+log "Seeding workspace..."
+export PUBLIC_PATH=/app/public
+export MANIFEST_FILE=/app/public/fs-manifest.json
+seed-workspace.sh || warn "Seed failed, continuing..."
 
-  echo ""
-  echo "${CYAN}============================================${NC}"
-  echo "${CYAN}     ${BOLD}fran-desktop Production Server${NC}"
-  echo "${CYAN}============================================${NC}"
-  echo ""
-  echo "  ${GREEN}Environment:${NC}  production"
-  echo "  ${GREEN}Hostname:${NC}     ${HOSTNAME}"
-  echo "  ${GREEN}Port:${NC}         ${EXTERNAL_PORT}"
-  echo ""
-  echo "  ${YELLOW}Access the app at:${NC}"
-  echo "  ${BOLD}  http://${HOSTNAME}:${EXTERNAL_PORT}${NC}"
-  echo ""
-  echo "  ${YELLOW}Available endpoints:${NC}"
-  echo "    /              - Main application"
+log "Checking apps manifest..."
+mkdir -p /app/dist-apps
+if [ ! -f "/app/dist-apps/apps-manifest.json" ]; then
+  TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+  echo "{\"version\":\"1.0.0\",\"generated\":\"$TIMESTAMP\",\"apps\":[]}" > /app/dist-apps/apps-manifest.json
+fi
+
+# =============================================
+# Banner
+# =============================================
+MODE=$( [ "$IS_PRODUCTION" = "true" ] && echo "Production" || echo "Development" )
+
+echo ""
+echo "${CYAN}╔════════════════════════════════════════${NC}"
+echo "${CYAN}║${NC}  ${BOLD}fran-desktop${NC} - ${GREEN}${MODE}${NC}"
+echo "${CYAN}╚════════════════════════════════════════${NC}"
+echo ""
+echo "  ${YELLOW}Environment:${NC}  $NODE_ENV"
+echo "  ${YELLOW}Workspace:${NC}    $WORKSPACE_PATH"
+echo "  ${YELLOW}Port:${NC}         $PORT"
+echo ""
+echo "  ${YELLOW}Endpoints:${NC}"
+echo "    /              - Main application"
+echo "    /api/fs        - File system operations"
+echo "    /api/runtime   - Runtime information"
+echo "    /api/pty       - PTY WebSocket (terminal)"
+echo "    /api/hmr       - HMR WebSocket (hot reload)"
+echo "    /dist-apps/    - Dynamic applications"
+echo "    /health        - Health check"
+if [ "$IS_PRODUCTION" = "true" ]; then
   echo "    /storybook/    - Storybook documentation"
-  echo "    /dist-apps/    - Dynamic apps manifest"
-  echo "    /health        - Health check"
-  echo "    /api/*         - API endpoints"
-  echo ""
-  echo "  ${YELLOW}Developer features:${NC}"
-  echo "    - Apps watcher: monitoring ./apps/ for changes"
-  echo "    - Terminal PTY: available at /api/pty"
-  echo "    - Filesystem: mounted at /app/workspace"
-  echo ""
-  echo "${CYAN}============================================${NC}"
-  echo ""
-
-  # Start supervisord
-  exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
 fi
+echo ""
+echo "  ${GREEN}============================================${NC}"
+echo "  ${GREEN}  Ready!${NC}"
+echo "  ${GREEN}  - Frontend: http://localhost:$PORT${NC}"
+echo "  ${GREEN}  - API: http://localhost:$PORT/api/*${NC}"
+echo "  ${GREEN}  - PTY WebSocket: ws://localhost:$PORT/api/pty${NC}"
+echo "  ${GREEN}  - HMR WebSocket: ws://localhost:$PORT/api/hmr${NC}"
+echo "  ${GREEN}  Press Ctrl+C to stop${NC}"
+echo "  ${GREEN}============================================${NC}"
+echo ""
+
+# =============================================
+# Start supervisord
+# =============================================
+log "Starting supervisord..."
+exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf

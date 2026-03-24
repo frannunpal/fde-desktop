@@ -114,15 +114,15 @@ const handleRightClick = (e: MouseEvent) => {
 
 ---
 
-### useAppVersion
+### useAppUpdate
 
-When the app compiles, it generates a version.json, this hook compares the current app version.json with the one saved in localStorage. If there's changes, it merges the file system and shows a notification allowing the user to update the whole app.
+Checks for app updates by comparing the current version with the one stored in localStorage. In web mode, it fetches `version.json` and shows a notification to reload. In Electron mode, it checks GitHub releases and offers to download the latest version.
 
 ```typescript
-useAppVersion(); // Used in the root component, doesn't return anything useful
+useAppUpdate(); // Used in the root component, doesn't return anything useful
 ```
 
-**Location**: `src/Presentation/Hooks/useAppVersion.ts`
+**Location**: `src/Presentation/Hooks/useAppUpdate.ts`
 
 ---
 
@@ -181,7 +181,6 @@ useLanguageSync(); // No return value, applies side effects
 
 ---
 
-
 ### useAppName
 
 Returns the translated name for an app given its ID. Uses the `apps` namespace for translations.
@@ -221,19 +220,21 @@ const { isDirty, takeSnapshot, reset } = useIsDirty({
 
 ---
 
-### useBiIcon / useBiIconElement
+### useFiIcon / useFiIconElement
 
-Similar to `useFcIcon` but loads icons from `react-icons/bi` (BoxIcons). All icon hooks share the same `useDynamicIcon` internals.
+Loads icons from `react-icons/fi` (Feather Icons). All icon hooks share the same `useDynamicIcon` internals.
 
 ```typescript
-const IconComponent = useBiIcon('BiHome');
+const IconComponent = useFiIcon('FiHome');
 // Returns the component, use it like: <IconComponent size={24} />
 
-const iconElement = useBiIconElement('BiHome', { size: 24 });
+const iconElement = useFiIconElement('FiHome', { size: 24 });
 // Returns the already rendered element
 ```
 
-**Location**: `src/Presentation/Hooks/useBiIcon.ts`
+Also exports `useFcIcon`, `useFcIconElement`, `useVscIcon`, `useVscIconElement` from the same module.
+
+**Location**: `src/Presentation/Hooks/useDynamicIcon.ts` (re-exported from `useFcIcon.ts`)
 
 ---
 
@@ -273,7 +274,7 @@ Used by `ImageViewerApp`, `PdfApp`, and any component that displays files stored
 
 ### useVscIcon / useVscIconElement
 
-Same pattern as `useFcIcon` and `useBiIcon`, but loads icons from `react-icons/vsc` (VSCode icons).
+Same pattern as `useFcIcon` and `useFiIcon`, but loads icons from `react-icons/vsc` (VSCode icons).
 
 ```typescript
 const IconComponent = useVscIcon('VscFile');
@@ -407,6 +408,112 @@ const { activeItem, overTarget } = useDragDropState();
 - `snapCenterToCursor`: Centers the drag overlay on the cursor position for better UX
 
 **Location**: `src/Presentation/Hooks/useDragDrop/`
+
+---
+
+### useFranApi
+
+Returns the `__FRAN_API__` interface for dynamic apps. Provides access to desktop functionality like `openApp`, `closeWindow`, `showNotification`, etc.
+
+```typescript
+const api = useFranApi();
+
+if (api) {
+  api.openApp('files');
+  api.showNotification({ title: 'Hello', message: 'World' });
+}
+```
+
+Returns `null` if the API hasn't been initialized (non-Docker environments).
+
+**Location**: `src/Presentation/Hooks/useFranApi.ts`
+
+---
+
+### useJsDos
+
+Hook for interacting with the js-dos emulator in DOS games. Provides `dosInstance` and `bundlePath` loading.
+
+```typescript
+const { dosInstance, createDos } = useJsDos();
+```
+
+Used by `DosEmulatorApp` to manage DOS games.
+
+**Location**: `src/Presentation/Hooks/useJsDos.ts`
+
+---
+
+### useDeviceDetection
+
+Detects device type (mobile, tablet, desktop) and screen orientation. Returns an object with boolean flags.
+
+```typescript
+const { isMobile, isTablet, isDesktop, isPortrait, shouldShowWarning, screenWidth, screenHeight } =
+  useDeviceDetection();
+
+if (shouldShowWarning) {
+  // Show "not optimized for mobile" warning
+}
+```
+
+Used for responsive layouts and mobile warnings.
+
+**Location**: `src/Presentation/Hooks/useDeviceDetection.ts`
+
+---
+
+### useAdaptiveDimensions
+
+Returns adaptive window dimensions based on screen size. Different defaults for mobile, tablet, desktop, and large desktop.
+
+```typescript
+const { defaultWidth, defaultHeight, minWidth, minHeight } = useAdaptiveDimensions();
+```
+
+Used by windows to get appropriate sizes for different devices.
+
+**Location**: `src/Presentation/Hooks/useAdaptiveDimensions.ts`
+
+---
+
+### useTaskbarContextMenu
+
+Manages the taskbar button right-click context menu (minimize, maximize, restore, close).
+
+```typescript
+const { opened, position, open, close } = useTaskbarContextMenu();
+```
+
+**Location**: `src/Presentation/Hooks/useTaskbarContextMenu.ts`
+
+---
+
+### useFontDownload
+
+Handles downloading and caching Google Fonts. Downloads fonts by URL and stores them in IndexedDB.
+
+```typescript
+const { downloadedFonts, downloadFont, isDownloading } = useFontDownload();
+```
+
+Used by Settings app to download custom fonts.
+
+**Location**: `src/Presentation/Hooks/useFontDownload.ts`
+
+---
+
+### useAnimationDuration
+
+Returns animation duration based on user preferences (for reduced motion support).
+
+```typescript
+const duration = useAnimationDuration(); // Returns milliseconds
+```
+
+Respects `prefers-reduced-motion` media query.
+
+**Location**: `src/Presentation/Hooks/useAnimationDuration.ts`
 
 ---
 

@@ -73,7 +73,7 @@ This is where all the React stuff lives:
   - **DesktopIcon/**: Icons on the desktop that open apps
   - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator, MenuEdit)
   - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, CollapsibleSection, etc.)
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useBiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppVersion, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useFiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppUpdate, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop, useFranApi, useJsDos, useDeviceDetection, useAdaptiveDimensions, useTaskbarContextMenu, useFontDownload, useAnimationDuration)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
 
 ### Shared Layer (`src/Shared/`)
@@ -114,13 +114,28 @@ All app registration lives in one place (`Window/AppRegistry.tsx`):
 const registry: Record<string, AppRegistryEntry> = {
   'image-viewer': {
     component: ImageViewerApp,
-    buildMenuBar: buildImageViewerMenuBarFn,
+    MenuBarComponent: ImageViewerMenuBar, // React component (recommended)
+    appName: 'Image Viewer',
+  },
+  pdf: {
+    component: PdfApp,
+    MenuBarComponent: PdfMenuBar,
+    appName: 'PDF',
   },
   // ...other apps
 };
 ```
 
-### notifyReady Pattern
+**Two patterns for menu bars:**
+
+| Pattern            | Use When                             |
+| ------------------ | ------------------------------------ |
+| `MenuBarComponent` | Reactive state (sliders, zoom, etc.) |
+| `buildMenuBar`     | Static menus only (older apps)       |
+
+For new apps, prefer `MenuBarComponent`. See [how-to-create-an-app.md](./how-to-create-an-app.md) for details.
+
+### notifyReady Pattern (buildMenuBar only)
 
 Apps use `notifyReady` to communicate with the window/menu bar:
 

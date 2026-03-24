@@ -76,9 +76,9 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: `${(process.env.HOME ?? process.env.CI) ? '/home/runner/.bun/bin/bun' : process.env.USERPROFILE ? process.env.USERPROFILE + '/.bun/bin/bun' : '~/.bun/bin/bun'}/bun run dev`,
+    command: 'bun run dev',
     url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
     timeout: 120000,
   },
 });
