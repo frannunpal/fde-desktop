@@ -1,15 +1,22 @@
 # Production Deployment
 
-Guide for deploying fran-desktop in production with the hybrid architecture.
+Guide for deploying fran-desktop in production with the unified architecture.
 
 ## Architecture
 
-Production uses a **hybrid architecture** with supervisord to run multiple services:
+Production uses the **same architecture as development** (nginx + supervisord + gosu), but with:
+
+- Bundled server (not source code)
+- Static files baked into image
+- No Vite process
+- Storybook included
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Production Container                          │
-│                         (runs as 'bun' user)                    │
+│                    (Runs as 'bun' user via gosu)                │
+│                                                                 │
+│  Entry: root → fix volumes → gosu bun → supervisord            │
 │                                                                 │
 │  supervisord                                                    │
 │  ├── nginx (port 8080)                                         │
@@ -18,21 +25,49 @@ Production uses a **hybrid architecture** with supervisord to run multiple servi
 │  │   ├── /dist-apps/ → Dynamic apps                            │
 │  │   └── /api/*     → proxy to localhost:3001                  │
 │  │                                                              │
-│  ├── api-server (port 3001)                                    │
-│  │   ├── REST API /api/fs/*                                    │
-│  │   ├── WebSocket /api/pty                                    │
-│  │   └── Filesystem operations                                 │
+│  ├── api (port 3001)                                           │
+│  │   └── bun run /app/dist-server/index.js (bundled)           │
 │  │                                                              │
-│  └── apps-watcher (with chokidar)                               │
-│      └── Rebuilds apps when ./apps/* changes                    │
+│  └── watcher                                                    │
+│      └── Rebuilds user apps when ./apps/* changes               │
 │                                                                 │
-│  External: port 5173 → Internal: port 8080                     │
+│  NO source code in container                                    │
+│  Server: bun build ./src/Server/index.ts --outdir dist-server │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-## Non-Root User
+## Key Differences from Development
 
-The container runs as the `bun` user (UID 1000 by default), not as root. This improves security and allows proper file permissions for volumes.
+| Aspect       | Development                    | Production                       |
+| ------------ | ------------------------------ | -------------------------------- |
+| nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
+| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| Vite process | Yes                            | No                               |
+| Source code  | Bind mounted                   | Not included                     |
+| Storybook    | Not included                   | Included                         |
+| Config files | Bind mounted (dev only)        | Baked into image                 |
+
+## Non-Root User with gosu
+
+The container **starts as root** to fix volume ownership, then **drops to bun user**:
+
+```sh
+# entrypoint.sh flow:
+# 1. Start as root
+# 2. chown -R bun:bun /app/workspace /app/dist-apps
+# 3. exec gosu bun:bun "$0" "$@"  # Drop privileges
+# 4. Run supervisord as bun user
+```
+
+### Why gosu instead of USER?
+
+Docker named volumes are created as root. We need to:
+
+1. Start as root
+2. Fix ownership of volumes
+3. Drop to non-root user
+
+Using `USER bun` in Dockerfile would skip step 2, causing permission errors.
 
 ### Why Internal Port 8080?
 
@@ -45,11 +80,11 @@ Non-root users cannot bind to ports below 1024. Therefore:
 ## Quick Start
 
 ```bash
-# Build production image
-docker compose build
+# Build production image (with your UID/GID for volume permissions)
+UID=$(id -u) GID=$(id -g) docker compose build prod
 
-# Start production (default profile)
-docker compose up -d
+# Start production
+docker compose up prod
 
 # Or use the script
 ./scripts/docker-prod.sh build
@@ -75,8 +110,8 @@ Access: http://localhost:5173
 Serves static files and proxies API requests:
 
 ```nginx
-# Runs as 'bun' user (non-root)
-user bun;
+# nginx.conf (production)
+user bun;  # Runs as non-root
 
 server {
     listen 8080;  # Port > 1024 for non-root
@@ -94,7 +129,17 @@ server {
 
 ### API Server (Port 3001)
 
-Bun server providing:
+**Bundled Bun server** (not source code):
+
+```bash
+# Built during docker build:
+bun build ./src/Server/index.ts --outdir ./dist-server --target=bun
+
+# Run in production:
+bun run /app/dist-server/index.js
+```
+
+Provides:
 
 - Filesystem API (`/api/fs/*`)
 - Terminal PTY (`/api/pty`)
@@ -102,11 +147,10 @@ Bun server providing:
 
 ### Apps Watcher
 
-Monitors `./apps/` directory for changes using **chokidar** (efficient file watching):
+Monitors `./apps/` directory for changes using **chokidar**:
 
 ```bash
-# Automatically started by supervisord
-# Uses chokidar for efficient file watching (no polling)
+# Started by supervisord
 bun run /app/docker/apps-builder.ts --watch
 ```
 
@@ -123,29 +167,38 @@ APPS_DIST=/app/dist-apps
 
 ## User Permissions
 
-Production runs as the `bun` user. To match your host UID/GID for proper volume permissions:
+Production runs as the `bun` user via gosu:
+
+```dockerfile
+# Dockerfile - no USER instruction (gosu handles this)
+# entrypoint.sh starts as root, fixes ownership, then drops to bun
+```
 
 ```bash
-# Use your UID/GID (recommended)
+# Build with your UID/GID
 UID=$(id -u) GID=$(id -g) docker compose build prod
-docker compose up prod
 
 # Or use defaults (UID=1000, GID=1000)
 docker compose build prod
-docker compose up prod
 ```
 
 ## Volumes
 
 ```yaml
 volumes:
-  - ./apps:/app/apps:ro # Read-only apps source
-  - workspace:/app/workspace # User files persistence
+  # Bind mount for user apps (read-only)
+  - ./apps:/app/apps:ro
+
+  # Named volumes for persistence
+  - dist-apps:/app/dist-apps # Compiled user apps
+  - workspace:/app/workspace # User files
 ```
+
+**Note**: Source code (`./src`) is NOT mounted. The built static files and bundled server are copied into the image.
 
 ### Workspace Persistence
 
-User files are stored in a named Docker volume:
+User files are stored in named Docker volumes:
 
 ```bash
 # List files
@@ -233,20 +286,51 @@ docker compose exec prod supervisorctl status
 
 ## Security
 
-### Non-Root User
+### Privilege Management
 
-The container runs as `bun` user (UID 1000 by default):
+The container uses gosu for proper privilege management:
 
 ```dockerfile
-# In Dockerfile
-USER bun
+# Dockerfile
+RUN apt-get update && apt-get install -y gosu
 
-# Nginx runs as bun
-user bun;
-
-# Health check uses port 8080 (non-privileged)
-HEALTHCHECK CMD wget -q --spider http://localhost:8080/health
+# Configs are owned by root (immutable)
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
 ```
+
+```sh
+# entrypoint.sh
+# 1. Running as root
+# 2. Fix volume ownership: chown -R bun:bun /app/workspace
+# 3. Drop privileges: exec gosu bun:bun "$0" "$@"
+# 4. Now running as bun user
+```
+
+### No Source Code in Production
+
+Production image does NOT include source code:
+
+```dockerfile
+# Build stage - compiles everything
+RUN bun run build
+RUN bun build ./src/Server/index.ts --outdir ./dist-server --target=bun
+
+# Production stage - copies only artifacts
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY --from=build /app/dist-server /app/dist-server
+COPY --from=build /app/dist-apps /app/dist-apps
+# NO src/ directory!
+```
+
+This reduces attack surface and image size.
+
+### Benefits ofgosu vs USER
+
+| Approach       | Works? | Why                                               |
+| -------------- | ------ | ------------------------------------------------- |
+| `USER bun`     | No     | Can't fix volume ownership (root creates volumes) |
+| `gosu bun cmd` | Yes    | Start as root → fix permissions → drop to bun     |
 
 ### HTTPS (Recommended)
 

@@ -6,7 +6,6 @@ services:
   # Or:    docker compose up dev
   # Architecture: nginx -> supervisord -> api + watcher + vite
   dev:
-    profiles: [dev]
     build:
       context: .
       dockerfile: docker/Dockerfile.apps
@@ -75,8 +74,8 @@ services:
       # Named volumes for user data
       - workspace:/app/workspace
       - dist-apps:/app/dist-apps
-      # Bind mount for user apps (readonly for container, user can modify)
-      - ./apps:/app/apps:ro
+      # Bind mount for user apps (writable for apps-builder to install deps)
+      - ./apps:/app/apps
       # NOTE: src is NOT mounted - compiled app is inside the image
     environment:
       - NODE_ENV=production

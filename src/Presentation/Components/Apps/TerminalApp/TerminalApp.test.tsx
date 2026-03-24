@@ -42,6 +42,13 @@ vi.mock('@xterm/addon-fit', () => ({
   }),
 }));
 
+vi.mock('@xterm/addon-clipboard', () => ({
+  ClipboardAddon: vi.fn(function (this: { activate: () => void; dispose: () => void }) {
+    this.activate = vi.fn();
+    this.dispose = vi.fn();
+  }),
+}));
+
 const mockTerminalStore = {
   states: {} as Record<string, { scrollback: number; shell: string }>,
   getScrollback: vi.fn((id: string) => mockTerminalStore.states[id]?.scrollback ?? 5000),

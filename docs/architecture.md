@@ -536,6 +536,50 @@ Right-click on taskbar buttons shows context menu with window controls:
 
 fran-desktop supports running inside Docker containers with full filesystem access and runtime detection.
 
+### Unified Architecture
+
+Both development and production use the **same architecture** with nginx + supervisord + gosu:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│              Unified Architecture (Dev & Prod)                   │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  Entry: root → fix volumes → gosu bun → supervisord            │
+│                                                                 │
+│  supervisord                                                    │
+│  ├── nginx (port 8080) - proxies /api/* to localhost:3001      │
+│  ├── api (port 3001) - REST API + WebSocket                     │
+│  ├── watcher - Rebuilds apps when ./apps/* changes              │
+│  └── [vite] - Dev only: HMR for React code                     │
+│                                                                 │
+│  Dev:  Source code bind mounted, api runs from src/             │
+│  Prod: Bundled server (dist-server/), static files in image     │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Key differences:**
+
+| Aspect       | Development                    | Production                       |
+| ------------ | ------------------------------ | -------------------------------- |
+| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| Vite process | Yes (HMR)                      | No                               |
+| Source code  | Bind mounted                   | Not included                     |
+| nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
+
+### gosu for Privilege Management
+
+Containers start as root to fix volume ownership, then drop to `bun` user:
+
+```sh
+# entrypoint.sh
+# 1. Start as root
+# 2. chown -R bun:bun /app/workspace  # Fix Docker volume ownership
+# 3. exec gosu bun:bun "$0" "$@"      # Drop privileges
+# 4. Run supervisord as bun user
+```
+
 ### Runtime Detection
 
 The framework automatically detects the runtime environment:
@@ -602,30 +646,34 @@ The filesystem uses the Adapter pattern from the Ports & Adapters architecture:
 
 ### Docker Server Architecture
 
-In Docker mode, two servers run in parallel:
+In Docker mode, supervisord manages all processes:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Docker Container                               │
+│                    (Runs as 'bun' user via gosu)                │
 │                                                                  │
-│  ┌─────────────────┐     ┌─────────────────────────────┐       │
-│  │ Vite Dev Server │     │ Bun API Server              │       │
-│  │ (Port 5173)     │     │ (Port 3001)                 │       │
-│  │                 │     │                             │       │
-│  │ - React app     │     │ - REST /api/fs/*            │       │
-│  │ - Hot reload    │     │ - WebSocket /api/pty        │       │
-│  │ - Proxy /api/*  │────▶│ - Static files from dist/   │       │
-│  │                 │     │                             │       │
-│  └─────────────────┘     └─────────────────────────────┘       │
-│           │                           │                          │
-│           └───────────┬───────────────┘                          │
-│                       ▼                                          │
-│              /app/workspace/                                      │
-│              (Persisted files)                                  │
+│  supervisord                                                    │
+│  ├── nginx (Port 8080)                                          │
+│  │   ├── /           → static files (or Vite proxy in dev)      │
+│  │   └── /api/*     → proxy to localhost:3001                   │
+│  │                                                              │
+│  ├── api-server (Port 3001)                                      │
+│  │   ├── REST /api/fs/*                                          │
+│  │   └── WebSocket /api/pty                                      │
+│  │                                                              │
+│  ├── watcher - Rebuilds apps when ./apps/* changes              │
+│  │                                                              │
+│  └── [vite] (Dev only) - HMR                                    │
+│                                                                  │
+│  Dev:  source code mounted, api from src/Server/                 │
+│  Prod: bundled server (dist-server/), static files in image     │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 For detailed Docker implementation, see:
 
-- [docker-deep-dive.md](./docker-deep-dive.md) - Complete Docker architecture guide
-- [docker-troubleshooting.md](./docker-troubleshooting.md) - Common issues and solutions
+- [docker/architecture.md](./docker/architecture.md) - Complete Docker architecture guide
+- [docker/production.md](./docker/production.md) - Production deployment
+- [docker/development.md](./docker/development.md) - Development workflow
+- [docker/troubleshooting.md](./docker/troubleshooting.md) - Common issues and solutions

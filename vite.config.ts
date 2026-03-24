@@ -67,7 +67,8 @@ export default defineConfig({
   // Serve dist-apps as static files in development
   publicDir: 'public',
   server: {
-    port: 5173,
+    port: 3000,
+    host: true,
     fs: {
       // Allow serving files from dist-apps
       allow: ['..'],
@@ -75,6 +76,11 @@ export default defineConfig({
     // Ignore dist-apps from Vite's HMR to prevent full page reloads
     watch: {
       ignored: ['**/dist-apps/**'],
+    },
+    // Client connects to nginx port, not internal Vite port
+    hmr: {
+      clientPort: 5173,
+      protocol: 'ws',
     },
   },
   // Configure static file serving for dist-apps

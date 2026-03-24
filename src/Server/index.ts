@@ -3,6 +3,7 @@ import { resolve } from 'path';
 import { handleFSRequest } from './routes/fs';
 import { handlePTYOpen, handlePTYMessage, handlePTYClose } from './routes/pty';
 import { handleHMROpen, handleHMRClose, handleHMRMessage, broadcastHMREvent } from './routes/hmr';
+import { handleCodeServerRequest } from './routes/codeServer';
 import type { HMRMessage } from './routes/hmr';
 
 const PORT = parseInt(process.env.PORT || '5173', 10);
@@ -60,6 +61,11 @@ async function handleAPIRequest(req: Request): Promise<Response> {
       console.error('[Server] HMR broadcast error:', err);
       return new Response('Bad Request', { status: 400 });
     }
+  }
+
+  // Code-server management endpoints
+  if (url.pathname.startsWith('/api/code-server')) {
+    return handleCodeServerRequest(req);
   }
 
   return new Response('Not Found', { status: 404 });

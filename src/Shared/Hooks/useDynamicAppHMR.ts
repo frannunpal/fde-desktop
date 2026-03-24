@@ -36,8 +36,7 @@ let initialRetryCount = 0;
 
 function getWebSocketUrl(): string {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const isDev = import.meta.env.DEV;
-  const host = isDev ? 'localhost:3001' : window.location.host;
+  const host = window.location.host;
   return `${protocol}//${host}/api/hmr`;
 }
 

@@ -4,12 +4,45 @@ Complete guide to Docker architecture, deployment, and development in fran-deskt
 
 ## Overview
 
-fran-desktop runs in Docker with a multi-stage architecture that supports:
+fran-desktop runs in Docker with a **unified architecture** for both development and production:
 
-- **Development**: Hot reload, full dependencies, testing
-- **Production**: Optimized builds, hybrid architecture with runtime capabilities
+- **Same processes**: Both use nginx + supervisord + gosu
+- **Same endpoints**: Both expose the same routes
+- **Difference**: Development includes source code bind mounts + Vite; Production has bundled server + static files
 
 ## Architecture Overview
+
+### Unified Container Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│              Unified Architecture (Dev & Prod)                   │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  Entrypoint (entrypoint.sh)                                     │
+│  ├─ Start as root                                               │
+│  ├─ Inject Docker runtime flags                                 │
+│  ├─ Fix volume ownership (gosu needs this)                      │
+│  └─ exec gosu bun:bun → drop to bun user                        │
+│                                                                 │
+│  Supervisord (manages all processes)                            │
+│  ├── nginx (port 8080)                                          │
+│  │   └─ Proxies /api/* to localhost:3001                        │
+│  │                                                              │
+│  ├── api (port 3001)                                            │
+│  │   └─ REST API + WebSocket for filesystem/PTY                 │
+│  │                                                              │
+│  ├── watcher (chokidar)                                         │
+│  │   └─ Rebuilds apps when ./apps/* changes                      │
+│  │                                                              │
+│  └── [vite] (Development only)                                  │
+│      └─ Vite dev server for HMR                                  │
+│                                                                 │
+│  Dev:  /app/index.html + bind mounts                            │
+│  Prod: /usr/share/nginx/html/ (static files, bundled server)    │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
 
 ### Multi-Stage Dockerfile
 
@@ -26,25 +59,28 @@ fran-desktop runs in Docker with a multi-stage architecture that supports:
 │  ├─ Filtered dependencies (no electron, playwright, tests)     │
 │  └─ Used by: builder, build, production                        │
 │                                                                 │
-│  Stage 2: development (oven/bun:1.2)                          │
-│  ├─ Full node_modules from deps                                │
-│  ├─ Vite dev server (5173) + API server (3001)                 │
+│  Stage 2: development (oven/bun:1.2)                           │
+│  ├─ nginx + supervisord + gosu                                  │
+│  ├─ Full node_modules from deps                                 │
+│  ├─ Vite dev server + API server                                │
 │  └─ Apps watcher for dynamic apps                              │
 │                                                                 │
-│  Stage 3: builder (oven/bun:1.2)                              │
+│  Stage 3: builder (oven/bun:1.2)                               │
 │  ├─ Builds dynamic apps only                                   │
 │  └─ Used for: CI/CD                                            │
 │                                                                 │
 │  Stage 4: build (oven/bun:1.2)                                 │
 │  ├─ Compiles framework (Vite + TypeScript)                     │
 │  ├─ Builds Storybook                                           │
+│  ├─ Builds server bundle (bun build)                           │
 │  └─ Builds dynamic apps                                        │
 │                                                                 │
 │  Stage 5: production (oven/bun:1.2 + supervisord)              │
-│  ├─ Nginx (port 8080) - Static files (non-root)                │
-│  ├─ API Server (port 3001) - Backend services                  │
-│  ├─ Apps Watcher (with chokidar) - Rebuilds user apps         │
-│  └─ Runs as 'bun' user (UID configurable)                      │
+│  ├─ nginx + supervisord + gosu                                  │
+│  ├─ Static files (no source code!)                             │
+│  ├─ Bundled server (dist-server/index.js)                      │
+│  ├─ Apps watcher                                               │
+│  └─ Runs as 'bun' user via gosu                                │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -64,59 +100,159 @@ Production builds exclude heavy dependencies:
 
 Total savings: **~700MB** per production build.
 
+## Privilege Management with gosu
+
+Both development and production containers start as **root** to fix volume ownership, then drop to **bun** user:
+
+```sh
+# entrypoint.sh
+# 1. Start as root
+# 2. Fix volume ownership (chown -R bun:bun /app/workspace)
+# 3. Drop privileges: exec gosu bun:bun "$0" "$@"
+# 4. Run supervisord as bun user
+```
+
+This ensures:
+
+- Docker named volumes work correctly (created as root by Docker)
+- Container runs as non-root for security
+- UID/GID configurable via build args to match host user
+
+## Entrypoint: entrypoint.sh
+
+The unified entrypoint handles both development and production modes:
+
+```sh
+# Environment detection
+NODE_ENV="${NODE_ENV:-development}"
+IS_PRODUCTION="false"
+if [ "$NODE_ENV" = "production" ]; then
+  IS_PRODUCTION="true"
+  INDEX_HTML="/usr/share/nginx/html/index.html"
+  PORT="${EXTERNAL_PORT:-8080}"
+else
+  INDEX_HTML="/app/index.html"
+  PORT="5173"
+fi
+
+# Inject runtime flags (as root)
+sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' "$INDEX_HTML"
+
+# Fix volume ownership (as root)
+VOLUME_DIRS="/app/dist-apps /app/workspace"  # prod
+# or VOLUME_DIRS="/app/dist /app/dist-apps /app/node_modules /app/workspace"  # dev
+chown -R bun:bun "$dir"
+
+# Drop privileges
+exec gosu bun:bun "$0" "$@"
+
+# Start supervisord (as bun user)
+exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
+```
+
+## Supervisord Configuration
+
+Both environments use supervisord to manage processes:
+
+### Development (supervisord.dev.conf)
+
+```ini
+[supervisord]
+nodaemon=true
+
+[program:nginx]
+command=nginx -g "daemon off;"
+priority=10
+
+[program:api]
+command=bun run /app/src/Server/index.ts
+environment=PORT="3001",IN_DOCKER="true",NODE_ENV="development"
+priority=20
+
+[program:watcher]
+command=bun run /app/docker/apps-builder.ts --watch
+priority=30
+
+[program:vite]
+command=bun run dev --host
+priority=40
+```
+
+### Production (supervisord.prod.conf)
+
+```ini
+[supervisord]
+nodaemon=true
+
+[program:nginx]
+command=nginx -g "daemon off;"
+priority=10
+
+[program:api]
+command=bun run /app/dist-server/index.js
+environment=PORT="3001",IN_DOCKER="true",NODE_ENV="production"
+priority=20
+
+[program:watcher]
+command=bun run /app/docker/apps-builder.ts --watch
+priority=30
+```
+
+**Key differences:**
+| Aspect | Development | Production |
+| -------------- | ---------------------------- | ----------------------------- |
+| API command | `bun run src/Server/index.ts`| `bun run dist-server/index.js`|
+| Vite process | Yes (HMR) | No |
+| Source code | Bind mounted | Not included |
+
+## Config Files Immutability
+
+All configuration files are **baked into the Docker image** (not bind mounted):
+
+| File                      | Location in Image                  |
+| ------------------------- | ---------------------------------- |
+| `docker/nginx.conf`       | `/etc/nginx/nginx.conf`            |
+| `docker/nginx.dev.conf`   | `/etc/nginx/nginx.dev.conf`        |
+| `docker/supervisord.conf` | `/etc/supervisor/supervisord.conf` |
+| `docker/entrypoint.sh`    | `/app/docker/entrypoint.sh`        |
+
+This ensures consistency and reproducibility.
+
 ## Development Architecture
 
 ### Development Container (Stage 2)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    Development Container                        │
+│                    Development Container                         │
+│                    (Runs as 'bun' user via gosu)                │
 │                                                                 │
-│  ┌─────────────────┐     ┌─────────────────────────────┐     │
-│  │ Vite Dev Server │     │ Bun API Server              │     │
-│  │ (Port 5173)     │     │ (Port 3001)                │     │
-│  │                 │     │                             │     │
-│  │ - React SPA     │     │ - REST /api/*              │     │
-│  │ - Hot reload    │     │ - WebSocket /api/pty       │     │
-│  │ - Proxy /api/*  │────▶│ - Filesystem operations    │     │
-│  │                 │     │                             │     │
-│  └─────────────────┘     └─────────────────────────────┘     │
-│           │                           │                        │
-│           └───────────┬───────────────┘                        │
-│                       ▼                                          │
-│              /app/workspace/                                     │
-│              (Real filesystem)                                   │
+│  supervisord                                                    │
+│  ├── nginx (port 8080)                                         │
+│  │   └── /api/* → proxy to localhost:3001                      │
+│  │                                                              │
+│  ├── api (port 3001)                                            │
+│  │   └── bun run /app/src/Server/index.ts                       │
+│  │                                                              │
+│  ├── watcher                                                    │
+│  │   └── Rebuilds apps when ./apps/* changes                    │
+│  │                                                              │
+│  └── vite                                                       │
+│      └── Vite dev server for HMR (proxies to nginx)            │
+│                                                                 │
+│  Bind mounts: ./src, ./public, ./apps, ./docker                 │
+│  Named volumes: node_modules, dist, dist-apps, workspace        │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 **Features:**
 
 - Full test dependencies installed
-- Hot reload for React code
+- Hot reload for React code (Vite HMR)
 - Real filesystem access via API
 - WebSocket terminal (PTY)
 - Apps watcher for dynamic apps
-
-### Entrypoint: entrypoint.sh
-
-The unified entrypoint handles both development and production modes based on `NODE_ENV`:
-
-```sh
-# 1. Inject Docker runtime flag
-# Dev: /app/index.html
-# Prod: /usr/share/nginx/html/index.html
-sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' $INDEX_HTML
-
-# Development mode (NODE_ENV=development):
-#   - Install dependencies (if needed)
-#   - Build framework (if needed)
-#   - Seed workspace
-#   - Start apps watcher
-#   - Start API server + Vite dev server
-
-# Production mode (NODE_ENV=production):
-#   - Start supervisord (nginx + API + watcher)
-```
+- nginx proxies API requests
 
 ## Production Architecture
 
@@ -125,7 +261,7 @@ sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' $INDEX_HT
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Production Container                          │
-│                         (runs as 'bun' user)                    │
+│                    (Runs as 'bun' user via gosu)                │
 │                                                                 │
 │  supervisord                                                    │
 │  ├── nginx (port 8080)                                         │
@@ -134,55 +270,26 @@ sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' $INDEX_HT
 │  │   ├── /dist-apps/ → Dynamic apps                            │
 │  │   └── /api/*     → proxy to localhost:3001                  │
 │  │                                                              │
-│  ├── api-server (port 3001)                                    │
-│  │   ├── REST API /api/fs/*                                    │
-│  │   ├── WebSocket /api/pty                                    │
-│  │   └── Filesystem operations                                 │
+│  ├── api (port 3001)                                           │
+│  │   └── bun run /app/dist-server/index.js (bundled!)          │
 │  │                                                              │
-│  └── apps-watcher (with chokidar)                               │
+│  └── watcher                                                    │
 │      └── Rebuilds apps when ./apps/* changes                    │
 │                                                                 │
-│  External: port 5173 → Internal: port 8080                     │
-│  User 'bun' (UID 1000 by default, configurable)                │
+│  NO source code in image (only dist/ and dist-server/)         │
+│  Server bundled with: bun build ./src/Server/index.ts          │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Features:**
+**Key differences from Development:**
 
-- Optimized build (no test dependencies)
-- Static files served by nginx (port 8080 internal)
-- API server for backend functionality
-- Apps watcher using chokidar for efficient file watching
-- Workspace persistence via Docker volume
-- **Runs as non-root user** (bun) for security
-- **UID/GID configurable** to match host user for file permissions
-
-### Supervisord Configuration
-
-```ini
-[supervisord]
-nodaemon=true
-
-[program:nginx]
-command=nginx -g "daemon off;"
-autostart=true
-autorestart=true
-priority=10
-
-[program:api]
-command=bun run /app/src/Server/index.ts
-environment=PORT="3001",IN_DOCKER="true"
-autostart=true
-autorestart=true
-priority=20
-
-[program:watcher]
-command=bun run /app/docker/apps-builder.ts --watch
-environment=APPS_PATH="/app/apps",APPS_DIST="/app/dist-apps"
-autostart=true
-autorestart=true
-priority=30
-```
+| Aspect       | Development                    | Production                       |
+| ------------ | ------------------------------ | -------------------------------- |
+| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| Vite process | Yes                            | No                               |
+| Source code  | Bind mounted                   | Not included in image            |
+| Storybook    | Not included                   | Included                         |
+| nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
 
 ## Runtime Detection
 
@@ -201,6 +308,8 @@ The container sets `window.__IN_DOCKER__ = true` at runtime:
   window.__IN_DOCKER__ = true;
 </script>
 ```
+
+Development also sets `window.__IS_DEV__ = true`.
 
 ### Detection API
 
@@ -229,39 +338,6 @@ function createFileSystemAdapter() {
     return new DockerFileSystemAdapter();
   }
   return new IndexedDBFileSystem();
-}
-```
-
-## File System Adapters
-
-### Browser (IndexedDB)
-
-```typescript
-// IndexedDBFileSystem.ts
-export class IndexedDBFileSystem implements IFileSystem {
-  // Uses browser's IndexedDB for persistence
-  // No real filesystem access
-}
-```
-
-### Docker (REST API)
-
-```typescript
-// DockerFileSystemAdapter.ts
-export class DockerFileSystemAdapter implements IFileSystem {
-  async createFile(name: string, content: string) {
-    await fetch('/api/fs', {
-      method: 'POST',
-      body: JSON.stringify({ path: name, content }),
-    });
-  }
-
-  async readFile(path: string) {
-    const response = await fetch(`/api/fs?action=read&path=${path}`);
-    return response.text();
-  }
-
-  // Maps to real filesystem at /app/workspace
 }
 ```
 
@@ -295,24 +371,39 @@ ws.onmessage = event => {
 ws.send(JSON.stringify({ type: 'input', data: 'ls\n' }));
 ```
 
-## Named Volumes
+## Volumes
 
-### Purpose
-
-Named volumes persist data between container restarts while providing isolation from the host:
+### Development Volumes
 
 ```yaml
-volumes:
-  # Named volumes (managed by Docker)
-  node_modules:/app/node_modules   # Dependencies
-  dist:/app/dist                    # Build output
-  dist-apps:/app/dist-apps          # Dynamic apps
-  workspace:/app/workspace          # User files
-
-  # Bind mounts (synced with host)
-  - ./src:/app/src                  # Hot reload
-  - ./public:/app/public            # Static assets
+services:
+  dev:
+    volumes:
+      # Bind mounts for hot reload
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./apps:/app/apps
+      # Named volumes for persistence
+      - node_modules:/app/node_modules
+      - dist:/app/dist
+      - dist-apps:/app/dist-apps
+      - workspace:/app/workspace
 ```
+
+### Production Volumes
+
+```yaml
+services:
+  prod:
+    volumes:
+      # Bind mounts for user apps (read-only)
+      - ./apps:/app/apps:ro
+      # Named volumes for persistence
+      - dist-apps:/app/dist-apps
+      - workspace:/app/workspace
+```
+
+**Note:** Production does NOT mount source code. The server is bundled and static files are copied into the image.
 
 ### Volume Persistence
 

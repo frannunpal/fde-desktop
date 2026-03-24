@@ -26,6 +26,7 @@ import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
 import TerminalApp from '@presentation/Components/Apps/TerminalApp/TerminalApp';
 import { TerminalMenuBar } from '@presentation/Components/Apps/TerminalApp/TerminalMenuBar';
+import CodeServerApp from '@presentation/Components/Apps/CodeServerApp/CodeServerApp';
 
 const registry: Record<string, AppRegistryEntry> = {
   welcome: {
@@ -70,6 +71,10 @@ const registry: Record<string, AppRegistryEntry> = {
     component: TerminalApp,
     MenuBarComponent: TerminalMenuBar,
     appName: 'Terminal',
+  },
+  'code-server': {
+    component: CodeServerApp,
+    appName: 'VS Code',
   },
   settings: {
     component: SettingsApp,

@@ -13,6 +13,7 @@ export const APP_IDS = {
   DOS_EMULATOR: 'dos-emulator',
   DOOM: 'doom',
   TERMINAL: 'terminal',
+  CODE_SERVER: 'code-server',
   DEVICE_INFO: 'device-info',
   MENUEDIT: 'menuedit',
 } as const;
@@ -23,6 +24,7 @@ export const DESKTOP_APPS: AppId[] = [
   APP_IDS.WELCOME,
   APP_IDS.UPLOADER,
   APP_IDS.TERMINAL,
+  APP_IDS.CODE_SERVER,
   APP_IDS.STORYBOOK,
   APP_IDS.SETTINGS,
   APP_IDS.NOTEPAD,

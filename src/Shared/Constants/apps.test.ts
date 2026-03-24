@@ -6,6 +6,7 @@ describe('APPS constant', () => {
     const ids = APPS.map(a => a.id);
     expect(ids).toContain('notepad');
     expect(ids).toContain('terminal');
+    expect(ids).toContain('code-server');
     expect(ids).toContain('files');
     expect(ids).toContain('settings');
     expect(ids).toContain('calendar');
@@ -20,7 +21,7 @@ describe('APPS constant', () => {
     expect(ids).toContain('device-info');
     expect(ids).toContain('welcome');
     expect(ids).toContain('menuedit');
-    expect(ids).toHaveLength(16);
+    expect(ids).toHaveLength(17);
   });
 
   it('should have unique ids', () => {

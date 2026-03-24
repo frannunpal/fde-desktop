@@ -581,5 +581,5 @@ If you encounter an issue not covered here:
 
 1. Check the logs: `docker compose logs dev -f`
 2. Inspect the container: `docker compose exec dev sh`
-3. Review architecture: [docker-deep-dive.md](./docker-deep-dive.md)
+3. Review architecture: [architecture.md](./architecture.md)
 4. Check Docker documentation: https://docs.docker.com/

@@ -1,23 +1,63 @@
 # Development Workflow
 
-Guide for developing fran-desktop in Docker.
+Guide for developing fran-desktop in Docker with the unified architecture.
+
+## Architecture
+
+Development uses the **same architecture as production** (nginx + supervisord + gosu), with these additions:
+
+- Vite dev server for HMR
+- Source code bind mounted
+- Full test dependencies
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Development Container                         │
+│                    (Runs as 'bun' user via gosu)                │
+│                                                                 │
+│  Entry: root → fix volumes → gosu bun → supervisord            │
+│                                                                 │
+│  supervisord                                                    │
+│  ├── nginx (port 8080)                                         │
+│  │   └── /api/* → proxy to localhost:3001                      │
+│  │                                                              │
+│  ├── api (port 3001)                                           │
+│  │   └── bun run /app/src/Server/index.ts (source code!)      │
+│  │                                                              │
+│  ├── watcher                                                   │
+│  │   └── Rebuilds apps when ./apps/* changes                    │
+│  │                                                              │
+│  └── vite (development only)                                   │
+│      └── Vite dev server for HMR                                │
+│                                                                 │
+│  Bind mounts: ./src, ./public, ./apps, ./docker                 │
+│  Named volumes: node_modules, dist, dist-apps, workspace        │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Key Differences from Production
+
+| Aspect       | Development                    | Production                       |
+| ------------ | ------------------------------ | -------------------------------- |
+| nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
+| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| Vite process | Yes                            | No                               |
+| Source code  | Bind mounted                   | Not included                     |
+| Storybook    | Not included                   | Included                         |
 
 ## Starting Development
 
 ### First Time Setup
 
 ```bash
-# Build development image
-docker compose --profile dev build
+# Build development image (with your UID/GID)
+UID=$(id -u) GID=$(id -g) docker compose --profile dev build
 
 # Start container
-docker compose --profile dev up -d
+docker compose --profile dev up
 
-# View logs
-docker compose logs dev -f
-
-# Enter container
-docker compose exec dev sh
+# Or use the script
+./scripts/docker-dev.sh
 ```
 
 ### Daily Development
@@ -26,8 +66,11 @@ docker compose exec dev sh
 # Start development
 docker compose --profile dev up
 
-# Or use the script
-./scripts/docker-dev.sh
+# View logs
+docker compose logs dev -f
+
+# Enter container
+docker compose exec dev sh
 ```
 
 ## Hot Reload
@@ -205,10 +248,17 @@ docker compose restart dev
 
 ### Permission Denied
 
+If you see permission errors:
+
 ```bash
-# Fix ownership in container
-docker compose exec dev chown -R bun:bun /app/workspace
+# The entrypoint should fix this automatically, but if needed:
+docker compose exec -u root dev chown -R bun:bun /app/workspace
+
+# Or rebuild with your UID/GID
+UID=$(id -u) GID=$(id -g) docker compose --profile dev build --no-cache
 ```
+
+**Note**: The entrypoint starts as root to fix volume ownership, then drops to `bun` user via gosu.
 
 ## Environment Variables
 

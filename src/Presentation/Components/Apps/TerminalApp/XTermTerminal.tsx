@@ -1,6 +1,7 @@
 import { type FC, useEffect, useRef, useState, useCallback } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
+import { ClipboardAddon } from '@xterm/addon-clipboard';
 import classes from './Terminal.module.css';
 import '@xterm/xterm/css/xterm.css';
 
@@ -8,8 +9,8 @@ interface TerminalActions {
   clear: () => void;
   reset: () => void;
   write: (data: string) => void;
-  copy: () => void;
-  paste: () => void;
+  copy: () => Promise<void>;
+  paste: () => Promise<void>;
   reconnect: () => void;
 }
 
@@ -34,6 +35,7 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
+  const clipboardAddonRef = useRef<ClipboardAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const retryCountRef = useRef(0);
   const mountedRef = useRef(false);
@@ -224,12 +226,15 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
     });
 
     const fitAddon = new FitAddon();
+    const clipboardAddon = new ClipboardAddon();
     terminal.loadAddon(fitAddon);
+    terminal.loadAddon(clipboardAddon);
     terminal.open(containerRef.current);
     fitAddon.fit();
 
     terminalRef.current = terminal;
     fitAddonRef.current = fitAddon;
+    clipboardAddonRef.current = clipboardAddon;
 
     // Handle terminal input
     terminal.onData(data => {
@@ -250,15 +255,32 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
       clear: () => terminal.clear(),
       reset: () => terminal.reset(),
       write: (data: string) => terminal.write(data),
-      copy: () => {
+      copy: async () => {
         const selection = terminal.getSelection();
         if (selection) {
-          navigator.clipboard.writeText(selection);
+          try {
+            await navigator.clipboard.writeText(selection);
+          } catch {
+            // Fallback for non-secure contexts or when clipboard API fails
+            const textarea = document.createElement('textarea');
+            textarea.value = selection;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+          }
         }
       },
       paste: async () => {
-        const text = await navigator.clipboard.readText();
-        terminal.paste(text);
+        try {
+          const text = await navigator.clipboard.readText();
+          terminal.paste(text);
+        } catch {
+          // Clipboard API not available, nothing to paste
+          console.warn('[XTermTerminal] Failed to read clipboard');
+        }
       },
       reconnect,
     });

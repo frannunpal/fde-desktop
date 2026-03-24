@@ -4,6 +4,9 @@ import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 import { resolve } from 'path';
 
 export default defineConfig({
+  define: {
+    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'production'),
+  },
   plugins: [
     vue(),
     // @ts-expect-error - Vite version mismatch in monorepo

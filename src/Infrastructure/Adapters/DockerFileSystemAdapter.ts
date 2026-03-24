@@ -279,13 +279,13 @@ export class DockerFileSystemAdapter implements IFileSystem {
 
   seed(_manifest: FsManifest): Promise<void> {
     // In Docker, filesystem is managed by the server, not seeded
-    console.warn('[DockerFS] seed() not supported in Docker filesystem');
+    console.debug('[DockerFS] seed() not supported in Docker filesystem');
     return Promise.resolve();
   }
 
   mergeSeed(_manifest: FsManifest): Promise<void> {
     // In Docker, filesystem is managed by the server, not merged
-    console.warn('[DockerFS] mergeSeed() not supported in Docker filesystem');
+    console.debug('[DockerFS] mergeSeed() not supported in Docker filesystem');
     return Promise.resolve();
   }
 
