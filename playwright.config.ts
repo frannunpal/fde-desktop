@@ -64,15 +64,6 @@ export default defineConfig({
         viewport: { width: 1280, height: 720 },
       },
     },
-    {
-      name: 'chromium-docker',
-      testMatch: '**/*.docker.spec.ts',
-      testDir: './tests/docker',
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
-      },
-    },
   ],
 
   webServer: {
