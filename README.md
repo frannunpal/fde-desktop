@@ -2,11 +2,12 @@
 
 # Web Desktop Environment
 
+![full desktop screenshot](image.png)
 Since a few years back, I wanted to recreate the feeling of a real desktop inside a browser. Not just draggable divs but actual windows that behave like you expect: bring to front when clicked, minimize to a taskbar, snap to edges, etc.
 
 Built this with React and TypeScript because I needed the type safety for the window state management. Drag and drop and resizing comes from [react-rnd](https://github.com/bokuweb/react-rnd), which saved me weeks of writing that logic from scratch also [zustand](https://github.com/pmndrs/zustand), because that's what **we** the cool guys use nowadays :D.
 
-You can access the app RIGHT NOW(!!!) as a website hosted in **[github-pages](https://frannunpal.github.io/)** or **[Download the latest release](https://github.com/frannunpal/frannunpal.github.io/releases)** for your operating system
+You can access the app RIGHT NOW(!!!) as a website hosted in **[github-pages](https://frannunpal.github.io/)** or **[Download the latest release](https://github.com/frannunpal/frannunpal.github.io/releases)** for your operating system or use the docker-compose file to deply it in a self hosted enviroment.
 
 ## What it actually does
 
@@ -33,6 +34,8 @@ I built a handful of apps to prove the system works:
 - **Settings** - Customize wallpaper, launcher icon, font, and theme colors
 - **Storybook** - Storybook playground for component development
 - **Terminal** - Interactive terminal (Docker mode only)
+- **Vs Code server** - (Docker mode only)
+- **Runs DOOM**
 - **DOS Emulator** - Run DOS games via js-dos bundles
 
 ## Tech choices

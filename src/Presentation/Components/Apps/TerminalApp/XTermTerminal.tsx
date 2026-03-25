@@ -257,29 +257,43 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
       write: (data: string) => terminal.write(data),
       copy: async () => {
         const selection = terminal.getSelection();
-        if (selection) {
-          try {
-            await navigator.clipboard.writeText(selection);
-          } catch {
-            // Fallback for non-secure contexts or when clipboard API fails
-            const textarea = document.createElement('textarea');
-            textarea.value = selection;
-            textarea.style.position = 'fixed';
-            textarea.style.left = '-9999px';
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
+        console.log('[XTermTerminal] Copy called, selection length:', selection?.length ?? 0);
+
+        if (!selection) {
+          console.log('[XTermTerminal] No selection to copy');
+          return;
+        }
+
+        try {
+          // Check if clipboard API is available (requires secure context)
+          if (!navigator.clipboard) {
+            console.warn('[XTermTerminal] Clipboard API not available (non-secure context?)');
+            fallbackCopy(selection);
+            return;
           }
+
+          await navigator.clipboard.writeText(selection);
+          console.log('[XTermTerminal] Copied to clipboard successfully');
+        } catch (err) {
+          console.error('[XTermTerminal] Clipboard write failed:', err);
+          // Fallback for non-secure contexts or permission denied
+          fallbackCopy(selection);
         }
       },
       paste: async () => {
+        console.log('[XTermTerminal] Paste called');
+
         try {
+          if (!navigator.clipboard) {
+            console.warn('[XTermTerminal] Clipboard API not available');
+            return;
+          }
+
           const text = await navigator.clipboard.readText();
+          console.log('[XTermTerminal] Paste text length:', text.length);
           terminal.paste(text);
-        } catch {
-          // Clipboard API not available, nothing to paste
-          console.warn('[XTermTerminal] Failed to read clipboard');
+        } catch (err) {
+          console.error('[XTermTerminal] Paste failed:', err);
         }
       },
       reconnect,
@@ -362,5 +376,29 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
     </div>
   );
 };
+
+/**
+ * Fallback copy function for non-secure contexts or when clipboard API fails.
+ * Uses deprecated execCommand but works in more contexts.
+ */
+function fallbackCopy(text: string): void {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  textarea.setSelectionRange(0, text.length);
+
+  try {
+    const success = document.execCommand('copy');
+    console.log('[XTermTerminal] Fallback copy result:', success ? 'success' : 'failed');
+  } catch (err) {
+    console.error('[XTermTerminal] Fallback copy failed:', err);
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
 
 export default XTermTerminal;

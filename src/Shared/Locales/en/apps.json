@@ -22,7 +22,8 @@
     "socialLinks": "Social Links",
     "office": "Office and media",
     "programming": "Programming",
-    "games": "Games"
+    "games": "Games",
+    "customApps": "Custom Apps"
   },
   "descriptions": {
     "notepad": "Markdown editor with rich text toolbar",

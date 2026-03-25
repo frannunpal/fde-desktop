@@ -21,50 +21,165 @@ vi.mock('@presentation/Hooks/useVscIcon', () => ({
 const { default: AppIcon } = await import('./AppIcon');
 
 describe('AppIcon', () => {
-  it('should render the fc icon when fcIcon starts with Fc', () => {
-    render(<AppIcon fcIcon="FcEditImage" fallback="📝" />);
+  describe('with iconUrl', () => {
+    it('renders image when iconUrl is provided', () => {
+      const { container } = render(<AppIcon iconUrl="https://example.com/icon.png" />);
 
-    expect(screen.getByTestId('fc-icon')).toBeInTheDocument();
-    expect(screen.queryByText('📝')).not.toBeInTheDocument();
+      const img = container.querySelector('img');
+      expect(img).toBeInTheDocument();
+      expect(img).toHaveAttribute('src', 'https://example.com/icon.png');
+    });
+
+    it('renders image with custom size', () => {
+      const { container } = render(<AppIcon iconUrl="https://example.com/icon.png" size={32} />);
+
+      const img = container.querySelector('img');
+      expect(img).toHaveAttribute('width', '32');
+      expect(img).toHaveAttribute('height', '32');
+    });
+
+    it('prioritizes iconUrl over fcIcon', () => {
+      const { container } = render(
+        <AppIcon iconUrl="https://example.com/icon.png" fcIcon="FcFolder" />,
+      );
+
+      expect(container.querySelector('img')).toBeInTheDocument();
+      expect(screen.queryByTestId('fc-icon')).not.toBeInTheDocument();
+    });
+
+    it('prioritizes iconUrl over fallback', () => {
+      const { container } = render(
+        <AppIcon iconUrl="https://example.com/icon.png" fallback="📁" />,
+      );
+
+      expect(container.querySelector('img')).toBeInTheDocument();
+      expect(screen.queryByText('📁')).not.toBeInTheDocument();
+    });
   });
 
-  it('should render the fi icon when fcIcon starts with Fi', () => {
-    render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" />);
+  describe('with fcIcon', () => {
+    it('renders fc icon when fcIcon starts with Fc', () => {
+      render(<AppIcon fcIcon="FcEditImage" fallback="📝" />);
 
-    expect(screen.getByTestId('fi-icon')).toBeInTheDocument();
-    expect(screen.queryByText('🔗')).not.toBeInTheDocument();
+      expect(screen.getByTestId('fc-icon')).toBeInTheDocument();
+      expect(screen.queryByText('📝')).not.toBeInTheDocument();
+    });
+
+    it('renders fi icon when fcIcon starts with Fi', () => {
+      render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" />);
+
+      expect(screen.getByTestId('fi-icon')).toBeInTheDocument();
+      expect(screen.queryByText('🔗')).not.toBeInTheDocument();
+    });
+
+    it('renders vsc icon when fcIcon starts with Vsc', () => {
+      render(<AppIcon fcIcon="VscGame" fallback="🎮" />);
+
+      expect(screen.getByTestId('vsc-icon')).toBeInTheDocument();
+      expect(screen.queryByText('🎮')).not.toBeInTheDocument();
+    });
+
+    it('prioritizes fcIcon over fallback', () => {
+      render(<AppIcon fcIcon="FcFolder" fallback="📁" />);
+
+      expect(screen.getByTestId('fc-icon')).toBeInTheDocument();
+      expect(screen.queryByText('📁')).not.toBeInTheDocument();
+    });
   });
 
-  it('should render the vsc icon when fcIcon starts with Vsc', () => {
-    render(<AppIcon fcIcon="VscGame" fallback="🎮" />);
+  describe('with fallback', () => {
+    it('renders fallback when no iconUrl or fcIcon', () => {
+      render(<AppIcon fallback="📝" />);
 
-    expect(screen.getByTestId('vsc-icon')).toBeInTheDocument();
-    expect(screen.queryByText('🎮')).not.toBeInTheDocument();
+      expect(screen.getByText('📝')).toBeInTheDocument();
+    });
+
+    it('renders fallback emoji', () => {
+      render(<AppIcon fallback="🎮" />);
+      expect(screen.getByText('🎮')).toBeInTheDocument();
+    });
+
+    it('renders fallback text', () => {
+      render(<AppIcon fallback="App" />);
+      expect(screen.getByText('App')).toBeInTheDocument();
+    });
   });
 
-  it('should render the fallback when fcIcon is absent', () => {
-    render(<AppIcon fallback="📝" />);
+  describe('with no props', () => {
+    it('returns null when no props provided', () => {
+      const { container } = render(<AppIcon />);
 
-    expect(screen.getByText('📝')).toBeInTheDocument();
+      expect(container.firstChild).toBeNull();
+    });
   });
 
-  it('should render nothing when both fcIcon and fallback are absent', () => {
-    const { container } = render(<AppIcon />);
+  describe('with color', () => {
+    it('passes color to fi icon', () => {
+      render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" color="#0A66C2" />);
 
-    expect(container.firstChild).toBeNull();
+      const fiIcon = screen.getByTestId('fi-icon');
+      expect(fiIcon).toHaveAttribute('color', '#0A66C2');
+    });
   });
 
-  it('should pass color prop to fi icon', () => {
-    render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" color="#0A66C2" />);
+  describe('with size', () => {
+    it('passes size to icons', () => {
+      render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" size={32} />);
 
-    const fiIcon = screen.getByTestId('fi-icon');
-    expect(fiIcon).toHaveAttribute('color', '#0A66C2');
+      const fiIcon = screen.getByTestId('fi-icon');
+      expect(fiIcon).toHaveAttribute('size', '32');
+    });
+
+    it('uses default size when not specified', () => {
+      const { container } = render(<AppIcon iconUrl="https://example.com/icon.png" />);
+
+      const img = container.querySelector('img');
+      expect(img).toHaveAttribute('width', '20');
+      expect(img).toHaveAttribute('height', '20');
+    });
   });
 
-  it('should pass size prop to icons', () => {
-    render(<AppIcon fcIcon="FiLinkedin" fallback="🔗" size={32} />);
+  describe('priority', () => {
+    it('iconUrl has highest priority', () => {
+      const { container } = render(
+        <AppIcon iconUrl="https://example.com/icon.png" fcIcon="FcFolder" fallback="📁" />,
+      );
 
-    const fiIcon = screen.getByTestId('fi-icon');
-    expect(fiIcon).toHaveAttribute('size', '32');
+      expect(container.querySelector('img')).toBeInTheDocument();
+      expect(screen.queryByTestId('fc-icon')).not.toBeInTheDocument();
+      expect(screen.queryByText('📁')).not.toBeInTheDocument();
+    });
+
+    it('fcIcon has second priority', () => {
+      render(<AppIcon fcIcon="FcFolder" fallback="📁" />);
+
+      expect(screen.getByTestId('fc-icon')).toBeInTheDocument();
+      expect(screen.queryByText('📁')).not.toBeInTheDocument();
+    });
+
+    it('fallback has lowest priority', () => {
+      render(<AppIcon fallback="📁" />);
+
+      expect(screen.getByText('📁')).toBeInTheDocument();
+    });
+  });
+
+  describe('DynamicAppManifest compatibility', () => {
+    it('works with icon only (emoji)', () => {
+      render(<AppIcon fallback="🎮" />);
+      expect(screen.getByText('🎮')).toBeInTheDocument();
+    });
+
+    it('works with iconUrl from dynamic app', () => {
+      const { container } = render(<AppIcon iconUrl="https://example.com/app-icon.svg" />);
+
+      expect(container.querySelector('img')).toBeInTheDocument();
+    });
+
+    it('works with fcIcon-style icon from dynamic app', () => {
+      render(<AppIcon fcIcon="FcExtension" fallback="🧩" />);
+
+      expect(screen.getByTestId('fc-icon')).toBeInTheDocument();
+    });
   });
 });

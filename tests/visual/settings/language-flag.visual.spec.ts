@@ -28,9 +28,7 @@ test.describe('Language Flag Visual Tests', () => {
 
       if ((await ukFlag.count()) > 0) {
         await expect(ukFlag).toBeVisible({ timeout: 3000 });
-        await expect(ukFlag).toHaveScreenshot('flag-uk.png', {
-          maxDiffPixelRatio: 0.01,
-        });
+        await expect(ukFlag).toHaveScreenshot('flag-uk.png');
       }
     } else {
       const settingsIcon = page.locator('[aria-label="Settings"]');
@@ -45,9 +43,7 @@ test.describe('Language Flag Visual Tests', () => {
         await page.waitForTimeout(300);
 
         const settingsWindow2 = page.locator('[data-testid="window-settings"]');
-        await expect(settingsWindow2).toHaveScreenshot('language-settings-flag.png', {
-          maxDiffPixelRatio: 0.02,
-        });
+        await expect(settingsWindow2).toHaveScreenshot('language-settings-flag.png');
       }
     }
   });
@@ -67,9 +63,7 @@ test.describe('Language Flag Visual Tests', () => {
 
       if ((await spainFlag.count()) > 0) {
         await expect(spainFlag).toBeVisible({ timeout: 3000 });
-        await expect(spainFlag).toHaveScreenshot('flag-spain.png', {
-          maxDiffPixelRatio: 0.01,
-        });
+        await expect(spainFlag).toHaveScreenshot('flag-spain.png');
       }
     }
   });

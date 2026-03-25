@@ -1,5 +1,7 @@
 import { type LauncherFolder } from '@domain/Entities/LauncherFolder';
 
+export const CUSTOM_APPS_FOLDER_ID = 'launcher-folder-custom-apps';
+
 export const PREDEFINED_LAUNCHER_FOLDERS: LauncherFolder[] = [
   {
     id: 'launcher-folder-social-links',
@@ -36,6 +38,15 @@ export const PREDEFINED_LAUNCHER_FOLDERS: LauncherFolder[] = [
     isExpanded: false,
     isPredefined: true,
     order: 3,
+  },
+  {
+    id: CUSTOM_APPS_FOLDER_ID,
+    name: 'Custom Apps',
+    fcIcon: 'VscExtensions',
+    appIds: [],
+    isExpanded: false,
+    isPredefined: true,
+    order: 4,
   },
 ];
 

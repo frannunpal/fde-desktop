@@ -1,6 +1,7 @@
 import type { CreateFolderOptions } from '@/Shared/Interfaces/CreateFolderOptions';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
+import { generateUUID } from '@/Shared/Utils/uuid';
 export type { FileSystemNodeType, FSNode } from '@/Shared/Types/FileSystemTypes';
 
 export const createFolder = (
@@ -8,7 +9,7 @@ export const createFolder = (
   parentId: string | null = null,
   options: CreateFolderOptions = {},
 ): FolderNode => ({
-  id: crypto.randomUUID(),
+  id: generateUUID(),
   name,
   type: 'folder',
   parentId,
@@ -25,7 +26,7 @@ export const createFile = (
   mimeType?: string,
   url?: string,
 ): FileNode => ({
-  id: crypto.randomUUID(),
+  id: generateUUID(),
   name,
   type: 'file',
   content,

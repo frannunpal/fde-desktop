@@ -141,6 +141,7 @@ export const APPS: AppEntry[] = [
     name: 'VS Code',
     icon: '📘',
     fcIcon: 'FcCodesandbox',
+    iconUrl: `${import.meta.env.BASE_URL}vscode.svg`,
     defaultWidth: 1200,
     defaultHeight: 800,
     minWidth: 800,

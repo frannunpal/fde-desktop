@@ -211,6 +211,10 @@ COPY --from=build --chown=bun:bun /app/dist-server/ /app/dist-server/
 COPY --chown=bun:bun apps /app/apps
 COPY --chown=bun:bun docker/apps-builder.ts /app/docker/
 
+# Create backup of apps without node_modules (for seeding empty bind mounts)
+RUN cp -r /app/apps /app/.apps-backup && \
+    find /app/.apps-backup -type d -name "node_modules" -exec rm -rf {} + 2>/dev/null || true
+
 # Copy immutable config files INTO image
 COPY docker/nginx.prod.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.prod.conf /etc/supervisor/supervisord.conf
@@ -251,5 +255,10 @@ ENV APPS_DIST=/app/dist-apps
 
 HEALTHCHECK --interval=30s --timeout=3s \
     CMD wget -q --spider http://localhost:8080/health || exit 1
+
+# OCI Labels for GitHub Container Registry
+LABEL org.opencontainers.image.source=https://github.com/frannunpal/fran-desktop
+LABEL org.opencontainers.image.description="Fran Desktop Environment - A web-based desktop environment"
+LABEL org.opencontainers.image.licenses=MIT
 
 CMD ["/entrypoint.sh"]

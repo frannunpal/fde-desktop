@@ -5,6 +5,7 @@ const FOLDER_ID_TO_TRANSLATION_KEY: Record<string, string> = {
   'launcher-folder-office': 'office',
   'launcher-folder-programming': 'programming',
   'launcher-folder-games': 'games',
+  'launcher-folder-custom-apps': 'customApps',
 };
 
 export function useFolderName(folder: { id: string; name: string; isPredefined: boolean }): string {

@@ -67,7 +67,9 @@ export default defineConfig({
   // Serve dist-apps as static files in development
   publicDir: 'public',
   server: {
-    port: 3000,
+    // In Docker, Vite runs on port 3000 (nginx proxies from 5173)
+    // In local dev/test, Vite runs directly on port 5173
+    port: process.env.IN_DOCKER === 'true' ? 3000 : 5173,
     host: true,
     fs: {
       // Allow serving files from dist-apps
@@ -77,11 +79,14 @@ export default defineConfig({
     watch: {
       ignored: ['**/dist-apps/**'],
     },
-    // Client connects to nginx port, not internal Vite port
-    hmr: {
-      clientPort: 5173,
-      protocol: 'ws',
-    },
+    // In Docker, client connects to nginx port 5173, not internal Vite port 3000
+    hmr:
+      process.env.IN_DOCKER === 'true'
+        ? {
+            clientPort: 5173,
+            protocol: 'ws',
+          }
+        : undefined,
   },
   // Configure static file serving for dist-apps
   preview: {

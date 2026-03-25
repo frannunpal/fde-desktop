@@ -48,8 +48,8 @@ describe('useJsDos', () => {
       expect(result.current.isRunning).toBe(false);
       expect(result.current.error).toBeNull();
       expect(result.current.isPaused).toBe(false);
-      expect(result.current.isMuted).toBe(false);
-      expect(result.current.volume).toBe(1);
+      expect(result.current.isMuted).toBe(true);
+      expect(result.current.volume).toBe(0);
     });
 
     it('should start with isLoading: true when autoLoad is provided', () => {

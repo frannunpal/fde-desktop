@@ -1,3 +1,5 @@
+import { generateUUID } from '@/Shared/Utils/uuid';
+
 export interface LauncherFolder {
   id: string;
   name: string;
@@ -18,7 +20,7 @@ export interface LauncherFolderInput {
 }
 
 export const createLauncherFolder = (input: LauncherFolderInput): LauncherFolder => ({
-  id: crypto.randomUUID(),
+  id: generateUUID(),
   name: input.name,
   fcIcon: input.fcIcon,
   appIds: input.appIds ?? [],
@@ -30,7 +32,7 @@ export const createLauncherFolder = (input: LauncherFolderInput): LauncherFolder
 export const createPredefinedLauncherFolder = (
   input: Omit<LauncherFolderInput, 'isPredefined'>,
 ): LauncherFolder => ({
-  id: crypto.randomUUID(),
+  id: generateUUID(),
   name: input.name,
   fcIcon: input.fcIcon,
   appIds: input.appIds ?? [],

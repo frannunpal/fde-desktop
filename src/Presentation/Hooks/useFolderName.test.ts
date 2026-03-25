@@ -1,23 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useFolderName } from './useFolderName';
+import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
+
+const i18nMock = createI18nMock('apps', 'en');
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, fallback?: string) => {
-      const translations: Record<string, string> = {
-        'folders.socialLinks': 'Social Links',
-        'folders.office': 'Office and media',
-        'folders.programming': 'Programming',
-        'folders.games': 'Games',
-      };
-      return translations[key] ?? fallback ?? key;
-    },
-  }),
+  useTranslation: () => i18nMock,
 }));
 
 describe('useFolderName', () => {
-  it('should return translated name for predefined social links folder', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns translated name for predefined social links folder', async () => {
+    const { useFolderName } = await import('./useFolderName');
     const folder = {
       id: 'launcher-folder-social-links',
       name: 'Social Links',
@@ -29,7 +26,8 @@ describe('useFolderName', () => {
     expect(result.current).toBe('Social Links');
   });
 
-  it('should return translated name for predefined games folder', () => {
+  it('returns translated name for predefined games folder', async () => {
+    const { useFolderName } = await import('./useFolderName');
     const folder = {
       id: 'launcher-folder-games',
       name: 'Games',
@@ -41,10 +39,11 @@ describe('useFolderName', () => {
     expect(result.current).toBe('Games');
   });
 
-  it('should return translated name for predefined office folder', () => {
+  it('returns translated name for predefined office folder', async () => {
+    const { useFolderName } = await import('./useFolderName');
     const folder = {
       id: 'launcher-folder-office',
-      name: 'Office and media',
+      name: 'Office',
       isPredefined: true,
     };
 
@@ -53,7 +52,8 @@ describe('useFolderName', () => {
     expect(result.current).toBe('Office and media');
   });
 
-  it('should return folder name for custom folder', () => {
+  it('returns folder name for custom folder', async () => {
+    const { useFolderName } = await import('./useFolderName');
     const folder = {
       id: 'custom-folder-123',
       name: 'My Custom Folder',
@@ -65,7 +65,8 @@ describe('useFolderName', () => {
     expect(result.current).toBe('My Custom Folder');
   });
 
-  it('should return folder name as fallback for unknown predefined folder', () => {
+  it('returns folder name as fallback for unknown predefined folder', async () => {
+    const { useFolderName } = await import('./useFolderName');
     const folder = {
       id: 'launcher-folder-unknown',
       name: 'Unknown Folder',
@@ -75,5 +76,31 @@ describe('useFolderName', () => {
     const { result } = renderHook(() => useFolderName(folder));
 
     expect(result.current).toBe('Unknown Folder');
+  });
+
+  it('returns translated name for predefined custom apps folder', async () => {
+    const { useFolderName } = await import('./useFolderName');
+    const folder = {
+      id: 'launcher-folder-custom-apps',
+      name: 'Custom Apps',
+      isPredefined: true,
+    };
+
+    const { result } = renderHook(() => useFolderName(folder));
+
+    expect(result.current).toBe('Custom Apps');
+  });
+
+  it('returns translated name for predefined programming folder', async () => {
+    const { useFolderName } = await import('./useFolderName');
+    const folder = {
+      id: 'launcher-folder-programming',
+      name: 'Programming',
+      isPredefined: true,
+    };
+
+    const { result } = renderHook(() => useFolderName(folder));
+
+    expect(result.current).toBe('Programming');
   });
 });

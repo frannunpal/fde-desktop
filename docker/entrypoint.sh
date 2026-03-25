@@ -84,6 +84,23 @@ done
 log "Running health checks..."
 check_directory "/app/workspace"
 
+# Seed apps if empty (bind mount created empty directory)
+if [ -d "/app/.apps-backup" ] && [ -z "$(ls -A /app/apps 2>/dev/null)" ]; then
+  log "Seeding apps from backup..."
+  cp -r /app/.apps-backup/* /app/apps/
+  chown -R bun:bun /app/apps/
+  log "Apps seeded successfully. Contents:"
+  ls -la /app/apps/ 2>/dev/null || warn "Could not list apps directory"
+fi
+
+# Log apps status
+if [ -d "/app/apps" ]; then
+  APP_COUNT=$(find /app/apps -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
+  log "Apps directory ready: $APP_COUNT app(s) found"
+else
+  warn "Apps directory not found"
+fi
+
 if [ "$IS_PRODUCTION" = "false" ]; then
   check_directory "/app/dist"
   check_directory "/app/dist-apps"
@@ -141,6 +158,14 @@ log "Seeding workspace..."
 export PUBLIC_PATH=/app/public
 export MANIFEST_FILE=/app/public/fs-manifest.json
 seed-workspace.sh || warn "Seed failed, continuing..."
+
+# Log workspace status
+if [ -d "/app/workspace" ]; then
+  WORKSPACE_ITEMS=$(find /app/workspace -mindepth 1 -maxdepth 1 2>/dev/null | wc -l)
+  log "Workspace ready: $WORKSPACE_ITEMS item(s)"
+else
+  warn "Workspace directory not found"
+fi
 
 log "Checking apps manifest..."
 mkdir -p /app/dist-apps

@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useDesktopStore } from '@/Presentation/Store/desktopStore';
 import type { NotificationItem } from '@/Shared/Interfaces/IDesktopState';
+import { generateUUID } from '@/Shared/Utils/uuid';
 
 export const useNotifications = () => {
   const notifications = useDesktopStore(state => state.notifications);
@@ -10,7 +11,7 @@ export const useNotifications = () => {
   const notify = useCallback(
     (title: string, message: string, options?: { fcIcon?: string; onClose?: () => void }) => {
       const item: NotificationItem = {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         title,
         message,
         fcIcon: options?.fcIcon,

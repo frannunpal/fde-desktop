@@ -30,6 +30,20 @@ docker compose up
 
 Access: http://localhost:5173
 
+### Using Pre-built Image from ghcr.io
+
+If you want to run fran-desktop without building it locally, use the pre-built image from GitHub Container Registry:
+
+```bash
+# Using the ghcr compose file (default tag: hola)
+docker compose -f docker-compose.ghcr.yml up
+
+# Using a different tag
+IMAGE_TAG=latest docker compose -f docker-compose.ghcr.yml up
+```
+
+Access: http://localhost:5173
+
 ## Profiles
 
 | Profile | Command                            | Services     |
@@ -81,6 +95,7 @@ This ensures files created in volumes (like `/app/workspace`) are accessible fro
 - [Architecture](./architecture.md) - Docker architecture overview
 - [Development](./development.md) - Development workflow
 - [Production](./production.md) - Production deployment (hybrid mode)
+- [Publishing](./publishing.md) - Publishing images to GitHub Container Registry
 - [Apps Development](./apps-development.md) - Developing user apps
 - [Troubleshooting](./troubleshooting.md) - Common issues
 - [Testing](./testing.md) - Docker integration tests
@@ -99,76 +114,9 @@ docker compose up                      # Start prod (default)
 docker compose build                    # Build prod image
 docker compose logs prod -f            # View logs
 
-# Cleanup
-docker compose down                     # Stop containers
-docker compose down -v                  # Stop and remove volumes
-docker compose build --no-cache        # Rebuild from scratch
-```
-
-Access: http://localhost:5173
-
-### Production Mode
-
-```bash
-# Build and start (default profile)
-docker compose build
-docker compose up
-
-# Or use the scripts
-./scripts/docker-prod.sh build
-```
-
-Access: http://localhost:80
-
-## Profiles
-
-| Profile | Command                            | Services     |
-| ------- | ---------------------------------- | ------------ |
-| `dev`   | `docker compose --profile dev up`  | dev, builder |
-| `prod`  | `docker compose --profile prod up` | prod         |
-| default | `docker compose up`                | prod         |
-
-## Services
-
-| Service         | Port | Description                  |
-| --------------- | ---- | ---------------------------- |
-| Frontend (dev)  | 5173 | Vite dev server              |
-| API (dev)       | 3001 | Bun API server               |
-| Frontend (prod) | 80   | Nginx server                 |
-| API (prod)      | 3001 | Internal (proxied via nginx) |
-
-## Environment Variables
-
-| Variable         | Default        | Description            |
-| ---------------- | -------------- | ---------------------- |
-| `NODE_ENV`       | -              | development/production |
-| `IN_DOCKER`      | true           | Runtime detection      |
-| `WORKSPACE_PATH` | /app/workspace | User files directory   |
-| `APPS_PATH`      | /app/apps      | Dynamic apps source    |
-| `APPS_DIST`      | /app/dist-apps | Compiled apps output   |
-
-## Documentation
-
-- [Architecture](./architecture.md) - Docker architecture overview
-- [Development](./development.md) - Development workflow
-- [Production](./production.md) - Production deployment (hybrid mode)
-- [Apps Development](./apps-development.md) - Developing user apps
-- [Troubleshooting](./troubleshooting.md) - Common issues
-- [Testing](./testing.md) - Docker integration tests
-
-## Quick Reference
-
-```bash
-# Development
-docker compose --profile dev up        # Start dev environment
-docker compose --profile dev build     # Build dev image
-docker compose logs dev -f             # View logs
-docker compose exec dev sh             # Enter container
-
-# Production
-docker compose up                      # Start prod (default)
-docker compose build                    # Build prod image
-docker compose logs prod -f            # View logs
+# Using ghcr.io image (no build required)
+docker compose -f docker-compose.ghcr.yml up
+IMAGE_TAG=latest docker compose -f docker-compose.ghcr.yml up
 
 # Cleanup
 docker compose down                     # Stop containers

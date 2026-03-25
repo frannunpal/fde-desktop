@@ -109,6 +109,10 @@ describe('AppRegistry', () => {
     it('should return a component for "terminal"', () => {
       expect(typeof getAppComponent('terminal')).toBe('function');
     });
+
+    it('should return a component for "code-server"', () => {
+      expect(getAppComponent('code-server')).toBeDefined();
+    });
   });
 
   describe('getMenuBarBuilder', () => {
@@ -138,6 +142,10 @@ describe('AppRegistry', () => {
 
     it('should return undefined for unknown content types', () => {
       expect(getMenuBarBuilder('unknown-app')).toBeUndefined();
+    });
+
+    it('should return undefined for "code-server" (no menu bar)', () => {
+      expect(getMenuBarBuilder('code-server')).toBeUndefined();
     });
   });
 
@@ -194,6 +202,10 @@ describe('AppRegistry', () => {
       expect(getAppName('calendar')).toBe('Calendar');
     });
 
+    it('should return VS Code for code-server', () => {
+      expect(getAppName('code-server')).toBe('VS Code');
+    });
+
     it('should return undefined for unknown apps', () => {
       expect(getAppName('unknown-app')).toBeUndefined();
     });
@@ -211,6 +223,7 @@ describe('AppRegistry', () => {
         'notepad',
         'createItem',
         'terminal',
+        'code-server',
         'settings',
         'linkedin',
         'github',

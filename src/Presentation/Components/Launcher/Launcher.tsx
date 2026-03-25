@@ -6,7 +6,6 @@ import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useAnimationDuration } from '@presentation/Hooks/useAnimationDuration';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
-import { useAppName } from '@presentation/Hooks/useAppName';
 import { useFolderName } from '@presentation/Hooks/useFolderName';
 import { useSearchFilter } from '@presentation/Hooks/useSearchFilter';
 import { useCollapsible } from '@presentation/Hooks/useCollapsible';
@@ -14,47 +13,42 @@ import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import CollapsibleSection from '@presentation/Components/Shared/CollapsibleSection/CollapsibleSection';
 import { APPS, type AppEntry } from '@shared/Constants/apps';
 import { type DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import { CUSTOM_APPS_FOLDER_ID } from '@shared/Constants/launcherFolders';
 import type { LauncherProps } from '@/Shared/Interfaces/IComponentProps';
 import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
 import classes from './Launcher.module.css';
 
-const CUSTOM_APPS_FOLDER_ID = 'launcher-folder-custom-apps';
+interface LauncherApp {
+  id: string;
+  name: string;
+  fcIcon?: string;
+  icon?: string;
+  iconUrl?: string;
+  iconColor?: string;
+}
+
+function toLauncherApp(app: AppEntry | DynamicAppManifest): LauncherApp {
+  const icon = app.icon;
+  const fcIcon = 'fcIcon' in app ? app.fcIcon : undefined;
+
+  const isIconPrefix = icon?.startsWith('Fc') || icon?.startsWith('Fi') || icon?.startsWith('Vsc');
+
+  return {
+    id: app.id,
+    name: app.name,
+    fcIcon: fcIcon ?? (isIconPrefix ? icon : undefined),
+    icon: isIconPrefix ? undefined : icon,
+    iconUrl: 'iconUrl' in app ? app.iconUrl : undefined,
+    iconColor: 'iconColor' in app ? app.iconColor : undefined,
+  };
+}
 
 interface AppButtonProps {
-  appId: string;
-  app: AppEntry;
+  app: LauncherApp;
   onOpen: (appId: string) => void;
 }
 
-const AppButton: FC<AppButtonProps> = ({ appId, app, onOpen }) => {
-  const appName = useAppName(appId);
-  return (
-    <button
-      key={app.id}
-      className={classes.appButton}
-      onClick={() => onOpen(app.id)}
-      role="menuitem"
-      aria-label={appName}
-    >
-      <span className={classes.appIcon}>
-        <AppIcon
-          fcIcon={app.fcIcon}
-          iconUrl={app.iconUrl}
-          fallback={app.icon}
-          color={app.iconColor}
-        />
-      </span>
-      <Text size="sm">{appName}</Text>
-    </button>
-  );
-};
-
-interface DynamicAppButtonProps {
-  app: DynamicAppManifest;
-  onOpen: (appId: string) => void;
-}
-
-const DynamicAppButton: FC<DynamicAppButtonProps> = ({ app, onOpen }) => {
+const AppButton: FC<AppButtonProps> = ({ app, onOpen }) => {
   return (
     <button
       key={app.id}
@@ -64,7 +58,12 @@ const DynamicAppButton: FC<DynamicAppButtonProps> = ({ app, onOpen }) => {
       aria-label={app.name}
     >
       <span className={classes.appIcon}>
-        <AppIcon fallback={app.icon} />
+        <AppIcon
+          fcIcon={app.fcIcon}
+          iconUrl={app.iconUrl}
+          fallback={app.icon}
+          color={app.iconColor}
+        />
       </span>
       <Text size="sm">{app.name}</Text>
     </button>
@@ -74,7 +73,7 @@ const DynamicAppButton: FC<DynamicAppButtonProps> = ({ app, onOpen }) => {
 interface FolderSectionProps {
   folder: LauncherFolder;
   isExpanded: boolean;
-  apps: AppEntry[];
+  apps: LauncherApp[];
   onToggle: () => void;
   onOpen: (appId: string) => void;
 }
@@ -91,30 +90,7 @@ const FolderSection: FC<FolderSectionProps> = ({ folder, isExpanded, apps, onTog
       onToggle={onToggle}
     >
       {apps.map(app => (
-        <AppButton key={app.id} appId={app.id} app={app} onOpen={onOpen} />
-      ))}
-    </CollapsibleSection>
-  );
-};
-
-interface DynamicAppsFolderProps {
-  isExpanded: boolean;
-  apps: DynamicAppManifest[];
-  onToggle: () => void;
-  onOpen: (appId: string) => void;
-}
-
-const DynamicAppsFolder: FC<DynamicAppsFolderProps> = ({ isExpanded, apps, onToggle, onOpen }) => {
-  return (
-    <CollapsibleSection
-      key={CUSTOM_APPS_FOLDER_ID}
-      title="Custom Apps"
-      fcIcon="FcExtension"
-      expanded={isExpanded}
-      onToggle={onToggle}
-    >
-      {apps.map(app => (
-        <DynamicAppButton key={app.id} app={app} onOpen={onOpen} />
+        <AppButton key={app.id} app={app} onOpen={onOpen} />
       ))}
     </CollapsibleSection>
   );
@@ -315,10 +291,30 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
             <div className={classes.scrollContainer}>
               {filteredFolders.map(folder => {
                 const isExpanded = expanded.has(folder.id);
+
+                // For Custom Apps folder, use dynamic apps
+                if (folder.id === CUSTOM_APPS_FOLDER_ID) {
+                  if (filteredDynamicApps.length === 0) {
+                    return null;
+                  }
+                  const customApps = filteredDynamicApps.map(toLauncherApp);
+                  return (
+                    <FolderSection
+                      key={folder.id}
+                      folder={folder}
+                      isExpanded={isExpanded}
+                      apps={customApps}
+                      onToggle={() => handleToggleFolder(folder.id)}
+                      onOpen={handleOpen}
+                    />
+                  );
+                }
+
                 const apps = folder.appIds
                   .map(appId => allApps.find(a => a.id === appId))
                   .filter((app): app is AppEntry => app !== undefined)
-                  .sort((a, b) => a.name.localeCompare(b.name));
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map(toLauncherApp);
 
                 return (
                   <FolderSection
@@ -332,19 +328,10 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                 );
               })}
 
-              {dynamicApps.length > 0 && (
-                <DynamicAppsFolder
-                  isExpanded={expanded.has(CUSTOM_APPS_FOLDER_ID)}
-                  apps={filteredDynamicApps}
-                  onToggle={() => handleToggleFolder(CUSTOM_APPS_FOLDER_ID)}
-                  onOpen={handleOpen}
-                />
-              )}
-
               {filteredAppsWithoutFolder.length > 0 && (
                 <div className={classes.appsSection}>
                   {filteredAppsWithoutFolder.map(app => (
-                    <AppButton key={app.id} appId={app.id} app={app} onOpen={handleOpen} />
+                    <AppButton key={app.id} app={toLauncherApp(app)} onOpen={handleOpen} />
                   ))}
                 </div>
               )}

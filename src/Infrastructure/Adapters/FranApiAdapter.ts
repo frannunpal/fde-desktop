@@ -16,6 +16,7 @@ import { APPS } from '@shared/Constants/apps';
 import { isDocker } from '@shared/Utils/getRuntime';
 import { IndexedDBFileSystem } from './IndexedDBFileSystem';
 import { DockerFileSystemAdapter } from './DockerFileSystemAdapter';
+import { generateUUID } from '@/Shared/Utils/uuid';
 
 type EventCallback<T = unknown> = (data: T) => void;
 
@@ -179,7 +180,7 @@ export function initializeFranApi(): void {
     },
 
     showNotification: (options: NotificationOptions): string => {
-      const id = crypto.randomUUID();
+      const id = generateUUID();
       useDesktopStore.getState().addNotification({
         id,
         title: options.title,

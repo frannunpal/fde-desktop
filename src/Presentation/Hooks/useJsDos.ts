@@ -40,8 +40,8 @@ export function useJsDos(options?: UseJsDosOptions): UseJsDosReturn {
   const [state, setState] = useState<DosEmulatorState>({
     isRunning: false,
     isPaused: false,
-    isMuted: false,
-    volume: 1,
+    isMuted: true,
+    volume: 0,
     isLoading: !!autoLoadOptions,
     error: null,
     bundleUrl: null,

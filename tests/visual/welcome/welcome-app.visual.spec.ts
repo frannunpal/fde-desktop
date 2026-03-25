@@ -62,9 +62,7 @@ test.describe('Welcome App Visual Tests', () => {
     // Disable animations before screenshot
     await disableAnimations(page);
 
-    await expect(heroSection).toHaveScreenshot('welcome-hero-light.png', {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(heroSection).toHaveScreenshot('welcome-hero-light.png');
   });
 
   test('welcome app hero section - dark theme', async ({ page }) => {
@@ -96,9 +94,7 @@ test.describe('Welcome App Visual Tests', () => {
     // Disable animations before screenshot
     await disableAnimations(page);
 
-    await expect(heroSection).toHaveScreenshot('welcome-hero-dark.png', {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(heroSection).toHaveScreenshot('welcome-hero-dark.png');
   });
 
   test('welcome app skills section - animated', async ({ page }) => {
@@ -117,9 +113,7 @@ test.describe('Welcome App Visual Tests', () => {
     // Disable animations before screenshot
     await disableAnimations(page);
 
-    await expect(skillsSection).toHaveScreenshot('welcome-skills.png', {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(skillsSection).toHaveScreenshot('welcome-skills.png');
   });
 
   test('welcome app full window', async ({ page }) => {
@@ -135,8 +129,6 @@ test.describe('Welcome App Visual Tests', () => {
     // Disable animations before screenshot
     await disableAnimations(page);
 
-    await expect(welcomeWindow).toHaveScreenshot('welcome-full-window.png', {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(welcomeWindow).toHaveScreenshot('welcome-full-window.png');
   });
 });

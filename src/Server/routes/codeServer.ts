@@ -1,8 +1,11 @@
 import { spawn, type Subprocess } from 'bun';
+import { mkdirSync, writeFileSync, existsSync } from 'fs';
+import { join } from 'path';
 
 const CODE_SERVER_PORT = 9090;
 const WORKSPACE_PATH = process.env.WORKSPACE_PATH || '/app/workspace';
 const IS_DOCKER = process.env.IN_DOCKER === 'true';
+const CODE_SERVER_DATA_DIR = join(WORKSPACE_PATH, '.code-server');
 
 let codeServerProcess: Subprocess | null = null;
 
@@ -13,13 +16,63 @@ interface CodeServerStatus {
   url?: string;
 }
 
-export function getCodeServerStatus(): CodeServerStatus {
+async function isPortInUse(port: number): Promise<boolean> {
+  try {
+    const result = await fetch(`http://localhost:${port}/health`, {
+      method: 'GET',
+      signal: AbortSignal.timeout(1000),
+    });
+    return result.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ensure code-server settings.json exists with theme auto-detection enabled.
+ * This allows code-server to follow the browser's color scheme (light/dark).
+ */
+function ensureCodeServerSettings(): void {
+  try {
+    const userDir = join(CODE_SERVER_DATA_DIR, 'User');
+    const settingsPath = join(userDir, 'settings.json');
+
+    if (!existsSync(userDir)) {
+      mkdirSync(userDir, { recursive: true });
+    }
+
+    // Settings with auto-detection of color scheme
+    const settings = {
+      'window.autoDetectColorScheme': true,
+      'workbench.colorTheme': 'Default Dark Modern',
+      'workbench.preferredDarkColorTheme': 'Default Dark Modern',
+      'workbench.preferredLightColorTheme': 'Default Light Modern',
+    };
+
+    writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+    console.log('[CodeServer] Created settings.json with autoDetectColorScheme');
+  } catch (err) {
+    console.error('[CodeServer] Failed to create settings:', err);
+  }
+}
+
+export async function getCodeServerStatus(): Promise<CodeServerStatus> {
   const url = IS_DOCKER ? '/code-server/' : `http://localhost:${CODE_SERVER_PORT}`;
+
+  if (codeServerProcess !== null) {
+    return {
+      running: true,
+      port: CODE_SERVER_PORT,
+      pid: codeServerProcess.pid,
+      url,
+    };
+  }
+
+  const portInUse = await isPortInUse(CODE_SERVER_PORT);
   return {
-    running: codeServerProcess !== null,
+    running: portInUse,
     port: CODE_SERVER_PORT,
-    pid: codeServerProcess?.pid,
-    url: codeServerProcess ? url : undefined,
+    url: portInUse ? url : undefined,
   };
 }
 
@@ -28,16 +81,31 @@ export async function startCodeServer(): Promise<{
   error?: string;
   url?: string;
 }> {
+  const url = IS_DOCKER ? '/code-server/' : `http://localhost:${CODE_SERVER_PORT}`;
+
   if (codeServerProcess !== null) {
-    const status = getCodeServerStatus();
     return {
       success: true,
-      url: status.url,
+      url,
+    };
+  }
+
+  const portInUse = await isPortInUse(CODE_SERVER_PORT);
+  if (portInUse) {
+    console.log(
+      `[CodeServer] Port ${CODE_SERVER_PORT} already in use, assuming code-server is running`,
+    );
+    return {
+      success: true,
+      url,
     };
   }
 
   try {
     console.log(`[CodeServer] Starting code-server on port ${CODE_SERVER_PORT}...`);
+
+    // Ensure settings.json exists before starting (for theme auto-detection)
+    ensureCodeServerSettings();
 
     codeServerProcess = spawn({
       cmd: [
@@ -47,6 +115,8 @@ export async function startCodeServer(): Promise<{
         '--auth',
         'none',
         '--disable-getting-started-override',
+        '--user-data-dir',
+        CODE_SERVER_DATA_DIR,
         WORKSPACE_PATH,
       ],
       cwd: WORKSPACE_PATH,
@@ -69,10 +139,9 @@ export async function startCodeServer(): Promise<{
     // Check if process is still running
     if (codeServerProcess && !codeServerProcess.killed) {
       console.log(`[CodeServer] Started successfully on port ${CODE_SERVER_PORT}`);
-      const status = getCodeServerStatus();
       return {
         success: true,
-        url: status.url,
+        url,
       };
     }
 
@@ -92,6 +161,13 @@ export async function startCodeServer(): Promise<{
 
 export async function stopCodeServer(): Promise<{ success: boolean; error?: string }> {
   if (codeServerProcess === null) {
+    const portInUse = await isPortInUse(CODE_SERVER_PORT);
+    if (!portInUse) {
+      return { success: true };
+    }
+    console.log(
+      '[CodeServer] Port in use but no process reference - external code-server may be running',
+    );
     return { success: true };
   }
 
@@ -131,7 +207,7 @@ export function handleCodeServerRequest(req: Request): Promise<Response> {
   }
 
   if (path === '/api/code-server/status' && req.method === 'GET') {
-    return Promise.resolve(Response.json(getCodeServerStatus()));
+    return getCodeServerStatus().then(status => Response.json(status));
   }
 
   return Promise.resolve(new Response('Not Found', { status: 404 }));

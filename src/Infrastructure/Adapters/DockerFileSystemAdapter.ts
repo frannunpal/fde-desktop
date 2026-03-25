@@ -6,6 +6,7 @@ import type { IFileSystem, FsManifest } from '@/Shared/Interfaces/IFileSystem';
 import { getMimeTypeFromExtension } from '@/Shared/Utils/getMimeTypeFromExtension';
 import { hashBlob } from '@/Shared/Utils/hashBlob';
 import type { CreateFolderOptions } from '@/Shared/Interfaces/CreateFolderOptions';
+import { generateUUID } from '@/Shared/Utils/uuid';
 
 const API_BASE = '/api/fs';
 
@@ -38,7 +39,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
   private initPromise: Promise<void> | null = null;
 
   constructor() {
-    this.rootFolderId = crypto.randomUUID();
+    this.rootFolderId = generateUUID();
     this.pathToId.set('/', this.rootFolderId);
   }
 
@@ -64,7 +65,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
 
   private async syncFromEntries(entries: FSFileEntry[], parentId: string | null): Promise<void> {
     for (const entry of entries) {
-      const id = crypto.randomUUID();
+      const id = generateUUID();
 
       if (entry.type === 'directory') {
         const folder = createFolder(entry.name, parentId);
@@ -117,7 +118,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
   }
 
   createFile(name: string, content: string, parentId: string | null, url?: string): FileNode {
-    const id = crypto.randomUUID();
+    const id = generateUUID();
     const parentPath = parentId ? this.getPathFromId(parentId) : '/';
     const filePath = parentPath ? `${parentPath}/${name}`.replace('//', '/') : `/${name}`;
 
@@ -143,7 +144,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
     iconName?: string,
     iconColor?: string,
   ): FolderNode {
-    const id = crypto.randomUUID();
+    const id = generateUUID();
     const parentPath = parentId ? this.getPathFromId(parentId) : '/';
 
     const options: CreateFolderOptions = {};
@@ -273,7 +274,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
   clear(): void {
     this.nodes.clear();
     this.pathToId.clear();
-    this.rootFolderId = crypto.randomUUID();
+    this.rootFolderId = generateUUID();
     this.pathToId.set('/', this.rootFolderId);
   }
 
@@ -361,7 +362,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
   async clearAll(): Promise<void> {
     this.nodes.clear();
     this.pathToId.clear();
-    this.rootFolderId = crypto.randomUUID();
+    this.rootFolderId = generateUUID();
     this.pathToId.set('/', this.rootFolderId);
   }
 
@@ -370,7 +371,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
     this.pathToId.clear();
     this.ready = false;
     this.initPromise = null;
-    this.rootFolderId = crypto.randomUUID();
+    this.rootFolderId = generateUUID();
     this.pathToId.set('/', this.rootFolderId);
   }
 
