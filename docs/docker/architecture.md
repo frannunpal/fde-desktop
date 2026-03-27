@@ -48,7 +48,7 @@ fran-desktop runs in Docker with a **unified architecture** for both development
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    Dockerfile.apps                              │
+│                    Dockerfile                              │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  Stage 1a: deps (oven/bun:1.2)                                 │

@@ -110,7 +110,7 @@ The production image includes OCI labels for automatic repository linking:
 | `org.opencontainers.image.description` | Fran Desktop Environment - A web-based desktop environment |
 | `org.opencontainers.image.licenses`    | MIT                                                        |
 
-These labels are defined in `docker/Dockerfile.apps` in the production stage.
+These labels are defined in `docker/Dockerfile` in the production stage.
 
 ## Viewing Published Images
 

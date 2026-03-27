@@ -7,10 +7,14 @@ import {
   mkdirSync,
   rmSync,
   unlinkSync,
+  renameSync,
 } from 'fs';
 import { join, resolve, basename, dirname } from 'path';
 
 let WORKSPACE_PATH = process.env.WORKSPACE_PATH || '/app/workspace';
+
+const META_DIR = '.frandesktop';
+const META_FILE = 'meta.json';
 
 export function setWorkspacePath(path: string): void {
   WORKSPACE_PATH = path;
@@ -20,6 +24,13 @@ export function getWorkspacePath(): string {
   return WORKSPACE_PATH;
 }
 
+interface FolderMetadata {
+  [path: string]: {
+    iconName?: string;
+    iconColor?: string;
+  };
+}
+
 interface FileEntry {
   name: string;
   path: string;
@@ -27,12 +38,57 @@ interface FileEntry {
   size?: number;
   modifiedAt?: string;
   createdAt?: string;
+  iconName?: string;
+  iconColor?: string;
 }
 
 interface FileContent {
   path: string;
   content: string;
   encoding: 'utf-8' | 'base64';
+}
+
+function getMetadataPath(): string {
+  return join(WORKSPACE_PATH, META_DIR, META_FILE);
+}
+
+function readMetadata(): FolderMetadata {
+  const metaPath = getMetadataPath();
+  try {
+    if (existsSync(metaPath)) {
+      const content = readFileSync(metaPath, 'utf-8');
+      return JSON.parse(content);
+    }
+  } catch (error) {
+    console.warn('[Workspace] Failed to read metadata:', error);
+  }
+  return {};
+}
+
+function writeMetadata(metadata: FolderMetadata): void {
+  const metaDir = join(WORKSPACE_PATH, META_DIR);
+  const metaPath = getMetadataPath();
+
+  if (!existsSync(metaDir)) {
+    mkdirSync(metaDir, { recursive: true });
+  }
+
+  writeFileSync(metaPath, JSON.stringify(metadata, null, 2), 'utf-8');
+}
+
+export function setFolderMetadata(
+  userPath: string,
+  metadata: { iconName?: string; iconColor?: string },
+): { path: string; success: boolean } {
+  const allMetadata = readMetadata();
+  allMetadata[userPath] = metadata;
+  writeMetadata(allMetadata);
+  return { path: userPath, success: true };
+}
+
+export function getFolderMetadata(userPath: string): { iconName?: string; iconColor?: string } {
+  const allMetadata = readMetadata();
+  return allMetadata[userPath] || {};
 }
 
 export function sanitizePath(userPath: string): string {
@@ -63,6 +119,7 @@ export function readDir(userPath: string): FileEntry[] {
     throw new Error(`Not a directory: ${userPath}`);
   }
 
+  const metadata = readMetadata();
   const entries = readdirSync(safePath, { withFileTypes: true });
 
   return entries
@@ -71,15 +128,23 @@ export function readDir(userPath: string): FileEntry[] {
       const entryPath = join(safePath, entry.name);
       const relativePath = join(userPath, entry.name);
       const entryStats = statSync(entryPath);
+      const isDir = entry.isDirectory();
 
-      return {
+      const result: FileEntry = {
         name: entry.name,
         path: relativePath,
-        type: (entry.isDirectory() ? 'directory' : 'file') as 'file' | 'directory',
+        type: (isDir ? 'directory' : 'file') as 'file' | 'directory',
         size: entry.isFile() ? entryStats.size : undefined,
         modifiedAt: entryStats.mtime.toISOString(),
         createdAt: entryStats.birthtime.toISOString(),
       };
+
+      if (isDir && metadata[relativePath]) {
+        result.iconName = metadata[relativePath].iconName;
+        result.iconColor = metadata[relativePath].iconColor;
+      }
+
+      return result;
     })
     .sort((a, b) => {
       if (a.type === b.type) return a.name.localeCompare(b.name);
@@ -124,7 +189,10 @@ export function writeFile(userPath: string, content: string): FileContent {
   };
 }
 
-export function createDir(userPath: string): { path: string; created: boolean } {
+export function createDir(
+  userPath: string,
+  options?: { iconName?: string; iconColor?: string },
+): { path: string; created: boolean; iconName?: string; iconColor?: string } {
   const safePath = sanitizePath(userPath);
 
   if (existsSync(safePath)) {
@@ -132,7 +200,15 @@ export function createDir(userPath: string): { path: string; created: boolean } 
   }
 
   mkdirSync(safePath, { recursive: true });
-  return { path: userPath, created: true };
+
+  if (options?.iconName || options?.iconColor) {
+    setFolderMetadata(userPath, {
+      iconName: options.iconName,
+      iconColor: options.iconColor,
+    });
+  }
+
+  return { path: userPath, created: true, ...options };
 }
 
 export function deletePath(userPath: string): { path: string; deleted: boolean } {
@@ -176,4 +252,38 @@ export function stat(userPath: string): FileEntry {
 export function exists(userPath: string): boolean {
   const safePath = sanitizePath(userPath);
   return existsSync(safePath);
+}
+
+export function movePath(
+  oldPath: string,
+  newPath: string,
+): { oldPath: string; newPath: string; moved: boolean; error?: string } {
+  const safeOldPath = sanitizePath(oldPath);
+  const safeNewPath = sanitizePath(newPath);
+
+  if (!existsSync(safeOldPath)) {
+    return { oldPath, newPath, moved: false, error: `Source path not found: ${oldPath}` };
+  }
+
+  // Same path - nothing to do
+  if (safeOldPath === safeNewPath) {
+    return { oldPath, newPath, moved: true };
+  }
+
+  if (existsSync(safeNewPath)) {
+    return { oldPath, newPath, moved: false, error: `Destination already exists: ${newPath}` };
+  }
+
+  const destParent = dirname(safeNewPath);
+  if (!existsSync(destParent)) {
+    mkdirSync(destParent, { recursive: true });
+  }
+
+  try {
+    renameSync(safeOldPath, safeNewPath);
+    return { oldPath, newPath, moved: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return { oldPath, newPath, moved: false, error: message };
+  }
 }

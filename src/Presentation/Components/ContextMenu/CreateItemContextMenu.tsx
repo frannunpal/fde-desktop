@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { fileSystem } from '@presentation/Store/desktopStore';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import ContextMenuAnchor from './ContextMenuAnchor';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 import { randomWindowPosition } from '@shared/Constants/Animations';
 
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
+import type { FileNode } from '@/Shared/Interfaces/FileNode';
 
 interface CreateItemContextMenuProps {
   owner: string;
@@ -30,20 +32,19 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   const { t } = useTranslation('contextMenu');
   const contextMenu = useDesktopStore(state => state.contextMenu);
   const closeContextMenu = useDesktopStore(state => state.closeContextMenu);
-  const createFile = useDesktopStore(state => state.createFile);
-  const createFolder = useDesktopStore(state => state.createFolder);
-  const deleteNode = useDesktopStore(state => state.deleteNode);
-  const moveNode = useDesktopStore(state => state.moveNode);
   const copyToClipboard = useDesktopStore(state => state.copyToClipboard);
   const cutToClipboard = useDesktopStore(state => state.cutToClipboard);
   const clipboard = useDesktopStore(state => state.clipboard);
   const clearClipboard = useDesktopStore(state => state.clearClipboard);
   const fsNodes = useDesktopStore(state => state.fsNodes);
+  const addNotification = useDesktopStore(state => state.addNotification);
   const openWindow = useDesktopStore(state => state.openWindow);
   const desktopSortMode = useDesktopStore(state => state.desktopSortMode);
   const filesSortMode = useDesktopStore(state => state.filesSortMode);
   const setDesktopSortMode = useDesktopStore(state => state.setDesktopSortMode);
   const setFilesSortMode = useDesktopStore(state => state.setFilesSortMode);
+  const setFsNodes = useDesktopStore(state => state.setFsNodes);
+  const syncIcons = useDesktopStore(state => state.syncIcons);
 
   const currentSortMode = owner === 'files' ? filesSortMode : desktopSortMode;
   const handleSortMode = owner === 'files' ? setFilesSortMode : setDesktopSortMode;
@@ -93,8 +94,25 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
     closeContextMenu();
   };
 
-  const handleDeleteConfirm = (confirm: boolean) => {
-    if (confirm && deleteConfirm.nodeId) deleteNode(deleteConfirm.nodeId);
+  const handleDeleteConfirm = async (confirm: boolean) => {
+    if (confirm && deleteConfirm.nodeId) {
+      try {
+        if (fileSystem.deleteAsync) {
+          await fileSystem.deleteAsync(deleteConfirm.nodeId);
+        } else {
+          fileSystem.delete(deleteConfirm.nodeId);
+        }
+        setFsNodes(fileSystem.getAllNodes());
+        syncIcons();
+      } catch (error) {
+        addNotification({
+          id: `delete-error-${Date.now()}`,
+          title: t('common:errors.deleteFailed'),
+          message: error instanceof Error ? error.message : 'Unknown error',
+          fcIcon: 'FcHighPriority',
+        });
+      }
+    }
     setDeleteConfirm({ opened: false, nodeId: null, nodeName: '' });
   };
 
@@ -108,57 +126,111 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
     closeContextMenu();
   };
 
-  const findExistingNode = (name: string, parentFolderId: string | null): FSNode | undefined => {
-    return fsNodes.find(n => n.name === name && n.parentId === parentFolderId);
-  };
+  const findExistingNode = (name: string, parentFolderId: string | null): FSNode | undefined =>
+    fsNodes.find(n => n.name === name && n.parentId === parentFolderId);
 
-  const copyFolderRecursive = (sourceFolder: FolderNode, targetParentId: string) => {
-    const newFolder = createFolder(
-      sourceFolder.name,
-      targetParentId,
-      sourceFolder.iconName,
-      sourceFolder.iconColor,
-    );
-    const children = fsNodes.filter(n => n.parentId === sourceFolder.id);
+  const copyFolderRecursive = async (sourceFolder: FolderNode, targetParentId: string) => {
+    let newFolder: FolderNode;
+    if (fileSystem.createFolderAsync) {
+      newFolder = await fileSystem.createFolderAsync(
+        sourceFolder.name,
+        targetParentId,
+        sourceFolder.iconName,
+        sourceFolder.iconColor,
+      );
+    } else {
+      newFolder = fileSystem.createFolder(
+        sourceFolder.name,
+        targetParentId,
+        sourceFolder.iconName,
+        sourceFolder.iconColor,
+      );
+    }
+    const children = fileSystem.getChildren(sourceFolder.id);
 
     for (const child of children) {
       if (child.type === 'folder') {
-        copyFolderRecursive(child as FolderNode, newFolder.id);
+        await copyFolderRecursive(child as FolderNode, newFolder.id);
       } else {
-        createFile(child.name, child.content, newFolder.id);
+        if (fileSystem.createFileAsync) {
+          await fileSystem.createFileAsync(
+            child.name,
+            (child as FileNode).content || '',
+            newFolder.id,
+          );
+        } else {
+          fileSystem.createFile(child.name, (child as FileNode).content || '', newFolder.id);
+        }
       }
     }
   };
 
-  const executePaste = (node: FSNode, replaceExisting: boolean) => {
+  const executePaste = async (node: FSNode, replaceExisting: boolean) => {
     if (!parentId) return;
 
-    console.log(
-      '[CreateItemContextMenu] executePaste - parentId:',
-      parentId,
-      'node:',
-      node.name,
-      'action:',
-      clipboard.action,
-    );
     if (clipboard.action === 'cut') {
-      moveNode(node.id, parentId);
+      try {
+        if (fileSystem.moveAsync) {
+          await fileSystem.moveAsync(node.id, parentId);
+        } else {
+          fileSystem.move(node.id, parentId);
+        }
+        setFsNodes(fileSystem.getAllNodes());
+        syncIcons();
+      } catch (error) {
+        addNotification({
+          id: `move-error-${Date.now()}`,
+          title: 'Move Failed',
+          message: error instanceof Error ? error.message : 'Unknown error',
+          fcIcon: 'FcHighPriority',
+        });
+        return;
+      }
     } else if (clipboard.action === 'copy') {
       if (node.type === 'folder') {
         const existingFolder = findExistingNode(node.name, parentId);
         if (existingFolder && replaceExisting) {
-          deleteNode(existingFolder.id);
+          if (fileSystem.deleteAsync) {
+            await fileSystem.deleteAsync(existingFolder.id);
+          } else {
+            fileSystem.delete(existingFolder.id);
+          }
         }
         if (!existingFolder || replaceExisting) {
-          copyFolderRecursive(node as FolderNode, parentId);
+          await copyFolderRecursive(node as FolderNode, parentId);
+          setFsNodes(fileSystem.getAllNodes());
+          syncIcons();
         }
       } else if (node.type === 'file') {
         const existingFile = findExistingNode(node.name, parentId);
         if (existingFile && replaceExisting) {
-          deleteNode(existingFile.id);
+          if (fileSystem.deleteAsync) {
+            await fileSystem.deleteAsync(existingFile.id);
+          } else {
+            fileSystem.delete(existingFile.id);
+          }
         }
         if (!existingFile || replaceExisting) {
-          createFile(node.name, node.content, parentId);
+          try {
+            if (fileSystem.createFileAsync) {
+              await fileSystem.createFileAsync(
+                node.name,
+                (node as FileNode).content || '',
+                parentId,
+              );
+            } else {
+              fileSystem.createFile(node.name, (node as FileNode).content || '', parentId);
+            }
+            setFsNodes(fileSystem.getAllNodes());
+            syncIcons();
+          } catch (error) {
+            addNotification({
+              id: `create-error-${Date.now()}`,
+              title: 'Create File Failed',
+              message: error instanceof Error ? error.message : 'Unknown error',
+              fcIcon: 'FcHighPriority',
+            });
+          }
         }
       }
     }
@@ -168,10 +240,9 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
     }
   };
 
-  const handlePasteClick = () => {
+  const handlePasteClick = async () => {
     if (clipboard.content.length === 0 || !parentId) return;
 
-    console.log('[CreateItemContextMenu] handlePasteClick - parentId:', parentId);
     const node = clipboard.content[0];
     const existingNode = findExistingNode(node.name, parentId);
 
@@ -181,7 +252,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
         pending: { node, originalName: node.name },
       });
     } else {
-      executePaste(node, false);
+      await executePaste(node, false);
       closeContextMenu();
     }
   };

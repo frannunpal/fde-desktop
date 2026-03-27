@@ -114,6 +114,7 @@ It's a solid proof-of-concept with production-like patterns. Here's where we are
 - [x] Drag and drop support for launcher folders
 - [x] Terminal app (Docker mode only - connects to real PTY)
 - [x] Dynamic apps architecture (load external apps at runtime)
+- [x] Docker Images and full filesystem support
 - [ ] Mobile/touch support
 
 ## Contributing
@@ -125,7 +126,7 @@ If you actually want to work on this:
 3. Commit (`git commit -m "Fix whatever"`)
 4. Push and open a PR
 
-No bureaucratic process. Just make sure `bun run lint` and `bun run test:run` pass.
+No bureaucratic process. Just make sure `bun run lint` and `bun run test:all` pass.
 
 ## FAQ
 

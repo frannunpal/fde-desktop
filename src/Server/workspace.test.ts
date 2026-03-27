@@ -11,6 +11,7 @@ import {
   exists,
   getWorkspacePath,
   setWorkspacePath,
+  movePath,
 } from './workspace';
 
 const TEST_WORKSPACE = join(import.meta.dir, '__test_workspace__');
@@ -321,6 +322,113 @@ describe('workspace', () => {
 
       const result = readFile('/a/b/c/d/e/f.txt');
       expect(result.content).toBe('deep');
+    });
+  });
+
+  describe('movePath', () => {
+    it('moves file to new location', () => {
+      createTestFile('source.txt', 'content');
+
+      const result = movePath('/source.txt', '/dest.txt');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'dest.txt'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'source.txt'))).toBe(false);
+      expect(readFileSync(join(TEST_WORKSPACE, 'dest.txt'), 'utf-8')).toBe('content');
+    });
+
+    it('moves folder with children recursively', () => {
+      createDir('/folder');
+      createTestFile('folder/file1.txt', 'content1');
+      createTestFile('folder/file2.txt', 'content2');
+
+      const result = movePath('/folder', '/moved');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'moved'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'moved/file1.txt'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'moved/file2.txt'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'folder'))).toBe(false);
+    });
+
+    it('moves file to root', () => {
+      createDir('/subdir');
+      createTestFile('subdir/file.txt', 'content');
+
+      const result = movePath('/subdir/file.txt', '/file.txt');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'file.txt'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'subdir/file.txt'))).toBe(false);
+    });
+
+    it('moves file into nested directory', () => {
+      createTestFile('file.txt', 'content');
+      createDir('/a');
+
+      const result = movePath('/file.txt', '/a/b/c/file.txt');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'a/b/c/file.txt'))).toBe(true);
+    });
+
+    it('fails if source does not exist', () => {
+      const result = movePath('/nonexistent.txt', '/dest.txt');
+
+      expect(result.moved).toBe(false);
+      expect(result.error).toContain('not found');
+    });
+
+    it('fails if destination already exists', () => {
+      createTestFile('source.txt', 'content1');
+      createTestFile('dest.txt', 'content2');
+
+      const result = movePath('/source.txt', '/dest.txt');
+
+      expect(result.moved).toBe(false);
+      expect(result.error).toContain('exists');
+      expect(readFileSync(join(TEST_WORKSPACE, 'dest.txt'), 'utf-8')).toBe('content2');
+    });
+
+    it('creates parent directories if needed', () => {
+      createTestFile('file.txt', 'content');
+
+      const result = movePath('/file.txt', '/a/b/c/file.txt');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'a/b/c/file.txt'))).toBe(true);
+    });
+
+    it('works with same source and destination path', () => {
+      createTestFile('file.txt', 'content');
+
+      const result = movePath('/file.txt', '/file.txt');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'file.txt'))).toBe(true);
+    });
+
+    it('moves empty folder', () => {
+      createDir('/empty-folder');
+
+      const result = movePath('/empty-folder', '/renamed');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'renamed'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'empty-folder'))).toBe(false);
+    });
+
+    it('moves folder with deeply nested structure', () => {
+      createDir('/a');
+      createDir('/a/b');
+      createDir('/a/b/c');
+      createTestFile('a/b/c/deep.txt', 'deep content');
+
+      const result = movePath('/a', '/x');
+
+      expect(result.moved).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'x/b/c/deep.txt'))).toBe(true);
+      expect(readFileSync(join(TEST_WORKSPACE, 'x/b/c/deep.txt'), 'utf-8')).toBe('deep content');
     });
   });
 });

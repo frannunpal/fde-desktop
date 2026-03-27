@@ -2,7 +2,7 @@ import type { ServerWebSocket } from 'bun';
 import type { DynamicAppManifest } from '../../Shared/Constants/dynamicApps';
 
 export interface HMRMessage {
-  type: 'reload' | 'app-registered' | 'app-unregistered' | 'app-error';
+  type: 'reload' | 'app-registered' | 'app-unregistered' | 'app-error' | 'ready';
   appId: string;
   timestamp: number;
   manifest?: DynamicAppManifest;
@@ -19,6 +19,7 @@ export function handleHMROpen(ws: ServerWebSocket<HMRClient>): void {
   const clientId = ws.data?.id || 'unknown';
   clients.add(ws);
   console.log(`[HMR] Client connected: ${clientId}, total clients: ${clients.size}`);
+  ws.send(JSON.stringify({ type: 'ready', appId: 'system', timestamp: Date.now() }));
 }
 
 export function handleHMRClose(ws: ServerWebSocket<HMRClient>): void {

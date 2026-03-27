@@ -7,12 +7,15 @@ import {
   stat,
   exists,
   sanitizePath,
+  movePath,
 } from '../workspace';
 import { existsSync, statSync } from 'fs';
 
 interface FSRequest {
   path: string;
   content?: string;
+  iconName?: string;
+  iconColor?: string;
 }
 
 async function parseBody(req: Request): Promise<FSRequest> {
@@ -54,6 +57,23 @@ export async function handleFSRequest(req: Request): Promise<Response> {
 
         case 'exists':
           return jsonResponse({ path: pathParam, exists: exists(pathParam) });
+
+        case 'move': {
+          const oldPath = url.searchParams.get('oldPath');
+          const newPath = url.searchParams.get('newPath');
+
+          if (!oldPath || !newPath) {
+            return jsonError('Missing oldPath or newPath parameters', 400);
+          }
+
+          const result = movePath(oldPath, newPath);
+
+          if (result.error) {
+            return jsonError(result.error, 400);
+          }
+
+          return jsonResponse(result);
+        }
 
         case 'file': {
           const safePath = sanitizePath(pathParam);
@@ -137,13 +157,14 @@ export async function handleFSRequest(req: Request): Promise<Response> {
   if (method === 'PUT') {
     try {
       const body = await parseBody(req);
-      const { path: bodyPath } = body;
+      const { path: bodyPath, iconName, iconColor } = body;
 
       if (!bodyPath) {
         return jsonError('Missing "path" in request body', 400);
       }
 
-      return jsonResponse(createDir(bodyPath));
+      const options = iconName || iconColor ? { iconName, iconColor } : undefined;
+      return jsonResponse(createDir(bodyPath, options));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       return jsonError(message, 500);

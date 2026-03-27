@@ -13,23 +13,16 @@ import type {
 import type { CustomThemeColors } from '@/Shared/Interfaces/ISettingsState';
 import type { IFileSystem } from '@/Shared/Interfaces/IFileSystem';
 import { APPS } from '@shared/Constants/apps';
-import { isDocker } from '@shared/Utils/getRuntime';
-import { IndexedDBFileSystem } from './IndexedDBFileSystem';
-import { DockerFileSystemAdapter } from './DockerFileSystemAdapter';
+import { fileSystem } from '@presentation/Store/desktopStore';
 import { generateUUID } from '@/Shared/Utils/uuid';
 
 type EventCallback<T = unknown> = (data: T) => void;
 
 let apiInstance: FranDesktopAPI | null = null;
-let fsAdapter: IFileSystem | null = null;
 const subscribers: Map<string, Set<EventCallback>> = new Map();
 
 function getFileSystemAdapter(): IFileSystem {
-  if (!fsAdapter) {
-    fsAdapter = isDocker() ? new DockerFileSystemAdapter() : new IndexedDBFileSystem();
-    fsAdapter.initialize?.();
-  }
-  return fsAdapter;
+  return fileSystem;
 }
 
 function getActiveWindowId(): string | null {

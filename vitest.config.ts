@@ -4,6 +4,11 @@ import { resolve } from 'path';
 export default defineConfig({
   test: {
     environment: 'jsdom',
+    environmentOptions: {
+      jsdom: {
+        url: 'http://localhost/',
+      },
+    },
     globals: true,
     isolate: true,
     setupFiles: ['src/Shared/Testing/__mocks__/jsdom-setup.tsx'],

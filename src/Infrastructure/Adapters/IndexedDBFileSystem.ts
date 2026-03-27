@@ -123,6 +123,14 @@ export class IndexedDBFileSystem implements IFileSystem {
     return this.ready;
   }
 
+  async reinitialize(): Promise<void> {
+    // For IndexedDB, we don't need to reinitialize - data persists in the database
+    // Just ensure we're initialized and return
+    if (!this.ready) {
+      await this.initialize();
+    }
+  }
+
   private persistAllNodes(): Promise<void> {
     if (!this.db) return Promise.resolve();
 
@@ -445,6 +453,23 @@ export class IndexedDBFileSystem implements IFileSystem {
     const node = this.nodes.get(id);
     if (!node) throw new Error(`Node not found: ${id}`);
 
+    // Prevent moving a folder into itself
+    if (newParentId === id) {
+      throw new Error('Cannot move a folder into itself');
+    }
+
+    // Check if newParentId is a descendant of the node being moved
+    if (newParentId !== null) {
+      let currentParentId: string | null = newParentId;
+      while (currentParentId !== null) {
+        if (currentParentId === id) {
+          throw new Error('Cannot move a folder into one of its descendants');
+        }
+        const parentNode = this.nodes.get(currentParentId);
+        currentParentId = parentNode?.parentId ?? null;
+      }
+    }
+
     if (node.parentId) {
       this.removeChildFromParent(node);
     }
@@ -504,5 +529,39 @@ export class IndexedDBFileSystem implements IFileSystem {
       this.nodes.delete(childId);
       this.deleteNodeFromPersist(childId);
     }
+  }
+
+  // ═════════════════════════════════════════════════════════════════════
+  // Async methods - aliases for synchronous versions (IndexedDB is local)
+  // ═════════════════════════════════════════════════════════════════════
+
+  async createFileAsync(
+    name: string,
+    content: string,
+    parentId: string | null,
+    url?: string,
+  ): Promise<FileNode> {
+    return this.createFile(name, content, parentId, url);
+  }
+
+  async createFolderAsync(
+    name: string,
+    parentId: string | null,
+    iconName?: string,
+    iconColor?: string,
+  ): Promise<FolderNode> {
+    return this.createFolder(name, parentId, iconName, iconColor);
+  }
+
+  async updateFileAsync(id: string, content: string): Promise<FileNode> {
+    return this.updateFile(id, content);
+  }
+
+  async moveAsync(id: string, newParentId: string | null): Promise<FSNode> {
+    return this.move(id, newParentId);
+  }
+
+  async deleteAsync(id: string): Promise<void> {
+    this.delete(id);
   }
 }

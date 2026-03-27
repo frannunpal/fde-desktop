@@ -9,6 +9,21 @@ import type { CreateFolderOptions } from '@/Shared/Interfaces/CreateFolderOption
 import { generateUUID } from '@/Shared/Utils/uuid';
 
 const API_BASE = '/api/fs';
+const FETCH_TIMEOUT = 60000;
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeout: number = FETCH_TIMEOUT,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 interface FSFileEntry {
   name: string;
@@ -101,6 +116,20 @@ export class DockerFileSystemAdapter implements IFileSystem {
 
   isReady(): boolean {
     return this.ready;
+  }
+
+  /**
+   * Force re-initialization of the filesystem from the server.
+   * Called when the page reloads to ensure we have fresh data.
+   */
+  async reinitialize(): Promise<void> {
+    this.ready = false;
+    this.nodes.clear();
+    this.pathToId.clear();
+    this.rootFolderId = generateUUID();
+    this.pathToId.set('/', this.rootFolderId);
+    this.initPromise = null;
+    await this.initialize();
   }
 
   getNode(id: string): FSNode | undefined {
@@ -206,6 +235,131 @@ export class DockerFileSystemAdapter implements IFileSystem {
     this.nodes.set(id, movedNode);
 
     return movedNode;
+  }
+
+  async moveAsync(id: string, newParentId: string | null): Promise<FSNode> {
+    const node = this.nodes.get(id);
+    if (!node) {
+      console.error(`[DockerFS] moveAsync - Node not found: ${id}`);
+      throw new Error(`Node not found: ${id}`);
+    }
+
+    // Prevent moving a folder into itself or into its descendants
+    if (newParentId === id) {
+      const error = new Error('Cannot move a folder into itself');
+      console.error('[DockerFS] moveAsync - Error:', error.message);
+      throw error;
+    }
+
+    // Check if newParentId is a descendant of the node being moved
+    if (newParentId !== null) {
+      let currentParentId: string | null = newParentId;
+      while (currentParentId !== null) {
+        if (currentParentId === id) {
+          const error = new Error('Cannot move a folder into one of its descendants');
+          console.error('[DockerFS] moveAsync - Error:', error.message);
+          throw error;
+        }
+        const parentNode = this.nodes.get(currentParentId);
+        currentParentId = parentNode?.parentId ?? null;
+      }
+    }
+
+    const oldPath = this.getPathFromId(id);
+    const newParentPath = newParentId ? this.getPathFromId(newParentId) : '/';
+    const newPath = newParentPath
+      ? `${newParentPath}/${node.name}`.replace('//', '/')
+      : `/${node.name}`;
+
+    console.log('[DockerFS] moveAsync - Moving file:', {
+      nodeId: id,
+      nodeName: node.name,
+      oldPath,
+      newParentId,
+      newParentPath,
+      newPath,
+    });
+
+    if (!oldPath) {
+      console.error(`[DockerFS] moveAsync - Cannot determine path for node ${id}`);
+      throw new Error(`Cannot determine path for node ${id}`);
+    }
+
+    if (!newParentPath && newParentId !== null) {
+      console.error(`[DockerFS] moveAsync - Cannot determine parent path for ${newParentId}`);
+      throw new Error(`Cannot determine parent path for ${newParentId}`);
+    }
+
+    try {
+      const url = `${apiBaseUrl}?action=move&oldPath=${encodeURIComponent(oldPath)}&newPath=${encodeURIComponent(newPath)}`;
+      console.log('[DockerFS] moveAsync - Calling API:', url);
+
+      const response = await fetchWithTimeout(url);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMsg = errorData.error || `HTTP ${response.status}`;
+        console.error('[DockerFS] moveAsync - API error:', errorMsg);
+        throw new Error(errorMsg);
+      }
+
+      console.log('[DockerFS] moveAsync - API call successful');
+    } catch (error) {
+      console.error('[DockerFS] moveAsync - Failed:', error);
+      throw error;
+    }
+
+    const movedNode: FSNode = {
+      ...node,
+      parentId: newParentId,
+    };
+
+    this.nodes.set(id, movedNode);
+    this.pathToId.delete(oldPath);
+    this.pathToId.set(newPath, id);
+
+    console.log('[DockerFS] moveAsync - Local state updated successfully');
+    return movedNode;
+  }
+
+  async createFileAsync(
+    name: string,
+    content: string,
+    parentId: string | null,
+    url?: string,
+  ): Promise<FileNode> {
+    const file = this.createFile(name, content, parentId, url);
+    return file;
+  }
+
+  async createFolderAsync(
+    name: string,
+    parentId: string | null,
+    iconName?: string,
+    iconColor?: string,
+  ): Promise<FolderNode> {
+    const folder = this.createFolder(name, parentId, iconName, iconColor);
+    return folder;
+  }
+
+  async deleteAsync(id: string): Promise<void> {
+    const path = this.getPathFromId(id);
+
+    this.deleteRecursive(id);
+
+    if (path) {
+      try {
+        await this.deleteFromServer(path);
+      } catch (error) {
+        console.warn(`[DockerFS] Failed to delete ${path} on server:`, error);
+        throw error;
+      }
+    }
+  }
+
+  async updateFileAsync(id: string, content: string): Promise<FileNode> {
+    const file = this.updateFile(id, content);
+    return file;
   }
 
   delete(id: string): void {

@@ -14,7 +14,6 @@ services:
       - dist-apps:/app/dist-apps
       # Bind mount for user apps (writable for apps-builder to install deps)
       - ./apps:/app/apps
-      # NOTE: src is NOT mounted - compiled app is inside the image
     environment:
       - NODE_ENV=production
       - IN_DOCKER=true
@@ -22,6 +21,8 @@ services:
       - WORKSPACE_PATH=/app/workspace
       - APPS_PATH=/app/apps
       - APPS_DIST=/app/dist-apps
+    stdin_open: true
+    tty: true
     healthcheck:
       test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:8080/health']
       interval: 30s

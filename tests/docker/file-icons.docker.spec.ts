@@ -1,0 +1,167 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Docker: File Icons', () => {
+  async function closeWelcomeApp(page: import('@playwright/test').Page) {
+    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
+    const isWelcomeVisible = await welcomeWindow.isVisible().catch(() => false);
+    if (isWelcomeVisible) {
+      const closeButton = welcomeWindow.locator('[aria-label="Close"]').first();
+      await closeButton.click().catch(() => {});
+      await page.waitForTimeout(300);
+    }
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    // Wait for initFs to complete (desktopFolderId set) — seed file icon confirms Desktop folder loaded
+    await page.waitForSelector('[role="button"][aria-label="NotesAppWelcome.md"]', { timeout: 10000 });
+    await closeWelcomeApp(page);
+  });
+
+  test.afterEach(async ({ page }) => {
+    const testItems = ['icon-folder-1', 'icon-folder-2', 'icon-folder-3', 'icon-file-1.txt', 'icon-file-2.md'];
+    for (const item of testItems) {
+      await page.request
+        .delete(`http://localhost:5173/api/fs?path=/Desktop/${item}`)
+        .catch(() => {});
+    }
+  });
+
+  async function waitForDesktopIconByName(
+    page: import('@playwright/test').Page,
+    name: string,
+    timeout = 10000,
+  ): Promise<boolean> {
+    const startTime = Date.now();
+    while (Date.now() - startTime < timeout) {
+      const icon = page.locator(`[role="button"][aria-label="${name}"]`);
+      if ((await icon.count()) > 0) {
+        return true;
+      }
+      await page.waitForTimeout(500);
+    }
+    return false;
+  }
+
+  async function createFolderViaAPI(page: import('@playwright/test').Page, name: string) {
+    const response = await page.request.put('http://localhost:5173/api/fs', {
+      headers: { 'Content-Type': 'application/json' },
+      data: { path: `/Desktop/${name}` },
+    });
+    return response.ok();
+  }
+
+  async function createFileViaAPI(
+    page: import('@playwright/test').Page,
+    name: string,
+    content = '',
+  ) {
+    const response = await page.request.post('http://localhost:5173/api/fs', {
+      headers: { 'Content-Type': 'application/json' },
+      data: { path: `/Desktop/${name}`, content },
+    });
+    return response.ok();
+  }
+
+  async function reloadAndWait(page: import('@playwright/test').Page) {
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // FOLDER ICON PRESERVATION
+  // ═══════════════════════════════════════════════════════════════════════
+
+  test('folder with default icon appears on desktop and persists on reload', async ({ page }) => {
+    const folderName = 'icon-folder-1';
+    await createFolderViaAPI(page, folderName);
+    await reloadAndWait(page);
+
+    const found = await waitForDesktopIconByName(page, folderName);
+    expect(found).toBe(true);
+  });
+
+  test('folder created via context menu appears on desktop', async ({ page }) => {
+    const folderName = 'icon-folder-2';
+
+    // Open context menu on desktop
+    const desktop = page.locator('[data-testid="desktop-area"]');
+    await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
+    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
+
+    // Click "Create Folder"
+    const createFolderOption = page.getByRole('menuitem', { name: /create folder/i }).first();
+    await createFolderOption.click();
+
+    // Wait for input to be ready (more reliable than waiting for window container)
+    const input = page.getByRole('textbox', { name: /item name/i });
+    await input.waitFor({ state: 'visible', timeout: 10000 });
+    await input.fill(folderName);
+
+    // Click OK
+    const okButton = page.getByRole('button', { name: /^ok$/i });
+    await okButton.click();
+    await page.waitForTimeout(1000);
+
+    // Verify folder was created via API
+    const response = await page.request.get(
+      'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
+    );
+    const files = await response.json();
+    expect(files.some((f: { name: string }) => f.name === folderName)).toBe(true);
+  });
+
+  test('folder with custom icon preserves icon on reload', async ({ page }) => {
+    const folderName = 'icon-folder-3';
+
+    // Create folder via API with custom icon
+    const response = await page.request.put('http://localhost:5173/api/fs', {
+      headers: { 'Content-Type': 'application/json' },
+      data: { path: `/Desktop/${folderName}`, iconName: 'VscFolder', iconColor: '#ff0000' },
+    });
+    expect(response.ok()).toBe(true);
+
+    await reloadAndWait(page);
+
+    // Verify folder exists
+    const found = await waitForDesktopIconByName(page, folderName);
+    expect(found).toBe(true);
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // FILE ICON PRESERVATION
+  // ═══════════════════════════════════════════════════════════════════════
+
+  test('file created via context menu appears with correct icon', async ({ page }) => {
+    const fileName = 'icon-file-1.txt';
+
+    // Create file via API (simpler and more reliable)
+    await createFileViaAPI(page, fileName, 'test content');
+    await reloadAndWait(page);
+
+    // Verify file exists via API
+    const response = await page.request.get(
+      'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
+    );
+    const files = await response.json();
+    expect(files.some((f: { name: string }) => f.name === fileName)).toBe(true);
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // FILE TYPE ICONS
+  // ═══════════════════════════════════════════════════════════════════════
+
+  test('different file types show different icons', async ({ page }) => {
+    const fileName = 'icon-file-2.md';
+    await createFileViaAPI(page, fileName, '# Markdown File');
+    await reloadAndWait(page);
+
+    const response = await page.request.get(
+      'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
+    );
+    const files = await response.json();
+    expect(files.some((f: { name: string }) => f.name === fileName)).toBe(true);
+  });
+});

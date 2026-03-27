@@ -13,6 +13,9 @@ import { DEFAULT_LAUNCHER_FOLDERS } from '@shared/Constants/launcherFolders';
 import { fetchAppManifest, type DynamicAppManifest } from '@shared/Constants/dynamicApps';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
+import type { FSNode } from '@/Shared/Types/FileSystemTypes';
+import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 import { sortDesktopIconsByMode } from '@/Shared/Utils/sortNodes';
 import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
@@ -73,8 +76,7 @@ export async function resolveFileUrl(url: string, signal?: AbortSignal): Promise
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const getDesktopFolderId = (): string | null => {
-  const roots = fileSystem.getRootNodes();
-  return roots.find(n => n.type === 'folder' && n.name === 'Desktop')?.id ?? null;
+  return fileSystem.getRootNodes().find(n => n.type === 'folder' && n.name === 'Desktop')?.id ?? null;
 };
 
 interface IconPosition {
@@ -118,6 +120,53 @@ const appendDesktopIcon = (
 ): DesktopIconEntity[] => {
   const pos = calculateNextFreeSlot(current, viewportHeight);
   return [...current, createDesktopIcon({ ...input, ...pos })];
+};
+
+// Sync desktop icons with the filesystem's Desktop folder — single batched setState
+const syncDesktopIcons = () => {
+  const desktopFolderId = getDesktopFolderId();
+  if (!desktopFolderId || !fileSystem.isReady()) return;
+
+  const desktopChildren = fileSystem.getChildren(desktopFolderId);
+  const desktopNodeIds = new Set(desktopChildren.map(n => n.id));
+  const desktopNodeNames = new Set(desktopChildren.map(n => n.name));
+  const { icons, viewportHeight } = useDesktopStore.getState();
+
+  // Remove stale icons (nodeId-bearing icons whose node left Desktop)
+  let updated = icons.filter(
+    ic => !ic.nodeId || desktopNodeIds.has(ic.nodeId) || desktopNodeNames.has(ic.name),
+  );
+
+  // Add missing icons and fix stale nodeIds in one pass
+  for (const node of desktopChildren) {
+    const existing = updated.find(ic => ic.name === node.name);
+    if (!existing) {
+      const isFolder = node.type === 'folder';
+      const folderNode = isFolder ? (node as FolderNode) : null;
+      const fileNode = !isFolder ? (node as FileNode) : null;
+      const appId = isFolder ? 'files' : fileNode ? (getAppIdForMime(fileNode)?.appId ?? '') : '';
+      updated = appendDesktopIcon(
+        updated,
+        {
+          name: node.name,
+          icon: isFolder ? '📁' : '📄',
+          iconName: folderNode?.iconName,
+          iconColor: folderNode?.iconColor,
+          appId,
+          nodeId: node.id,
+        },
+        viewportHeight,
+      );
+    } else if (existing.nodeId !== node.id) {
+      // Fix stale nodeId from persisted icons
+      updated = updated.map(ic => (ic.name === node.name ? { ...ic, nodeId: node.id } : ic));
+    }
+  }
+
+  const sorted = sortDesktopIcons(updated);
+  useDesktopStore.setState({
+    icons: sorted.map((icon, i) => ({ ...icon, ...calculateSlotByIndex(i, viewportHeight) })),
+  });
 };
 
 // ─── Store ───────────────────────────────────────────────────────────────────
@@ -199,10 +248,14 @@ export const useDesktopStore = create<DesktopState>()(
       isFsReady: false,
 
       initFs: async () => {
-        if (fileSystem.isReady()) return;
-
         try {
-          await fileSystem.initialize();
+          // In Docker mode the filesystem is a singleton that persists across reloads;
+          // reinitialize to get fresh data from the server.
+          if (fileSystem.isReady() && fileSystem.reinitialize) {
+            await fileSystem.reinitialize();
+          } else if (!fileSystem.isReady()) {
+            await fileSystem.initialize();
+          }
 
           type FsManifestWithSha = {
             folders: string[];
@@ -238,7 +291,6 @@ export const useDesktopStore = create<DesktopState>()(
             dynamicAppsData = await fetchAppManifest();
             if (dynamicAppsData?.apps?.length) {
               set({ dynamicApps: dynamicAppsData.apps });
-              console.log(`[DesktopStore] Loaded ${dynamicAppsData.apps.length} dynamic apps`);
             }
           } catch (error) {
             console.warn('[DesktopStore] Failed to load dynamic apps manifest:', error);
@@ -274,42 +326,7 @@ export const useDesktopStore = create<DesktopState>()(
             }
           }
 
-          // Sync Desktop/ files to desktop icons and fix stale nodeIds
-          const desktopFolderId = getDesktopFolderId();
-          if (!desktopFolderId) return;
-          const desktopFiles = fileSystem.getChildren(desktopFolderId);
-          desktopFiles.forEach(node => {
-            if (node.type !== 'file') return;
-            const existingIcon = get().icons.find(ic => ic.name === node.name);
-            if (!existingIcon) {
-              set({
-                icons: appendDesktopIcon(
-                  get().icons,
-                  {
-                    name: node.name,
-                    icon: '📄',
-                    appId: getAppIdForMime(node.mimeType),
-                    nodeId: node.id,
-                  },
-                  get().viewportHeight,
-                ),
-              });
-            } else if (existingIcon.nodeId !== node.id) {
-              // Fix stale nodeId from persisted icons
-              set({
-                icons: get().icons.map(ic =>
-                  ic.name === node.name ? { ...ic, nodeId: node.id } : ic,
-                ),
-              });
-            }
-          });
-
-          // Sort icons: apps > folders > files (alphabetical within each)
-          const sorted = sortDesktopIcons(get().icons);
-          const vh = get().viewportHeight;
-          set({
-            icons: sorted.map((icon, i) => ({ ...icon, ...calculateSlotByIndex(i, vh) })),
-          });
+          syncDesktopIcons();
         } catch (error) {
           console.error('Failed to initialize filesystem:', error);
           set({ isFsReady: true }); // Allow app to continue even on error
@@ -343,6 +360,25 @@ export const useDesktopStore = create<DesktopState>()(
         return file;
       },
 
+      createFileAsync: async (name, content, parentId, url) => {
+        const file = fileSystem.createFileAsync
+          ? await fileSystem.createFileAsync(name, content, parentId, url)
+          : fileSystem.createFile(name, content, parentId, url);
+
+        const desktopFolderId = getDesktopFolderId();
+        const { icons, viewportHeight } = get();
+        const newIcons =
+          parentId && parentId === desktopFolderId && !icons.some(ic => ic.name === file.name)
+            ? appendDesktopIcon(
+                icons,
+                { name: file.name, icon: '📄', appId: getAppIdForMime(file.mimeType), nodeId: file.id },
+                viewportHeight,
+              )
+            : icons;
+        set({ fsNodes: fileSystem.getAllNodes(), icons: newIcons });
+        return file;
+      },
+
       createFolder: (name, parentId, iconName, iconColor) => {
         const folder = fileSystem.createFolder(name, parentId, iconName, iconColor);
         set({ fsNodes: fileSystem.getAllNodes() });
@@ -372,6 +408,25 @@ export const useDesktopStore = create<DesktopState>()(
         return folder;
       },
 
+      createFolderAsync: async (name, parentId, iconName, iconColor) => {
+        const folder = fileSystem.createFolderAsync
+          ? await fileSystem.createFolderAsync(name, parentId, iconName, iconColor)
+          : fileSystem.createFolder(name, parentId, iconName, iconColor);
+
+        const desktopFolderId = getDesktopFolderId();
+        const { icons, viewportHeight } = get();
+        const newIcons =
+          parentId && parentId === desktopFolderId && !icons.some(ic => ic.name === folder.name)
+            ? appendDesktopIcon(
+                icons,
+                { name: folder.name, icon: '📁', iconName: folder.iconName, iconColor: folder.iconColor, appId: 'files', nodeId: folder.id },
+                viewportHeight,
+              )
+            : icons;
+        set({ fsNodes: fileSystem.getAllNodes(), icons: newIcons });
+        return folder;
+      },
+
       updateFile: (id, content) => {
         fileSystem.updateFile(id, content);
         set({ fsNodes: fileSystem.getAllNodes() });
@@ -396,6 +451,14 @@ export const useDesktopStore = create<DesktopState>()(
       moveNode: (id, newParentId) => {
         fileSystem.move(id, newParentId);
         set({ fsNodes: fileSystem.getAllNodes() });
+      },
+
+      setFsNodes: (nodes: FSNode[]) => {
+        set({ fsNodes: nodes });
+      },
+
+      syncIcons: () => {
+        syncDesktopIcons();
       },
 
       // ── Clipboard ────────────────────────────────────────────────────────────

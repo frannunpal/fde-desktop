@@ -50,6 +50,18 @@ const mockFsNodes = [
 
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 
+const mockFileSystem = {
+  deleteAsync: vi.fn().mockResolvedValue(undefined),
+  createFileAsync: vi.fn().mockResolvedValue({ id: 'new-file-id' }),
+  createFolderAsync: vi.fn().mockResolvedValue({ id: 'new-folder-id' }),
+  moveAsync: vi.fn().mockResolvedValue(undefined),
+  getAllNodes: vi.fn().mockReturnValue([]),
+  delete: vi.fn(),
+  createFile: vi.fn(),
+  createFolder: vi.fn(),
+  move: vi.fn(),
+};
+
 const mockStore: {
   contextMenu: { x: number; y: number; owner: string | null; targetNodeId?: string };
   closeContextMenu: ReturnType<typeof vi.fn>;
@@ -67,6 +79,9 @@ const mockStore: {
   filesSortMode: string;
   setDesktopSortMode: ReturnType<typeof vi.fn>;
   setFilesSortMode: ReturnType<typeof vi.fn>;
+  addNotification: ReturnType<typeof vi.fn>;
+  setFsNodes: ReturnType<typeof vi.fn>;
+  syncIcons: ReturnType<typeof vi.fn>;
 } = {
   contextMenu: {
     x: 100,
@@ -89,10 +104,14 @@ const mockStore: {
   filesSortMode: 'default',
   setDesktopSortMode: vi.fn(),
   setFilesSortMode: vi.fn(),
+  addNotification: vi.fn(),
+  setFsNodes: vi.fn(),
+  syncIcons: vi.fn(),
 };
 
 vi.mock('@presentation/Store/desktopStore', () => ({
   useDesktopStore: (selector: (s: typeof mockStore) => unknown) => selector(mockStore),
+  fileSystem: mockFileSystem,
 }));
 
 const { default: CreateItemContextMenu } = await import('./CreateItemContextMenu');
@@ -105,6 +124,11 @@ describe('CreateItemContextMenu', () => {
     mockStore.desktopSortMode = 'default';
     mockStore.filesSortMode = 'default';
     mockStore.clipboard = { content: [], action: null };
+    mockFileSystem.deleteAsync.mockClear();
+    mockFileSystem.createFileAsync.mockClear();
+    mockFileSystem.createFolderAsync.mockClear();
+    mockFileSystem.moveAsync.mockClear();
+    mockFileSystem.getAllNodes.mockClear();
   });
 
   // ── Creation menu (no targetNodeId) ────────────────────────────────────────
@@ -225,9 +249,12 @@ describe('CreateItemContextMenu', () => {
       expect(mockStore.deleteNode).not.toHaveBeenCalled();
     });
 
-    it('should call deleteNode when confirming delete', () => {
+    it('should call deleteNode when confirming delete', async () => {
       // Arrange
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: 'node-1' };
+      mockFileSystem.deleteAsync.mockResolvedValue(undefined);
+      mockFileSystem.getAllNodes.mockReturnValue([]);
+
       render(
         <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
         { wrapper },
@@ -238,7 +265,9 @@ describe('CreateItemContextMenu', () => {
       fireEvent.click(screen.getByText('common:actions.delete'));
 
       // Assert
-      expect(mockStore.deleteNode).toHaveBeenCalledWith('node-1');
+      await vi.waitFor(() => {
+        expect(mockFileSystem.deleteAsync).toHaveBeenCalledWith('node-1');
+      });
     });
 
     it('should not call deleteNode when canceling delete', () => {
@@ -330,7 +359,7 @@ describe('CreateItemContextMenu', () => {
       expect(screen.queryByText('contextMenu:actions.paste')).not.toBeInTheDocument();
     });
 
-    it('should create copy of file when pasting from copy action', () => {
+    it('should create copy of file when pasting from copy action', async () => {
       // Arrange
       const copiedFile: FSNode = {
         id: 'copied-node',
@@ -344,6 +373,8 @@ describe('CreateItemContextMenu', () => {
       };
       mockStore.clipboard = { content: [copiedFile], action: 'copy' };
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
+      mockFileSystem.createFileAsync.mockResolvedValue({ id: 'new-file-id' });
+      mockFileSystem.getAllNodes.mockReturnValue([]);
 
       render(
         <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
@@ -354,14 +385,16 @@ describe('CreateItemContextMenu', () => {
       fireEvent.click(screen.getByText('contextMenu:actions.paste'));
 
       // Assert
-      expect(mockStore.createFile).toHaveBeenCalledWith(
-        expect.stringContaining('original.txt'),
-        'file content',
-        'folder-desktop',
-      );
+      await vi.waitFor(() => {
+        expect(mockFileSystem.createFileAsync).toHaveBeenCalledWith(
+          expect.stringContaining('original.txt'),
+          'file content',
+          'folder-desktop',
+        );
+      });
     });
 
-    it('should move file when pasting from cut action', () => {
+    it('should move file when pasting from cut action', async () => {
       // Arrange
       const cutFile: FSNode = {
         id: 'cut-node',
@@ -375,6 +408,8 @@ describe('CreateItemContextMenu', () => {
       };
       mockStore.clipboard = { content: [cutFile], action: 'cut' };
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
+      mockFileSystem.moveAsync.mockResolvedValue(undefined);
+      mockFileSystem.getAllNodes.mockReturnValue([]);
 
       render(
         <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
@@ -385,8 +420,10 @@ describe('CreateItemContextMenu', () => {
       fireEvent.click(screen.getByText('contextMenu:actions.paste'));
 
       // Assert
-      expect(mockStore.moveNode).toHaveBeenCalledWith('cut-node', 'folder-desktop');
-      expect(mockStore.clearClipboard).toHaveBeenCalled();
+      await vi.waitFor(() => {
+        expect(mockFileSystem.moveAsync).toHaveBeenCalledWith('cut-node', 'folder-desktop');
+        expect(mockStore.clearClipboard).toHaveBeenCalled();
+      });
     });
 
     it('should show replace modal when pasting a file that already exists', () => {
@@ -440,7 +477,7 @@ describe('CreateItemContextMenu', () => {
       expect(screen.getByText('common:messages.replaceFileMessage')).toBeInTheDocument();
     });
 
-    it('should replace existing file when clicking Yes, replace', () => {
+    it('should replace existing file when clicking Yes, replace', async () => {
       // Arrange
       const existingFile: FSNode = {
         id: 'existing-file',
@@ -477,6 +514,9 @@ describe('CreateItemContextMenu', () => {
       };
       mockStore.clipboard = { content: [copiedFile], action: 'copy' };
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
+      mockFileSystem.deleteAsync.mockResolvedValue(undefined);
+      mockFileSystem.createFileAsync.mockResolvedValue({ id: 'new-file-id' });
+      mockFileSystem.getAllNodes.mockReturnValue([]);
 
       render(
         <CreateItemContextMenu owner="desktop" parentId="folder-desktop" currentPath="/home" />,
@@ -489,12 +529,14 @@ describe('CreateItemContextMenu', () => {
       fireEvent.click(screen.getByText('common:messages.yesReplace'));
 
       // Assert
-      expect(mockStore.deleteNode).toHaveBeenCalledWith('existing-file');
-      expect(mockStore.createFile).toHaveBeenCalledWith(
-        'test.txt',
-        'new content',
-        'folder-desktop',
-      );
+      await vi.waitFor(() => {
+        expect(mockFileSystem.deleteAsync).toHaveBeenCalledWith('existing-file');
+        expect(mockFileSystem.createFileAsync).toHaveBeenCalledWith(
+          'test.txt',
+          'new content',
+          'folder-desktop',
+        );
+      });
     });
 
     it('should not replace existing file when clicking No', () => {
@@ -546,8 +588,8 @@ describe('CreateItemContextMenu', () => {
       fireEvent.click(screen.getByText('common:buttons.no'));
 
       // Assert - should not delete or create
-      expect(mockStore.deleteNode).not.toHaveBeenCalled();
-      expect(mockStore.createFile).not.toHaveBeenCalled();
+      expect(mockFileSystem.deleteAsync).not.toHaveBeenCalled();
+      expect(mockFileSystem.createFileAsync).not.toHaveBeenCalled();
     });
   });
 

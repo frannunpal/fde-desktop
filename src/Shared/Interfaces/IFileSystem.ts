@@ -17,6 +17,9 @@ export interface FsManifest {
 export interface IFileSystem {
   getNode(id: string): FSNode | undefined;
   getChildren(folderId: string): FSNode[];
+  getRootNodes(): FSNode[];
+  getAllNodes(): FSNode[];
+
   createFile(name: string, content: string, parentId: string | null, url?: string): FileNode;
   createFolder(
     name: string,
@@ -27,10 +30,26 @@ export interface IFileSystem {
   updateFile(id: string, content: string): FileNode;
   move(id: string, newParentId: string | null): FSNode;
   delete(id: string): void;
-  getRootNodes(): FSNode[];
-  getAllNodes(): FSNode[];
+
+  createFileAsync?(
+    name: string,
+    content: string,
+    parentId: string | null,
+    url?: string,
+  ): Promise<FileNode>;
+  createFolderAsync?(
+    name: string,
+    parentId: string | null,
+    iconName?: string,
+    iconColor?: string,
+  ): Promise<FolderNode>;
+  updateFileAsync?(id: string, content: string): Promise<FileNode>;
+  moveAsync?(id: string, newParentId: string | null): Promise<FSNode>;
+  deleteAsync?(id: string): Promise<void>;
+
   initialize?(): Promise<void>;
   isReady?(): boolean;
+  reinitialize?(): Promise<void>;
   clear?(): void;
   clearAll?(): Promise<void>;
   getManifestSha(): Promise<string | null>;

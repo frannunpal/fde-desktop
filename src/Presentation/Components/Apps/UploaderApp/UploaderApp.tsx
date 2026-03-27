@@ -21,7 +21,7 @@ interface UploadState {
 
 const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
   const { t } = useTranslation('apps');
-  const createFile = useDesktopStore(state => state.createFile);
+  const createFileAsync = useDesktopStore(state => state.createFileAsync);
   const openApp = useOpenApp();
 
   const [activeStep, setActiveStep] = useState(0);
@@ -57,6 +57,8 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
   const handleUpload = useCallback(async () => {
     if (!file) return;
 
+    console.log('[UploaderApp] Starting upload for file:', file.name, 'size:', file.size);
+
     setUploadStarted(true);
     setUploadState({
       status: 'reading',
@@ -91,7 +93,15 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
       }
 
       // Use hash-based deduplication via IndexedDBFileSystem
+      console.log('[UploaderApp] Calling saveBlob...');
+      const saveBlobStart = Date.now();
       const idbUrl = await fileSystem.saveBlob(file);
+      console.log(
+        '[UploaderApp] saveBlob completed in',
+        Date.now() - saveBlobStart,
+        'ms, url:',
+        idbUrl,
+      );
 
       setUploadState(prev => ({
         ...prev,
@@ -104,7 +114,16 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
         },
       }));
 
-      const createdFile = createFile(file.name, '', selectedFolderId, idbUrl);
+      console.log('[UploaderApp] Calling createFileAsync with folderId:', selectedFolderId);
+      const createStart = Date.now();
+      const createdFile = await createFileAsync(file.name, '', selectedFolderId, idbUrl);
+      console.log(
+        '[UploaderApp] createFileAsync completed in',
+        Date.now() - createStart,
+        'ms, id:',
+        createdFile.id,
+      );
+
       setCreatedFileId(createdFile.id);
 
       setUploadState({
@@ -122,6 +141,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
 
       setActiveStep(3);
     } catch (err) {
+      console.error('[UploaderApp] Upload FAILED:', err);
       setUploadState(prev => ({
         ...prev,
         status: 'error',
@@ -132,7 +152,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
 
       setActiveStep(3);
     }
-  }, [file, selectedFolderId, createFile]);
+  }, [file, selectedFolderId, createFileAsync]);
 
   const handleShowFile = useCallback(() => {
     if (!selectedFolderId) {
