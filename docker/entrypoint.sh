@@ -84,15 +84,6 @@ done
 log "Running health checks..."
 check_directory "/app/workspace"
 
-# Seed apps if empty (bind mount created empty directory)
-if [ -d "/app/.apps-backup" ] && [ -z "$(ls -A /app/apps 2>/dev/null)" ]; then
-  log "Seeding apps from backup..."
-  cp -r /app/.apps-backup/* /app/apps/
-  chown -R bun:bun /app/apps/
-  log "Apps seeded successfully. Contents:"
-  ls -la /app/apps/ 2>/dev/null || warn "Could not list apps directory"
-fi
-
 # Log apps status
 if [ -d "/app/apps" ]; then
   APP_COUNT=$(find /app/apps -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)

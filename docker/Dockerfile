@@ -1,5 +1,5 @@
 # ============================================
-# Stage 1a: Dependencies - Full (for development with tests)
+# Stage 1: Dependencies - Full (for development with tests)
 # ============================================
 # Installs ALL dependencies
 # Used by: development stage
@@ -12,64 +12,38 @@ RUN echo ">>> [deps] Installing all dependencies..." && \
     bun install --frozen-lockfile
 
 # ============================================
-# Stage 1b: Dependencies - Minimal (for production build)
-# ============================================
-FROM oven/bun:1.2 AS deps-minimal
-
-WORKDIR /app
-COPY package.json bun.lock ./
-
-# Install jq and zsh, then filter dependencies in one layer
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends jq zsh && \
-    rm -rf /var/lib/apt/lists/* && \
-    echo ">>> [deps-minimal] Filtering dependencies..." && \
-    jq 'del(.devDependencies.electron, .devDependencies["electron-builder"], .devDependencies["@playwright/test"], .devDependencies["@testing-library/jest-dom"], .devDependencies["@testing-library/react"], .devDependencies["@testing-library/user-event"], .devDependencies.jsdom, .devDependencies["fake-indexeddb"], .devDependencies.husky)' package.json > /tmp/package.json && \
-    mv /tmp/package.json package.json && \
-    echo ">>> [deps-minimal] Installing minimal dependencies..." && \
-    bun install --ignore-scripts
-
-# ============================================
 # Stage 2: Runtime Base (shared by development and production)
 # ============================================
 # Common runtime dependencies and configuration
 # Used by: development, production stages
-FROM oven/bun:1.2 AS runtime-base
-
-# UID/GID configurable for matching host user permissions on bind mounts
-ARG USER_ID=1000
-ARG GROUP_ID=1000
+FROM oven/bun:1.2-slim AS runtime-base
 
 WORKDIR /app
 
-# Install ALL runtime dependencies
+# Install all runtime packages + code-server in a single layer to minimize image size
 RUN apt-get update && apt-get install -y --no-install-recommends \
     nginx \
     supervisor \
     wget \
-    jq \
     curl \
     ca-certificates \
+    gosu \
+    jq \
     zsh \
     nano \
     tmux \
     htop \
-    mc \
-    gosu && \
-    rm -rf /var/lib/apt/lists/*
-
-# Install code-server from GitHub releases (not available in Debian repos)
-RUN ARCH=$(dpkg --print-architecture) && \
+    mc && \
+    # Install code-server from GitHub releases (not available in Debian repos)
+    ARCH=$(dpkg --print-architecture) && \
     curl -fsSL "https://github.com/coder/code-server/releases/download/v4.112.0/code-server_4.112.0_${ARCH}.deb" \
     -o /tmp/code-server.deb && \
     dpkg -i /tmp/code-server.deb && \
-    rm /tmp/code-server.deb
-
-# Adjust bun user UID/GID if different from default (1000)
-RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
-        groupmod -g ${GROUP_ID} bun && \
-        usermod -u ${USER_ID} -g ${GROUP_ID} bun; \
-    fi
+    # Cleanup in same layer so intermediate files don't inflate image size
+    rm /tmp/code-server.deb && \
+    rm -rf /var/lib/apt/lists/* \
+           /usr/lib/code-server/lib/vscode/extensions/ms-vscode.js-debug* \
+           /tmp/* /var/tmp/*
 
 # ============================================
 # Stage 3: Development - Dev Container
@@ -78,6 +52,7 @@ RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
 # Runs nginx + supervisord + api + watcher + vite
 FROM runtime-base AS development
 
+# UID/GID configurable for matching host user permissions on bind mounts
 ARG USER_ID=1000
 ARG GROUP_ID=1000
 
@@ -93,6 +68,12 @@ COPY docker/nginx.dev.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.dev.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
+
+# Adjust bun user UID/GID if different from default (1000)
+RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
+        groupmod -g ${GROUP_ID} bun && \
+        usermod -u ${USER_ID} -g ${GROUP_ID} bun; \
+    fi
 
 # Create directories with correct ownership for bun user
 RUN mkdir -p /app/dist /app/dist-apps /app/workspace \
@@ -123,15 +104,15 @@ CMD ["/entrypoint.sh"]
 # Stage 4: Builder - Apps only (dynamic apps)
 # ============================================
 # Only needs vite for building apps, no tests/electron
-FROM oven/bun:1.2 AS builder
+FROM oven/bun:1.2-slim AS builder
 
 WORKDIR /app
 
-# Copy minimal node_modules from deps-minimal stage
-COPY --from=deps-minimal /app/node_modules ./node_modules
-COPY package.json bun.lock ./
+COPY package.json ./
 COPY apps apps
 COPY docker/apps-builder.ts docker/
+
+RUN bun add vite --no-save
 
 ENV APPS_PATH=/app/apps
 ENV APPS_DIST=/app/dist-apps
@@ -147,8 +128,8 @@ FROM oven/bun:1.2 AS build
 
 WORKDIR /app
 
-# Copy minimal node_modules from deps-minimal stage
-COPY --from=deps-minimal /app/node_modules ./node_modules
+# Copy all deps (needed for tsc, vite, storybook, apps-builder)
+COPY --from=deps /app/node_modules ./node_modules
 COPY package.json bun.lock ./
 
 # Copy source files
@@ -183,6 +164,7 @@ RUN echo ">>> [build] Bundling server..." && \
 # Same architecture as development for full parity
 FROM runtime-base AS production
 
+# ARGs as late as possible to avoid invalidating cached layers above
 ARG USER_ID=1000
 ARG GROUP_ID=1000
 
@@ -196,12 +178,8 @@ COPY --from=build --chown=bun:bun /app/dist-apps/ /usr/share/nginx/html/dist-app
 # Ensure nginx directory is writable by bun user
 RUN chown -R bun:bun /usr/share/nginx/html
 
-# Copy minimal node_modules for apps watcher
-COPY --from=deps-minimal --chown=bun:bun /app/node_modules /app/node_modules
-COPY --chown=bun:bun package.json bun.lock /app/
-
-# Install chokidar for apps watcher
-RUN bun add chokidar
+# Install only the deps needed by the apps watcher at runtime (~17MB vs ~400MB)
+RUN bun add vite chokidar --no-save
 
 # Copy server bundle (compiled JavaScript, not source)
 # This prevents exposing src/Server in production
@@ -211,15 +189,17 @@ COPY --from=build --chown=bun:bun /app/dist-server/ /app/dist-server/
 COPY --chown=bun:bun apps /app/apps
 COPY --chown=bun:bun docker/apps-builder.ts /app/docker/
 
-# Create backup of apps without node_modules (for seeding empty bind mounts)
-RUN cp -r /app/apps /app/.apps-backup && \
-    find /app/.apps-backup -type d -name "node_modules" -exec rm -rf {} + 2>/dev/null || true
-
 # Copy immutable config files INTO image
 COPY docker/nginx.prod.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.prod.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
+
+# Adjust bun user UID/GID if different from default (1000)
+RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
+        groupmod -g ${GROUP_ID} bun && \
+        usermod -u ${USER_ID} -g ${GROUP_ID} bun; \
+    fi
 
 # Create directories with correct ownership for bun user
 RUN mkdir -p /app/workspace \
