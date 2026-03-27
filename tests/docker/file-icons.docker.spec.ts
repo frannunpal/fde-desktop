@@ -15,12 +15,20 @@ test.describe('Docker: File Icons', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     // Wait for initFs to complete (desktopFolderId set) — seed file icon confirms Desktop folder loaded
-    await page.waitForSelector('[role="button"][aria-label="NotesAppWelcome.md"]', { timeout: 10000 });
+    await page.waitForSelector('[role="button"][aria-label="NotesAppWelcome.md"]', {
+      timeout: 10000,
+    });
     await closeWelcomeApp(page);
   });
 
   test.afterEach(async ({ page }) => {
-    const testItems = ['icon-folder-1', 'icon-folder-2', 'icon-folder-3', 'icon-file-1.txt', 'icon-file-2.md'];
+    const testItems = [
+      'icon-folder-1',
+      'icon-folder-2',
+      'icon-folder-3',
+      'icon-file-1.txt',
+      'icon-file-2.md',
+    ];
     for (const item of testItems) {
       await page.request
         .delete(`http://localhost:5173/api/fs?path=/Desktop/${item}`)

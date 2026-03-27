@@ -76,7 +76,9 @@ export async function resolveFileUrl(url: string, signal?: AbortSignal): Promise
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const getDesktopFolderId = (): string | null => {
-  return fileSystem.getRootNodes().find(n => n.type === 'folder' && n.name === 'Desktop')?.id ?? null;
+  return (
+    fileSystem.getRootNodes().find(n => n.type === 'folder' && n.name === 'Desktop')?.id ?? null
+  );
 };
 
 interface IconPosition {
@@ -371,7 +373,12 @@ export const useDesktopStore = create<DesktopState>()(
           parentId && parentId === desktopFolderId && !icons.some(ic => ic.name === file.name)
             ? appendDesktopIcon(
                 icons,
-                { name: file.name, icon: '📄', appId: getAppIdForMime(file.mimeType), nodeId: file.id },
+                {
+                  name: file.name,
+                  icon: '📄',
+                  appId: getAppIdForMime(file.mimeType),
+                  nodeId: file.id,
+                },
                 viewportHeight,
               )
             : icons;
@@ -419,7 +426,14 @@ export const useDesktopStore = create<DesktopState>()(
           parentId && parentId === desktopFolderId && !icons.some(ic => ic.name === folder.name)
             ? appendDesktopIcon(
                 icons,
-                { name: folder.name, icon: '📁', iconName: folder.iconName, iconColor: folder.iconColor, appId: 'files', nodeId: folder.id },
+                {
+                  name: folder.name,
+                  icon: '📁',
+                  iconName: folder.iconName,
+                  iconColor: folder.iconColor,
+                  appId: 'files',
+                  nodeId: folder.id,
+                },
                 viewportHeight,
               )
             : icons;

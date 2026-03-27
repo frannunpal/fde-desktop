@@ -5,7 +5,9 @@ test.describe.serial('Docker: File Operations', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     // Wait for initFs to complete (desktopFolderId set) — seed file icon confirms Desktop folder loaded
-    await page.waitForSelector('[role="button"][aria-label="NotesAppWelcome.md"]', { timeout: 10000 });
+    await page.waitForSelector('[role="button"][aria-label="NotesAppWelcome.md"]', {
+      timeout: 10000,
+    });
   });
 
   test.afterEach(async ({ page }) => {

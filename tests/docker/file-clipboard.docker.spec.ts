@@ -18,12 +18,16 @@ test.describe.serial('Docker: File Clipboard Operations', () => {
             localStorage.setItem('fran-desktop', JSON.stringify(state));
           }
         }
-      } catch {}
+      } catch (e) {
+        console.error('[beforeEach] Failed to reset localStorage state:', e);
+      }
     });
     await page.reload();
     await page.waitForLoadState('networkidle');
     // Wait for initFs to complete (desktopFolderId set) — seed file icon confirms Desktop folder loaded
-    await page.waitForSelector('[role="button"][aria-label="NotesAppWelcome.md"]', { timeout: 10000 });
+    await page.waitForSelector('[role="button"][aria-label="NotesAppWelcome.md"]', {
+      timeout: 10000,
+    });
     await closeWelcomeApp(page);
   });
 
@@ -79,7 +83,9 @@ test.describe.serial('Docker: File Clipboard Operations', () => {
             localStorage.setItem('fran-desktop', JSON.stringify(state));
           }
         }
-      } catch {}
+      } catch (e) {
+        console.error('[afterEach] Failed to reset localStorage state:', e);
+      }
     });
   });
 
