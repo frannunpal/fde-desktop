@@ -38,7 +38,12 @@ export interface DesktopState {
   fsNodes: FSNode[];
   desktopFolderId: string | null;
   isFsReady: boolean;
-  createFile: (name: string, content: string, parentId: string | null, url?: string) => Promise<FileNode>;
+  createFile: (
+    name: string,
+    content: string,
+    parentId: string | null,
+    url?: string,
+  ) => Promise<FileNode>;
   createFolder: (
     name: string,
     parentId: string | null,

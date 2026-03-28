@@ -7,8 +7,7 @@ import 'fake-indexeddb/auto';
 const localStorageMock = setupDesktopTest();
 
 // Import AFTER stubbing so the store picks up the mock
-const { useDesktopStore, resolveFileUrl, fileSystem } =
-  await import('./desktopStore');
+const { useDesktopStore, resolveFileUrl, fileSystem } = await import('./desktopStore');
 
 const baseWindowInput = {
   title: 'Test Window',
@@ -482,7 +481,9 @@ describe('desktopStore', () => {
       // Arrange
       const oldFolder = await useDesktopStore.getState().createFolder('OldParent', null);
       const newFolder = await useDesktopStore.getState().createFolder('NewParent', null);
-      const file = await useDesktopStore.getState().createFile('move-child.txt', 'content', oldFolder.id);
+      const file = await useDesktopStore
+        .getState()
+        .createFile('move-child.txt', 'content', oldFolder.id);
 
       // Act
       await useDesktopStore.getState().moveNode(file.id, newFolder.id);

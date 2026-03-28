@@ -396,9 +396,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
 
   private async fetchReaddir(path: string): Promise<FSFileEntry[]> {
     try {
-      const response = await fetch(
-        `${apiBaseUrl}?action=readdir&path=${encodeURIComponent(path)}`,
-      );
+      const response = await fetch(`${apiBaseUrl}?action=readdir&path=${encodeURIComponent(path)}`);
       if (response.ok) return await response.json();
     } catch (error) {
       console.warn(`[DockerFS] Failed to readdir ${path}:`, error);

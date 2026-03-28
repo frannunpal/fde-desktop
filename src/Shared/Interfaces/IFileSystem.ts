@@ -28,7 +28,12 @@ export interface IFileSystem {
   getAllNodes(): FSNode[];
 
   // Write (async — persisted before cache update)
-  createFile(name: string, content: string, parentId: string | null, url?: string): Promise<FileNode>;
+  createFile(
+    name: string,
+    content: string,
+    parentId: string | null,
+    url?: string,
+  ): Promise<FileNode>;
   createFolder(
     name: string,
     parentId: string | null,

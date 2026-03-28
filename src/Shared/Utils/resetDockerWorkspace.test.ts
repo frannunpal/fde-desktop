@@ -11,7 +11,11 @@ describe('resetDockerWorkspace', () => {
   });
 
   it('calls POST /api/fs/reset and POST /api/fs/seed when in Docker mode', async () => {
-    Object.defineProperty(window, '__IN_DOCKER__', { value: true, writable: true, configurable: true });
+    Object.defineProperty(window, '__IN_DOCKER__', {
+      value: true,
+      writable: true,
+      configurable: true,
+    });
     const { resetDockerWorkspace } = await import('./resetDockerWorkspace');
 
     await resetDockerWorkspace();
@@ -22,7 +26,11 @@ describe('resetDockerWorkspace', () => {
   });
 
   it('does not call fetch when not in Docker mode', async () => {
-    Object.defineProperty(window, '__IN_DOCKER__', { value: false, writable: true, configurable: true });
+    Object.defineProperty(window, '__IN_DOCKER__', {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
     vi.resetModules();
     const { resetDockerWorkspace } = await import('./resetDockerWorkspace');
 
@@ -32,7 +40,11 @@ describe('resetDockerWorkspace', () => {
   });
 
   it('returns a Promise', async () => {
-    Object.defineProperty(window, '__IN_DOCKER__', { value: false, writable: true, configurable: true });
+    Object.defineProperty(window, '__IN_DOCKER__', {
+      value: false,
+      writable: true,
+      configurable: true,
+    });
     vi.resetModules();
     const { resetDockerWorkspace } = await import('./resetDockerWorkspace');
 

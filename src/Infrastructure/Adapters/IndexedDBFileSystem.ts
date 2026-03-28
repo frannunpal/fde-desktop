@@ -272,7 +272,12 @@ export class IndexedDBFileSystem implements IFileSystem {
 
   // ── IFileSystem — write ops (async) ───────────────────────────────────────
 
-  async createFile(name: string, content: string, parentId: string | null, url?: string): Promise<FileNode> {
+  async createFile(
+    name: string,
+    content: string,
+    parentId: string | null,
+    url?: string,
+  ): Promise<FileNode> {
     const mimeType = getMimeTypeFromExtension(name);
     const file = createFile(name, content, parentId, mimeType, url);
     this.nodes.set(file.id, file);
@@ -313,7 +318,8 @@ export class IndexedDBFileSystem implements IFileSystem {
     if (newParentId !== null) {
       let currentParentId: string | null = newParentId;
       while (currentParentId !== null) {
-        if (currentParentId === id) throw new Error('Cannot move a folder into one of its descendants');
+        if (currentParentId === id)
+          throw new Error('Cannot move a folder into one of its descendants');
         const parentNode = this.nodes.get(currentParentId);
         currentParentId = parentNode?.parentId ?? null;
       }

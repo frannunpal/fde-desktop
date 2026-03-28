@@ -192,13 +192,17 @@ describe('IndexedDBFileSystem', () => {
       // Arrange: seed with old url
       await fs.seed({
         folders: ['Desktop'],
-        files: [{ name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'old/photo.png' }],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'old/photo.png' },
+        ],
       });
 
       // Act: mergeSeed with updated url
       await fs.mergeSeed({
         folders: ['Desktop'],
-        files: [{ name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' }],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' },
+        ],
       });
 
       // Assert: url updated, no duplicate
@@ -218,7 +222,9 @@ describe('IndexedDBFileSystem', () => {
       // Act: mergeSeed with proper url
       await fs.mergeSeed({
         folders: ['Desktop'],
-        files: [{ name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' }],
+        files: [
+          { name: 'photo.png', folder: 'Desktop', mimeType: 'image/png', url: 'Desktop/photo.png' },
+        ],
       });
 
       // Assert: url updated

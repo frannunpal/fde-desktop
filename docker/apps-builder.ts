@@ -227,7 +227,11 @@ export function detectFramework(appDir: string): Framework {
   return 'vanilla';
 }
 
-export function generateViteConfig(appId: string, outputDir: string, framework: Framework = 'vanilla'): string {
+export function generateViteConfig(
+  appId: string,
+  outputDir: string,
+  framework: Framework = 'vanilla',
+): string {
   const frameworkImport: Record<Framework, string> = {
     vue: "import vue from '@vitejs/plugin-vue';",
     react: "import react from '@vitejs/plugin-react';",

@@ -128,8 +128,8 @@ describe('apps-builder', () => {
 
     it('defaults to vanilla when framework not specified', () => {
       const config = generateViteConfig('app', '/dist');
-      expect(config).not.toContain("import vue");
-      expect(config).not.toContain("import react");
+      expect(config).not.toContain('import vue');
+      expect(config).not.toContain('import react');
     });
   });
 });
