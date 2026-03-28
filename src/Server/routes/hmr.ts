@@ -2,9 +2,20 @@ import type { ServerWebSocket } from 'bun';
 import type { DynamicAppManifest } from '../../Shared/Constants/dynamicApps';
 
 export interface HMRMessage {
-  type: 'reload' | 'app-registered' | 'app-unregistered' | 'app-error' | 'ready';
+  type:
+    | 'reload'
+    | 'app-registered'
+    | 'app-unregistered'
+    | 'app-error'
+    | 'ready'
+    | 'fs:add'
+    | 'fs:change'
+    | 'fs:unlink'
+    | 'fs:addDir'
+    | 'fs:unlinkDir';
   appId: string;
   timestamp: number;
+  path?: string;
   manifest?: DynamicAppManifest;
   error?: string;
 }

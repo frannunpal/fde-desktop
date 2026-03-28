@@ -2,7 +2,7 @@ import { createFile, createFolder } from '@domain/Entities/FileSystem';
 import type { FSNode } from '@domain/Entities/FileSystem';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import type { IFileSystem } from '@/Shared/Interfaces/IFileSystem';
+import type { IFileSystem, FsManifest } from '@/Shared/Interfaces/IFileSystem';
 import { getMimeTypeFromExtension } from '@/Shared/Utils/getMimeTypeFromExtension';
 import { hashBlob } from '@/Shared/Utils/hashBlob';
 
@@ -11,18 +11,6 @@ const NODES_STORE = 'nodes';
 const BLOBS_STORE = 'blobs';
 const METADATA_STORE = 'metadata';
 const DB_VERSION = 2;
-
-export interface FsManifestFile {
-  name: string;
-  folder: string;
-  mimeType: string;
-  url: string;
-}
-
-export interface FsManifest {
-  folders: string[];
-  files: FsManifestFile[];
-}
 
 type PersistQueueItem =
   | { type: 'set'; key: string; value: FSNode }
@@ -124,8 +112,7 @@ export class IndexedDBFileSystem implements IFileSystem {
   }
 
   async reinitialize(): Promise<void> {
-    // For IndexedDB, we don't need to reinitialize - data persists in the database
-    // Just ensure we're initialized and return
+    // IndexedDB data persists in the database — just ensure initialized
     if (!this.ready) {
       await this.initialize();
     }
@@ -168,7 +155,6 @@ export class IndexedDBFileSystem implements IFileSystem {
 
     tx.onerror = () => {
       console.error('IndexedDB write failed', tx.error);
-      // TODO: Show toast notification (handled by desktopStore)
     };
 
     for (const item of items) {
@@ -190,18 +176,15 @@ export class IndexedDBFileSystem implements IFileSystem {
     this.schedulePersist();
   }
 
-  // Blob operations
+  // ── Blob operations ────────────────────────────────────────────────────────
+
   async saveBlob(blob: Blob): Promise<string> {
-    if (!this.db) {
-      await this.initialize();
-    }
+    if (!this.db) await this.initialize();
 
     const hash = await hashBlob(blob);
 
-    const existing = await this.getBlob(hash);
-    if (existing) {
-      return `idb://${hash}`;
-    }
+    const existing = await this.getBlob(`idb://${hash}`);
+    if (existing) return `idb://${hash}`;
 
     return new Promise((resolve, reject) => {
       const tx = this.db!.transaction(BLOBS_STORE, 'readwrite');
@@ -213,10 +196,11 @@ export class IndexedDBFileSystem implements IFileSystem {
     });
   }
 
-  async getBlob(hash: string): Promise<Blob | null> {
-    if (!this.db) {
-      await this.initialize();
-    }
+  /** Accepts the full URL returned by saveBlob (e.g. `idb://{hash}`) */
+  async getBlob(url: string): Promise<Blob | null> {
+    if (!this.db) await this.initialize();
+
+    const hash = url.startsWith('idb://') ? url.slice('idb://'.length) : url;
 
     return new Promise((resolve, reject) => {
       const tx = this.db!.transaction(BLOBS_STORE, 'readonly');
@@ -230,8 +214,7 @@ export class IndexedDBFileSystem implements IFileSystem {
 
   async toBlobUrl(url: string): Promise<string | null> {
     if (!url.startsWith('idb://')) return null;
-    const hash = url.slice('idb://'.length);
-    const blob = await this.getBlob(hash);
+    const blob = await this.getBlob(url);
     if (!blob) return null;
     return URL.createObjectURL(blob);
   }
@@ -249,7 +232,20 @@ export class IndexedDBFileSystem implements IFileSystem {
     });
   }
 
-  // IFileSystem implementation
+  // ── File content (path-based) ──────────────────────────────────────────────
+
+  async readFile(_path: string): Promise<string> {
+    // IndexedDB stores file content inside FSNode.content — no path-based access
+    // Callers should use getNode(id).content directly
+    return '';
+  }
+
+  async writeFile(_path: string, _content: string): Promise<void> {
+    // IndexedDB uses node IDs, not paths — use updateFile(id, content) instead
+  }
+
+  // ── IFileSystem — read ops (sync) ──────────────────────────────────────────
+
   getNode(id: string): FSNode | undefined {
     return this.nodes.get(id);
   }
@@ -274,20 +270,81 @@ export class IndexedDBFileSystem implements IFileSystem {
     return this.nodes.size === 0;
   }
 
-  clear(): void {
-    this.nodes.clear();
-    if (this.db) {
-      this.persistQueue = [];
-      const tx = this.db.transaction(NODES_STORE, 'readwrite');
-      const store = tx.objectStore(NODES_STORE);
-      store.clear();
-    }
+  // ── IFileSystem — write ops (async) ───────────────────────────────────────
+
+  async createFile(name: string, content: string, parentId: string | null, url?: string): Promise<FileNode> {
+    const mimeType = getMimeTypeFromExtension(name);
+    const file = createFile(name, content, parentId, mimeType, url);
+    this.nodes.set(file.id, file);
+    if (parentId) this.addChildToFolder(parentId, file.id);
+    this.persistNode(file.id, file);
+    return file;
   }
 
-  async getManifestSha(): Promise<string | null> {
-    if (!this.db) {
-      await this.initialize();
+  async createFolder(
+    name: string,
+    parentId: string | null,
+    iconName?: string,
+    iconColor?: string,
+  ): Promise<FolderNode> {
+    const folder = createFolder(name, parentId, { iconName, iconColor });
+    this.nodes.set(folder.id, folder);
+    if (parentId) this.addChildToFolder(parentId, folder.id);
+    this.persistNode(folder.id, folder);
+    return folder;
+  }
+
+  async updateFile(id: string, content: string): Promise<FileNode> {
+    const node = this.nodes.get(id);
+    if (!node || node.type !== 'file') throw new Error(`File not found: ${id}`);
+
+    const updated: FileNode = { ...node, content, updatedAt: new Date() };
+    this.nodes.set(id, updated);
+    this.persistNode(id, updated);
+    return updated;
+  }
+
+  async move(id: string, newParentId: string | null): Promise<FSNode> {
+    const node = this.nodes.get(id);
+    if (!node) throw new Error(`Node not found: ${id}`);
+
+    if (newParentId === id) throw new Error('Cannot move a folder into itself');
+
+    if (newParentId !== null) {
+      let currentParentId: string | null = newParentId;
+      while (currentParentId !== null) {
+        if (currentParentId === id) throw new Error('Cannot move a folder into one of its descendants');
+        const parentNode = this.nodes.get(currentParentId);
+        currentParentId = parentNode?.parentId ?? null;
+      }
     }
+
+    if (node.parentId) this.removeChildFromParent(node);
+
+    const updated = { ...node, parentId: newParentId } as FSNode;
+    this.nodes.set(id, updated);
+
+    if (newParentId) this.addChildToFolder(newParentId, id);
+
+    this.persistNode(id, updated);
+    return updated;
+  }
+
+  async delete(id: string): Promise<void> {
+    const node = this.nodes.get(id);
+    if (!node) return;
+
+    if (node.type === 'folder') this.deleteRecursive(node);
+
+    this.removeChildFromParent(node);
+    this.nodes.delete(id);
+    this.deleteNodeFromPersist(id);
+  }
+
+  // ── Seeding ────────────────────────────────────────────────────────────────
+
+  async getManifestSha(): Promise<string | null> {
+    if (!this.db) await this.initialize();
     return new Promise((resolve, reject) => {
       const tx = this.db!.transaction(METADATA_STORE, 'readonly');
       const store = tx.objectStore(METADATA_STORE);
@@ -298,9 +355,7 @@ export class IndexedDBFileSystem implements IFileSystem {
   }
 
   async saveManifestSha(sha: string): Promise<void> {
-    if (!this.db) {
-      await this.initialize();
-    }
+    if (!this.db) await this.initialize();
     return new Promise((resolve, reject) => {
       const tx = this.db!.transaction(METADATA_STORE, 'readwrite');
       const store = tx.objectStore(METADATA_STORE);
@@ -318,36 +373,26 @@ export class IndexedDBFileSystem implements IFileSystem {
       await Promise.all([
         new Promise<void>((resolve, reject) => {
           const tx = this.db!.transaction(NODES_STORE, 'readwrite');
-          const store = tx.objectStore(NODES_STORE);
-          const request = store.clear();
-          request.onsuccess = () => resolve();
-          request.onerror = () => reject(request.error);
+          tx.objectStore(NODES_STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
         }),
         new Promise<void>((resolve, reject) => {
           const tx = this.db!.transaction(BLOBS_STORE, 'readwrite');
-          const store = tx.objectStore(BLOBS_STORE);
-          const request = store.clear();
-          request.onsuccess = () => resolve();
-          request.onerror = () => reject(request.error);
+          tx.objectStore(BLOBS_STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
         }),
         new Promise<void>((resolve, reject) => {
           const tx = this.db!.transaction(METADATA_STORE, 'readwrite');
-          const store = tx.objectStore(METADATA_STORE);
-          const request = store.clear();
-          request.onsuccess = () => resolve();
-          request.onerror = () => reject(request.error);
+          tx.objectStore(METADATA_STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
         }),
       ]);
+      this.db.close();
+      this.db = null;
     }
-  }
-
-  reset(): void {
-    this.nodes.clear();
-    this.ready = false;
-    this.initPromise = null;
-    this.persistQueue = [];
-    this.db?.close();
-    this.db = null;
   }
 
   async seed(manifest: FsManifest): Promise<void> {
@@ -399,7 +444,6 @@ export class IndexedDBFileSystem implements IFileSystem {
       ) as FileNode | undefined;
 
       if (existingNode) {
-        // Update url if it changed or was missing (fixes stale IDB data from old seeds)
         if (existingNode.url !== f.url) {
           const updated: FileNode = { ...existingNode, url: f.url };
           this.nodes.set(existingNode.id, updated);
@@ -417,86 +461,7 @@ export class IndexedDBFileSystem implements IFileSystem {
     await this.persistAllNodes();
   }
 
-  createFile(name: string, content: string, parentId: string | null, url?: string): FileNode {
-    const mimeType = getMimeTypeFromExtension(name);
-    const file = createFile(name, content, parentId, mimeType, url);
-    this.nodes.set(file.id, file);
-    if (parentId) this.addChildToFolder(parentId, file.id);
-    this.persistNode(file.id, file);
-    return file;
-  }
-
-  createFolder(
-    name: string,
-    parentId: string | null,
-    iconName?: string,
-    iconColor?: string,
-  ): FolderNode {
-    const folder = createFolder(name, parentId, { iconName, iconColor });
-    this.nodes.set(folder.id, folder);
-    if (parentId) this.addChildToFolder(parentId, folder.id);
-    this.persistNode(folder.id, folder);
-    return folder;
-  }
-
-  updateFile(id: string, content: string): FileNode {
-    const node = this.nodes.get(id);
-    if (!node || node.type !== 'file') throw new Error(`File not found: ${id}`);
-
-    const updated: FileNode = { ...node, content, updatedAt: new Date() };
-    this.nodes.set(id, updated);
-    this.persistNode(id, updated);
-    return updated;
-  }
-
-  move(id: string, newParentId: string | null): FSNode {
-    const node = this.nodes.get(id);
-    if (!node) throw new Error(`Node not found: ${id}`);
-
-    // Prevent moving a folder into itself
-    if (newParentId === id) {
-      throw new Error('Cannot move a folder into itself');
-    }
-
-    // Check if newParentId is a descendant of the node being moved
-    if (newParentId !== null) {
-      let currentParentId: string | null = newParentId;
-      while (currentParentId !== null) {
-        if (currentParentId === id) {
-          throw new Error('Cannot move a folder into one of its descendants');
-        }
-        const parentNode = this.nodes.get(currentParentId);
-        currentParentId = parentNode?.parentId ?? null;
-      }
-    }
-
-    if (node.parentId) {
-      this.removeChildFromParent(node);
-    }
-
-    const updated = { ...node, parentId: newParentId } as FSNode;
-    this.nodes.set(id, updated);
-
-    if (newParentId) {
-      this.addChildToFolder(newParentId, id);
-    }
-
-    this.persistNode(id, updated);
-    return updated;
-  }
-
-  delete(id: string): void {
-    const node = this.nodes.get(id);
-    if (!node) return;
-
-    if (node.type === 'folder') {
-      this.deleteRecursive(node);
-    }
-
-    this.removeChildFromParent(node);
-    this.nodes.delete(id);
-    this.deleteNodeFromPersist(id);
-  }
+  // ── Private helpers ────────────────────────────────────────────────────────
 
   private addChildToFolder(folderId: string, childId: string): void {
     const folder = this.nodes.get(folderId);
@@ -529,39 +494,5 @@ export class IndexedDBFileSystem implements IFileSystem {
       this.nodes.delete(childId);
       this.deleteNodeFromPersist(childId);
     }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════
-  // Async methods - aliases for synchronous versions (IndexedDB is local)
-  // ═════════════════════════════════════════════════════════════════════
-
-  async createFileAsync(
-    name: string,
-    content: string,
-    parentId: string | null,
-    url?: string,
-  ): Promise<FileNode> {
-    return this.createFile(name, content, parentId, url);
-  }
-
-  async createFolderAsync(
-    name: string,
-    parentId: string | null,
-    iconName?: string,
-    iconColor?: string,
-  ): Promise<FolderNode> {
-    return this.createFolder(name, parentId, iconName, iconColor);
-  }
-
-  async updateFileAsync(id: string, content: string): Promise<FileNode> {
-    return this.updateFile(id, content);
-  }
-
-  async moveAsync(id: string, newParentId: string | null): Promise<FSNode> {
-    return this.move(id, newParentId);
-  }
-
-  async deleteAsync(id: string): Promise<void> {
-    this.delete(id);
   }
 }

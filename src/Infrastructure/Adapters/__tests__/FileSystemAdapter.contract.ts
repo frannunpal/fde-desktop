@@ -47,7 +47,7 @@ export function describeFileSystemAdapter(
         await options.setup();
       }
       fs = await createAdapter();
-      if (!options.skipInit && fs.initialize) {
+      if (!options.skipInit) {
         await fs.initialize();
       }
     });
@@ -56,19 +56,15 @@ export function describeFileSystemAdapter(
       if (options.skipAfterEach) {
         return;
       }
-      if (fs.clearAll) {
-        await fs.clearAll();
-      } else if (fs.clear) {
-        fs.clear();
-      }
+      await fs.clearAll();
       if (options.teardown) {
         await options.teardown();
       }
     });
 
     describe('Node Creation', () => {
-      it('creates a file with correct properties', () => {
-        const file = fs.createFile('test.txt', 'hello', null);
+      it('creates a file with correct properties', async () => {
+        const file = await fs.createFile('test.txt', 'hello', null);
 
         expect(file.name).toBe('test.txt');
         expect(file.type).toBe('file');
@@ -78,8 +74,8 @@ export function describeFileSystemAdapter(
         expect(typeof file.id).toBe('string');
       });
 
-      it('creates a folder with correct properties', () => {
-        const folder = fs.createFolder('MyFolder', null);
+      it('creates a folder with correct properties', async () => {
+        const folder = await fs.createFolder('MyFolder', null);
 
         expect(folder.name).toBe('MyFolder');
         expect(folder.type).toBe('folder');
@@ -88,22 +84,22 @@ export function describeFileSystemAdapter(
         expect(typeof folder.id).toBe('string');
       });
 
-      it('creates file with optional URL', () => {
-        const file = fs.createFile('test.txt', 'hello', null, 'https://example.com/file.txt');
+      it('creates file with optional URL', async () => {
+        const file = await fs.createFile('test.txt', 'hello', null, 'https://example.com/file.txt');
 
         expect(file.url).toBe('https://example.com/file.txt');
       });
 
-      it('creates folder with optional icon properties', () => {
-        const folder = fs.createFolder('MyFolder', null, 'star', '#FF0000');
+      it('creates folder with optional icon properties', async () => {
+        const folder = await fs.createFolder('MyFolder', null, 'star', '#FF0000');
 
         expect(folder.name).toBe('MyFolder');
         expect(folder.type).toBe('folder');
       });
 
-      it('creates file inside folder', () => {
-        const folder = fs.createFolder('Folder', null);
-        const file = fs.createFile('test.txt', 'content', folder.id);
+      it('creates file inside folder', async () => {
+        const folder = await fs.createFolder('Folder', null);
+        const file = await fs.createFile('test.txt', 'content', folder.id);
 
         expect(file.parentId).toBe(folder.id);
 
@@ -112,19 +108,19 @@ export function describeFileSystemAdapter(
         expect(children[0].id).toBe(file.id);
       });
 
-      it('creates nested folder structure', () => {
-        const root = fs.createFolder('Root', null);
-        const child = fs.createFolder('Child', root.id);
-        const grandchild = fs.createFolder('Grandchild', child.id);
+      it('creates nested folder structure', async () => {
+        const root = await fs.createFolder('Root', null);
+        const child = await fs.createFolder('Child', root.id);
+        const grandchild = await fs.createFolder('Grandchild', child.id);
 
         expect(grandchild.parentId).toBe(child.id);
         expect(fs.getChildren(child.id)).toHaveLength(1);
       });
 
-      it('generates unique IDs for each node', () => {
-        const file1 = fs.createFile('file1.txt', 'content', null);
-        const file2 = fs.createFile('file2.txt', 'content', null);
-        const folder = fs.createFolder('Folder', null);
+      it('generates unique IDs for each node', async () => {
+        const file1 = await fs.createFile('file1.txt', 'content', null);
+        const file2 = await fs.createFile('file2.txt', 'content', null);
+        const folder = await fs.createFolder('Folder', null);
 
         expect(file1.id).not.toBe(file2.id);
         expect(file1.id).not.toBe(folder.id);
@@ -133,8 +129,8 @@ export function describeFileSystemAdapter(
     });
 
     describe('Node Retrieval', () => {
-      it('gets node by id', () => {
-        const file = fs.createFile('test.txt', 'content', null);
+      it('gets node by id', async () => {
+        const file = await fs.createFile('test.txt', 'content', null);
         const retrieved = fs.getNode(file.id);
 
         expect(retrieved).toBeDefined();
@@ -148,10 +144,10 @@ export function describeFileSystemAdapter(
         expect(result).toBeUndefined();
       });
 
-      it('gets children of folder', () => {
-        const folder = fs.createFolder('Folder', null);
-        const file1 = fs.createFile('file1.txt', 'content1', folder.id);
-        const file2 = fs.createFile('file2.txt', 'content2', folder.id);
+      it('gets children of folder', async () => {
+        const folder = await fs.createFolder('Folder', null);
+        const file1 = await fs.createFile('file1.txt', 'content1', folder.id);
+        const file2 = await fs.createFile('file2.txt', 'content2', folder.id);
 
         const children = fs.getChildren(folder.id);
 
@@ -159,17 +155,17 @@ export function describeFileSystemAdapter(
         expect(children.map(c => c.id)).toEqual(expect.arrayContaining([file1.id, file2.id]));
       });
 
-      it('returns empty array for folder without children', () => {
-        const folder = fs.createFolder('Empty', null);
+      it('returns empty array for folder without children', async () => {
+        const folder = await fs.createFolder('Empty', null);
         const children = fs.getChildren(folder.id);
 
         expect(children).toEqual([]);
       });
 
-      it('gets root nodes', () => {
-        const file1 = fs.createFile('file1.txt', 'content', null);
-        const file2 = fs.createFile('file2.txt', 'content', null);
-        const folder = fs.createFolder('Folder', null);
+      it('gets root nodes', async () => {
+        const file1 = await fs.createFile('file1.txt', 'content', null);
+        const file2 = await fs.createFile('file2.txt', 'content', null);
+        const folder = await fs.createFolder('Folder', null);
 
         const roots = fs.getRootNodes();
 
@@ -179,9 +175,9 @@ export function describeFileSystemAdapter(
         );
       });
 
-      it('does not include nested nodes in root nodes', () => {
-        const folder = fs.createFolder('Folder', null);
-        fs.createFile('nested.txt', 'content', folder.id);
+      it('does not include nested nodes in root nodes', async () => {
+        const folder = await fs.createFolder('Folder', null);
+        await fs.createFile('nested.txt', 'content', folder.id);
 
         const roots = fs.getRootNodes();
 
@@ -189,10 +185,10 @@ export function describeFileSystemAdapter(
         expect(roots[0].id).toBe(folder.id);
       });
 
-      it('gets all nodes including nested', () => {
-        const folder = fs.createFolder('Folder', null);
-        void fs.createFile('file1.txt', 'content', null);
-        void fs.createFile('file2.txt', 'content', folder.id);
+      it('gets all nodes including nested', async () => {
+        const folder = await fs.createFolder('Folder', null);
+        await fs.createFile('file1.txt', 'content', null);
+        await fs.createFile('file2.txt', 'content', folder.id);
 
         const all = fs.getAllNodes();
 
@@ -201,9 +197,9 @@ export function describeFileSystemAdapter(
     });
 
     describe('Node Modification', () => {
-      it('updates file content', () => {
-        const file = fs.createFile('test.txt', 'original', null);
-        const updated = fs.updateFile(file.id, 'new content');
+      it('updates file content', async () => {
+        const file = await fs.createFile('test.txt', 'original', null);
+        const updated = await fs.updateFile(file.id, 'new content');
 
         expect(updated.content).toBe('new content');
         expect(updated.id).toBe(file.id);
@@ -212,40 +208,40 @@ export function describeFileSystemAdapter(
         expect(retrieved.content).toBe('new content');
       });
 
-      it('throws when updating non-existent file', () => {
-        expect(() => fs.updateFile('non-existent', 'content')).toThrow();
+      it('throws when updating non-existent file', async () => {
+        await expect(fs.updateFile('non-existent', 'content')).rejects.toThrow();
       });
 
-      it('moves file between folders', () => {
-        const folder1 = fs.createFolder('Folder1', null);
-        const folder2 = fs.createFolder('Folder2', null);
-        const file = fs.createFile('test.txt', 'content', folder1.id);
+      it('moves file between folders', async () => {
+        const folder1 = await fs.createFolder('Folder1', null);
+        const folder2 = await fs.createFolder('Folder2', null);
+        const file = await fs.createFile('test.txt', 'content', folder1.id);
 
-        fs.move(file.id, folder2.id);
+        await fs.move(file.id, folder2.id);
 
         expect(fs.getChildren(folder1.id)).toHaveLength(0);
         expect(fs.getChildren(folder2.id)).toHaveLength(1);
         expect(fs.getChildren(folder2.id)[0].id).toBe(file.id);
       });
 
-      it('moves file to root', () => {
-        const folder = fs.createFolder('Folder', null);
-        const file = fs.createFile('test.txt', 'content', folder.id);
+      it('moves file to root', async () => {
+        const folder = await fs.createFolder('Folder', null);
+        const file = await fs.createFile('test.txt', 'content', folder.id);
 
-        fs.move(file.id, null);
+        await fs.move(file.id, null);
 
         expect(fs.getChildren(folder.id)).toHaveLength(0);
         const roots = fs.getRootNodes();
         expect(roots.map(n => n.id)).toContain(file.id);
       });
 
-      it('moves folder with children', () => {
-        const parent = fs.createFolder('Parent', null);
-        const child = fs.createFolder('Child', parent.id);
-        const file = fs.createFile('file.txt', 'content', child.id);
+      it('moves folder with children', async () => {
+        const parent = await fs.createFolder('Parent', null);
+        const child = await fs.createFolder('Child', parent.id);
+        const file = await fs.createFile('file.txt', 'content', child.id);
 
-        const newParent = fs.createFolder('NewParent', null);
-        fs.move(parent.id, newParent.id);
+        const newParent = await fs.createFolder('NewParent', null);
+        await fs.move(parent.id, newParent.id);
 
         const newParentChildren = fs.getChildren(newParent.id);
         expect(newParentChildren).toHaveLength(1);
@@ -258,41 +254,41 @@ export function describeFileSystemAdapter(
     });
 
     describe('Node Deletion', () => {
-      it('deletes file', () => {
-        const file = fs.createFile('test.txt', 'content', null);
+      it('deletes file', async () => {
+        const file = await fs.createFile('test.txt', 'content', null);
 
-        fs.delete(file.id);
+        await fs.delete(file.id);
 
         expect(fs.getNode(file.id)).toBeUndefined();
       });
 
-      it('deletes folder recursively', () => {
-        const folder = fs.createFolder('Folder', null);
-        fs.createFile('file1.txt', 'content', folder.id);
-        fs.createFile('file2.txt', 'content', folder.id);
+      it('deletes folder recursively', async () => {
+        const folder = await fs.createFolder('Folder', null);
+        await fs.createFile('file1.txt', 'content', folder.id);
+        await fs.createFile('file2.txt', 'content', folder.id);
 
-        fs.delete(folder.id);
+        await fs.delete(folder.id);
 
         expect(fs.getNode(folder.id)).toBeUndefined();
         expect(fs.getAllNodes()).toHaveLength(0);
       });
 
-      it('deletes deeply nested structure', () => {
-        const root = fs.createFolder('Root', null);
-        const child = fs.createFolder('Child', root.id);
-        const grandchild = fs.createFolder('Grandchild', child.id);
-        fs.createFile('file.txt', 'content', grandchild.id);
+      it('deletes deeply nested structure', async () => {
+        const root = await fs.createFolder('Root', null);
+        const child = await fs.createFolder('Child', root.id);
+        const grandchild = await fs.createFolder('Grandchild', child.id);
+        await fs.createFile('file.txt', 'content', grandchild.id);
 
-        fs.delete(root.id);
+        await fs.delete(root.id);
 
         expect(fs.getAllNodes()).toHaveLength(0);
       });
 
-      it('does not affect siblings when deleting', () => {
-        const folder1 = fs.createFolder('Folder1', null);
-        const folder2 = fs.createFolder('Folder2', null);
+      it('does not affect siblings when deleting', async () => {
+        const folder1 = await fs.createFolder('Folder1', null);
+        const folder2 = await fs.createFolder('Folder2', null);
 
-        fs.delete(folder1.id);
+        await fs.delete(folder1.id);
 
         expect(fs.getNode(folder1.id)).toBeUndefined();
         expect(fs.getNode(folder2.id)).toBeDefined();
@@ -300,18 +296,18 @@ export function describeFileSystemAdapter(
     });
 
     describe('Root Level Operations', () => {
-      it('can have multiple root files', () => {
-        fs.createFile('file1.txt', 'content1', null);
-        fs.createFile('file2.txt', 'content2', null);
-        fs.createFile('file3.txt', 'content3', null);
+      it('can have multiple root files', async () => {
+        await fs.createFile('file1.txt', 'content1', null);
+        await fs.createFile('file2.txt', 'content2', null);
+        await fs.createFile('file3.txt', 'content3', null);
 
         const roots = fs.getRootNodes();
         expect(roots).toHaveLength(3);
       });
 
-      it('can have mix of files and folders at root', () => {
-        fs.createFile('file.txt', 'content', null);
-        fs.createFolder('Folder', null);
+      it('can have mix of files and folders at root', async () => {
+        await fs.createFile('file.txt', 'content', null);
+        await fs.createFolder('Folder', null);
 
         const roots = fs.getRootNodes();
         expect(roots).toHaveLength(2);
@@ -319,18 +315,18 @@ export function describeFileSystemAdapter(
     });
 
     describe('Edge Cases', () => {
-      it('handles file with empty content', () => {
-        const file = fs.createFile('empty.txt', '', null);
+      it('handles file with empty content', async () => {
+        const file = await fs.createFile('empty.txt', '', null);
 
         expect(file.content).toBe('');
 
-        const updated = fs.updateFile(file.id, '');
+        const updated = await fs.updateFile(file.id, '');
         expect(updated.content).toBe('');
       });
 
-      it('handles file with long content', () => {
+      it('handles file with long content', async () => {
         const longContent = 'x'.repeat(10000);
-        const file = fs.createFile('long.txt', longContent, null);
+        const file = await fs.createFile('long.txt', longContent, null);
 
         expect(file.content).toBe(longContent);
 
@@ -338,53 +334,23 @@ export function describeFileSystemAdapter(
         expect(retrieved.content).toBe(longContent);
       });
 
-      it('handles special characters in name', () => {
-        const file = fs.createFile('file with spaces.txt', 'content', null);
+      it('handles special characters in name', async () => {
+        const file = await fs.createFile('file with spaces.txt', 'content', null);
         expect(file.name).toBe('file with spaces.txt');
 
-        const folder = fs.createFolder('folder-with-dashes', null);
+        const folder = await fs.createFolder('folder-with-dashes', null);
         expect(folder.name).toBe('folder-with-dashes');
       });
 
-      it('handles unicode in name', () => {
-        const file = fs.createFile('file-中文-😀.txt', 'content', null);
+      it('handles unicode in name', async () => {
+        const file = await fs.createFile('file-中文-😀.txt', 'content', null);
         expect(file.name).toBe('file-中文-😀.txt');
       });
     });
 
-    // Tests opcionales según implementación
-    if (!options.skipClear) {
-      describe('clear()', () => {
-        it('clears all nodes', async () => {
-          fs.createFile('file1.txt', 'content', null);
-          fs.createFile('file2.txt', 'content', null);
-          fs.createFolder('Folder', null);
-
-          await fs.clear?.();
-
-          expect(fs.getAllNodes()).toHaveLength(0);
-          expect(fs.getRootNodes()).toHaveLength(0);
-        });
-
-        it('allows creating nodes after clear', async () => {
-          fs.createFile('file.txt', 'content', null);
-          await fs.clear?.();
-
-          const file = fs.createFile('new.txt', 'new content', null);
-          expect(file.name).toBe('new.txt');
-          expect(fs.getAllNodes()).toHaveLength(1);
-        });
-      });
-    }
-
     if (!options.skipAsync) {
       describe('async operations', () => {
         it('initialize() is idempotent', async () => {
-          if (!fs.initialize) {
-            expect(true).toBe(true);
-            return;
-          }
-
           await fs.initialize();
           await fs.initialize();
 
@@ -392,15 +358,7 @@ export function describeFileSystemAdapter(
         });
 
         it('isReady() returns true after initialize', async () => {
-          if (!fs.isReady) {
-            expect(true).toBe(true);
-            return;
-          }
-
-          if (fs.initialize) {
-            await fs.initialize();
-          }
-
+          await fs.initialize();
           expect(fs.isReady()).toBe(true);
         });
       });

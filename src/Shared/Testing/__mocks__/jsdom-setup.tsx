@@ -1,8 +1,17 @@
 import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import './react-icons.mock';
+import { createLocalStorageMock } from './localStorage.mock';
+
+const localStorageMock = createLocalStorageMock();
+Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
+
+beforeEach(() => {
+  localStorageMock.clear();
+  vi.clearAllMocks();
+});
 
 global.ResizeObserver = class ResizeObserver {
   observe() {}

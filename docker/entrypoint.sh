@@ -146,8 +146,13 @@ fi
 # Common startup tasks
 # =============================================
 log "Seeding workspace..."
-export PUBLIC_PATH=/app/public
-export MANIFEST_FILE=/app/public/fs-manifest.json
+if [ "$IS_PRODUCTION" = "true" ]; then
+  export PUBLIC_PATH=/usr/share/nginx/html
+  export MANIFEST_FILE=/usr/share/nginx/html/fs-manifest.json
+else
+  export PUBLIC_PATH=/app/public
+  export MANIFEST_FILE=/app/public/fs-manifest.json
+fi
 seed-workspace.sh || warn "Seed failed, continuing..."
 
 # Log workspace status

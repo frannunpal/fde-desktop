@@ -97,11 +97,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
   const handleDeleteConfirm = async (confirm: boolean) => {
     if (confirm && deleteConfirm.nodeId) {
       try {
-        if (fileSystem.deleteAsync) {
-          await fileSystem.deleteAsync(deleteConfirm.nodeId);
-        } else {
-          fileSystem.delete(deleteConfirm.nodeId);
-        }
+        await fileSystem.delete(deleteConfirm.nodeId);
         setFsNodes(fileSystem.getAllNodes());
         syncIcons();
       } catch (error) {
@@ -130,37 +126,19 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
     fsNodes.find(n => n.name === name && n.parentId === parentFolderId);
 
   const copyFolderRecursive = async (sourceFolder: FolderNode, targetParentId: string) => {
-    let newFolder: FolderNode;
-    if (fileSystem.createFolderAsync) {
-      newFolder = await fileSystem.createFolderAsync(
-        sourceFolder.name,
-        targetParentId,
-        sourceFolder.iconName,
-        sourceFolder.iconColor,
-      );
-    } else {
-      newFolder = fileSystem.createFolder(
-        sourceFolder.name,
-        targetParentId,
-        sourceFolder.iconName,
-        sourceFolder.iconColor,
-      );
-    }
+    const newFolder = await fileSystem.createFolder(
+      sourceFolder.name,
+      targetParentId,
+      sourceFolder.iconName,
+      sourceFolder.iconColor,
+    );
     const children = fileSystem.getChildren(sourceFolder.id);
 
     for (const child of children) {
       if (child.type === 'folder') {
         await copyFolderRecursive(child as FolderNode, newFolder.id);
       } else {
-        if (fileSystem.createFileAsync) {
-          await fileSystem.createFileAsync(
-            child.name,
-            (child as FileNode).content || '',
-            newFolder.id,
-          );
-        } else {
-          fileSystem.createFile(child.name, (child as FileNode).content || '', newFolder.id);
-        }
+        await fileSystem.createFile(child.name, (child as FileNode).content || '', newFolder.id);
       }
     }
   };
@@ -170,11 +148,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
 
     if (clipboard.action === 'cut') {
       try {
-        if (fileSystem.moveAsync) {
-          await fileSystem.moveAsync(node.id, parentId);
-        } else {
-          fileSystem.move(node.id, parentId);
-        }
+        await fileSystem.move(node.id, parentId);
         setFsNodes(fileSystem.getAllNodes());
         syncIcons();
       } catch (error) {
@@ -190,11 +164,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
       if (node.type === 'folder') {
         const existingFolder = findExistingNode(node.name, parentId);
         if (existingFolder && replaceExisting) {
-          if (fileSystem.deleteAsync) {
-            await fileSystem.deleteAsync(existingFolder.id);
-          } else {
-            fileSystem.delete(existingFolder.id);
-          }
+          await fileSystem.delete(existingFolder.id);
         }
         if (!existingFolder || replaceExisting) {
           await copyFolderRecursive(node as FolderNode, parentId);
@@ -204,23 +174,11 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
       } else if (node.type === 'file') {
         const existingFile = findExistingNode(node.name, parentId);
         if (existingFile && replaceExisting) {
-          if (fileSystem.deleteAsync) {
-            await fileSystem.deleteAsync(existingFile.id);
-          } else {
-            fileSystem.delete(existingFile.id);
-          }
+          await fileSystem.delete(existingFile.id);
         }
         if (!existingFile || replaceExisting) {
           try {
-            if (fileSystem.createFileAsync) {
-              await fileSystem.createFileAsync(
-                node.name,
-                (node as FileNode).content || '',
-                parentId,
-              );
-            } else {
-              fileSystem.createFile(node.name, (node as FileNode).content || '', parentId);
-            }
+            await fileSystem.createFile(node.name, (node as FileNode).content || '', parentId);
             setFsNodes(fileSystem.getAllNodes());
             syncIcons();
           } catch (error) {

@@ -303,4 +303,86 @@ describe('fs routes', () => {
       expect(response.status).toBe(200);
     });
   });
+
+  describe('POST /api/fs/reset', () => {
+    it('deletes all workspace contents and returns count', async () => {
+      writeFileSync(join(TEST_WORKSPACE, 'file1.txt'), 'a');
+      writeFileSync(join(TEST_WORKSPACE, 'file2.txt'), 'b');
+      mkdirSync(join(TEST_WORKSPACE, 'folder'), { recursive: true });
+
+      const response = await handleFSRequest(
+        new Request('http://localhost/api/fs/reset', { method: 'POST' }),
+      );
+      const body = (await getResponseBody(response)) as { deleted: number };
+
+      expect(response.status).toBe(200);
+      expect(body.deleted).toBe(3);
+      expect(existsSync(join(TEST_WORKSPACE, 'file1.txt'))).toBe(false);
+      expect(existsSync(TEST_WORKSPACE)).toBe(true);
+    });
+
+    it('returns 0 when workspace is already empty', async () => {
+      const response = await handleFSRequest(
+        new Request('http://localhost/api/fs/reset', { method: 'POST' }),
+      );
+      const body = (await getResponseBody(response)) as { deleted: number };
+
+      expect(response.status).toBe(200);
+      expect(body.deleted).toBe(0);
+    });
+  });
+
+  describe('POST /api/fs/seed', () => {
+    const TEST_PUBLIC = join(import.meta.dir, '__test_seed_public__');
+    const TEST_MANIFEST = join(TEST_PUBLIC, 'fs-manifest.json');
+    const originalManifest = process.env.MANIFEST_FILE;
+    const originalPublic = process.env.PUBLIC_PATH;
+
+    beforeEach(() => {
+      mkdirSync(TEST_PUBLIC, { recursive: true });
+      mkdirSync(join(TEST_PUBLIC, 'Desktop'), { recursive: true });
+      writeFileSync(join(TEST_PUBLIC, 'Desktop', 'seed.txt'), 'seeded');
+      writeFileSync(
+        TEST_MANIFEST,
+        JSON.stringify({
+          folders: ['Desktop'],
+          files: [{ name: 'seed.txt', folder: 'Desktop', url: 'Desktop/seed.txt' }],
+        }),
+      );
+      process.env.MANIFEST_FILE = TEST_MANIFEST;
+      process.env.PUBLIC_PATH = TEST_PUBLIC;
+    });
+
+    afterEach(() => {
+      if (existsSync(TEST_PUBLIC)) rmSync(TEST_PUBLIC, { recursive: true, force: true });
+      if (originalManifest === undefined) delete process.env.MANIFEST_FILE;
+      else process.env.MANIFEST_FILE = originalManifest;
+      if (originalPublic === undefined) delete process.env.PUBLIC_PATH;
+      else process.env.PUBLIC_PATH = originalPublic;
+    });
+
+    it('seeds workspace from manifest and returns count', async () => {
+      const response = await handleFSRequest(
+        new Request('http://localhost/api/fs/seed', { method: 'POST' }),
+      );
+      const body = (await getResponseBody(response)) as { seeded: boolean; count: number };
+
+      expect(response.status).toBe(200);
+      expect(body.seeded).toBe(true);
+      expect(body.count).toBe(1);
+      expect(existsSync(join(TEST_WORKSPACE, 'Desktop', 'seed.txt'))).toBe(true);
+    });
+
+    it('returns seeded: false when manifest is missing', async () => {
+      process.env.MANIFEST_FILE = join(TEST_PUBLIC, 'nonexistent.json');
+
+      const response = await handleFSRequest(
+        new Request('http://localhost/api/fs/seed', { method: 'POST' }),
+      );
+      const body = (await getResponseBody(response)) as { seeded: boolean; count: number };
+
+      expect(response.status).toBe(200);
+      expect(body.seeded).toBe(false);
+    });
+  });
 });

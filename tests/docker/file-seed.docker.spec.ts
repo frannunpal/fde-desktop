@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeAllWindows } from '../../src/Shared/Testing/Utils/windowHelpers';
 
 test.describe('Docker: File Seed', () => {
   test.beforeEach(async ({ page }) => {
@@ -24,18 +25,8 @@ test.describe('Docker: File Seed', () => {
     await page.waitForTimeout(500);
   });
 
-  async function closeWelcomeApp(page: import('@playwright/test').Page) {
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-    const isWelcomeVisible = await welcomeWindow.isVisible().catch(() => false);
-    if (isWelcomeVisible) {
-      const closeButton = welcomeWindow.locator('[aria-label="Close"]').first();
-      await closeButton.click().catch(() => {});
-      await page.waitForTimeout(300);
-    }
-  }
-
   test('folders exist after seed', async ({ page }) => {
-    await closeWelcomeApp(page);
+    await closeAllWindows(page);
 
     const filesIcon = page.locator('[aria-label*="Files"]').first();
     await filesIcon.dblclick();
@@ -57,7 +48,7 @@ test.describe('Docker: File Seed', () => {
   });
 
   test('seeded files exist in Desktop', async ({ page }) => {
-    await closeWelcomeApp(page);
+    await closeAllWindows(page);
 
     const desktopFiles = ['CV_2026_English.pdf', 'NotesAppWelcome.md', 'wallpaper.jpg'];
 
@@ -70,7 +61,7 @@ test.describe('Docker: File Seed', () => {
   });
 
   test('seeded markdown file opens in Notepad', async ({ page }) => {
-    await closeWelcomeApp(page);
+    await closeAllWindows(page);
 
     const mdIcon = page.locator('[aria-label*="NotesAppWelcome.md"]').first();
     await expect(mdIcon).toBeVisible({ timeout: 10000 });
@@ -81,7 +72,7 @@ test.describe('Docker: File Seed', () => {
   });
 
   test('seeded PDF file opens in PDF viewer', async ({ page }) => {
-    await closeWelcomeApp(page);
+    await closeAllWindows(page);
 
     const pdfIcon = page.locator('[aria-label*="CV_2026_English.pdf"]').first();
     await expect(pdfIcon).toBeVisible({ timeout: 10000 });
@@ -92,7 +83,7 @@ test.describe('Docker: File Seed', () => {
   });
 
   test('seeded image file opens in ImageViewer', async ({ page }) => {
-    await closeWelcomeApp(page);
+    await closeAllWindows(page);
 
     const imageIcon = page.locator('[aria-label*="wallpaper.jpg"]').first();
     await expect(imageIcon).toBeVisible({ timeout: 10000 });

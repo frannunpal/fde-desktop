@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /**
  * Cierra la ventana Welcome que se abre por defecto al iniciar la aplicación
@@ -32,4 +32,26 @@ export async function closeDefaultWelcomeWindow(page: Page): Promise<void> {
  */
 export async function closeDefaultPdfWindow(page: Page): Promise<void> {
   await closeDefaultWelcomeWindow(page);
+}
+
+/**
+ * Closes all open windows on the desktop.
+ *
+ * Iterates in reverse order to avoid index-shift issues as windows are removed from the DOM.
+ * Use this in beforeEach to ensure test isolation when previous tests may leave windows open.
+ *
+ * @param page - Playwright Page object
+ */
+export async function closeAllWindows(page: Page): Promise<void> {
+  const windows = page.locator('[data-testid^="window-"]');
+  const all: Locator[] = await windows.all().catch(() => []);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const win = all[i];
+    const isVisible = await win.isVisible().catch(() => false);
+    if (isVisible) {
+      const closeButton = win.locator('[aria-label="Close"]').first();
+      await closeButton.click().catch(() => {});
+      await win.waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
+    }
+  }
 }

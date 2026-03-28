@@ -51,15 +51,12 @@ const mockFsNodes = [
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 
 const mockFileSystem = {
-  deleteAsync: vi.fn().mockResolvedValue(undefined),
-  createFileAsync: vi.fn().mockResolvedValue({ id: 'new-file-id' }),
-  createFolderAsync: vi.fn().mockResolvedValue({ id: 'new-folder-id' }),
-  moveAsync: vi.fn().mockResolvedValue(undefined),
+  delete: vi.fn().mockResolvedValue(undefined),
+  createFile: vi.fn().mockResolvedValue({ id: 'new-file-id' }),
+  createFolder: vi.fn().mockResolvedValue({ id: 'new-folder-id' }),
+  move: vi.fn().mockResolvedValue(undefined),
   getAllNodes: vi.fn().mockReturnValue([]),
-  delete: vi.fn(),
-  createFile: vi.fn(),
-  createFolder: vi.fn(),
-  move: vi.fn(),
+  getChildren: vi.fn().mockReturnValue([]),
 };
 
 const mockStore: {
@@ -124,10 +121,10 @@ describe('CreateItemContextMenu', () => {
     mockStore.desktopSortMode = 'default';
     mockStore.filesSortMode = 'default';
     mockStore.clipboard = { content: [], action: null };
-    mockFileSystem.deleteAsync.mockClear();
-    mockFileSystem.createFileAsync.mockClear();
-    mockFileSystem.createFolderAsync.mockClear();
-    mockFileSystem.moveAsync.mockClear();
+    mockFileSystem.delete.mockClear();
+    mockFileSystem.createFile.mockClear();
+    mockFileSystem.createFolder.mockClear();
+    mockFileSystem.move.mockClear();
     mockFileSystem.getAllNodes.mockClear();
   });
 
@@ -252,7 +249,7 @@ describe('CreateItemContextMenu', () => {
     it('should call deleteNode when confirming delete', async () => {
       // Arrange
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: 'node-1' };
-      mockFileSystem.deleteAsync.mockResolvedValue(undefined);
+      mockFileSystem.delete.mockResolvedValue(undefined);
       mockFileSystem.getAllNodes.mockReturnValue([]);
 
       render(
@@ -266,7 +263,7 @@ describe('CreateItemContextMenu', () => {
 
       // Assert
       await vi.waitFor(() => {
-        expect(mockFileSystem.deleteAsync).toHaveBeenCalledWith('node-1');
+        expect(mockFileSystem.delete).toHaveBeenCalledWith('node-1');
       });
     });
 
@@ -373,7 +370,7 @@ describe('CreateItemContextMenu', () => {
       };
       mockStore.clipboard = { content: [copiedFile], action: 'copy' };
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
-      mockFileSystem.createFileAsync.mockResolvedValue({ id: 'new-file-id' });
+      mockFileSystem.createFile.mockResolvedValue({ id: 'new-file-id' });
       mockFileSystem.getAllNodes.mockReturnValue([]);
 
       render(
@@ -386,7 +383,7 @@ describe('CreateItemContextMenu', () => {
 
       // Assert
       await vi.waitFor(() => {
-        expect(mockFileSystem.createFileAsync).toHaveBeenCalledWith(
+        expect(mockFileSystem.createFile).toHaveBeenCalledWith(
           expect.stringContaining('original.txt'),
           'file content',
           'folder-desktop',
@@ -408,7 +405,7 @@ describe('CreateItemContextMenu', () => {
       };
       mockStore.clipboard = { content: [cutFile], action: 'cut' };
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
-      mockFileSystem.moveAsync.mockResolvedValue(undefined);
+      mockFileSystem.move.mockResolvedValue(undefined);
       mockFileSystem.getAllNodes.mockReturnValue([]);
 
       render(
@@ -421,7 +418,7 @@ describe('CreateItemContextMenu', () => {
 
       // Assert
       await vi.waitFor(() => {
-        expect(mockFileSystem.moveAsync).toHaveBeenCalledWith('cut-node', 'folder-desktop');
+        expect(mockFileSystem.move).toHaveBeenCalledWith('cut-node', 'folder-desktop');
         expect(mockStore.clearClipboard).toHaveBeenCalled();
       });
     });
@@ -514,8 +511,8 @@ describe('CreateItemContextMenu', () => {
       };
       mockStore.clipboard = { content: [copiedFile], action: 'copy' };
       mockStore.contextMenu = { x: 0, y: 0, owner: 'desktop', targetNodeId: undefined };
-      mockFileSystem.deleteAsync.mockResolvedValue(undefined);
-      mockFileSystem.createFileAsync.mockResolvedValue({ id: 'new-file-id' });
+      mockFileSystem.delete.mockResolvedValue(undefined);
+      mockFileSystem.createFile.mockResolvedValue({ id: 'new-file-id' });
       mockFileSystem.getAllNodes.mockReturnValue([]);
 
       render(
@@ -530,8 +527,8 @@ describe('CreateItemContextMenu', () => {
 
       // Assert
       await vi.waitFor(() => {
-        expect(mockFileSystem.deleteAsync).toHaveBeenCalledWith('existing-file');
-        expect(mockFileSystem.createFileAsync).toHaveBeenCalledWith(
+        expect(mockFileSystem.delete).toHaveBeenCalledWith('existing-file');
+        expect(mockFileSystem.createFile).toHaveBeenCalledWith(
           'test.txt',
           'new content',
           'folder-desktop',
@@ -588,8 +585,8 @@ describe('CreateItemContextMenu', () => {
       fireEvent.click(screen.getByText('common:buttons.no'));
 
       // Assert - should not delete or create
-      expect(mockFileSystem.deleteAsync).not.toHaveBeenCalled();
-      expect(mockFileSystem.createFileAsync).not.toHaveBeenCalled();
+      expect(mockFileSystem.delete).not.toHaveBeenCalled();
+      expect(mockFileSystem.createFile).not.toHaveBeenCalled();
     });
   });
 

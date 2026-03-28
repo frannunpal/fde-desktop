@@ -127,8 +127,8 @@ vi.mock('@presentation/Components/Shared/FilePickerApp/FilePickerApp', () => ({
 }));
 
 // ── Store mock ────────────────────────────────────────────────────────────────
-const mockCreateFile = vi.fn(() => ({ id: 'new-file', name: 'untitled.md' }));
-const mockUpdateFile = vi.fn();
+const mockCreateFile = vi.fn().mockResolvedValue({ id: 'new-file', name: 'untitled.md' });
+const mockUpdateFile = vi.fn().mockResolvedValue(undefined);
 const mockCloseWindow = vi.fn();
 
 const mockStore: {

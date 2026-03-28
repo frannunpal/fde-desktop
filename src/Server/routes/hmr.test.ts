@@ -145,5 +145,69 @@ describe('hmr routes', () => {
       expect(parsed.appId).toBe('new-app');
       expect(parsed.manifest.name).toBe('App new-app');
     });
+
+    it('supports fs:add type with path', () => {
+      const message = {
+        type: 'fs:add' as const,
+        appId: 'fs',
+        timestamp: Date.now(),
+        path: '/Desktop/new-file.txt',
+      };
+      expect(message.type).toBe('fs:add');
+      expect(message.path).toBe('/Desktop/new-file.txt');
+    });
+
+    it('supports fs:change type with path', () => {
+      const message = {
+        type: 'fs:change' as const,
+        appId: 'fs',
+        timestamp: Date.now(),
+        path: '/Documents/note.md',
+      };
+      expect(message.type).toBe('fs:change');
+      expect(message.path).toBe('/Documents/note.md');
+    });
+
+    it('supports fs:unlink type with path', () => {
+      const message = {
+        type: 'fs:unlink' as const,
+        appId: 'fs',
+        timestamp: Date.now(),
+        path: '/file.txt',
+      };
+      expect(message.type).toBe('fs:unlink');
+    });
+
+    it('supports fs:addDir type with path', () => {
+      const message = {
+        type: 'fs:addDir' as const,
+        appId: 'fs',
+        timestamp: Date.now(),
+        path: '/NewFolder',
+      };
+      expect(message.type).toBe('fs:addDir');
+    });
+
+    it('supports fs:unlinkDir type with path', () => {
+      const message = {
+        type: 'fs:unlinkDir' as const,
+        appId: 'fs',
+        timestamp: Date.now(),
+        path: '/OldFolder',
+      };
+      expect(message.type).toBe('fs:unlinkDir');
+    });
+
+    it('fs messages include path field', () => {
+      const message = {
+        type: 'fs:add' as const,
+        appId: 'fs',
+        timestamp: 12345,
+        path: '/some/path.txt',
+      };
+      const json = JSON.stringify(message);
+      const parsed = JSON.parse(json);
+      expect(parsed.path).toBe('/some/path.txt');
+    });
   });
 });

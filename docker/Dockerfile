@@ -179,7 +179,8 @@ COPY --from=build --chown=bun:bun /app/dist-apps/ /usr/share/nginx/html/dist-app
 RUN chown -R bun:bun /usr/share/nginx/html
 
 # Install only the deps needed by the apps watcher at runtime (~17MB vs ~400MB)
-RUN bun add vite chokidar --no-save
+# bun-pty is required by the API server (native .so library for PTY support)
+RUN bun add vite chokidar bun-pty --no-save
 
 # Copy server bundle (compiled JavaScript, not source)
 # This prevents exposing src/Server in production
@@ -214,11 +215,11 @@ RUN mkdir -p /app/workspace \
     chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh
 
 # Seed workspace during build (manifest is in nginx html directory)
+# Note: do NOT remove seed-workspace.sh — entrypoint.sh calls it at runtime too
 RUN PUBLIC_PATH=/usr/share/nginx/html \
     MANIFEST_FILE=/usr/share/nginx/html/fs-manifest.json \
     WORKSPACE_PATH=/app/workspace \
-    /usr/local/bin/seed-workspace.sh && \
-    rm /usr/local/bin/seed-workspace.sh
+    /usr/local/bin/seed-workspace.sh
 
 # Create health check file
 RUN echo "OK" > /usr/share/nginx/html/health && \

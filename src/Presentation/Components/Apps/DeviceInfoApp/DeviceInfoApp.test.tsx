@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import DeviceInfoApp from './DeviceInfoApp';

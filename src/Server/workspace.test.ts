@@ -12,6 +12,8 @@ import {
   getWorkspacePath,
   setWorkspacePath,
   movePath,
+  resetWorkspace,
+  seedWorkspace,
 } from './workspace';
 
 const TEST_WORKSPACE = join(import.meta.dir, '__test_workspace__');
@@ -325,6 +327,33 @@ describe('workspace', () => {
     });
   });
 
+  describe('resetWorkspace', () => {
+    it('deletes all entries and returns count', () => {
+      createTestFile('file1.txt', 'a');
+      createTestFile('file2.txt', 'b');
+      mkdirSync(join(TEST_WORKSPACE, 'folder'), { recursive: true });
+      createTestFile('folder/nested.txt', 'c');
+
+      const result = resetWorkspace();
+
+      expect(result.deleted).toBe(3); // file1.txt, file2.txt, folder
+      expect(readDir('/').length).toBe(0);
+    });
+
+    it('returns 0 when workspace is already empty', () => {
+      const result = resetWorkspace();
+      expect(result.deleted).toBe(0);
+    });
+
+    it('preserves the workspace directory itself', () => {
+      createTestFile('file.txt', 'content');
+
+      resetWorkspace();
+
+      expect(existsSync(TEST_WORKSPACE)).toBe(true);
+    });
+  });
+
   describe('movePath', () => {
     it('moves file to new location', () => {
       createTestFile('source.txt', 'content');
@@ -429,6 +458,80 @@ describe('workspace', () => {
       expect(result.moved).toBe(true);
       expect(existsSync(join(TEST_WORKSPACE, 'x/b/c/deep.txt'))).toBe(true);
       expect(readFileSync(join(TEST_WORKSPACE, 'x/b/c/deep.txt'), 'utf-8')).toBe('deep content');
+    });
+  });
+
+  describe('seedWorkspace', () => {
+    const TEST_PUBLIC = join(import.meta.dir, '__test_public__');
+    const TEST_MANIFEST = join(TEST_PUBLIC, 'fs-manifest.json');
+    const originalManifest = process.env.MANIFEST_FILE;
+    const originalPublic = process.env.PUBLIC_PATH;
+
+    beforeEach(() => {
+      mkdirSync(TEST_PUBLIC, { recursive: true });
+      mkdirSync(join(TEST_PUBLIC, 'Desktop'), { recursive: true });
+      writeFileSync(join(TEST_PUBLIC, 'Desktop', 'hello.txt'), 'hello');
+      writeFileSync(
+        TEST_MANIFEST,
+        JSON.stringify({
+          folders: ['Desktop', 'Documents'],
+          files: [{ name: 'hello.txt', folder: 'Desktop', url: 'Desktop/hello.txt' }],
+        }),
+      );
+      process.env.MANIFEST_FILE = TEST_MANIFEST;
+      process.env.PUBLIC_PATH = TEST_PUBLIC;
+    });
+
+    afterEach(() => {
+      if (existsSync(TEST_PUBLIC)) rmSync(TEST_PUBLIC, { recursive: true, force: true });
+      if (originalManifest === undefined) delete process.env.MANIFEST_FILE;
+      else process.env.MANIFEST_FILE = originalManifest;
+      if (originalPublic === undefined) delete process.env.PUBLIC_PATH;
+      else process.env.PUBLIC_PATH = originalPublic;
+    });
+
+    it('creates folders and copies files from manifest', () => {
+      const result = seedWorkspace();
+
+      expect(result.seeded).toBe(true);
+      expect(result.count).toBe(1);
+      expect(existsSync(join(TEST_WORKSPACE, 'Desktop'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'Documents'))).toBe(true);
+      expect(existsSync(join(TEST_WORKSPACE, 'Desktop', 'hello.txt'))).toBe(true);
+      expect(readFileSync(join(TEST_WORKSPACE, 'Desktop', 'hello.txt'), 'utf-8')).toBe('hello');
+    });
+
+    it('returns seeded: false when manifest does not exist', () => {
+      process.env.MANIFEST_FILE = join(TEST_PUBLIC, 'nonexistent.json');
+
+      const result = seedWorkspace();
+
+      expect(result.seeded).toBe(false);
+      expect(result.count).toBe(0);
+    });
+
+    it('skips files that already exist in workspace', () => {
+      mkdirSync(join(TEST_WORKSPACE, 'Desktop'), { recursive: true });
+      writeFileSync(join(TEST_WORKSPACE, 'Desktop', 'hello.txt'), 'existing');
+
+      const result = seedWorkspace();
+
+      expect(result.count).toBe(0);
+      expect(readFileSync(join(TEST_WORKSPACE, 'Desktop', 'hello.txt'), 'utf-8')).toBe('existing');
+    });
+
+    it('skips files whose source does not exist in public', () => {
+      writeFileSync(
+        TEST_MANIFEST,
+        JSON.stringify({
+          folders: ['Desktop'],
+          files: [{ name: 'missing.txt', folder: 'Desktop', url: 'Desktop/missing.txt' }],
+        }),
+      );
+
+      const result = seedWorkspace();
+
+      expect(result.count).toBe(0);
     });
   });
 });

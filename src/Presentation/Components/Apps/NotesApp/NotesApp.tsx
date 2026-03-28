@@ -205,15 +205,15 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   }, [editor]);
 
   const handleSaveConfirm = useCallback(
-    ({ parentId, name }: FileSaveResult) => {
+    async ({ parentId, name }: FileSaveResult) => {
       if (!editor) return;
       const content = getMarkdown();
       if (pendingSaveMode.current === 'saveAs' || !fileId) {
-        const file = createFile(name, content, parentId);
+        const file = await createFile(name, content, parentId);
         setFileId(file.id);
         setFileName(file.name);
       } else {
-        updateFile(fileId, content);
+        await updateFile(fileId, content);
       }
       contentSnapshotRef.current = content;
       setIsDirty(false);

@@ -4,6 +4,7 @@ import { handleFSRequest } from './routes/fs';
 import { handlePTYOpen, handlePTYMessage, handlePTYClose } from './routes/pty';
 import { handleHMROpen, handleHMRClose, handleHMRMessage, broadcastHMREvent } from './routes/hmr';
 import { handleCodeServerRequest } from './routes/codeServer';
+import { startFsWatcher } from './routes/fsWatcher';
 import type { HMRMessage } from './routes/hmr';
 
 const PORT = parseInt(process.env.PORT || '5173', 10);
@@ -170,3 +171,9 @@ console.log('[Server] WebSocket endpoints:');
 console.log('[Server]   - /api/pty (PTY terminal)');
 console.log('[Server]   - /api/hmr (Hot Module Replacement)');
 console.log('[Server] Press Ctrl+C to stop');
+
+if (IS_DOCKER) {
+  startFsWatcher(WORKSPACE_PATH).catch(err => {
+    console.warn('[Server] Failed to start fs watcher:', err);
+  });
+}

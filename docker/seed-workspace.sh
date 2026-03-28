@@ -29,9 +29,12 @@ create_folders() {
   done
 }
 
-# Check if workspace is empty
+# Check if workspace is empty (no files, only empty dirs counts as empty)
 is_workspace_empty() {
-  [ ! -d "$WORKSPACE_PATH" ] || [ -z "$(ls -A "$WORKSPACE_PATH" 2>/dev/null)" ]
+  [ ! -d "$WORKSPACE_PATH" ] && return 0
+  # Check if there are any actual files (not just empty directories)
+  file_count=$(find "$WORKSPACE_PATH" -type f 2>/dev/null | wc -l)
+  [ "$file_count" -eq 0 ]
 }
 
 # Check if path should receive full seed (ends with /app/workspace)
@@ -94,6 +97,20 @@ main() {
     log "Custom WORKSPACE_PATH: $WORKSPACE_PATH"
     log "Creating folders only (no files)"
     create_folders
+    exit 0
+  fi
+
+  # Force reset: wipe workspace and re-seed
+  if [ "${FORCE_RESET:-0}" = "1" ]; then
+    log "Force reset: wiping workspace..."
+    for entry in "$WORKSPACE_PATH"/*/; do
+      [ -e "$entry" ] && rm -rf "$entry"
+    done
+    for entry in "$WORKSPACE_PATH"/*; do
+      [ -f "$entry" ] && rm -f "$entry"
+    done
+    create_folders
+    seed_files
     exit 0
   fi
 

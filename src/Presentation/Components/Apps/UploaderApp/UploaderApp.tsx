@@ -21,7 +21,7 @@ interface UploadState {
 
 const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
   const { t } = useTranslation('apps');
-  const createFileAsync = useDesktopStore(state => state.createFileAsync);
+  const createFile = useDesktopStore(state => state.createFile);
   const openApp = useOpenApp();
 
   const [activeStep, setActiveStep] = useState(0);
@@ -114,11 +114,11 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
         },
       }));
 
-      console.log('[UploaderApp] Calling createFileAsync with folderId:', selectedFolderId);
+      console.log('[UploaderApp] Calling createFile with folderId:', selectedFolderId);
       const createStart = Date.now();
-      const createdFile = await createFileAsync(file.name, '', selectedFolderId, idbUrl);
+      const createdFile = await createFile(file.name, '', selectedFolderId, idbUrl);
       console.log(
-        '[UploaderApp] createFileAsync completed in',
+        '[UploaderApp] createFile completed in',
         Date.now() - createStart,
         'ms, id:',
         createdFile.id,
@@ -152,7 +152,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
 
       setActiveStep(3);
     }
-  }, [file, selectedFolderId, createFileAsync]);
+  }, [file, selectedFolderId, createFile]);
 
   const handleShowFile = useCallback(() => {
     if (!selectedFolderId) {

@@ -8,6 +8,7 @@ import {
   rmSync,
   unlinkSync,
   renameSync,
+  copyFileSync,
 } from 'fs';
 import { join, resolve, basename, dirname } from 'path';
 
@@ -254,6 +255,20 @@ export function exists(userPath: string): boolean {
   return existsSync(safePath);
 }
 
+export function resetWorkspace(): { deleted: number } {
+  if (!existsSync(WORKSPACE_PATH)) {
+    return { deleted: 0 };
+  }
+  const entries = readdirSync(WORKSPACE_PATH, { withFileTypes: true });
+  let deleted = 0;
+  for (const entry of entries) {
+    const entryPath = join(WORKSPACE_PATH, entry.name);
+    rmSync(entryPath, { recursive: true, force: true });
+    deleted++;
+  }
+  return { deleted };
+}
+
 export function movePath(
   oldPath: string,
   newPath: string,
@@ -286,4 +301,35 @@ export function movePath(
     const message = err instanceof Error ? err.message : 'Unknown error';
     return { oldPath, newPath, moved: false, error: message };
   }
+}
+
+interface SeedManifest {
+  folders?: string[];
+  files?: { name: string; folder: string; url: string }[];
+}
+
+export function seedWorkspace(): { seeded: boolean; count: number } {
+  const manifestPath = process.env.MANIFEST_FILE || '/app/public/fs-manifest.json';
+  const publicPath = process.env.PUBLIC_PATH || '/app/public';
+
+  if (!existsSync(manifestPath)) return { seeded: false, count: 0 };
+
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')) as SeedManifest;
+  let count = 0;
+
+  for (const folder of manifest.folders ?? []) {
+    mkdirSync(join(WORKSPACE_PATH, folder), { recursive: true });
+  }
+
+  for (const file of manifest.files ?? []) {
+    const src = join(publicPath, file.url);
+    const dst = join(WORKSPACE_PATH, file.folder, file.name);
+    if (existsSync(src) && !existsSync(dst)) {
+      mkdirSync(dirname(dst), { recursive: true });
+      copyFileSync(src, dst);
+      count++;
+    }
+  }
+
+  return { seeded: true, count };
 }

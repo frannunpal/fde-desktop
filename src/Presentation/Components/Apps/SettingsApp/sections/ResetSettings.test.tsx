@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
+import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
 import ResetSettings from './ResetSettings';
 import 'fake-indexeddb/auto';
+
+const { resetDockerWorkspaceMock } = vi.hoisted(() => ({
+  resetDockerWorkspaceMock: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('@shared/Utils/resetDockerWorkspace', () => ({
+  resetDockerWorkspace: resetDockerWorkspaceMock,
+}));
 
 const i18nMock = createI18nMock('settings', 'en');
 
@@ -96,5 +104,29 @@ describe('ResetSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
 
     expect(screen.getByRole('button', { name: /yes, burn everything/i })).toHaveTextContent('🔥');
+  });
+
+  it('should call resetDockerWorkspace when "burn everything" is clicked', async () => {
+    render(<ResetSettings />, { wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
+    fireEvent.click(screen.getByRole('button', { name: /yes, burn everything/i }));
+
+    await waitFor(() => {
+      expect(resetDockerWorkspaceMock).toHaveBeenCalled();
+      expect(reloadMock).toHaveBeenCalled();
+    });
+  });
+
+  it('should call resetDockerWorkspace when "keep files" is clicked', async () => {
+    render(<ResetSettings />, { wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: /reset app to defaults/i }));
+    fireEvent.click(screen.getByRole('button', { name: /yes, but keep my files/i }));
+
+    await waitFor(() => {
+      expect(resetDockerWorkspaceMock).toHaveBeenCalled();
+      expect(reloadMock).toHaveBeenCalled();
+    });
   });
 });

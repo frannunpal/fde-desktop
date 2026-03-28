@@ -38,29 +38,17 @@ export interface DesktopState {
   fsNodes: FSNode[];
   desktopFolderId: string | null;
   isFsReady: boolean;
-  createFile: (name: string, content: string, parentId: string | null, url?: string) => FileNode;
-  createFileAsync: (
-    name: string,
-    content: string,
-    parentId: string | null,
-    url?: string,
-  ) => Promise<FileNode>;
+  createFile: (name: string, content: string, parentId: string | null, url?: string) => Promise<FileNode>;
   createFolder: (
-    name: string,
-    parentId: string | null,
-    iconName?: string,
-    iconColor?: string,
-  ) => FolderNode;
-  createFolderAsync: (
     name: string,
     parentId: string | null,
     iconName?: string,
     iconColor?: string,
   ) => Promise<FolderNode>;
   initFs: () => Promise<void>;
-  updateFile: (id: string, content: string) => void;
-  deleteNode: (id: string) => void;
-  moveNode: (id: string, newParentId: string | null) => void;
+  updateFile: (id: string, content: string) => Promise<void>;
+  deleteNode: (id: string) => Promise<void>;
+  moveNode: (id: string, newParentId: string | null) => Promise<void>;
   setFsNodes: (nodes: FSNode[]) => void;
   syncIcons: () => void;
 

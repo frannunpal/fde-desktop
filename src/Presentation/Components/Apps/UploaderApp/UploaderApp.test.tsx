@@ -35,11 +35,11 @@ const mocks = vi.hoisted(() => {
     updatedAt: new Date(),
   };
 
-  const mockCreateFileAsync = vi.fn().mockResolvedValue(mockCreatedFile);
+  const mockCreateFile = vi.fn().mockResolvedValue(mockCreatedFile);
 
   const mockStore = {
     fsNodes: [mockCreatedFile],
-    createFileAsync: mockCreateFileAsync,
+    createFile: mockCreateFile,
     openWindow: vi.fn(),
   };
 
@@ -52,7 +52,7 @@ const mocks = vi.hoisted(() => {
 
   const mockOpenApp = vi.fn();
 
-  return { mockCreatedFile, mockCreateFileAsync, mockStore, mockFileSystem, mockOpenApp };
+  return { mockCreatedFile, mockCreateFile, mockStore, mockFileSystem, mockOpenApp };
 });
 
 vi.mock('@presentation/Store/desktopStore', () => {
@@ -111,7 +111,7 @@ describe('UploaderApp', () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     mocks.mockFileSystem.saveBlob.mockResolvedValue('idb://test-hash');
-    mocks.mockCreateFileAsync.mockResolvedValue(mocks.mockCreatedFile);
+    mocks.mockCreateFile.mockResolvedValue(mocks.mockCreatedFile);
   });
 
   afterEach(() => {
@@ -153,8 +153,8 @@ describe('UploaderApp', () => {
         await vi.runAllTimersAsync();
       });
 
-      // Assert — createFileAsync was called with the idb:// url as 4th argument
-      expect(mocks.mockCreateFileAsync).toHaveBeenCalledWith(
+      // Assert — createFile was called with the idb:// url as 4th argument
+      expect(mocks.mockCreateFile).toHaveBeenCalledWith(
         'wallpaper.jpg',
         '',
         null,

@@ -50,8 +50,8 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
 
   const closeWindow = useDesktopStore(state => state.closeWindow);
   const resizeWindow = useDesktopStore(state => state.resizeWindow);
-  const createFileAsync = useDesktopStore(state => state.createFileAsync);
-  const createFolderAsync = useDesktopStore(state => state.createFolderAsync);
+  const createFile = useDesktopStore(state => state.createFile);
+  const createFolder = useDesktopStore(state => state.createFolder);
   const addNotification = useDesktopStore(state => state.addNotification);
   const fsNodes = useDesktopStore(state => state.fsNodes);
   const windowWidth = useDesktopStore(
@@ -85,7 +85,7 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
     closeWindow(win!.id);
 
     if (mode === 'folder') {
-      createFolderAsync(itemName, itemParentId, itemIconName, itemIconColor).catch(error => {
+      createFolder(itemName, itemParentId, itemIconName, itemIconColor).catch(error => {
         console.error('Failed to create folder:', error);
         addNotification({
           id: `create-folder-error-${Date.now()}`,
@@ -95,7 +95,7 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
         });
       });
     } else {
-      createFileAsync(itemName, '', itemParentId).catch(error => {
+      createFile(itemName, '', itemParentId).catch(error => {
         console.error('Failed to create file:', error);
         addNotification({
           id: `create-file-error-${Date.now()}`,

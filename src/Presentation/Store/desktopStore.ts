@@ -45,10 +45,11 @@ function createFileSystemAdapter() {
 
 export const fileSystem = createFileSystemAdapter();
 export const clearFileSystem = async () => {
-  await fileSystem.clearAll?.();
+  await fileSystem.clearAll();
 };
+/** Sync reset for tests — clears in-memory state immediately, async DB flush follows. */
 export const resetFileSystem = () => {
-  fileSystem.reset?.();
+  fileSystem.clearAll().catch(() => {});
 };
 export const resetWindowManager = () => windowManager.reset();
 
@@ -60,8 +61,7 @@ export const resetWindowManager = () => windowManager.reset();
  */
 export async function resolveFileUrl(url: string, signal?: AbortSignal): Promise<string> {
   if (url.startsWith('idb://')) {
-    const hash = url.slice('idb://'.length);
-    const blob = await fileSystem.getBlob(hash);
+    const blob = await fileSystem.getBlob(url);
     return blob ? blob.text() : '';
   }
   // If URL already starts with http or /, use it directly
@@ -335,37 +335,8 @@ export const useDesktopStore = create<DesktopState>()(
         }
       },
 
-      createFile: (name, content, parentId, url) => {
-        const file = fileSystem.createFile(name, content, parentId, url);
-        set({ fsNodes: fileSystem.getAllNodes() });
-
-        // Sync to desktop if file is in Desktop folder
-        const desktopFolderId = getDesktopFolderId();
-        if (parentId && parentId === desktopFolderId) {
-          const { icons } = get();
-          if (!icons.some(ic => ic.name === file.name)) {
-            set({
-              icons: appendDesktopIcon(
-                icons,
-                {
-                  name: file.name,
-                  icon: '📄',
-                  appId: getAppIdForMime(file.mimeType),
-                  nodeId: file.id,
-                },
-                get().viewportHeight,
-              ),
-            });
-          }
-        }
-
-        return file;
-      },
-
-      createFileAsync: async (name, content, parentId, url) => {
-        const file = fileSystem.createFileAsync
-          ? await fileSystem.createFileAsync(name, content, parentId, url)
-          : fileSystem.createFile(name, content, parentId, url);
+      createFile: async (name: string, content: string, parentId: string | null, url?: string) => {
+        const file = await fileSystem.createFile(name, content, parentId, url);
 
         const desktopFolderId = getDesktopFolderId();
         const { icons, viewportHeight } = get();
@@ -386,39 +357,13 @@ export const useDesktopStore = create<DesktopState>()(
         return file;
       },
 
-      createFolder: (name, parentId, iconName, iconColor) => {
-        const folder = fileSystem.createFolder(name, parentId, iconName, iconColor);
-        set({ fsNodes: fileSystem.getAllNodes() });
-
-        // Sync to desktop if folder is in Desktop/
-        const desktopFolderId = getDesktopFolderId();
-        if (parentId && parentId === desktopFolderId) {
-          const { icons } = get();
-          if (!icons.some(ic => ic.name === folder.name)) {
-            set({
-              icons: appendDesktopIcon(
-                icons,
-                {
-                  name: folder.name,
-                  icon: '📁',
-                  iconName: folder.iconName,
-                  iconColor: folder.iconColor,
-                  appId: 'files',
-                  nodeId: folder.id,
-                },
-                get().viewportHeight,
-              ),
-            });
-          }
-        }
-
-        return folder;
-      },
-
-      createFolderAsync: async (name, parentId, iconName, iconColor) => {
-        const folder = fileSystem.createFolderAsync
-          ? await fileSystem.createFolderAsync(name, parentId, iconName, iconColor)
-          : fileSystem.createFolder(name, parentId, iconName, iconColor);
+      createFolder: async (
+        name: string,
+        parentId: string | null,
+        iconName?: string,
+        iconColor?: string,
+      ) => {
+        const folder = await fileSystem.createFolder(name, parentId, iconName, iconColor);
 
         const desktopFolderId = getDesktopFolderId();
         const { icons, viewportHeight } = get();
@@ -441,14 +386,14 @@ export const useDesktopStore = create<DesktopState>()(
         return folder;
       },
 
-      updateFile: (id, content) => {
-        fileSystem.updateFile(id, content);
+      updateFile: async (id: string, content: string) => {
+        await fileSystem.updateFile(id, content);
         set({ fsNodes: fileSystem.getAllNodes() });
       },
 
-      deleteNode: id => {
+      deleteNode: async (id: string) => {
         const node = fileSystem.getNode(id);
-        fileSystem.delete(id);
+        await fileSystem.delete(id);
         set({ fsNodes: fileSystem.getAllNodes() });
 
         // Remove desktop icon if deleted node was in Desktop/
@@ -462,8 +407,8 @@ export const useDesktopStore = create<DesktopState>()(
         }
       },
 
-      moveNode: (id, newParentId) => {
-        fileSystem.move(id, newParentId);
+      moveNode: async (id: string, newParentId: string | null) => {
+        await fileSystem.move(id, newParentId);
         set({ fsNodes: fileSystem.getAllNodes() });
       },
 

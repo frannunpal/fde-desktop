@@ -24,7 +24,6 @@ describe('DockerFileSystemAdapter - Contract Tests', () => {
       return new DockerFileSystemAdapter();
     },
     {
-      skipAsync: false,
       skipClear: true,
       skipManifest: true,
     },
@@ -50,95 +49,65 @@ describe('DockerFileSystemAdapter', () => {
             { name: 'folder', path: '/folder', type: 'directory' },
           ]),
       });
+      // second call for readdir on the subdirectory
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
 
       const { DockerFileSystemAdapter } = await import('./DockerFileSystemAdapter');
       const adapter = new DockerFileSystemAdapter();
-      await adapter.initialize?.();
+      await adapter.initialize();
 
       expect(mockFetch).toHaveBeenCalledWith('/api/fs?action=readdir&path=/');
     });
 
     it('posts file content on createFile', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve([]),
-      });
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
 
       const { DockerFileSystemAdapter } = await import('./DockerFileSystemAdapter');
       const adapter = new DockerFileSystemAdapter();
-      await adapter.initialize?.();
+      await adapter.initialize();
 
       vi.clearAllMocks();
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
 
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ path: '/test.txt', content: 'hello' }),
-      });
-
-      adapter.createFile('test.txt', 'hello', null);
+      await adapter.createFile('test.txt', 'hello', null);
 
       expect(mockFetch).toHaveBeenCalled();
     });
 
-    it('handles API errors gracefully', async () => {
+    it('handles API errors gracefully on initialize', async () => {
       mockFetch.mockRejectedValue(new Error('Network error'));
 
       const { DockerFileSystemAdapter } = await import('./DockerFileSystemAdapter');
       const adapter = new DockerFileSystemAdapter();
 
-      await expect(adapter.initialize?.()).resolves.not.toThrow();
+      await expect(adapter.initialize()).resolves.not.toThrow();
     });
   });
 
   describe('clearAll', () => {
     it('clears all nodes', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve([]),
-      });
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
 
       const { DockerFileSystemAdapter } = await import('./DockerFileSystemAdapter');
       const adapter = new DockerFileSystemAdapter();
-      await adapter.initialize?.();
+      await adapter.initialize();
 
-      adapter.createFile('test.txt', 'content', null);
-      adapter.createFolder('Folder', null);
+      await adapter.createFile('test.txt', 'content', null);
+      await adapter.createFolder('Folder', null);
 
-      await adapter.clearAll?.();
+      await adapter.clearAll();
 
-      expect(adapter.isEmpty?.()).toBe(true);
-    });
-  });
-
-  describe('reset', () => {
-    it('resets adapter state', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve([]),
-      });
-
-      const { DockerFileSystemAdapter } = await import('./DockerFileSystemAdapter');
-      const adapter = new DockerFileSystemAdapter();
-      await adapter.initialize?.();
-
-      adapter.createFile('test.txt', 'content', null);
-      adapter.reset();
-
-      expect(adapter.isReady?.()).toBe(false);
-      expect(adapter.getAllNodes()).toHaveLength(0);
+      expect(adapter.isEmpty()).toBe(true);
     });
   });
 
   describe('Docker-specific functionality', () => {
     it('uses /api/fs endpoint', async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve([]),
-      });
+      mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
 
       const { DockerFileSystemAdapter } = await import('./DockerFileSystemAdapter');
       const adapter = new DockerFileSystemAdapter();
-      await adapter.initialize?.();
+      await adapter.initialize();
 
       expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/fs'));
     });

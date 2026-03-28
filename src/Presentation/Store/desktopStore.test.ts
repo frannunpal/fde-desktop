@@ -7,7 +7,7 @@ import 'fake-indexeddb/auto';
 const localStorageMock = setupDesktopTest();
 
 // Import AFTER stubbing so the store picks up the mock
-const { useDesktopStore, resetFileSystem, resolveFileUrl, fileSystem } =
+const { useDesktopStore, resolveFileUrl, fileSystem } =
   await import('./desktopStore');
 
 const baseWindowInput = {
@@ -184,7 +184,7 @@ describe('desktopStore', () => {
 
     // Seed once before all initFs tests
     beforeEach(async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
       vi.stubGlobal(
@@ -230,39 +230,39 @@ describe('desktopStore', () => {
 
   // ── FileSystem ─────────────────────────────────────────────────────────────
   describe('fileSystem', () => {
-    it('should create a file and expose it in fsNodes', () => {
+    it('should create a file and expose it in fsNodes', async () => {
       // Act
-      useDesktopStore.getState().createFile('readme.txt', 'Hello', null);
+      await useDesktopStore.getState().createFile('readme.txt', 'Hello', null);
 
       // Assert
       expect(useDesktopStore.getState().fsNodes.some(n => n.name === 'readme.txt')).toBe(true);
     });
 
-    it('should create a folder and expose it in fsNodes', () => {
+    it('should create a folder and expose it in fsNodes', async () => {
       // Act
-      useDesktopStore.getState().createFolder('Documents', null);
+      await useDesktopStore.getState().createFolder('Documents', null);
 
       // Assert
       expect(useDesktopStore.getState().fsNodes.some(n => n.name === 'Documents')).toBe(true);
     });
 
-    it('should delete a node and remove it from fsNodes', () => {
+    it('should delete a node and remove it from fsNodes', async () => {
       // Arrange
-      const file = useDesktopStore.getState().createFile('delete-me.txt', '', null);
+      const file = await useDesktopStore.getState().createFile('delete-me.txt', '', null);
 
       // Act
-      useDesktopStore.getState().deleteNode(file.id);
+      await useDesktopStore.getState().deleteNode(file.id);
 
       // Assert
       expect(useDesktopStore.getState().fsNodes.some(n => n.id === file.id)).toBe(false);
     });
 
-    it('should update a file content', () => {
+    it('should update a file content', async () => {
       // Arrange
-      const file = useDesktopStore.getState().createFile('edit.txt', 'original', null);
+      const file = await useDesktopStore.getState().createFile('edit.txt', 'original', null);
 
       // Act
-      useDesktopStore.getState().updateFile(file.id, 'updated');
+      await useDesktopStore.getState().updateFile(file.id, 'updated');
 
       // Assert — no throw is the primary assertion; state sync is a side effect
       expect(useDesktopStore.getState().fsNodes.some(n => n.name === 'edit.txt')).toBe(true);
@@ -274,7 +274,7 @@ describe('desktopStore', () => {
     const fsFetchManifest = { folders: ['Desktop'], files: [] };
 
     beforeEach(async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
       vi.stubGlobal(
@@ -291,12 +291,12 @@ describe('desktopStore', () => {
       expect(desktopFolderId).toBe(desktopFolder?.id);
     });
 
-    it('should create a file inside Desktop/ when using desktopFolderId', () => {
+    it('should create a file inside Desktop/ when using desktopFolderId', async () => {
       // Arrange
       const { desktopFolderId } = useDesktopStore.getState();
 
       // Act — simulate desktop context menu creation
-      useDesktopStore.getState().createFile('notes.txt', '', desktopFolderId);
+      await useDesktopStore.getState().createFile('notes.txt', '', desktopFolderId);
 
       // Assert
       const { fsNodes } = useDesktopStore.getState();
@@ -305,12 +305,12 @@ describe('desktopStore', () => {
       expect(file?.parentId).toBe(desktopFolderId);
     });
 
-    it('should create a folder inside Desktop/ when using desktopFolderId', () => {
+    it('should create a folder inside Desktop/ when using desktopFolderId', async () => {
       // Arrange
       const { desktopFolderId } = useDesktopStore.getState();
 
       // Act
-      useDesktopStore.getState().createFolder('Projects', desktopFolderId);
+      await useDesktopStore.getState().createFolder('Projects', desktopFolderId);
 
       // Assert
       const { fsNodes } = useDesktopStore.getState();
@@ -319,13 +319,13 @@ describe('desktopStore', () => {
       expect(folder?.parentId).toBe(desktopFolderId);
     });
 
-    it('should create a file inside a subfolder when using filesCurrentFolderId', () => {
+    it('should create a file inside a subfolder when using filesCurrentFolderId', async () => {
       // Arrange — create a subfolder to simulate Files app being inside it
       const { desktopFolderId } = useDesktopStore.getState();
-      const subfolder = useDesktopStore.getState().createFolder('Work', desktopFolderId);
+      const subfolder = await useDesktopStore.getState().createFolder('Work', desktopFolderId);
 
       // Act — simulate Files app context menu creation
-      useDesktopStore.getState().createFile('report.txt', '', subfolder.id);
+      await useDesktopStore.getState().createFile('report.txt', '', subfolder.id);
 
       // Assert
       const { fsNodes } = useDesktopStore.getState();
@@ -334,62 +334,62 @@ describe('desktopStore', () => {
       expect(file?.parentId).not.toBe(desktopFolderId);
     });
 
-    it('should NOT create desktop icon for files created outside Desktop/', () => {
+    it('should NOT create desktop icon for files created outside Desktop/', async () => {
       // Arrange — file created at root (null parentId) as the bug did
       const iconsBefore = useDesktopStore.getState().icons.length;
 
       // Act
-      useDesktopStore.getState().createFile('orphan.txt', '', null);
+      await useDesktopStore.getState().createFile('orphan.txt', '', null);
 
       // Assert — no new desktop icon added
       expect(useDesktopStore.getState().icons).toHaveLength(iconsBefore);
     });
 
-    it('should create a desktop icon for files created inside Desktop/', () => {
+    it('should create a desktop icon for files created inside Desktop/', async () => {
       // Arrange
       const { desktopFolderId } = useDesktopStore.getState();
       const iconsBefore = useDesktopStore.getState().icons.length;
 
       // Act
-      useDesktopStore.getState().createFile('readme.txt', '', desktopFolderId);
+      await useDesktopStore.getState().createFile('readme.txt', '', desktopFolderId);
 
       // Assert
       expect(useDesktopStore.getState().icons).toHaveLength(iconsBefore + 1);
       expect(useDesktopStore.getState().icons.some(ic => ic.name === 'readme.txt')).toBe(true);
     });
 
-    it('should create a desktop icon for folders created inside Desktop/', () => {
+    it('should create a desktop icon for folders created inside Desktop/', async () => {
       // Arrange
       const { desktopFolderId } = useDesktopStore.getState();
       const iconsBefore = useDesktopStore.getState().icons.length;
 
       // Act
-      useDesktopStore.getState().createFolder('Projects', desktopFolderId);
+      await useDesktopStore.getState().createFolder('Projects', desktopFolderId);
 
       // Assert
       expect(useDesktopStore.getState().icons).toHaveLength(iconsBefore + 1);
       expect(useDesktopStore.getState().icons.some(ic => ic.name === 'Projects')).toBe(true);
     });
 
-    it('should NOT create desktop icon for folders created outside Desktop/', () => {
+    it('should NOT create desktop icon for folders created outside Desktop/', async () => {
       // Arrange
       const iconsBefore = useDesktopStore.getState().icons.length;
 
       // Act
-      useDesktopStore.getState().createFolder('orphan', null);
+      await useDesktopStore.getState().createFolder('orphan', null);
 
       // Assert
       expect(useDesktopStore.getState().icons).toHaveLength(iconsBefore);
     });
 
-    it('should remove desktop icon when a folder in Desktop/ is deleted', () => {
+    it('should remove desktop icon when a folder in Desktop/ is deleted', async () => {
       // Arrange
       const { desktopFolderId } = useDesktopStore.getState();
-      const folder = useDesktopStore.getState().createFolder('ToDelete', desktopFolderId);
+      const folder = await useDesktopStore.getState().createFolder('ToDelete', desktopFolderId);
       const iconsBefore = useDesktopStore.getState().icons.length;
 
       // Act
-      useDesktopStore.getState().deleteNode(folder.id);
+      await useDesktopStore.getState().deleteNode(folder.id);
 
       // Assert
       expect(useDesktopStore.getState().icons).toHaveLength(iconsBefore - 1);
@@ -405,9 +405,9 @@ describe('desktopStore', () => {
       expect(clipboard.action).toBeNull();
     });
 
-    it('should copy nodes to clipboard', () => {
+    it('should copy nodes to clipboard', async () => {
       // Arrange
-      const file = useDesktopStore.getState().createFile('copy-test.txt', 'content', null);
+      const file = await useDesktopStore.getState().createFile('copy-test.txt', 'content', null);
 
       // Act
       useDesktopStore.getState().copyToClipboard([file]);
@@ -419,9 +419,9 @@ describe('desktopStore', () => {
       expect(clipboard.action).toBe('copy');
     });
 
-    it('should cut nodes to clipboard', () => {
+    it('should cut nodes to clipboard', async () => {
       // Arrange
-      const file = useDesktopStore.getState().createFile('cut-test.txt', 'content', null);
+      const file = await useDesktopStore.getState().createFile('cut-test.txt', 'content', null);
 
       // Act
       useDesktopStore.getState().cutToClipboard([file]);
@@ -433,9 +433,9 @@ describe('desktopStore', () => {
       expect(clipboard.action).toBe('cut');
     });
 
-    it('should clear clipboard', () => {
+    it('should clear clipboard', async () => {
       // Arrange
-      const file = useDesktopStore.getState().createFile('clear-test.txt', 'content', null);
+      const file = await useDesktopStore.getState().createFile('clear-test.txt', 'content', null);
       useDesktopStore.getState().copyToClipboard([file]);
 
       // Act
@@ -450,13 +450,13 @@ describe('desktopStore', () => {
 
   // ── Move Node ───────────────────────────────────────────────────────────────
   describe('moveNode', () => {
-    it('should move a file to a different folder', () => {
+    it('should move a file to a different folder', async () => {
       // Arrange
-      const targetFolder = useDesktopStore.getState().createFolder('Target', null);
-      const file = useDesktopStore.getState().createFile('movable.txt', 'content', null);
+      const targetFolder = await useDesktopStore.getState().createFolder('Target', null);
+      const file = await useDesktopStore.getState().createFile('movable.txt', 'content', null);
 
       // Act
-      useDesktopStore.getState().moveNode(file.id, targetFolder.id);
+      await useDesktopStore.getState().moveNode(file.id, targetFolder.id);
 
       // Assert
       const { fsNodes } = useDesktopStore.getState();
@@ -464,13 +464,13 @@ describe('desktopStore', () => {
       expect(movedFile?.parentId).toBe(targetFolder.id);
     });
 
-    it('should move a file to root (null parentId)', () => {
+    it('should move a file to root (null parentId)', async () => {
       // Arrange
-      const folder = useDesktopStore.getState().createFolder('Source', null);
-      const file = useDesktopStore.getState().createFile('to-root.txt', 'content', folder.id);
+      const folder = await useDesktopStore.getState().createFolder('Source', null);
+      const file = await useDesktopStore.getState().createFile('to-root.txt', 'content', folder.id);
 
       // Act
-      useDesktopStore.getState().moveNode(file.id, null);
+      await useDesktopStore.getState().moveNode(file.id, null);
 
       // Assert
       const { fsNodes } = useDesktopStore.getState();
@@ -478,14 +478,14 @@ describe('desktopStore', () => {
       expect(movedFile?.parentId).toBeNull();
     });
 
-    it('should remove file from old parent children array', () => {
+    it('should remove file from old parent children array', async () => {
       // Arrange
-      const oldFolder = useDesktopStore.getState().createFolder('OldParent', null);
-      const newFolder = useDesktopStore.getState().createFolder('NewParent', null);
-      const file = useDesktopStore.getState().createFile('move-child.txt', 'content', oldFolder.id);
+      const oldFolder = await useDesktopStore.getState().createFolder('OldParent', null);
+      const newFolder = await useDesktopStore.getState().createFolder('NewParent', null);
+      const file = await useDesktopStore.getState().createFile('move-child.txt', 'content', oldFolder.id);
 
       // Act
-      useDesktopStore.getState().moveNode(file.id, newFolder.id);
+      await useDesktopStore.getState().moveNode(file.id, newFolder.id);
 
       // Assert
       const { fsNodes } = useDesktopStore.getState();
@@ -500,7 +500,7 @@ describe('desktopStore', () => {
   // ── initFs - file icon appId assignment ───────────────────────────────────────
   describe('initFs - file icon appId assignment', () => {
     beforeEach(async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
@@ -575,7 +575,7 @@ describe('desktopStore', () => {
   // ── initFs - SHA versioning ───────────────────────────────────────────────────
   describe('initFs - SHA versioning', () => {
     it('should seed filesystem and save SHA on first visit', async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
@@ -595,7 +595,7 @@ describe('desktopStore', () => {
     });
 
     it('should not modify filesystem when SHA matches', async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
@@ -617,7 +617,7 @@ describe('desktopStore', () => {
     });
 
     it('should merge new files when SHA changes', async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
@@ -648,7 +648,7 @@ describe('desktopStore', () => {
         vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifestV2) }),
       );
 
-      fileSystem.reset();
+      await fileSystem.clearAll();
       (fileSystem as unknown as { ready: boolean }).ready = false;
       useDesktopStore.setState({ isFsReady: false });
 
@@ -661,7 +661,7 @@ describe('desktopStore', () => {
     });
 
     it('should handle manifest without SHA field', async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
@@ -685,7 +685,7 @@ describe('desktopStore', () => {
     const TASKBAR_HEIGHT = 48;
 
     beforeEach(async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], viewportHeight: 800, fsNodes: [], isFsReady: false });
 
@@ -1035,11 +1035,11 @@ describe('desktopStore', () => {
       const result = await resolveFileUrl('idb://abc123');
 
       // Assert
-      expect(fileSystem.getBlob).toHaveBeenCalledWith('abc123');
+      expect(fileSystem.getBlob).toHaveBeenCalledWith('idb://abc123');
       expect(result).toBe('# Hello');
     });
 
-    it('extracts hash without leading slash', async () => {
+    it('passes full idb:// URL to getBlob (no slash stripping)', async () => {
       // Arrange
       vi.spyOn(fileSystem, 'getBlob').mockResolvedValue(null);
 
@@ -1047,8 +1047,8 @@ describe('desktopStore', () => {
       await resolveFileUrl('idb://somehash');
 
       // Assert
-      expect(fileSystem.getBlob).toHaveBeenCalledWith('somehash');
-      expect(fileSystem.getBlob).not.toHaveBeenCalledWith('/somehash');
+      expect(fileSystem.getBlob).toHaveBeenCalledWith('idb://somehash');
+      expect(fileSystem.getBlob).not.toHaveBeenCalledWith('somehash');
     });
 
     it('returns empty string when blob is not found', async () => {
@@ -1124,7 +1124,7 @@ describe('desktopStore', () => {
     const fsFetchManifest = { folders: ['Desktop'], files: [] };
 
     beforeEach(async () => {
-      resetFileSystem();
+      await fileSystem.clearAll();
       indexedDB.deleteDatabase('fran-desktop-fs');
       useDesktopStore.setState({ icons: [], viewportHeight: 800, fsNodes: [], isFsReady: false });
       vi.stubGlobal(
@@ -1152,10 +1152,10 @@ describe('desktopStore', () => {
       expect(reordered[2].appId).toBe('welcome');
     });
 
-    it('should keep file icons after app icons', () => {
+    it('should keep file icons after app icons', async () => {
       // Arrange
       const { desktopFolderId } = useDesktopStore.getState();
-      useDesktopStore.getState().createFile('test.txt', 'content', desktopFolderId);
+      await useDesktopStore.getState().createFile('test.txt', 'content', desktopFolderId);
 
       const beforeReorder = useDesktopStore.getState().icons;
       const fileIconBefore = beforeReorder.find(ic => ic.nodeId);

@@ -3,6 +3,7 @@ import { Button, Group, Stack, Box, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 import { clearBrowserData } from '@shared/Utils/clearBrowserData';
+import { resetDockerWorkspace } from '@shared/Utils/resetDockerWorkspace';
 
 const ResetSettings: FC = () => {
   const { t } = useTranslation('settings');
@@ -17,11 +18,13 @@ const ResetSettings: FC = () => {
   }, []);
 
   const handleConfirmReset = useCallback(async () => {
+    await resetDockerWorkspace();
     await clearBrowserData();
     window.location.reload();
   }, []);
 
   const handleKeepFiles = useCallback(async () => {
+    await resetDockerWorkspace();
     await clearBrowserData({ keepIndexedDB: true });
     window.location.reload();
   }, []);

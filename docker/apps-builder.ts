@@ -209,14 +209,51 @@ function discoverApps(): AppEntry[] {
   return apps;
 }
 
-function generateViteConfig(appId: string, outputDir: string): string {
-  return `import { defineConfig } from 'vite';
+export type Framework = 'vue' | 'react' | 'preact' | 'svelte' | 'vanilla';
+
+export function detectFramework(appDir: string): Framework {
+  const pkgPath = join(appDir, 'package.json');
+  if (!existsSync(pkgPath)) return 'vanilla';
+  try {
+    const { dependencies = {}, devDependencies = {} } = JSON.parse(readFileSync(pkgPath, 'utf-8'));
+    const deps: Record<string, string> = { ...dependencies, ...devDependencies };
+    if (deps['vue']) return 'vue';
+    if (deps['preact']) return 'preact';
+    if (deps['react'] || deps['react-dom']) return 'react';
+    if (deps['svelte']) return 'svelte';
+  } catch {
+    // invalid package.json — treat as vanilla
+  }
+  return 'vanilla';
+}
+
+export function generateViteConfig(appId: string, outputDir: string, framework: Framework = 'vanilla'): string {
+  const frameworkImport: Record<Framework, string> = {
+    vue: "import vue from '@vitejs/plugin-vue';",
+    react: "import react from '@vitejs/plugin-react';",
+    preact: "import preact from '@preact/preset-vite';",
+    svelte: "import { svelte } from '@sveltejs/vite-plugin-svelte';",
+    vanilla: '',
+  };
+  const frameworkPlugin: Record<Framework, string> = {
+    vue: '    vue(),',
+    react: '    react(),',
+    preact: '    preact(),',
+    svelte: '    svelte(),',
+    vanilla: '',
+  };
+
+  const fwImport = frameworkImport[framework];
+  const fwPlugin = frameworkPlugin[framework];
+  const pluginsSection = fwPlugin
+    ? `\n    // @ts-expect-error - Vite version compatibility\n    cssInjectedByJsPlugin(),\n${fwPlugin}`
+    : `\n    // @ts-expect-error - Vite version compatibility\n    cssInjectedByJsPlugin(),`;
+
+  return `${fwImport ? fwImport + '\n' : ''}import { defineConfig } from 'vite';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 
 export default defineConfig({
-  plugins: [
-    // @ts-expect-error - Vite version compatibility
-    cssInjectedByJsPlugin(),
+  plugins: [${pluginsSection}
   ],
   build: {
     outDir: '${outputDir}',
@@ -255,8 +292,9 @@ function buildApp(app: AppEntry): boolean {
 
   // Generate vite.config.ts if missing
   if (!app.hasViteConfig) {
-    info(`Generating vite.config.ts for ${app.id}...`);
-    const config = generateViteConfig(app.id, outputDir);
+    const framework = detectFramework(app.dir);
+    info(`Generating vite.config.ts for ${app.id} (framework: ${framework})...`);
+    const config = generateViteConfig(app.id, outputDir, framework);
     writeFileSync(join(app.dir, 'vite.config.ts'), config);
   }
 
