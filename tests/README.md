@@ -2,23 +2,92 @@
 
 This directory contains all Playwright tests organized by type.
 
+## Environment Classification Guide
+
+### Docker-only tests (`tests/docker/`)
+
+Require a running Docker container with the Node.js server and `/app/workspace` mounted. They test server-side filesystem persistence via `/api/*` endpoints.
+
+| Test | Why Docker-only |
+|------|----------------|
+| `runtime.docker.spec.ts` | Verifies `__IN_DOCKER__` flag, `/api/runtime`, WebSocket PTY — Docker infrastructure |
+| `code-server.docker.spec.ts` | code-server start/stop/proxy — only available in Docker |
+| `hmr.docker.spec.ts` | WebSocket `/api/hmr` — only in Docker |
+| `file-management.docker.spec.ts` | Filesystem persistence across reloads requires server |
+| `file-navigation.docker.spec.ts` | Folder navigation with server-persisted folders |
+| `file-icons.docker.spec.ts` | Icon persistence across reloads requires server |
+| `uploader.docker.spec.ts` | Upload + server persistence via `/api/fs` |
+
+### Web-only tests (`tests/e2e/`, `tests/integration/`, `tests/visual/`, `tests/accessibility/`)
+
+Run against `http://localhost:5173` (dev server). Use IndexedDB/in-memory filesystem. No Docker required.
+
+- **E2E**: Window management, desktop icons, clipboard, launcher, image viewer zoom, notes/settings dirty state, sort, taskbar, viewport resize, welcome app, uploader (IndexedDB)
+- **Integration**: File creation/save flows, notepad, fs-manifest validation
+- **Visual**: UI snapshots for apps, desktop, settings
+- **Accessibility**: ARIA, keyboard navigation
+
+### Both environments (same feature, different filesystem backend)
+
+| Feature | Web test | Docker test |
+|---------|----------|-------------|
+| Clipboard copy/cut/paste | `clipboard-operations.e2e.spec.ts` | `file-clipboard.docker.spec.ts` |
+| Files open in correct app | `file-management.e2e.spec.ts` | `file-seed.docker.spec.ts` |
+| Uploader app | `uploader.e2e.spec.ts` | `uploader.docker.spec.ts` |
+| File operations (delete/copy/move) | `file-creation.integration.spec.ts` | `file-operations.docker.spec.ts` |
+| Terminal visual | `apps.visual.spec.ts` (not-supported state) | `terminal.visual.docker.spec.ts` (xterm running) |
+
+The web versions test the IndexedDB filesystem (client-side, no persistence across hard reloads). The Docker versions test the server-side filesystem with true persistence.
+
+> **Terminal visual tests split by design**: In web mode the terminal renders a "not available" notice (`[data-testid="terminal-not-supported"]`); in Docker it renders the real XTerm instance. Both states need separate visual coverage.
+
 ## Structure
 
 ```
 tests/
-├── e2e/                    # End-to-end functional tests
-│   ├── desktop.spec.ts     # Desktop interactions
-│   ├── file-management.spec.ts  # File operations
-│   └── window-management.spec.ts # Window operations
+├── e2e/                    # End-to-end functional tests (Web/IndexedDB)
+│   ├── clipboard-operations.e2e.spec.ts
+│   ├── desktop.e2e.spec.ts
+│   ├── desktop-icons.e2e.spec.ts
+│   ├── dos-emulator.e2e.spec.ts
+│   ├── file-management.e2e.spec.ts
+│   ├── image-viewer-zoom.e2e.spec.ts
+│   ├── launcher-folders.e2e.spec.ts
+│   ├── notes-dirty-state.e2e.spec.ts
+│   ├── settings-dirty-state.e2e.spec.ts
+│   ├── sort-icons.e2e.spec.ts
+│   ├── taskbar-context-menu.e2e.spec.ts
+│   ├── uploader.e2e.spec.ts
+│   ├── viewport-resize.e2e.spec.ts
+│   ├── welcome-app.e2e.spec.ts
+│   └── window-management.e2e.spec.ts
+├── docker/                 # Server-side filesystem tests (Docker required)
+│   ├── code-server.docker.spec.ts
+│   ├── file-clipboard.docker.spec.ts
+│   ├── file-icons.docker.spec.ts
+│   ├── file-management.docker.spec.ts
+│   ├── file-navigation.docker.spec.ts
+│   ├── file-operations.docker.spec.ts
+│   ├── file-seed.docker.spec.ts
+│   ├── hmr.docker.spec.ts
+│   ├── runtime.docker.spec.ts
+│   ├── terminal.visual.docker.spec.ts
+│   └── uploader.docker.spec.ts
 ├── accessibility/          # Accessibility tests
-│   └── a11y.spec.ts        # ARIA, keyboard navigation
-├── integration/            # Integration tests
-│   ├── file-creation.spec.ts   # File creation flows
-│   ├── file-save.spec.ts       # Save operations
-│   └── notepad.spec.ts         # Notepad integration
-└── visual/                 # Visual regression tests
-    ├── desktop/            # Desktop visuals
-    └── apps/               # App visuals
+│   └── a11y.a11y.spec.ts
+├── integration/            # UI integration tests (Web/IndexedDB)
+│   ├── file-creation.integration.spec.ts
+│   ├── file-save.integration.spec.ts
+│   ├── fs-manifest.integration.spec.ts
+│   └── notepad.integration.spec.ts
+├── visual/                 # Visual regression snapshots (Web only)
+│   ├── apps/
+│   └── desktop/
+└── helpers/                # Shared test utilities
+    ├── desktop-helpers.ts
+    ├── docker-helpers.ts   # Docker-specific API helpers
+    ├── e2e-helpers.ts
+    └── fs-helpers.ts
 ```
 
 ## Running Tests

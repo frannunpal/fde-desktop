@@ -63,13 +63,6 @@ const WallpaperSettings: FC = () => {
   return (
     <SettingsSection title={t('wallpaper.title')}>
       <div>
-        <TextInput
-          label={t('wallpaper.wallpaperType')}
-          size="sm"
-          mb="xs"
-          readOnly
-          value={t('wallpaper.staticImage')}
-        />
         <SegmentedControl
           value={wallpaperModule}
           onChange={setWallpaperModule}

@@ -39,17 +39,17 @@ test.describe('Apps Visual Tests', () => {
     await expect(filesWindow).toHaveScreenshot('files-app.png');
   });
 
-  test.skip('terminal app visual snapshot', async ({ page }) => {
+  test('terminal not-supported state (web)', async ({ page }) => {
     await openAppFromLauncher(page, 'terminal');
 
     const terminalWindow = page.locator('[data-testid="window-terminal"]');
     await expect(terminalWindow).toBeVisible({ timeout: 5000 });
+
+    const notSupported = terminalWindow.locator('[data-testid="terminal-not-supported"]');
+    await expect(notSupported).toBeVisible({ timeout: 3000 });
     await page.waitForTimeout(500);
 
-    const emptyState = terminalWindow.locator('[data-testid="app-empty-state"]');
-    await expect(emptyState).toBeVisible({ timeout: 3000 });
-
-    await expect(terminalWindow).toHaveScreenshot('terminal-app.png');
+    await expect(terminalWindow).toHaveScreenshot('terminal-not-supported.png');
   });
 
   test('launcher menu visual snapshot', async ({ page }) => {

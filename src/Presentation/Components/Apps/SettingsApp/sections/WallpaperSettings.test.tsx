@@ -41,10 +41,11 @@ describe('WallpaperSettings', () => {
       wallpaperModule: 'default',
     });
   });
+  const placeholderImageUrl = 'https://placeholdit.com/600x400/dddddd/999999';
 
   it('renders wallpaper module selector', () => {
     render(<WallpaperSettings />, { wrapper });
-    expect(screen.getByText('settings:wallpaper.wallpaperType')).toBeInTheDocument();
+    expect(screen.getByText('settings:wallpaper.title')).toBeInTheDocument();
     expect(
       screen.getByRole('radio', { name: 'settings:wallpaper.staticImage' }),
     ).toBeInTheDocument();
@@ -93,15 +94,15 @@ describe('WallpaperSettings', () => {
   it('calls setWallpaper with URL input', () => {
     render(<WallpaperSettings />, { wrapper });
 
-    const input = screen.getByPlaceholderText('https://example.com/image.jpg');
-    fireEvent.change(input, { target: { value: 'https://example.com/test.jpg' } });
+    const input = screen.getByPlaceholderText('https://example.com/image.jpg'.toString());
+    fireEvent.change(input, { target: { value: placeholderImageUrl } });
     fireEvent.click(screen.getByRole('button', { name: /common:actions.apply/i }));
 
-    expect(useSettingsStore.getState().wallpaper).toBe('https://example.com/test.jpg');
+    expect(useSettingsStore.getState().wallpaper).toBe(placeholderImageUrl);
   });
 
   it('resets wallpaper when clicking reset button', () => {
-    useSettingsStore.getState().setWallpaper('https://example.com/test.jpg');
+    useSettingsStore.getState().setWallpaper(placeholderImageUrl);
     render(<WallpaperSettings />, { wrapper });
 
     fireEvent.click(screen.getByRole('button', { name: /settings:wallpaper.resetToDefault/i }));
@@ -110,10 +111,39 @@ describe('WallpaperSettings', () => {
   });
 
   it('shows current wallpaper in preview when set', () => {
-    useSettingsStore.getState().setWallpaper('https://example.com/custom.jpg');
+    useSettingsStore.getState().setWallpaper(placeholderImageUrl);
     render(<WallpaperSettings />, { wrapper });
 
     const preview = screen.getByAltText('settings:wallpaper.wallpaperPreview') as HTMLImageElement;
-    expect(preview.src).toBe('https://example.com/custom.jpg');
+    expect(preview.src).toBe(placeholderImageUrl);
+  });
+
+  it('sets wallpaper from placeholder URL via URL input', () => {
+    // Arrange
+    const placeholderUrl = placeholderImageUrl;
+    render(<WallpaperSettings />, { wrapper });
+
+    // Act
+    const input = screen.getByPlaceholderText('https://example.com/image.jpg');
+    fireEvent.change(input, { target: { value: placeholderUrl } });
+    fireEvent.click(screen.getByRole('button', { name: /common:actions.apply/i }));
+
+    // Assert
+    expect(useSettingsStore.getState().wallpaper).toBe(placeholderUrl);
+  });
+
+  it('shows placeholder URL as wallpaper preview src after applying', () => {
+    // Arrange
+    const placeholderUrl = placeholderImageUrl;
+    render(<WallpaperSettings />, { wrapper });
+
+    // Act
+    const input = screen.getByPlaceholderText('https://example.com/image.jpg');
+    fireEvent.change(input, { target: { value: placeholderUrl } });
+    fireEvent.click(screen.getByRole('button', { name: /common:actions.apply/i }));
+
+    // Assert — preview img src updates to the applied URL
+    const preview = screen.getByAltText('settings:wallpaper.wallpaperPreview') as HTMLImageElement;
+    expect(preview.src).toBe(placeholderUrl);
   });
 });

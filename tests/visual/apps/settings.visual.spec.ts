@@ -28,6 +28,29 @@ test.describe('Settings Visual', () => {
     await expect(menuBar).toHaveScreenshot('settings-menubar-clean.png');
   });
 
+  test('wallpaper preview updates after applying placeholder URL', async ({ page }) => {
+    await openAppFromLauncher(page, 'settings');
+
+    const settingsWindow = page.locator('[data-testid="window-settings"]');
+    await expect(settingsWindow).toBeVisible({ timeout: 5000 });
+
+    // Navigate to Wallpaper section via sidebar (aria-label="Wallpaper")
+    await settingsWindow.locator('nav[aria-label="Settings sections"] button[aria-label="Wallpaper"]').click();
+    await page.waitForTimeout(300);
+
+    // Enter the placeholder URL and apply
+    const urlInput = settingsWindow.getByPlaceholder('https://example.com/image.jpg');
+    await urlInput.fill('https://placeholdit.com/600x400/dddddd/999999');
+    await settingsWindow.getByRole('button', { name: /apply/i }).click();
+
+    // Wait for the preview img to load the new src
+    const preview = settingsWindow.locator('img[alt]').first();
+    await expect(preview).toHaveAttribute('src', 'https://placeholdit.com/600x400/dddddd/999999');
+    await page.waitForTimeout(1000);
+
+    await expect(settingsWindow).toHaveScreenshot('settings-wallpaper-url-applied.png');
+  });
+
   test('settings window with dirty indicator', async ({ page }) => {
     await openAppFromLauncher(page, 'settings');
 

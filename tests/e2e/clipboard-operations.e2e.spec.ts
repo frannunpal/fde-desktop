@@ -1,11 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {
-  setupE2eTest,
-  waitForFilesAppFolders,
-  waitForContextMenu,
-  waitForClipboardContent,
-  waitForClipboardEmpty,
-} from '../helpers/e2e-helpers';
+import { setupE2eTest, waitForFilesAppFolders, waitForContextMenu } from '../helpers/e2e-helpers';
 import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
 
 test.describe('Clipboard Operations E2E Tests', () => {
@@ -129,8 +123,7 @@ test.describe('Clipboard Operations E2E Tests', () => {
   });
 
   test.describe('Clipboard State', () => {
-    // TODO: Fix these tests - clipboard state timing issues
-    test.skip('clipboard is cleared after cut-paste operation', async ({ page }) => {
+    test('clipboard is cleared after cut-paste operation', async ({ page }) => {
       await navigateToDocuments(page);
 
       const filesWindow = page.locator('[data-testid="window-files"]');
@@ -143,32 +136,27 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await waitForContextMenu(page);
       const cutOption = page.getByRole('menuitem', { name: /cut/i }).first();
       await cutOption.click();
-      await expect(page.getByRole('menuitem', { name: /cut/i })).not.toBeVisible({ timeout: 3000 });
-
-      // Wait for clipboard to have content
-      await waitForClipboardContent(page);
+      await expect(page.getByRole('menuitem', { name: /cut/i })).not.toBeVisible({
+        timeout: 3000,
+      });
 
       const desktop = page.locator('[data-testid="desktop-area"]');
       await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
       await waitForContextMenu(page);
+      // Paste should be available after cut
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
-      await expect(pasteOption).toBeVisible({ timeout: 3000 });
+      await expect(pasteOption).toBeVisible({ timeout: 5000 });
       await pasteOption.click();
-      await expect(page.getByRole('menuitem', { name: /paste/i })).not.toBeVisible({
-        timeout: 3000,
-      });
+      await page.waitForTimeout(1000);
 
-      // Wait for clipboard to be cleared (cut operation clears clipboard after paste)
-      await waitForClipboardEmpty(page);
-
+      // After cut+paste, clipboard should be cleared — Paste no longer appears
       await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
       await waitForContextMenu(page);
       const pasteAfterMove = page.getByRole('menuitem', { name: /paste/i }).first();
-      expect(await pasteAfterMove.isVisible()).toBe(false);
+      await expect(pasteAfterMove).not.toBeVisible({ timeout: 3000 });
     });
 
-    // TODO: Fix this test - clipboard state timing issues
-    test.skip('clipboard persists after copy operation', async ({ page }) => {
+    test('clipboard persists after copy operation', async ({ page }) => {
       await navigateToDocuments(page);
 
       const filesWindow = page.locator('[data-testid="window-files"]');
@@ -185,23 +173,16 @@ test.describe('Clipboard Operations E2E Tests', () => {
         timeout: 3000,
       });
 
-      // Wait for clipboard to have content
-      await waitForClipboardContent(page);
-
       const desktop = page.locator('[data-testid="desktop-area"]');
       await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
       await waitForContextMenu(page);
+      // Paste should be available after copy
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
-      await expect(pasteOption).toBeVisible({ timeout: 3000 });
+      await expect(pasteOption).toBeVisible({ timeout: 5000 });
       await pasteOption.click();
-      await expect(page.getByRole('menuitem', { name: /paste/i })).not.toBeVisible({
-        timeout: 3000,
-      });
       await page.waitForTimeout(500);
 
-      // Clipboard should still have content after copy+paste
-      await waitForClipboardContent(page);
-
+      // After copy+paste, clipboard still has content — Paste remains available
       await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
       await waitForContextMenu(page);
       const pasteAgain = page.getByRole('menuitem', { name: /paste/i }).first();

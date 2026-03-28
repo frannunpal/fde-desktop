@@ -7,7 +7,7 @@ export const TerminalNotSupported: FC = () => {
   const { t } = useTranslation('apps');
 
   return (
-    <Center style={{ width: '100%', height: '100%' }}>
+    <Center data-testid="terminal-not-supported" style={{ width: '100%', height: '100%' }}>
       <Stack align="center" gap="lg" p="xl" maw={400}>
         <Text size="3rem">
           <FcInfo />

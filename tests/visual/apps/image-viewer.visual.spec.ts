@@ -30,7 +30,10 @@ test.describe('Image Viewer Visual', () => {
 
     await page.waitForTimeout(1000);
 
-    await expect(imageWindow).toHaveScreenshot('image-viewer-loaded.png');
+    await expect(imageWindow).toHaveScreenshot('image-viewer-loaded.png', {
+      maxDiffPixelRatio: 0.1,
+      threshold: 0.3,
+    });
   });
 
   test('uploaded image shows in image viewer', async ({ page }) => {

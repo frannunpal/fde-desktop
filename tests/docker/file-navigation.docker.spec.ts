@@ -1,4 +1,18 @@
 import { test, expect } from '@playwright/test';
+import {
+  createFileViaAPI,
+  createFolderViaAPI,
+  reloadAndWait,
+  openFilesApp,
+  navigateToFolderInSidebar,
+  verifyBreadcrumbContains,
+  doubleClickFolderInContent,
+} from '../helpers/docker-helpers';
+
+async function reloadAndOpenFilesApp(page: import('@playwright/test').Page) {
+  await reloadAndWait(page);
+  await openFilesApp(page);
+}
 
 test.describe('Docker: File Navigation', () => {
   test.beforeEach(async ({ page }) => {
@@ -14,77 +28,6 @@ test.describe('Docker: File Navigation', () => {
         .catch(() => {});
     }
   });
-
-  async function closeWelcomeApp(page: import('@playwright/test').Page) {
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-    const isWelcomeVisible = await welcomeWindow.isVisible().catch(() => false);
-    if (isWelcomeVisible) {
-      const closeButton = welcomeWindow.locator('[aria-label="Close"]').first();
-      await closeButton.click().catch(() => {});
-      await page.waitForTimeout(300);
-    }
-  }
-
-  async function createFolderViaAPI(page: import('@playwright/test').Page, name: string) {
-    const response = await page.request.put('http://localhost:5173/api/fs', {
-      headers: { 'Content-Type': 'application/json' },
-      data: { path: `/Desktop/${name}` },
-    });
-    return response.ok();
-  }
-
-  async function createFileViaAPI(
-    page: import('@playwright/test').Page,
-    name: string,
-    content = '',
-  ) {
-    const response = await page.request.post('http://localhost:5173/api/fs', {
-      headers: { 'Content-Type': 'application/json' },
-      data: { path: `/Desktop/${name}`, content },
-    });
-    return response.ok();
-  }
-
-  async function reloadAndOpenFilesApp(page: import('@playwright/test').Page) {
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    await closeWelcomeApp(page);
-    await page.waitForTimeout(800);
-
-    await page.locator('[aria-label="Files"]').dblclick();
-    await page.waitForSelector('[data-testid="window-files"]', { timeout: 10000 });
-    await page.waitForTimeout(500);
-  }
-
-  async function navigateToFolderInSidebar(
-    page: import('@playwright/test').Page,
-    folderName: string,
-  ) {
-    const sidebarNav = page.locator('nav[aria-label="Folder tree"]');
-    await expect(sidebarNav).toBeVisible({ timeout: 5000 });
-    const folderBtn = sidebarNav.getByRole('button', { name: folderName }).first();
-    await expect(folderBtn).toBeVisible({ timeout: 5000 });
-    await folderBtn.click();
-    await page.waitForTimeout(800);
-  }
-
-  async function verifyBreadcrumbContains(page: import('@playwright/test').Page, name: string) {
-    const breadcrumb = page.getByRole('button', { name: name }).first();
-    await expect(breadcrumb).toBeVisible({ timeout: 5000 });
-  }
-
-  async function doubleClickFolderInContent(
-    page: import('@playwright/test').Page,
-    folderName: string,
-  ) {
-    const filesWindow = page.locator('[data-testid="window-files"]');
-    const folderOption = filesWindow.locator(
-      `[role="option"][aria-label="Open folder ${folderName}"]`,
-    );
-    await expect(folderOption).toBeVisible({ timeout: 5000 });
-    await folderOption.dblclick();
-    await page.waitForTimeout(800);
-  }
 
   // ═══════════════════════════════════════════════════════════════════════
   // SIDEBAR NAVIGATION TESTS
