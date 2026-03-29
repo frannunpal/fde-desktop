@@ -2,7 +2,11 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useLanguageSync } from './useLanguageSync';
+import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+
+vi.stubGlobal('localStorage', createLocalStorageMock());
+
+const { useLanguageSync } = await import('./useLanguageSync');
 
 const mockChangeLanguage = vi.fn();
 const mockI18n = {

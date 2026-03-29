@@ -3,8 +3,10 @@ import { vi } from 'vitest';
 export const createLocalStorageMock = (): Storage => {
   let store: Record<string, string> = {};
 
-  return {
-    length: 0,
+  const mock = {
+    get length() {
+      return Object.keys(store).length;
+    },
     key: vi.fn((index: number) => {
       const keys = Object.keys(store);
       return keys[index] ?? null;
@@ -19,5 +21,7 @@ export const createLocalStorageMock = (): Storage => {
     clear: vi.fn(() => {
       store = {};
     }),
-  } as Storage;
+  };
+
+  return mock as unknown as Storage;
 };

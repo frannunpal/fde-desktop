@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { useFiIconElement } from '@presentation/Hooks/useFiIcon';
 import { useVscIconElement } from '@presentation/Hooks/useVscIcon';
+import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 
 interface AppIconProps {
   fcIcon?: string;
@@ -20,7 +21,16 @@ const AppIcon: FC<AppIconProps> = ({ fcIcon, fallback, iconUrl, size = 20, color
   const vscElement = useVscIconElement(isVscIcon ? (fcIcon ?? '') : '', { size });
 
   if (iconUrl) {
-    return <img src={iconUrl} alt="" width={size} height={size} style={{ objectFit: 'contain' }} />;
+    const resolvedIconUrl = resolveUrl(iconUrl);
+    return (
+      <img
+        src={resolvedIconUrl}
+        alt=""
+        width={size}
+        height={size}
+        style={{ objectFit: 'contain' }}
+      />
+    );
   }
 
   if (isFiIcon && fiElement) return fiElement;

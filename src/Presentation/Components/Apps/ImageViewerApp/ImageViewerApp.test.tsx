@@ -7,7 +7,10 @@ import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 
+import { createMultiNsI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
+
 vi.mock('framer-motion', async () => await import('@/Shared/Testing/__mocks__/framer-motion.mock'));
+vi.mock('react-i18next', () => createMultiNsI18nMock('en'));
 
 const folderDesktop: FolderNode = {
   id: 'folder-desktop',
@@ -132,7 +135,7 @@ describe('ImageViewerApp', () => {
     it('should render a placeholder when no src is provided', () => {
       renderImageViewer();
 
-      expect(screen.getByText('apps:imageViewer.noImage')).toBeInTheDocument();
+      expect(screen.getByText('No image to display. Please open one.')).toBeInTheDocument();
     });
 
     it('should render an img element when src is provided in contentData', () => {
@@ -171,9 +174,7 @@ describe('ImageViewerApp', () => {
     it('should not show the picker modal on initial render', () => {
       renderImageViewer({ src: 'Desktop/photo.jpg' });
 
-      expect(
-        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
     });
 
     it('should show the picker modal after calling setPickerOpen', () => {
@@ -181,9 +182,7 @@ describe('ImageViewerApp', () => {
 
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      expect(
-        screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Open file' })).toBeInTheDocument();
     });
 
     it('should show the FilePicker inside the modal when open', () => {
@@ -191,21 +190,17 @@ describe('ImageViewerApp', () => {
 
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
 
-      expect(screen.getAllByText('common:labels.home').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Home').length).toBeGreaterThan(0);
     });
 
     it('should close the picker when Cancel is clicked', () => {
       const { win } = renderImageViewer({ src: 'Desktop/photo.jpg' });
       act(() => (win.contentData?.setPickerOpen as (() => void) | undefined)?.());
-      expect(
-        screen.getByRole('dialog', { name: 'window:fileDialog.openFile' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Open file' })).toBeInTheDocument();
 
-      fireEvent.click(screen.getByLabelText('common:filePicker.cancelAria'));
+      fireEvent.click(screen.getByLabelText('Cancel'));
 
-      expect(
-        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
     });
 
     it('should update the displayed image and close picker after a file is selected', () => {
@@ -216,12 +211,10 @@ describe('ImageViewerApp', () => {
       const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
       fireEvent.doubleClick(gridDesktopBtn!);
       fireEvent.click(screen.getByText('photo.jpg'));
-      fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
+      fireEvent.click(screen.getByLabelText('Open selected file'));
 
       const base = import.meta.env.BASE_URL as string;
-      expect(
-        screen.queryByRole('dialog', { name: 'window:fileDialog.openFile' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Open file' })).not.toBeInTheDocument();
       expect(screen.getByRole('img')).toHaveAttribute('src', `${base}Desktop/photo.jpg`);
     });
   });
@@ -241,7 +234,7 @@ describe('ImageViewerApp', () => {
       const gridDesktopBtn = desktopButtons.find(btn => btn.closest('[role="option"]'));
       fireEvent.doubleClick(gridDesktopBtn!);
       fireEvent.click(screen.getByText('photo.jpg'));
-      fireEvent.click(screen.getByLabelText('common:filePicker.openSelectedAria'));
+      fireEvent.click(screen.getByLabelText('Open selected file'));
 
       expect(mockStoreActions.reset).toHaveBeenCalled();
     });

@@ -1,3 +1,5 @@
+import { getBaseUrl } from '@/Shared/Utils/getBaseUrl';
+
 let loaded = false;
 let loading = false;
 const callbacks: Array<() => void> = [];
@@ -21,7 +23,7 @@ async function loadJsDos(): Promise<void> {
   }
 
   loading = true;
-  const baseUrl = import.meta.env.BASE_URL;
+  const baseUrl = getBaseUrl();
   const emulatorsBase = `${baseUrl}js-dos/emulators/`;
 
   // Load CSS

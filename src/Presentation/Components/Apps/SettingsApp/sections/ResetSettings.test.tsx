@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
+import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import ResetSettings from './ResetSettings';
 import 'fake-indexeddb/auto';
 
@@ -13,6 +14,7 @@ const { resetDockerWorkspaceMock } = vi.hoisted(() => ({
 vi.mock('@shared/Utils/resetDockerWorkspace', () => ({
   resetDockerWorkspace: resetDockerWorkspaceMock,
 }));
+vi.stubGlobal('localStorage', createLocalStorageMock());
 
 const i18nMock = createI18nMock('settings', 'en');
 

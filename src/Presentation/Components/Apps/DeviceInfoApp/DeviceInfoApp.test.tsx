@@ -2,10 +2,14 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import DeviceInfoApp from './DeviceInfoApp';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+
+vi.stubGlobal('localStorage', createLocalStorageMock());
+
+const { default: DeviceInfoApp } = await import('./DeviceInfoApp');
+const { useDesktopStore } = await import('@presentation/Store/desktopStore');
 
 vi.mock('@presentation/Hooks/useDeviceDetection', () => ({
   useDeviceDetection: () => ({

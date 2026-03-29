@@ -450,6 +450,7 @@ export class IndexedDBFileSystem implements IFileSystem {
       ) as FileNode | undefined;
 
       if (existingNode) {
+        // Update url if it changed or was missing (fixes stale IDB data from old seeds)
         if (existingNode.url !== f.url) {
           const updated: FileNode = { ...existingNode, url: f.url };
           this.nodes.set(existingNode.id, updated);

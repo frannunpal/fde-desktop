@@ -76,4 +76,26 @@ export function createI18nMock(namespace: Namespace = 'apps', language: Supporte
   };
 }
 
+export function createMultiNsI18nMock(language: SupportedLanguage = 'en') {
+  const resolve = (key: string, options?: Record<string, unknown>, defaultNs?: string): string => {
+    const ns =
+      (options?.ns as string | undefined) ??
+      (key.includes(':') ? key.split(':')[0] : defaultNs) ??
+      'apps';
+    const fullKey = key.includes(':') ? key.split(':').slice(1).join(':') : key;
+    const translationsForNs = translations[language][ns as Namespace];
+    if (!translationsForNs) return key;
+    const value = getNestedValue(translationsForNs, fullKey);
+    return value ?? key;
+  };
+
+  return {
+    useTranslation: (defaultNs?: string) => ({
+      t: (key: string, options?: Record<string, unknown>) => resolve(key, options, defaultNs),
+      i18n: { changeLanguage: vi.fn(), language },
+    }),
+    initReactI18next: { type: '3rdParty', init: vi.fn() },
+  };
+}
+
 export type { Namespace, SupportedLanguage };
