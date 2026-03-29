@@ -21,6 +21,7 @@ import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '@shared/Con
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { sortDesktopIcons } from '@/Shared/Utils/sortNodes';
 import { useDynamicAppStore } from './dynamicAppStore';
+import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 import {
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
@@ -265,7 +266,7 @@ export const useDesktopStore = create<DesktopState>()(
             sha?: string;
           };
 
-          const manifest = (await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r =>
+          const manifest = (await fetch(resolveUrl('fs-manifest.json')).then(r =>
             r.json(),
           )) as FsManifestWithSha;
           const currentSha = manifest.sha ?? null;
@@ -325,6 +326,35 @@ export const useDesktopStore = create<DesktopState>()(
                   ),
                 });
               }
+          // Sync Desktop/ files to desktop icons
+          const desktopFolderId = getDesktopFolderId();
+          if (!desktopFolderId) return;
+          const desktopFiles = fileSystem.getChildren(desktopFolderId);
+          desktopFiles.forEach(node => {
+            if (node.type !== 'file') return;
+            const existingIcon = get().icons.find(ic => ic.name === node.name);
+            if (existingIcon) {
+              // Backfill nodeId for icons persisted before nodeId was introduced
+              if (!existingIcon.nodeId) {
+                set({
+                  icons: get().icons.map(ic =>
+                    ic.name === node.name ? { ...ic, nodeId: node.id } : ic,
+                  ),
+                });
+              }
+            } else {
+              set({
+                icons: appendDesktopIcon(
+                  get().icons,
+                  {
+                    name: node.name,
+                    icon: '📄',
+                    appId: getAppIdForMime(node.mimeType),
+                    nodeId: node.id,
+                  },
+                  get().viewportHeight,
+                ),
+              });
             }
           }
 
