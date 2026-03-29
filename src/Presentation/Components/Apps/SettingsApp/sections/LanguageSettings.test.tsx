@@ -3,6 +3,9 @@ import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+
+vi.stubGlobal('localStorage', createLocalStorageMock());
 
 const { useSettingsStore } = await import('@presentation/Store/settingsStore');
 const { default: LanguageSettings } = await import('./LanguageSettings');

@@ -29,6 +29,7 @@ jobs:
       - name: Delete old artifacts (main repo)
         uses: actions/github-script@v7
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const keepReleases = '${{ steps.releases.outputs.releases }}'.split(',').filter(Boolean);
             const { owner, repo } = context.repo;
@@ -42,15 +43,19 @@ jobs:
             let deleted = 0;
             for (const artifact of artifacts.data.artifacts) {
               const shouldKeep = keepReleases.some(r => artifact.name.includes(r));
-              
+
               if (!shouldKeep) {
-                await github.rest.actions.deleteArtifact({
-                  owner,
-                  repo,
-                  artifact_id: artifact.id
-                });
-                console.log(`Deleted: ${artifact.name}`);
-                deleted++;
+                try {
+                  await github.rest.actions.deleteArtifact({
+                    owner,
+                    repo,
+                    artifact_id: artifact.id
+                  });
+                  console.log(`Deleted: ${artifact.name}`);
+                  deleted++;
+                } catch (e) {
+                  console.log(`Could not delete ${artifact.name}: ${e.message}`);
+                }
               } else {
                 console.log(`Kept: ${artifact.name}`);
               }
@@ -60,6 +65,7 @@ jobs:
       - name: Delete old artifacts (deploy repo)
         uses: actions/github-script@v7
         with:
+          github-token: ${{ secrets.DEPLOY_TOKEN }}
           script: |
             const keepReleases = '${{ steps.releases.outputs.releases }}'.split(',').filter(Boolean);
             const owner = 'frannunpal';
@@ -74,15 +80,19 @@ jobs:
             let deleted = 0;
             for (const artifact of artifacts.data.artifacts) {
               const shouldKeep = keepReleases.some(r => artifact.name.includes(r));
-              
+
               if (!shouldKeep) {
-                await github.rest.actions.deleteArtifact({
-                  owner,
-                  repo,
-                  artifact_id: artifact.id
-                });
-                console.log(`Deleted: ${artifact.name}`);
-                deleted++;
+                try {
+                  await github.rest.actions.deleteArtifact({
+                    owner,
+                    repo,
+                    artifact_id: artifact.id
+                  });
+                  console.log(`Deleted: ${artifact.name}`);
+                  deleted++;
+                } catch (e) {
+                  console.log(`Could not delete ${artifact.name}: ${e.message}`);
+                }
               } else {
                 console.log(`Kept: ${artifact.name}`);
               }

@@ -52,6 +52,8 @@ describeFileSystemAdapter(
   },
 );
 
+vi.stubGlobal('localStorage', createLocalStorageMock());
+
 describe('IndexedDBFileSystem', () => {
   let fs: IndexedDBFileSystem;
 

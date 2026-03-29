@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { fileSystem } from '@presentation/Store/desktopStore';
 import { isDocker } from '@shared/Utils/getRuntime';
+import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 
 export function useResolvedUrl(url: string | undefined): string | undefined {
   const needsBlobResolution = useMemo(
@@ -49,6 +50,8 @@ export function useResolvedUrl(url: string | undefined): string | undefined {
     }
     const base = import.meta.env.BASE_URL as string;
     return `${base}${url}`;
+  if (!isIdb) {
+    return resolveUrl(url);
   }
 
   return blobUrl;

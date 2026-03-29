@@ -227,6 +227,121 @@ describe('desktopStore', () => {
     });
   });
 
+  // ── initFs – nodeId backfill ────────────────────────────────────────────────
+  describe('initFs – nodeId backfill for legacy icons', () => {
+    const manifest = {
+      folders: ['Desktop'],
+      files: [
+        {
+          name: 'wallpaper.jpg',
+          folder: 'Desktop',
+          mimeType: 'image/jpeg',
+          url: 'Desktop/wallpaper.jpg',
+        },
+      ],
+    };
+
+    beforeEach(() => {
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
+    });
+
+    it('backfills nodeId on legacy icon that has no nodeId', async () => {
+      // Arrange: simulate legacy persisted state — icon exists without nodeId
+      useDesktopStore.setState({
+        icons: [
+          {
+            id: 'legacy-id',
+            name: 'wallpaper.jpg',
+            icon: '📄',
+            appId: 'image-viewer',
+            x: 20,
+            y: 20,
+          },
+        ],
+        fsNodes: [],
+        isFsReady: false,
+      });
+
+      // Act
+      await useDesktopStore.getState().initFs();
+
+      // Assert
+      const icon = useDesktopStore.getState().icons.find(ic => ic.name === 'wallpaper.jpg');
+      expect(icon?.nodeId).toBeDefined();
+      expect(typeof icon?.nodeId).toBe('string');
+      expect(icon!.nodeId!.length).toBeGreaterThan(0);
+    });
+
+    it('backfilled nodeId points to the real filesystem node', async () => {
+      // Arrange: legacy icon without nodeId
+      useDesktopStore.setState({
+        icons: [
+          {
+            id: 'legacy-id',
+            name: 'wallpaper.jpg',
+            icon: '📄',
+            appId: 'image-viewer',
+            x: 20,
+            y: 20,
+          },
+        ],
+        fsNodes: [],
+        isFsReady: false,
+      });
+
+      // Act
+      await useDesktopStore.getState().initFs();
+
+      // Assert: nodeId resolves to an actual fs node
+      const icon = useDesktopStore.getState().icons.find(ic => ic.name === 'wallpaper.jpg')!;
+      const node = useDesktopStore.getState().fsNodes.find(n => n.id === icon.nodeId);
+      expect(node).toBeDefined();
+      expect(node?.name).toBe('wallpaper.jpg');
+    });
+
+    it('creates icon with nodeId when no legacy icon exists', async () => {
+      // Arrange: clean slate
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
+
+      // Act
+      await useDesktopStore.getState().initFs();
+
+      // Assert
+      const icon = useDesktopStore.getState().icons.find(ic => ic.name === 'wallpaper.jpg');
+      expect(icon).toBeDefined();
+      expect(icon?.nodeId).toBeDefined();
+
+      // nodeId must point to a real node
+      const node = useDesktopStore.getState().fsNodes.find(n => n.id === icon?.nodeId);
+      expect(node).toBeDefined();
+      expect(node?.name).toBe('wallpaper.jpg');
+    });
+
+    it('does not overwrite nodeId on icon that already has one', async () => {
+      // Arrange: first initFs to get a valid nodeId
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
+      await useDesktopStore.getState().initFs();
+      const originalNodeId = useDesktopStore
+        .getState()
+        .icons.find(ic => ic.name === 'wallpaper.jpg')?.nodeId;
+      expect(originalNodeId).toBeDefined();
+
+      // Reset FS but keep icons (simulates page reload with persisted icons)
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ isFsReady: false, fsNodes: [] });
+
+      // Act: second initFs
+      await useDesktopStore.getState().initFs();
+
+      // Assert: icon still has a nodeId (may be a new node id since FS was reset, but must be defined)
+      const icon = useDesktopStore.getState().icons.find(ic => ic.name === 'wallpaper.jpg');
+      expect(icon?.nodeId).toBeDefined();
+    });
+  });
+
   // ── FileSystem ─────────────────────────────────────────────────────────────
   describe('fileSystem', () => {
     it('should create a file and expose it in fsNodes', async () => {

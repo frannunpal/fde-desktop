@@ -5,6 +5,7 @@ import { isElectron } from '@shared/Utils/getRuntime';
 import { isNewerVersion } from '@shared/Utils/isNewerVersion';
 import { fetchLatestRelease } from '@infrastructure/Adapters/GitHubReleaseChecker';
 import { DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
+import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 
 const VERSION_STORAGE_KEY = 'fran-desktop:version';
 
@@ -66,13 +67,11 @@ const checkWebUpdate = async (
     const stored = localStorage.getItem(VERSION_STORAGE_KEY);
     const storedVersion: AppVersion | null = stored ? (JSON.parse(stored) as AppVersion) : null;
 
-    const fetched: AppVersion = await fetch(`${import.meta.env.BASE_URL}version.json`).then(r =>
-      r.json(),
-    );
+    const fetched: AppVersion = await fetch(resolveUrl('version.json')).then(r => r.json());
 
     if (storedVersion?.sha === fetched.sha) return;
 
-    const manifest = await fetch(`${import.meta.env.BASE_URL}fs-manifest.json`).then(r => r.json());
+    const manifest = await fetch(resolveUrl('fs-manifest.json')).then(r => r.json());
 
     mergeSeed(manifest);
     mergeDesktopApps(DESKTOP_APPS_ORDER);

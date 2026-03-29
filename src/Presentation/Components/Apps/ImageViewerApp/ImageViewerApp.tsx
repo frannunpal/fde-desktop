@@ -1,4 +1,5 @@
 import { type FC, useState, useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
@@ -16,6 +17,7 @@ interface ImageDimensions {
 }
 
 const ImageViewerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  const { t } = useTranslation('apps');
   const win = window;
   const windowId = win?.id ?? '';
   const initialSrc = win?.contentData?.src as string | undefined;
@@ -83,7 +85,7 @@ const ImageViewerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       onLoad={handleImageLoad}
     />
   ) : (
-    <AppEmptyState label="apps:imageViewer.noImage" />
+    <AppEmptyState label={t('imageViewer.noImage')} />
   );
 
   return (
