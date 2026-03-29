@@ -7,7 +7,8 @@ import 'fake-indexeddb/auto';
 const localStorageMock = setupDesktopTest();
 
 // Import AFTER stubbing so the store picks up the mock
-const { useDesktopStore, resolveFileUrl, fileSystem } = await import('./desktopStore');
+const { useDesktopStore, resolveFileUrl, fileSystem, resetFileSystem } =
+  await import('./desktopStore');
 
 const baseWindowInput = {
   title: 'Test Window',

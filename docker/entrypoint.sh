@@ -66,9 +66,9 @@ fi
 log "Fixing volume ownership..."
 
 if [ "$IS_PRODUCTION" = "true" ]; then
-  VOLUME_DIRS="/app/dist-apps /app/workspace"
+  VOLUME_DIRS="/app/dist-apps /app/workspace /app/apps"
 else
-  VOLUME_DIRS="/app/dist /app/dist-apps /app/node_modules /app/workspace"
+  VOLUME_DIRS="/app/dist /app/dist-apps /app/node_modules /app/workspace /app/apps"
 fi
 
 for dir in $VOLUME_DIRS; do
@@ -169,6 +169,17 @@ if [ ! -f "/app/dist-apps/apps-manifest.json" ]; then
   TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   echo "{\"version\":\"1.0.0\",\"generated\":\"$TIMESTAMP\",\"apps\":[]}" > /app/dist-apps/apps-manifest.json
 fi
+
+# =============================================
+# Install app dependencies (for code-server / first run)
+# =============================================
+log "Checking app dependencies..."
+for app_dir in /app/apps/*/; do
+  if [ -f "${app_dir}package.json" ] && [ ! -d "${app_dir}node_modules" ]; then
+    log "  Installing deps for $(basename "$app_dir")..."
+    (cd "$app_dir" && bun install --silent) || warn "Failed to install deps for $(basename "$app_dir")"
+  fi
+done
 
 # =============================================
 # Banner

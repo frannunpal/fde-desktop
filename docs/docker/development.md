@@ -253,12 +253,13 @@ If you see permission errors:
 ```bash
 # The entrypoint should fix this automatically, but if needed:
 docker compose exec -u root dev chown -R bun:bun /app/workspace
+docker compose exec -u root dev chown -R bun:bun /app/apps
 
 # Or rebuild with your UID/GID
 UID=$(id -u) GID=$(id -g) docker compose --profile dev build --no-cache
 ```
 
-**Note**: The entrypoint starts as root to fix volume ownership, then drops to `bun` user via gosu.
+**Note**: The entrypoint starts as root to fix volume ownership (including `/app/apps`) and then drops to `bun` user via gosu. It also automatically runs `bun install` for any app in `apps/*/` that has a `package.json` but no `node_modules`, so code-server and other tools can resolve dependencies immediately.
 
 ## Environment Variables
 

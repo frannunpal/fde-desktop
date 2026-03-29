@@ -278,7 +278,8 @@ If `registerAppInstance` is not called within 10 seconds, the framework will:
 
 1. Log a warning to the console
 2. Show a notification to the user
-3. Display the app anyway (loading screen will be removed)
+3. If the app instance was registered (the app mounted but didn't call `registerAppInstance`), display the app anyway
+4. If no instance is mounted, show an error screen with a descriptive message instead of a blank window
 
 ## CSS Configuration
 

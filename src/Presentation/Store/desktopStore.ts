@@ -326,6 +326,9 @@ export const useDesktopStore = create<DesktopState>()(
                   ),
                 });
               }
+            }
+          }
+
           // Sync Desktop/ files to desktop icons
           const desktopFolderId = getDesktopFolderId();
           if (!desktopFolderId) return;
@@ -356,7 +359,7 @@ export const useDesktopStore = create<DesktopState>()(
                 ),
               });
             }
-          }
+          });
 
           syncDesktopIcons();
         } catch (error) {

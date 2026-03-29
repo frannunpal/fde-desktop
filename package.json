@@ -50,7 +50,7 @@
   "scripts": {
     "dev": "bun run copy-docs && vite",
     "dev:api": "IN_DOCKER=true WORKSPACE_PATH=/app/workspace bun run src/Server/index.ts",
-    "copy-docs": "mkdir -p public/Documents && cp docs/*.md public/Documents/ || true",
+    "copy-docs": "mkdir -p public/Documents && cp docs/*.md public/Documents/ 2>/dev/null; for d in docs/*/; do subdir=\"public/Documents/$(basename $d)\"; mkdir -p \"$subdir\" && cp \"$d\"*.md \"$subdir/\" 2>/dev/null; done; true",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
@@ -159,7 +159,6 @@
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.0",
     "vite-plugin-css-injected-by-js": "^4.0.1",
-    "vitest": "^4.1.0",
-    "eslint-plugin-storybook": "10.2.19"
+    "vitest": "^4.1.0"
   }
 }

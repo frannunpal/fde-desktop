@@ -8,6 +8,15 @@ import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity'
 
 vi.mock('framer-motion', async () => await import('@/Shared/Testing/__mocks__/framer-motion.mock'));
 
+// Mock getRuntime as docker for most tests (default: Docker mode)
+vi.mock('@shared/Utils/getRuntime', () => ({
+  getRuntime: vi.fn(() => 'docker'),
+  isDocker: vi.fn(() => true),
+  isElectron: vi.fn(() => false),
+  isBrowser: vi.fn(() => false),
+  isDev: vi.fn(() => false),
+}));
+
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
@@ -170,6 +179,25 @@ describe('CodeServerApp', () => {
       await waitFor(() => {
         expect(mockFetch).toHaveBeenCalledWith('/api/code-server/stop', { method: 'POST' });
       });
+    });
+  });
+
+  describe('browser mode', () => {
+    beforeEach(async () => {
+      const { isDocker } = await import('@shared/Utils/getRuntime');
+      vi.mocked(isDocker).mockReturnValue(false);
+    });
+
+    it('should show not-supported message when not in Docker', () => {
+      renderCodeServerApp();
+
+      expect(screen.getByTestId('code-server-not-supported')).toBeInTheDocument();
+    });
+
+    it('should not call /api/code-server/start when not in Docker', () => {
+      renderCodeServerApp();
+
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 });

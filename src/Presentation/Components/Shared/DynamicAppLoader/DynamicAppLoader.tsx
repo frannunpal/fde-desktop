@@ -32,6 +32,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
   });
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
@@ -168,6 +169,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         readyTimeoutRef.current = setTimeout(() => {
           console.warn(`[${appId}] App did not call appReady() within ${READY_TIMEOUT}ms`);
           notify('Warning', `App ${appId} took too long to initialize`, { fcIcon: 'FcInfo' });
+          setTimedOut(true);
           // Force ready state on timeout
           useDynamicAppStore.getState().setAppReady(appId);
           resolve();
@@ -261,9 +263,24 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
   }
 
   const hasError = progress.state === 'error';
-  const isFullyReady = loaded && appState?.isReady;
-  const isTimeoutReady = progress.state === 'ready' && loaded;
-  const showLoading = hasError || !(isFullyReady || isTimeoutReady);
+  const isFullyReady = loaded && appState?.isReady && !timedOut;
+  const isTimeoutReady = progress.state === 'ready' && loaded && timedOut;
+  // Timed out but app never registered an instance — show error instead of blank screen
+  const isTimeoutWithNoMount = isTimeoutReady && !appState?.instance;
+  const showLoading = hasError || isTimeoutWithNoMount || !(isFullyReady || isTimeoutReady);
+
+  if (isTimeoutWithNoMount) {
+    return (
+      <DynamicAppLoadingScreen
+        progress={{
+          ...progress,
+          state: 'error',
+          error: `App '${appId}' loaded but did not mount. Check the browser console for errors.`,
+        }}
+        windowIcon={windowIcon}
+      />
+    );
+  }
 
   return (
     <>

@@ -105,6 +105,84 @@
       "url": "Documents/adding-games-to-dos-emulator.md"
     },
     {
+      "name": "Dynamic-Apps.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/dynamic-apps.md"
+    },
+    {
+      "name": "Terminal-App.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/terminal-app.md"
+    },
+    {
+      "name": "Runtime-Flags.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/runtime-flags.md"
+    },
+    {
+      "name": "README.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/README.md"
+    },
+    {
+      "name": "README.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/README.md"
+    },
+    {
+      "name": "Architecture.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/architecture.md"
+    },
+    {
+      "name": "Development.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/development.md"
+    },
+    {
+      "name": "Production.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/production.md"
+    },
+    {
+      "name": "Publishing.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/publishing.md"
+    },
+    {
+      "name": "Apps-Development.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/apps-development.md"
+    },
+    {
+      "name": "Testing.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/testing.md"
+    },
+    {
+      "name": "Troubleshooting.md",
+      "folder": "Documents/docker",
+      "mimeType": "text/markdown",
+      "url": "Documents/docker/troubleshooting.md"
+    },
+    {
+      "name": "Testing.md",
+      "folder": "Documents/testing",
+      "mimeType": "text/markdown",
+      "url": "Documents/testing/testing.md"
+    },
+    {
       "name": "DOOM.jsdos",
       "folder": "Games",
       "mimeType": "application/jsdos",

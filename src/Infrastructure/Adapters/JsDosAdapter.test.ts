@@ -75,11 +75,14 @@ describe('JsDosAdapter', () => {
 
     it('should call onStateChange with error and isLoading: false when window.Dos throws', async () => {
       window.Dos = vi.fn().mockRejectedValue(new Error('Network error'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
 
       await expect(adapter.loadBundle(element, '/doom.jsdos')).rejects.toThrow('Network error');
       expect(onStateChange).toHaveBeenCalledWith(
         expect.objectContaining({ isLoading: false, error: 'Network error' }),
       );
+
+      vi.restoreAllMocks();
     });
 
     it('should throw when js-dos is not loaded (window.Dos undefined)', async () => {
@@ -122,6 +125,9 @@ describe('JsDosAdapter', () => {
   describe('mute / unmute', () => {
     it('should call player.setVolume(0) and update state', async () => {
       await adapter.loadBundle(element, '/doom.jsdos');
+      // Unmute first (adapter starts muted) so mute() has an effect
+      adapter.unmute();
+      vi.clearAllMocks();
 
       adapter.mute();
 
@@ -131,6 +137,8 @@ describe('JsDosAdapter', () => {
 
     it('should restore previous volume on unmute', async () => {
       await adapter.loadBundle(element, '/doom.jsdos');
+      // Unmute first to set previousVolume, then set a custom volume, then mute/unmute
+      adapter.unmute();
       adapter.setVolume(0.5);
       adapter.mute();
       vi.clearAllMocks();
@@ -152,20 +160,22 @@ describe('JsDosAdapter', () => {
   describe('setVolume', () => {
     it('should call player.setVolume with clamped value', async () => {
       await adapter.loadBundle(element, '/doom.jsdos');
+      vi.clearAllMocks();
 
       adapter.setVolume(0.75);
 
       expect(playerMock.setVolume).toHaveBeenCalledWith(0.75);
-      expect(onStateChange).toHaveBeenCalledWith({ volume: 0.75 });
+      expect(onStateChange).toHaveBeenCalledWith({ volume: 0.75, isMuted: false });
     });
 
     it('should clamp volume to 0-1 range', async () => {
       await adapter.loadBundle(element, '/doom.jsdos');
+      vi.clearAllMocks();
 
       adapter.setVolume(1.5);
 
       expect(playerMock.setVolume).toHaveBeenCalledWith(1);
-      expect(onStateChange).toHaveBeenCalledWith({ volume: 1 });
+      expect(onStateChange).toHaveBeenCalledWith({ volume: 1, isMuted: false });
 
       vi.clearAllMocks();
 
@@ -177,7 +187,7 @@ describe('JsDosAdapter', () => {
 
     it('should unmute when volume is set while muted', async () => {
       await adapter.loadBundle(element, '/doom.jsdos');
-      adapter.mute();
+      // Adapter starts muted; ensure it's in muted state (it already is)
       vi.clearAllMocks();
 
       adapter.setVolume(0.6);
@@ -188,7 +198,7 @@ describe('JsDosAdapter', () => {
 
     it('should not unmute when volume is 0', async () => {
       await adapter.loadBundle(element, '/doom.jsdos');
-      adapter.mute();
+      // Adapter starts muted; ensure it's in muted state (it already is)
       vi.clearAllMocks();
 
       adapter.setVolume(0);

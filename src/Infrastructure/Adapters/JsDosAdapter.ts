@@ -12,13 +12,13 @@ export class JsDosAdapter {
   private player: DosPlayer | null = null;
   private callbacks: JsDosAdapterCallbacks;
   private destroyed = false;
-  private volume = 1; // 0-1 float
-  private previousVolume = 1; // 0-1 float
+  private volume = 0; // 0-1 float, start muted
+  private previousVolume = 1; // 0-1 float, restore to full on unmute
   private currentState: DosEmulatorState = {
     isRunning: false,
     isPaused: false,
-    isMuted: false,
-    volume: 1,
+    isMuted: true,
+    volume: 0,
     isLoading: false,
     error: null,
     bundleUrl: null,
@@ -49,6 +49,9 @@ export class JsDosAdapter {
         autoStart: true,
         ...(this.callbacks.pathPrefix ? { pathPrefix: this.callbacks.pathPrefix } : {}),
       });
+
+      // Apply initial muted state to the newly created player
+      this.player.setVolume(0);
 
       if (this.destroyed) {
         void this.player.stop();

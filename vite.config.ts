@@ -42,17 +42,23 @@ function copyDocsPlugin() {
       const docsDir = resolve(__dirname, 'docs');
       const destDir = resolve(__dirname, 'dist', 'Documents');
 
-      if (!existsSync(destDir)) {
-        mkdirSync(destDir, { recursive: true });
+      function copyMdRecursive(srcDir: string, destSubDir: string) {
+        if (!existsSync(destSubDir)) {
+          mkdirSync(destSubDir, { recursive: true });
+        }
+        const entries = readdirSync(srcDir, { withFileTypes: true });
+        for (const entry of entries) {
+          const srcPath = resolve(srcDir, entry.name);
+          const destPath = resolve(destSubDir, entry.name);
+          if (entry.isDirectory()) {
+            copyMdRecursive(srcPath, destPath);
+          } else if (entry.isFile() && entry.name.endsWith('.md')) {
+            copyFileSync(srcPath, destPath);
+          }
+        }
       }
 
-      const mdFiles = readdirSync(docsDir).filter(f => f.endsWith('.md'));
-
-      for (const file of mdFiles) {
-        const src = resolve(docsDir, file);
-        const dest = resolve(destDir, file);
-        copyFileSync(src, dest);
-      }
+      copyMdRecursive(docsDir, destDir);
     },
   };
 }

@@ -90,7 +90,7 @@ const DosEmulatorApp: FC<WindowContentProps> = ({ window: win, notifyReady }) =>
   const showHeader = !autoLoad || isRunning || isLoading || !!error;
 
   return (
-    <div className={classes.wrapper} data-windowid={win?.id}>
+    <div className={classes.wrapper} data-windowid={win?.id} data-mantine-color-scheme="dark">
       {isLoading && <div className={classes.loading}>{t('dosEmulator.loading')}</div>}
       {error && <div className={classes.error}>{error}</div>}
       {showEmptyState && <AppEmptyState label={t('dosEmulator.noBundle')} />}

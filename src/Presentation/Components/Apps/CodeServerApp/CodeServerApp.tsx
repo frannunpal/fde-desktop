@@ -1,5 +1,7 @@
 import { type FC, useEffect, useState, useCallback, useRef } from 'react';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import { isDocker } from '@shared/Utils/getRuntime';
+import { CodeServerNotSupported } from './CodeServerNotSupported';
 import classes from './CodeServerApp.module.css';
 
 type CodeServerStatus = 'idle' | 'starting' | 'running' | 'error';
@@ -10,7 +12,7 @@ interface CodeServerAppState {
   error: string | null;
 }
 
-const CodeServerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
+const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const win = window;
 
   const [state, setState] = useState<CodeServerAppState>({
@@ -130,6 +132,13 @@ const CodeServerApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       />
     </div>
   );
+};
+
+const CodeServerApp: FC<WindowContentProps> = props => {
+  if (!isDocker()) {
+    return <CodeServerNotSupported />;
+  }
+  return <CodeServerAppInner {...props} />;
 };
 
 export default CodeServerApp;
