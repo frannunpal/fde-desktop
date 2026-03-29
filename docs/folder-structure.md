@@ -73,6 +73,8 @@ Presentation/
 │   │   ├── SettingsApp/    # Settings app (appearance, launcher, font, reset)
 │   │   │   └── sections/   # Settings sections (Appearance, Font, Reset, etc.)
 │   │   ├── StorybookApp/   # Storybook viewer
+│   │   ├── TerminalApp/    # xterm.js terminal emulator (Docker only)
+│   │   ├── CodeServerApp/  # VS Code in browser via code-server (Docker only)
 │   │   ├── UploaderApp/    # File upload wizard
 │   │   ├── DosEmulatorApp/ # DOS game emulator (js-dos)
 │   │   ├── WelcomeApp/     # Personal portfolio app
@@ -198,12 +200,17 @@ Shared/
 │   │   ├── localStorage.mock.ts
 │   │   └── react-rnd.mock.tsx
 │   └── Utils/
-│       ├── makeWindow.ts   # Helper for creating windows in tests
-│       ├── makeWindowInput.ts # Input for creating windows
-│       ├── makeWindowEntity.ts # Mock window entity factory
+│       ├── makeWindow.ts        # Helper for creating windows in tests
+│       ├── makeWindowInput.ts   # Input for creating windows
+│       ├── makeWindowEntity.ts  # Mock window entity factory
 │       ├── resetDesktopStore.ts # Store reset for tests
 │       ├── launcherHelpers.ts   # E2E helpers for launcher (open, search, openAppFromLauncher)
-│       └── renderWithMantine.tsx # Render with Mantine provider
+│       ├── renderWithMantine.tsx # Render with Mantine provider
+│       ├── renderApp.ts         # Render a full app component with all providers
+│       ├── setupDesktopTest.ts  # Composite test setup (mocks + store reset)
+│       ├── testHelpers.ts       # Store-level test helpers (createTestFileState, etc.)
+│       ├── testFactories.ts     # Factory functions for FileNode, FolderNode, DesktopIconEntity
+│       └── windowHelpers.ts     # Playwright helpers (closeDefaultWelcomeWindow, etc.)
 │
 ├── Types/
 │   ├── DesktopIconTypes.ts
@@ -211,14 +218,20 @@ Shared/
 │   └── WindowTypes.ts
 │
 └── Utils/
-    ├── getFileExtension.ts # Extract file extension
-    ├── sortNodes.ts        # Sort file/folder nodes
-    ├── buildBreadcrumbs.ts # Build breadcrumb paths
+    ├── getFileExtension.ts  # Extract file extension
+    ├── sortNodes.ts         # Sort file/folder nodes
+    ├── buildBreadcrumbs.ts  # Build breadcrumb paths
     ├── getFourRandomColors.ts # Generate random colors
-    ├── getAppIdForMime.ts  # Map MIME types to app IDs
-    ├── hashBlob.ts         # SHA-256 hash for blob deduplication
-    ├── formatBytes.ts      # Format byte sizes (B, KB, MB, GB)
-    └── getMimeTypeFromExtension.ts # Infer MIME type from file extension
+    ├── getAppIdForMime.ts   # Map MIME types to app IDs
+    ├── hashBlob.ts          # SHA-256 hash for blob deduplication
+    ├── formatBytes.ts       # Format byte sizes (B, KB, MB, GB)
+    ├── getMimeTypeFromExtension.ts # Infer MIME type from file extension
+    ├── getRuntime.ts        # Runtime detection (getRuntime, isDocker, isBrowser, isElectron, isDev)
+    ├── isNewerVersion.ts    # Semver comparison for update detection
+    ├── clearBrowserData.ts  # Clear all browser data (SW, Cache, IndexedDB, localStorage)
+    ├── uuid.ts              # UUID generator (wraps uuid v4)
+    ├── waitForContainer.ts  # Poll for a DOM element to appear by ID
+    └── resetDockerWorkspace.ts # POST /api/fs/reset (Docker only)
 ```
 
 ## Where to Find Common Things

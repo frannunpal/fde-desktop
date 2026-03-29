@@ -71,7 +71,7 @@ This is where all the React stuff lives:
     - **AppReadyContext.tsx**: React context for app-window communication
     - **useAppReady.ts**: Hook to access notifyReady and getContentData from context
   - **DesktopIcon/**: Icons on the desktop that open apps
-  - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator, MenuEdit)
+  - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator, MenuEdit, CodeServer)
   - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, CollapsibleSection, etc.)
 - **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useFiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppUpdate, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop, useFranApi, useJsDos, useDeviceDetection, useAdaptiveDimensions, useTaskbarContextMenu, useFontDownload, useAnimationDuration)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
@@ -461,8 +461,9 @@ Current app lineup:
 - **PDF Viewer**: PDF document viewer
 - **Settings**: Appearance, launcher, font, and reset settings
 - **Storybook**: Storybook playground
-- **Terminal**: Placeholder (coming soon)
+- **Terminal**: Interactive terminal emulator (xterm.js + WebSocket PTY). Docker only — shows an unsupported notice in web/Electron
 - **Uploader**: File upload wizard with folder picker
+- **Code Server**: VS Code in a browser (code-server). Docker only — starts the code-server process on demand and embeds it in an iframe
 
 ### LanguageFlag Component
 

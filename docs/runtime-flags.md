@@ -9,6 +9,18 @@ fran-desktop usa flags de runtime para detectar el entorno de ejecución y adapt
 | `window.__IN_DOCKER__` | `boolean` | `true` cuando corre en Docker, `false` en navegador local/Electron                                                                           |
 | `window.__IS_DEV__`    | `boolean` | `true` en modo desarrollo (Docker dev), `false` en producción. Para desarrollo local (`bun run dev`), se detecta por hostname (`localhost`). |
 
+## Funciones Helper
+
+Todas exportadas desde `src/Shared/Utils/getRuntime.ts`:
+
+| Función         | Retorna   | Descripción                                                        |
+| --------------- | --------- | ------------------------------------------------------------------ |
+| `getRuntime()`  | `Runtime` | Devuelve `'docker'`, `'browser'` o `'electron'`                    |
+| `isDocker()`    | `boolean` | `true` dentro de Docker                                            |
+| `isBrowser()`   | `boolean` | `true` en navegador estándar (ni Docker ni Electron)               |
+| `isElectron()`  | `boolean` | `true` dentro de Electron                                          |
+| `isDev()`       | `boolean` | `true` en Docker dev o localhost — usa hostname como fallback |
+
 ## Detección por Entorno
 
 | Entorno                             | `__IN_DOCKER__` | `__IS_DEV__`                         |
@@ -22,18 +34,30 @@ fran-desktop usa flags de runtime para detectar el entorno de ejecución y adapt
 ### TypeScript/React
 
 ```typescript
-import { isDocker } from '@shared/Utils/getRuntime';
-import { getEnvironment } from '@shared/Constants/version';
+import { getRuntime, isDocker, isBrowser, isElectron, isDev } from '@shared/Utils/getRuntime';
 
-// Detectar Docker
+// getRuntime() — returns 'docker' | 'browser' | 'electron'
+const runtime = getRuntime();
+
+// isDocker() — true when running inside a Docker container
 if (isDocker()) {
   // Usar DockerFileSystemAdapter (API calls)
 } else {
   // Usar IndexedDBFileSystem (local storage)
 }
 
-// Detectar modo desarrollo
-if (getEnvironment() === 'dev') {
+// isBrowser() — true in standard web browser (not Docker, not Electron)
+if (isBrowser()) {
+  // IndexedDB-only features
+}
+
+// isElectron() — true when running inside Electron
+if (isElectron()) {
+  // Native OS integrations
+}
+
+// isDev() — true in Docker dev mode or local dev server (localhost)
+if (isDev()) {
   // Logging verbose, features de debug
 }
 ```
