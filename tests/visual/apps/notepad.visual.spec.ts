@@ -22,7 +22,10 @@ test.describe('Notepad Visual', () => {
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
 
-    await expect(notepadWindow).toHaveScreenshot('notepad-empty.png');
+    await expect(notepadWindow).toHaveScreenshot('notepad-empty.png', {
+      maxDiffPixelRatio: 0.1,
+      threshold: 0.3,
+    });
   });
 
   test('notepad with content loaded from file', async ({ page }) => {

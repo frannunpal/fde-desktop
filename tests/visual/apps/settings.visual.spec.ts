@@ -35,7 +35,9 @@ test.describe('Settings Visual', () => {
     await expect(settingsWindow).toBeVisible({ timeout: 5000 });
 
     // Navigate to Wallpaper section via sidebar (aria-label="Wallpaper")
-    await settingsWindow.locator('nav[aria-label="Settings sections"] button[aria-label="Wallpaper"]').click();
+    await settingsWindow
+      .locator('nav[aria-label="Settings sections"] button[aria-label="Wallpaper"]')
+      .click();
     await page.waitForTimeout(300);
 
     // Enter the placeholder URL and apply
