@@ -107,7 +107,7 @@ describe('AppRegistry', () => {
     });
 
     it('should return a component for "terminal"', () => {
-      expect(typeof getAppComponent('terminal')).toBe('function');
+      expect(getAppComponent('terminal')).toBeDefined();
     });
 
     it('should return a component for "code-server"', () => {

@@ -11,6 +11,8 @@ import {
   NotesApp,
   NotesMenuBar,
   MenuEditMenuBar,
+  TerminalApp,
+  TerminalMenuBar,
 } from './lazyApps';
 
 // Core apps - loaded synchronously (always needed immediately)
@@ -24,8 +26,6 @@ import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageVi
 import { ImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/ImageViewerMenuBar';
 import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
 import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
-import TerminalApp from '@presentation/Components/Apps/TerminalApp/TerminalApp';
-import { TerminalMenuBar } from '@presentation/Components/Apps/TerminalApp/TerminalMenuBar';
 import CodeServerApp from '@presentation/Components/Apps/CodeServerApp/CodeServerApp';
 
 const registry: Record<string, AppRegistryEntry> = {
@@ -68,8 +68,9 @@ const registry: Record<string, AppRegistryEntry> = {
     appName: 'Create Item',
   },
   terminal: {
-    component: TerminalApp,
-    MenuBarComponent: TerminalMenuBar,
+    component: TerminalApp as AppComponent,
+    MenuBarComponent: TerminalMenuBar as MenuBarComponent,
+    isLazy: true,
     appName: 'Terminal',
   },
   'code-server': {

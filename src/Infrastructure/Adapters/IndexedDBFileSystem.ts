@@ -402,13 +402,7 @@ export class IndexedDBFileSystem implements IFileSystem {
   }
 
   async seed(manifest: FsManifest): Promise<void> {
-    const folderMap = new Map<string, FolderNode>();
-
-    for (const name of manifest.folders) {
-      const folder = createFolder(name, null);
-      this.nodes.set(folder.id, folder);
-      folderMap.set(name, folder);
-    }
+    const folderMap = this.buildFolderMapFromManifest(manifest);
 
     for (const f of manifest.files) {
       const parent = folderMap.get(f.folder);
@@ -425,21 +419,7 @@ export class IndexedDBFileSystem implements IFileSystem {
   }
 
   async mergeSeed(manifest: FsManifest): Promise<void> {
-    const folderMap = new Map<string, FolderNode>();
-
-    for (const name of manifest.folders) {
-      const existing = this.getRootNodes().find(n => n.type === 'folder' && n.name === name) as
-        | FolderNode
-        | undefined;
-
-      if (existing) {
-        folderMap.set(name, existing);
-      } else {
-        const folder = createFolder(name, null);
-        this.nodes.set(folder.id, folder);
-        folderMap.set(name, folder);
-      }
-    }
+    const folderMap = this.buildFolderMapFromManifest(manifest, true);
 
     for (const f of manifest.files) {
       const parent = folderMap.get(f.folder);
@@ -466,6 +446,58 @@ export class IndexedDBFileSystem implements IFileSystem {
     }
 
     await this.persistAllNodes();
+  }
+
+  /**
+   * Builds a folderPath → FolderNode map from a manifest, creating all intermediate
+   * subfolders (e.g. "Documents/docker") as children of their parent folders.
+   * @param mergeMode - when true, reuse existing nodes from this.nodes instead of creating new ones
+   */
+  private buildFolderMapFromManifest(manifest: FsManifest, mergeMode = false): Map<string, FolderNode> {
+    const folderMap = new Map<string, FolderNode>();
+
+    // Collect all folder paths: explicit ones + any subfolder paths referenced by files
+    const allPaths = new Set<string>([
+      ...manifest.folders,
+      ...manifest.files.map(f => f.folder),
+    ]);
+
+    // Sort so parent paths are always processed before children
+    const sortedPaths = [...allPaths].sort((a, b) => a.split('/').length - b.split('/').length);
+
+    for (const path of sortedPaths) {
+      const parts = path.split('/');
+      const name = parts[parts.length - 1];
+      const parentPath = parts.length > 1 ? parts.slice(0, -1).join('/') : null;
+      const parentFolder = parentPath ? folderMap.get(parentPath) : null;
+      const parentId = parentFolder?.id ?? null;
+
+      if (mergeMode) {
+        // Reuse existing node if present
+        const searchIn = parentId ? this.getChildren(parentId) : this.getRootNodes();
+        const existing = searchIn.find(n => n.type === 'folder' && n.name === name) as
+          | FolderNode
+          | undefined;
+
+        if (existing) {
+          folderMap.set(path, existing);
+          continue;
+        }
+      }
+
+      const folder = createFolder(name, parentId);
+      this.nodes.set(folder.id, folder);
+      folderMap.set(path, folder);
+
+      // Link new subfolder into its parent's children list
+      if (parentFolder) {
+        const updatedParent: FolderNode = { ...parentFolder, children: [...parentFolder.children, folder.id] };
+        this.nodes.set(parentFolder.id, updatedParent);
+        folderMap.set(parentPath!, updatedParent);
+      }
+    }
+
+    return folderMap;
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────

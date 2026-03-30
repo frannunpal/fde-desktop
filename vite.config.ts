@@ -149,6 +149,12 @@ export default defineConfig({
           if (id.includes('/Apps/StorybookApp/')) {
             return 'app-storybook';
           }
+          if (
+            id.includes('/Apps/TerminalApp/') ||
+            id.includes('@xterm/')
+          ) {
+            return 'app-terminal';
+          }
           if (id.includes('/Apps/LinkekinApp/')) {
             return 'ExternalLinkApp'; // Small chunk for external link apps
           }

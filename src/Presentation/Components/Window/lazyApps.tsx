@@ -33,3 +33,13 @@ export const MenuEditMenuBar = lazy(() =>
     default: m.MenuEditMenuBar,
   })),
 ) as MenuBarComponent;
+
+export const TerminalApp = lazy(
+  () => import('@presentation/Components/Apps/TerminalApp/TerminalApp'),
+);
+
+export const TerminalMenuBar = lazy(() =>
+  import('@presentation/Components/Apps/TerminalApp/TerminalMenuBar').then(m => ({
+    default: m.TerminalMenuBar,
+  })),
+) as MenuBarComponent;

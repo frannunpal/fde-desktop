@@ -1,5 +1,4 @@
 @import './Shared/Styles/variables.css';
-@import '@xterm/xterm/css/xterm.css';
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;

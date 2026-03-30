@@ -1,9 +1,14 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
+vi.mock('@shared/Utils/getRuntime', () => ({
+  isDocker: vi.fn(() => false),
+}));
+
+const { isDocker } = await import('@shared/Utils/getRuntime');
 
 vi.mock('react-i18next', () => ({
   useTranslation: (namespace: string) => ({
@@ -52,7 +57,12 @@ const mockWindow = createMockWindowEntity({ content: 'menuedit' });
 
 describe('MenuEditApp', () => {
   beforeEach(() => {
+    vi.mocked(isDocker).mockReturnValue(false);
     resetDesktopStore(useDesktopStore, localStorageMock);
+  });
+
+  afterEach(() => {
+    vi.mocked(isDocker).mockReturnValue(false);
   });
 
   it('should display predefined folders section', () => {
@@ -60,7 +70,17 @@ describe('MenuEditApp', () => {
     expect(screen.getByText('Predefined Folders')).toBeInTheDocument();
   });
 
-  it('should display custom folders section when there are custom folders', () => {
+  it('should not display custom folders section in web mode even when custom folders exist', () => {
+    useDesktopStore.getState().createLauncherFolder({
+      name: 'Test Folder',
+      fcIcon: 'FcFolder',
+    });
+    render(<MenuEditApp window={mockWindow} />, { wrapper });
+    expect(screen.queryByText('Custom Folders')).not.toBeInTheDocument();
+  });
+
+  it('should display custom folders section in docker mode when custom folders exist', () => {
+    vi.mocked(isDocker).mockReturnValue(true);
     useDesktopStore.getState().createLauncherFolder({
       name: 'Test Folder',
       fcIcon: 'FcFolder',
@@ -74,12 +94,19 @@ describe('MenuEditApp', () => {
     expect(screen.getByText('Available Apps')).toBeInTheDocument();
   });
 
-  it('should have add folder button', () => {
+  it('should not have add folder button in web mode', () => {
+    render(<MenuEditApp window={mockWindow} />, { wrapper });
+    expect(screen.queryByLabelText('Add folder')).not.toBeInTheDocument();
+  });
+
+  it('should have add folder button in docker mode', () => {
+    vi.mocked(isDocker).mockReturnValue(true);
     render(<MenuEditApp window={mockWindow} />, { wrapper });
     expect(screen.getByLabelText('Add folder')).toBeInTheDocument();
   });
 
-  it('should create a new folder when add button is clicked', () => {
+  it('should create a new folder when add button is clicked in docker mode', () => {
+    vi.mocked(isDocker).mockReturnValue(true);
     render(<MenuEditApp window={mockWindow} />, { wrapper });
 
     const addBtn = screen.getByLabelText('Add folder');

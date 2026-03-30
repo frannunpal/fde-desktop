@@ -19,6 +19,7 @@ import {
   type DropTarget,
   ACCEPTED_TYPES,
 } from '@presentation/Hooks/useDragDrop';
+import { isDocker } from '@shared/Utils/getRuntime';
 import { useMenuEditStore } from './menuEditStore';
 import classes from './MenuEditApp.module.css';
 
@@ -362,6 +363,7 @@ const MenuEditAppContent: FC<WindowContentProps> = ({ window: win, notifyReady }
     [editingName, updateLauncherFolder],
   );
 
+  const dockerMode = isDocker();
   const predefinedFolders = launcherFolders.filter(f => f.isPredefined);
   const customFolders = launcherFolders.filter(f => !f.isPredefined);
   const firstCustomFolderId = customFolders.length > 0 ? customFolders[0].id : null;
@@ -391,7 +393,7 @@ const MenuEditAppContent: FC<WindowContentProps> = ({ window: win, notifyReady }
           </Box>
         )}
 
-        {customFolders.length > 0 && (
+        {dockerMode && customFolders.length > 0 && (
           <Box mb="md">
             <Text size="xs" c="dimmed" mb={8}>
               {t('customFolders')}
@@ -420,9 +422,11 @@ const MenuEditAppContent: FC<WindowContentProps> = ({ window: win, notifyReady }
           <Text size="xs" c="dimmed" mt="md">
             {t('instructions')}
           </Text>
-          <ActionIcon variant="light" onClick={handleCreateFolder} aria-label={t('addFolder')}>
-            <VscIcon name="VscAdd" size={16} />
-          </ActionIcon>
+          {dockerMode && (
+            <ActionIcon variant="light" onClick={handleCreateFolder} aria-label={t('addFolder')}>
+              <VscIcon name="VscAdd" size={16} />
+            </ActionIcon>
+          )}
         </Group>
       </Box>
     </Box>

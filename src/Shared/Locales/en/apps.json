@@ -128,6 +128,6 @@
   "codeServer": {
     "notAvailable": "VS Code Not Available",
     "notAvailableMessage": "VS Code (code-server) cannot be used in browser mode.",
-    "dockerRequired": "Please run fran-desktop in Docker to use VS Code."
+    "dockerRequired": "Please run in Docker to use VS Code."
   }
 }
