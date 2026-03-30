@@ -31,6 +31,7 @@ const { useCloseModalStore } = await import('@presentation/Store/closeModalStore
 
 describe('Window component', () => {
   beforeEach(() => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(new Response('', { status: 200 }));
     resetDesktopStore(useDesktopStore, localStorageMock, resetWindowManager);
     useCloseModalStore.getState().closeModal();
     useCloseModalStore.setState({

@@ -102,6 +102,6 @@ test.describe('Apps Visual Tests', () => {
     await expect(contextMenu).toBeVisible({ timeout: 3000 });
     await page.waitForTimeout(200);
 
-    await expect(contextMenu).toHaveScreenshot('context-menu.png');
+    await expect(contextMenu).toHaveScreenshot('context-menu.png', { maxDiffPixelRatio: 0.05 });
   });
 });

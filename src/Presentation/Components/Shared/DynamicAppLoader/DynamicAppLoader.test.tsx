@@ -126,12 +126,15 @@ describe('DynamicAppLoader', () => {
 
   it('should show error when manifest fetch fails', async () => {
     vi.mocked(dynamicApps.fetchAppManifest).mockRejectedValue(new Error('Network error'));
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
 
     await waitFor(() => {
       expect(screen.getByText(/Network error/)).toBeInTheDocument();
     });
+
+    consoleSpy.mockRestore();
   });
 
   it('should show error when app not found in manifest', async () => {

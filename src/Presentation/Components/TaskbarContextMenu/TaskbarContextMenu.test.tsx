@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import TaskbarContextMenu from './TaskbarContextMenu';
 
@@ -65,7 +65,7 @@ describe('TaskbarContextMenu', () => {
     expect(screen.getByText('apps:names.settings')).toBeInTheDocument();
   });
 
-  it('should call onCloseWindow with targetWindowId when Close window is clicked', () => {
+  it('should call onCloseWindow with targetWindowId when Close window is clicked', async () => {
     // Arrange
     const handleClose = vi.fn();
     const onClose = vi.fn();
@@ -82,13 +82,15 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('contextMenu:window.close'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('contextMenu:window.close'));
+    });
 
     // Assert
     expect(handleClose).toHaveBeenCalledWith('win-42');
   });
 
-  it('should not call onCloseWindow when targetWindowId is null', () => {
+  it('should not call onCloseWindow when targetWindowId is null', async () => {
     // Arrange
     const handleClose = vi.fn();
 
@@ -103,7 +105,9 @@ describe('TaskbarContextMenu', () => {
       />,
       { wrapper },
     );
-    fireEvent.click(screen.getByText('contextMenu:window.close'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('contextMenu:window.close'));
+    });
 
     // Assert
     expect(handleClose).not.toHaveBeenCalled();
@@ -236,11 +240,13 @@ describe('TaskbarContextMenu', () => {
     expect(handleRestore).toHaveBeenCalledWith('win-1');
   });
 
-  it('should call openApp with settings when Settings is clicked in panel menu', () => {
+  it('should call openApp with settings when Settings is clicked in panel menu', async () => {
     // Act
     render(<TaskbarContextMenu {...baseProps} panelMenuOpened={true} />, { wrapper });
     mockOpenApp.mockClear();
-    fireEvent.click(screen.getByText('apps:names.settings'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('apps:names.settings'));
+    });
 
     // Assert
     expect(mockOpenApp).toHaveBeenCalledWith('settings');

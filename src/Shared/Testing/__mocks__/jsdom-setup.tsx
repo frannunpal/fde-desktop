@@ -8,6 +8,8 @@ import { createLocalStorageMock } from './localStorage.mock';
 const localStorageMock = createLocalStorageMock();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
+vi.spyOn(console, 'log').mockImplementation(() => {});
+
 beforeEach(() => {
   localStorageMock.clear();
   vi.clearAllMocks();

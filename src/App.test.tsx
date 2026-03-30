@@ -44,6 +44,9 @@ const { default: App } = await import('./App');
 
 describe('App.tsx - handleOpenApp', () => {
   beforeEach(() => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ sha: '', folders: [], files: [] }), { status: 200 }),
+    );
     resetDesktopStore(useDesktopStore, localStorageMock);
     mockOpenApp.mockClear();
     mockNotify.mockClear();

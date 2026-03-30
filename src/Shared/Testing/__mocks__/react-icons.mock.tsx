@@ -103,6 +103,7 @@ const fcIcons = [
   'FcSynchronize',
   'FcUpload',
   'FcVideoGame',
+  'FcMinus',
 ];
 
 const fiIcons = ['FiGithub', 'FiLinkedin', 'FiHome'];
@@ -130,3 +131,7 @@ vi.mock('react-icons/fi', () => {
   });
   return mocks;
 });
+
+vi.mock('react-icons/bi', () => ({
+  BiStrikethrough: createMockIcon('BiStrikethrough'),
+}));

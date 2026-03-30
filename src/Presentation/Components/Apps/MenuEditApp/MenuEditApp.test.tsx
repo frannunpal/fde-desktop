@@ -146,12 +146,12 @@ describe('MenuEditApp', () => {
 
       render(<MenuEditApp window={mockWindow} />, { wrapper });
 
-      useDesktopStore.getState().createLauncherFolder({
-        name: 'Test Folder',
-        fcIcon: 'FcFolder',
+      await act(async () => {
+        useDesktopStore.getState().createLauncherFolder({
+          name: 'Test Folder',
+          fcIcon: 'FcFolder',
+        });
       });
-
-      await act(async () => {});
 
       const interceptor = getCloseInterceptor(mockWindow.id!);
       const result = interceptor?.();

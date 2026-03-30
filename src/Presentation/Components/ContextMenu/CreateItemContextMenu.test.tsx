@@ -2,7 +2,7 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 
 vi.mock('@presentation/Components/ContextMenu/ContextMenuAnchor', () => ({
@@ -259,7 +259,9 @@ describe('CreateItemContextMenu', () => {
 
       // Act — open modal then confirm
       fireEvent.click(screen.getByText('contextMenu:actions.delete'));
-      fireEvent.click(screen.getByText('common:actions.delete'));
+      await act(async () => {
+        fireEvent.click(screen.getByText('common:actions.delete'));
+      });
 
       // Assert
       await vi.waitFor(() => {
@@ -414,7 +416,9 @@ describe('CreateItemContextMenu', () => {
       );
 
       // Act
-      fireEvent.click(screen.getByText('contextMenu:actions.paste'));
+      await act(async () => {
+        fireEvent.click(screen.getByText('contextMenu:actions.paste'));
+      });
 
       // Assert
       await vi.waitFor(() => {
@@ -520,10 +524,11 @@ describe('CreateItemContextMenu', () => {
         { wrapper },
       );
 
-      // Act - click Paste to open modal
+      // Act - click Paste to open modal, then confirm replace
       fireEvent.click(screen.getByText('contextMenu:actions.paste'));
-      // Click Yes, replace
-      fireEvent.click(screen.getByText('common:messages.yesReplace'));
+      await act(async () => {
+        fireEvent.click(screen.getByText('common:messages.yesReplace'));
+      });
 
       // Assert
       await vi.waitFor(() => {
