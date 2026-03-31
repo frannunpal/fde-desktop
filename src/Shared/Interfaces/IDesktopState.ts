@@ -8,7 +8,7 @@ import type { DesktopIconEntity } from '@/Shared/Interfaces/IDesktopIcon';
 import type { FsManifest } from '@/Shared/Interfaces/IFileSystem';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import type { LauncherFolder, LauncherFolderInput } from '@domain/Entities/LauncherFolder';
-import type { DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import type { CustomAppManifest } from '@shared/Constants/customApps';
 
 export type ClipboardAction = 'copy' | 'cut' | null;
 
@@ -107,11 +107,11 @@ export interface DesktopState {
   addAppToFolder: (appId: string, folderId: string) => void;
   removeAppFromFolder: (appId: string, folderId: string) => void;
 
-  // Dynamic apps slice
-  dynamicApps: DynamicAppManifest[];
-  setDynamicApps: (apps: DynamicAppManifest[]) => void;
-  handleDynamicAppRegistered: (manifest: DynamicAppManifest) => void;
-  handleDynamicAppUnregistered: (appId: string) => void;
+  // Custom apps slice
+  customApps: CustomAppManifest[];
+  setCustomApps: (apps: CustomAppManifest[]) => void;
+  handleCustomAppRegistered: (manifest: CustomAppManifest) => void;
+  handleCustomAppUnregistered: (appId: string) => void;
 }
 
 export interface NotificationItem {

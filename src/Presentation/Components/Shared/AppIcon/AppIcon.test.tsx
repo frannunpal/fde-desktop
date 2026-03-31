@@ -164,7 +164,7 @@ describe('AppIcon', () => {
     });
   });
 
-  describe('DynamicAppManifest compatibility', () => {
+  describe('CustomAppManifest compatibility', () => {
     it('works with icon only (emoji)', () => {
       render(<AppIcon fallback="🎮" />);
       expect(screen.getByText('🎮')).toBeInTheDocument();

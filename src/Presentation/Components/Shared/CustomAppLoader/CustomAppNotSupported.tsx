@@ -2,11 +2,11 @@ import { type FC } from 'react';
 import { Center, Stack, Text } from '@mantine/core';
 import { FcInfo } from 'react-icons/fc';
 
-export interface DynamicAppNotSupportedProps {
+export interface CustomAppNotSupportedProps {
   appId: string;
 }
 
-export const DynamicAppNotSupported: FC<DynamicAppNotSupportedProps> = ({ appId }) => {
+export const CustomAppNotSupported: FC<CustomAppNotSupportedProps> = ({ appId }) => {
   return (
     <Center style={{ width: '100%', height: '100%' }}>
       <Stack align="center" gap="lg" p="xl" maw={400}>
@@ -14,7 +14,7 @@ export const DynamicAppNotSupported: FC<DynamicAppNotSupportedProps> = ({ appId 
           <FcInfo />
         </Text>
         <Text size="lg" fw={700} ta="center">
-          Dynamic Apps Not Available
+          Custom Apps Not Available
         </Text>
         <Text size="sm" c="dimmed" ta="center">
           The app &quot;{appId}&quot; cannot be loaded because this environment does not currently
@@ -28,4 +28,4 @@ export const DynamicAppNotSupported: FC<DynamicAppNotSupportedProps> = ({ appId 
   );
 };
 
-export default DynamicAppNotSupported;
+export default CustomAppNotSupported;

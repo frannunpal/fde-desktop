@@ -1,4 +1,4 @@
-import type { DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import type { CustomAppManifest } from '@shared/Constants/customApps';
 
 export interface MountedAppState {
   isLoaded: boolean;
@@ -10,9 +10,9 @@ export interface MountedAppState {
   instance?: unknown;
 }
 
-export interface DynamicAppState {
+export interface CustomAppState {
   mountedApps: Record<string, MountedAppState>;
-  registeredApps: Record<string, DynamicAppManifest>;
+  registeredApps: Record<string, CustomAppManifest>;
   hmrConnected: boolean;
   hmrError: string | null;
   devServerOffline: boolean;
@@ -24,7 +24,7 @@ export interface DynamicAppState {
   setAppError: (appId: string, error: string) => void;
   clearApp: (appId: string) => void;
 
-  registerApp: (manifest: DynamicAppManifest) => void;
+  registerApp: (manifest: CustomAppManifest) => void;
   unregisterApp: (appId: string) => void;
 
   setHmrConnected: (connected: boolean) => void;

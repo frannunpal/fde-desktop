@@ -28,7 +28,7 @@ This directory contains comprehensive documentation for the fran-desktop project
 
 | Document                                                                                             | Description                                                |
 | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [dynamic-apps.md](./dynamic-apps.md)                                                                 | How to create standalone apps that run inside fran-desktop |
+| [custom-apps.md](./custom-apps.md)                                                                 | How to create standalone apps that run inside fran-desktop |
 | [how-to-create-an-app.md](./how-to-create-an-app.md)                                                 | Step-by-step guide to create built-in apps                 |
 | [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md) | Adding menu bars and file pickers to apps                  |
 | [terminal-app.md](./terminal-app.md)                                                                 | Terminal app architecture (xterm.js + WebSocket PTY)       |
@@ -39,7 +39,7 @@ This directory contains comprehensive documentation for the fran-desktop project
 1. **Understanding the architecture**: Start with [architecture.md](./architecture.md)
 2. **Running in Docker**: See [docker/README.md](./docker/README.md)
 3. **Creating an app**: Follow [how-to-create-an-app.md](./how-to-create-an-app.md)
-4. **Adding dynamic apps**: Read [dynamic-apps.md](./dynamic-apps.md)
+4. **Adding custom apps**: Read [custom-apps.md](./custom-apps.md)
 
 ## Key Concepts
 

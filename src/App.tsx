@@ -23,6 +23,7 @@ import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import type { FileNode } from '@/Shared/Interfaces/FileNode';
 import { useNotifications } from '@presentation/Hooks/useNotifications';
 import { prefetchApps } from '@infrastructure/prefetchApps';
+import { useCustomAppLifecycle } from '@shared/Hooks/useCustomAppHMR';
 
 let seedStarted = false;
 
@@ -80,6 +81,7 @@ function App() {
   useAppUpdate();
   useApplyFont();
   useLanguageSync();
+  useCustomAppLifecycle();
 
   // Prefetch lazy-loaded apps after initial load
   useEffect(() => {

@@ -35,9 +35,9 @@ services:
     tty: true
 
   # ============================================
-  # Builder - Apps only (profile: dev)
+  # Builder - Apps watcher (profile: dev)
   # ============================================
-  # Used for CI/CD to build dynamic apps separately
+  # Watches ./apps for changes and rebuilds + notifies HMR
   builder:
     profiles: [dev]
     build:
@@ -45,12 +45,17 @@ services:
       dockerfile: docker/Dockerfile
       target: builder
     volumes:
-      - ./apps:/app/apps:ro
+      - ./apps:/app/apps
       - dist-apps:/app/dist-apps
     environment:
       - APPS_PATH=/app/apps
       - APPS_DIST=/app/dist-apps
-    command: ['bun', 'run', '/app/docker/apps-builder.ts']
+      - VERBOSE=true
+      - HMR_PORT=3001
+    network_mode: service:dev
+    command: ['bun', 'run', '/app/docker/apps-builder.ts', '--watch']
+    depends_on:
+      - dev
 
   # ============================================
   # Production environment (default, no profile)

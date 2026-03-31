@@ -10,7 +10,7 @@ describe('renderApp utilities', () => {
       expect(store.windows).toEqual([]);
       expect(store.icons).toEqual([]);
       expect(store.filesCurrentFolderId).toBeNull();
-      expect(store.dynamicApps).toEqual([]);
+      expect(store.customApps).toEqual([]);
       expect(typeof store.openWindow).toBe('function');
       expect(typeof store.closeWindow).toBe('function');
     });
@@ -62,7 +62,7 @@ describe('renderApp utilities', () => {
       });
 
       expect(selector(s => s.windows)).toEqual([{ id: 'win-1' }]);
-      expect(selector(s => s.dynamicApps)).toEqual([]);
+      expect(selector(s => s.customApps)).toEqual([]);
     });
   });
 
@@ -77,7 +77,7 @@ describe('renderApp utilities', () => {
       expect(defaultMockStore).toHaveProperty('createFolder');
       expect(defaultMockStore).toHaveProperty('setFilesCurrentFolderId');
       expect(defaultMockStore).toHaveProperty('notifications');
-      expect(defaultMockStore).toHaveProperty('dynamicApps');
+      expect(defaultMockStore).toHaveProperty('customApps');
       expect(defaultMockStore).toHaveProperty('contextMenu');
     });
   });

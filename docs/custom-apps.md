@@ -1,10 +1,10 @@
-# Dynamic Apps
+# Custom Apps
 
 ## Overview
 
-Dynamic apps are standalone applications that run inside fran-desktop windows. Each app is compiled independently with its own dependencies (React, Preact, Vue, etc.) and communicates with the framework through the `window.__FRAN_API__` interface.
+Custom apps are standalone React applications that run inside fran-desktop windows. Each app is compiled independently with its own dependencies and communicates with the framework through the `window.__FRAN_API__` interface.
 
-Dynamic apps are loaded at runtime from the `apps/` directory and can be added or modified without rebuilding the entire framework.
+Custom apps are loaded at runtime from the `apps/` directory and can be added or modified without rebuilding the entire framework.
 
 ## Architecture
 
@@ -16,7 +16,7 @@ Dynamic apps are loaded at runtime from the `apps/` directory and can be added o
 │  │  ┌─────────────┐  ┌─────────────┐  ┌──────────────────────┐     │  │
 │  │  │   Stores    │  │   Hooks     │  │  window.__FRAN_API__ │     │  │
 │  │  │ desktopStore│  │ useOpenApp  │  │  (Public API)        │     │  │
-│  │  │dynamicAppStore│  │ useTheme    │  │                      │     │  │
+│  │  │customAppStore│  │ useTheme    │  │                      │     │  │
 │  │  └─────────────┘  └─────────────┘  └──────────────────────┘     │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -28,7 +28,7 @@ Dynamic apps are loaded at runtime from the `apps/` directory and can be added o
 │  ┌───────────────────────────────────────────────────────────────────┐  │
 │  │  <div id="app-container-{appId}">                                │  │
 │  │  ┌───────────────────────────────────────────────────────────┐    │  │
-│  │  │  React 18 / Preact / Vue / Vanilla                        │    │  │
+│  │  │  React 18                                                  │    │  │
 │  │  │    ↑                                                       │    │  │
 │  │  │    │ Su propio renderer                                    │    │  │
 │  │  │    │ Sus propias dependencias                              │    │  │
@@ -50,7 +50,8 @@ apps/
 │   ├── vite.config.ts      # Optional: Build config (auto-generated if missing)
 │   ├── tsconfig.json       # Optional: TypeScript config
 │   └── src/
-│       └── main.ts        # Required: Entry point
+│       ├── main.tsx        # Required: Entry point
+│       └── App.tsx         # Main component
 ```
 
 ## manifest.json
@@ -168,7 +169,7 @@ if (fran) {
 
 ## App Lifecycle
 
-Dynamic apps must notify the framework when they're ready. This ensures proper loading state management and prevents the app from being displayed before initialization is complete.
+Custom apps must notify the framework when they're ready. This ensures proper loading state management and prevents the app from being displayed before initialization is complete.
 
 ### Ready Notification
 
@@ -178,12 +179,38 @@ When your app is mounted and ready to display, call:
 window.__FRAN_API__?.registerAppInstance?.('my-app', appInstance);
 ```
 
+### App ID — Critical Rule
+
+**The `APP_ID` must match the folder name of your app exactly.** The framework creates a container with `id="app-container-{appId}"` — if your app uses a different ID, it will fail to mount.
+
+**Do NOT hardcode the app ID.** Use the `__APP_ID__` constant injected at build time by the builder:
+
+```typescript
+// ✅ Correct — ID is injected at build time
+declare const __APP_ID__: string;
+const APP_ID = __APP_ID__;
+
+// ❌ Wrong — if you copy the app, this will be wrong
+const APP_ID = 'my-app';
+```
+
+The `__APP_ID__` global is replaced by Vite's `define` config with the folder name (`process.env.VITE_APP_ID`) during the build. Your `vite.config.ts` must include:
+
+```typescript
+define: {
+  '__APP_ID__': JSON.stringify(process.env.VITE_APP_ID || 'my-app'),
+},
+```
+
+If your app uses the auto-generated vite config (no `vite.config.ts`), this is already handled automatically.
+
 ### Container Waiting Pattern
 
 Your app must wait for the container element before mounting. The container ID follows the pattern `app-container-{appId}`:
 
 ```typescript
-const APP_ID = 'my-app';
+declare const __APP_ID__: string;
+const APP_ID = __APP_ID__;
 
 function waitForContainer(): Promise<HTMLElement> {
   return new Promise((resolve, reject) => {
@@ -208,15 +235,17 @@ function waitForContainer(): Promise<HTMLElement> {
 }
 ```
 
-### Complete Vue 3 Example
+### Complete React Example
 
 ```typescript
-// apps/my-app/src/main.ts
-import { createApp } from 'vue';
-import App from './App.vue';
+// apps/my-app/src/main.tsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
 import './index.css';
 
-const APP_ID = 'my-app';
+declare const __APP_ID__: string;
+const APP_ID = __APP_ID__;
 
 function waitForContainer(): Promise<HTMLElement> {
   return new Promise((resolve, reject) => {
@@ -240,33 +269,19 @@ function waitForContainer(): Promise<HTMLElement> {
   });
 }
 
-function init() {
-  waitForContainer()
-    .then(container => {
-      // Clean up previous instance (for HMR)
-      const fran = (window as any).__FRAN_API__;
-      const prevState = fran?.getAppState?.(APP_ID);
+async function init() {
+  try {
+    const container = await waitForContainer();
+    const fran = (window as any).__FRAN_API__;
 
-      if (prevState?.instance && typeof prevState.instance.unmount === 'function') {
-        try {
-          prevState.instance.unmount();
-          container.innerHTML = '';
-        } catch (e) {
-          console.warn('[my-app] Error unmounting previous instance:', e);
-        }
-      }
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
 
-      // Create and mount new instance
-      const instance = createApp(App);
-      instance.mount(container);
-
-      // Notify framework that app is ready
-      fran?.registerAppInstance?.(APP_ID, instance);
-      console.log('[my-app] Vue app initialized and registered');
-    })
-    .catch(err => {
-      console.error('[my-app] Failed to initialize:', err);
-    });
+    fran?.registerAppInstance?.(APP_ID, root);
+    console.log(`[${APP_ID}] React app initialized`);
+  } catch (err) {
+    console.error(`[${APP_ID}] Failed to initialize:`, err);
+  }
 }
 
 init();
@@ -283,7 +298,7 @@ If `registerAppInstance` is not called within 10 seconds, the framework will:
 
 ## CSS Configuration
 
-Dynamic apps must bundle CSS inside JavaScript to ensure styles load correctly. The `vite-plugin-css-injected-by-js` plugin handles this automatically.
+Custom apps must bundle CSS inside JavaScript to ensure styles load correctly. The `vite-plugin-css-injected-by-js` plugin handles this automatically.
 
 ### For Apps with Custom Vite Config
 
@@ -297,32 +312,32 @@ bun add -D vite-plugin-css-injected-by-js
 2. Add to your `vite.config.ts`:
 
 ```typescript
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
-import { resolve } from 'path';
 
 export default defineConfig({
   plugins: [
-    vue(),
     // @ts-expect-error - Vite version compatibility
     cssInjectedByJsPlugin(),
+    react(),
   ],
   build: {
-    lib: {
-      entry: resolve(__dirname, 'src/main.ts'),
-      name: 'MyApp',
-      formats: ['es'],
-      fileName: 'index',
-    },
     outDir: '../../dist-apps/my-app',
+    emptyOutDir: true,
+    rollupOptions: {
+      input: 'src/main.tsx',
+      output: {
+        entryFileNames: 'index.js',
+      },
+    },
   },
 });
 ```
 
 ### For Apps Without Vite Config
 
-The `docker/apps-builder.ts` automatically generates a config with the CSS plugin included. No additional setup required.
+The `docker/apps-builder.ts` automatically generates a React config with the CSS plugin included. No additional setup required.
 
 ### How It Works
 
@@ -347,7 +362,7 @@ This ensures the framework loads styles when loading the app.
 
 ## Hot Module Replacement (HMR)
 
-When running in Docker with `--watch` mode, dynamic apps support hot reloading.
+When running in Docker with `--watch` mode, custom apps support hot reloading.
 
 ### How HMR Works
 
@@ -360,35 +375,6 @@ When running in Docker with `--watch` mode, dynamic apps support hot reloading.
 
 - Only works in Docker mode (`window.__IN_DOCKER__ === true`)
 - Apps must implement `registerAppInstance` for clean unmounting
-- Apps should clean up previous instances before mounting
-
-### Clean Unmounting for HMR
-
-```typescript
-function init() {
-  waitForContainer().then(container => {
-    const fran = (window as any).__FRAN_API__;
-
-    // Clean up previous instance if exists (HMR)
-    const prevState = fran?.getAppState?.(APP_ID);
-    if (prevState?.instance && typeof prevState.instance.unmount === 'function') {
-      try {
-        prevState.instance.unmount();
-        container.innerHTML = '';
-      } catch (e) {
-        console.warn('[my-app] Error unmounting previous:', e);
-      }
-    }
-
-    // Mount new instance
-    const instance = createApp(App);
-    instance.mount(container);
-
-    // Register for HMR cleanup
-    fran?.registerAppInstance?.(APP_ID, instance);
-  });
-}
-```
 
 ## Creating a New App
 
@@ -401,10 +387,10 @@ function init() {
 This creates a new app in `apps/my-game/` with:
 
 - `manifest.json` - Pre-configured metadata
-- `package.json` - Dependencies
+- `package.json` - React + TypeScript dependencies
 - `vite.config.ts` - Build configuration with CSS injection
-- `src/main.ts` - Entry point with lifecycle setup
-- `src/App.vue` - Example Vue component
+- `src/main.tsx` - Entry point with lifecycle setup
+- `src/App.tsx` - Example React component
 
 ### Manual Creation
 
@@ -441,9 +427,13 @@ mkdir -p apps/my-app/src
     "build": "vite build"
   },
   "dependencies": {
-    "vue": "^3.4.0"
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^4.0.0",
+    "@types/react": "^18.0.0",
+    "@types/react-dom": "^18.0.0",
     "vite": "^5.0.0",
     "typescript": "^5.3.0",
     "vite-plugin-css-injected-by-js": "^4.0.0"
@@ -451,14 +441,15 @@ mkdir -p apps/my-app/src
 }
 ```
 
-4. Create entry point (`src/main.ts`):
+4. Create entry point (`src/main.tsx`):
 
 ```typescript
-import { createApp } from 'vue';
-import App from './App.vue';
-import './index.css';
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
 
-const APP_ID = 'my-app';
+declare const __APP_ID__: string;
+const APP_ID = __APP_ID__;
 
 function waitForContainer(): Promise<HTMLElement> {
   return new Promise((resolve, reject) => {
@@ -481,12 +472,11 @@ function waitForContainer(): Promise<HTMLElement> {
   });
 }
 
-function init() {
-  waitForContainer().then(container => {
-    const instance = createApp(App);
-    instance.mount(container);
-    window.__FRAN_API__?.registerAppInstance?.(APP_ID, instance);
-  });
+async function init() {
+  const container = await waitForContainer();
+  const root = ReactDOM.createRoot(container);
+  root.render(<App />);
+  window.__FRAN_API__?.registerAppInstance?.(APP_ID, root);
 }
 
 init();
@@ -498,6 +488,17 @@ init();
 cd apps/my-app
 bun install
 ```
+
+## Copying an Existing App
+
+When duplicating an app (e.g., using `example-app` as a template):
+
+1. Copy the folder: `cp -r apps/example-app apps/my-app`
+2. Update `manifest.json` — set a unique `id` (must match the folder name)
+3. **Do not change `main.tsx`** — `__APP_ID__` is injected at build time automatically
+4. The builder detects the new folder, installs deps (`bun install`), builds, and notifies the desktop
+
+> **Note:** `node_modules` are not copied. The builder always runs `bun install` for apps with a `package.json` before building, so deps are always fresh.
 
 ## Building Apps
 
@@ -571,7 +572,7 @@ window.__FRAN_API__?.getWindows();
 ### Check loaded apps manifest
 
 ```typescript
-import { fetchAppManifest } from '@shared/Constants/dynamicApps';
+import { fetchAppManifest } from '@shared/Constants/customApps';
 
 const manifest = await fetchAppManifest();
 console.log(manifest);
@@ -580,29 +581,11 @@ console.log(manifest);
 ### Force reload apps cache
 
 ```typescript
-import { clearManifestCache, fetchAppManifest } from '@shared/Constants/dynamicApps';
+import { clearManifestCache, fetchAppManifest } from '@shared/Constants/customApps';
 
 clearManifestCache();
 await fetchAppManifest();
 ```
-
-### Check app instance state
-
-```typescript
-// In browser console
-import { useDynamicAppStore } from './src/Presentation/Store/dynamicAppStore';
-console.log(useDynamicAppStore.getState());
-```
-
-## Example: Complete Vue 3 App
-
-See `apps/example-app/` for a complete working example:
-
-- **manifest.json** - App configuration
-- **vite.config.ts** - Build config with CSS injection
-- **src/main.ts** - Lifecycle setup with container waiting and HMR support
-- **src/App.vue** - Main component using `__FRAN_API__`
-- **src/types/fran-api.d.ts** - TypeScript declarations
 
 ## More Information
 

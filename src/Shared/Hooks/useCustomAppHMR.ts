@@ -1,19 +1,25 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { useDynamicAppStore } from '@/Presentation/Store/dynamicAppStore';
+import { useCustomAppStore } from '@/Presentation/Store/customAppStore';
 import { useDesktopStore } from '@/Presentation/Store/desktopStore';
 import { useNotifications } from '@/Presentation/Hooks/useNotifications';
-import type { DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import {
+  type CustomAppManifest,
+  updateManifestCache,
+  removeFromManifestCache,
+  clearManifestCache,
+  syncWithServer,
+} from '@shared/Constants/customApps';
 
 interface HMRMessage {
   type: 'reload' | 'app-registered' | 'app-unregistered' | 'app-error';
   appId: string;
   timestamp: number;
-  manifest?: DynamicAppManifest;
+  manifest?: CustomAppManifest;
   error?: string;
 }
 
 type AppReloadCallback = (appId: string) => void;
-type AppRegisteredCallback = (manifest: DynamicAppManifest) => void;
+type AppRegisteredCallback = (manifest: CustomAppManifest) => void;
 type AppUnregisteredCallback = (appId: string) => void;
 
 interface HMRCallbacks {
@@ -28,6 +34,7 @@ let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
 let initialConnectionTimeout: ReturnType<typeof setTimeout> | null = null;
 let isConnecting = false;
 let connectionId = 0;
+let bc: BroadcastChannel | null = null;
 
 const INITIAL_TIMEOUT = 10000;
 const RECONNECT_INTERVAL = 2000;
@@ -52,12 +59,58 @@ function cleanup(): void {
   isConnecting = false;
 }
 
+function setupBroadcastChannel(onMessage: (data: HMRMessage) => void): void {
+  if (typeof BroadcastChannel === 'undefined') return;
+
+  bc = new BroadcastChannel('fran-desktop-custom-apps');
+  bc.onmessage = event => {
+    const message = event.data as HMRMessage;
+    // Mark as coming from broadcast to prevent rebroadcast loop
+    (message as HMRMessage & { _fromBroadcast?: boolean })._fromBroadcast = true;
+    onMessage(message);
+  };
+}
+
+function broadcastToTabs(message: HMRMessage): void {
+  bc?.postMessage(message);
+}
+
+async function syncAppsOnConnect(): Promise<void> {
+  // Wait for initFs to complete before syncing to avoid double-registration race condition
+  if (!useDesktopStore.getState().isFsReady) {
+    await new Promise<void>(resolve => {
+      const unsub = useDesktopStore.subscribe(state => {
+        if (state.isFsReady) {
+          unsub();
+          resolve();
+        }
+      });
+    });
+  }
+
+  try {
+    const currentApps = useCustomAppStore.getState().registeredApps;
+    const { added, removed } = await syncWithServer(currentApps);
+
+    for (const app of added) {
+      useCustomAppStore.getState().registerApp(app);
+      useDesktopStore.getState().handleCustomAppRegistered?.(app);
+    }
+
+    for (const appId of removed) {
+      useCustomAppStore.getState().unregisterApp(appId);
+      useDesktopStore.getState().handleCustomAppUnregistered?.(appId);
+    }
+  } catch (err) {
+    console.warn('[HMR] Failed to sync apps on connect:', err);
+  }
+}
+
 function connect(
   onMessage: (data: HMRMessage) => void,
   onOffline: () => void,
   onOnline: () => void,
 ): WebSocket | null {
-  // Prevent multiple simultaneous connections
   if (isConnecting || (ws && ws.readyState === WebSocket.OPEN)) {
     return ws;
   }
@@ -94,16 +147,20 @@ function connect(
     console.log('[HMR] Connected to server');
     initialRetryCount = 0;
     isConnecting = false;
-    useDynamicAppStore.getState().resetHmrRetry();
-    useDynamicAppStore.getState().setHmrConnected(true);
-    useDynamicAppStore.getState().setHmrError(null);
+    useCustomAppStore.getState().resetHmrRetry();
+    useCustomAppStore.getState().setHmrConnected(true);
+    useCustomAppStore.getState().setHmrError(null);
 
-    const wasOffline = useDynamicAppStore.getState().devServerOffline;
+    const wasOffline = useCustomAppStore.getState().devServerOffline;
     if (wasOffline) {
       onOnline();
     }
-    useDynamicAppStore.getState().setDevServerOffline(false);
+    useCustomAppStore.getState().setDevServerOffline(false);
     cleanup();
+
+    syncAppsOnConnect().catch(err => {
+      console.warn('[HMR] Failed to sync apps:', err);
+    });
   };
 
   ws.onmessage = event => {
@@ -122,10 +179,9 @@ function connect(
     console.log(`[HMR] Disconnected from server (code: ${event.code})`);
     ws = null;
     isConnecting = false;
-    useDynamicAppStore.getState().setHmrConnected(false);
+    useCustomAppStore.getState().setHmrConnected(false);
     cleanup();
 
-    // Reconnect after interval
     reconnectTimeout = setTimeout(() => {
       connect(onMessage, onOffline, onOnline);
     }, RECONNECT_INTERVAL);
@@ -134,7 +190,7 @@ function connect(
   ws.onerror = err => {
     if (currentConnectionId !== connectionId) return;
     console.error('[HMR] WebSocket error:', err);
-    useDynamicAppStore.getState().setHmrError('Connection failed');
+    useCustomAppStore.getState().setHmrError('Connection failed');
   };
 
   return ws;
@@ -146,9 +202,13 @@ function disconnect(): void {
     ws.close();
     ws = null;
   }
+  if (bc) {
+    bc.close();
+    bc = null;
+  }
 }
 
-export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
+export function useCustomAppHMR(callbacksArg: HMRCallbacks): void {
   const callbackRef = useRef(callbacksArg);
   const { notify } = useNotifications();
   const connectedRef = useRef(false);
@@ -162,9 +222,8 @@ export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
       switch (message.type) {
         case 'reload': {
           const appId = message.appId;
-          const appState = useDynamicAppStore.getState().mountedApps[appId];
+          const appState = useCustomAppStore.getState().mountedApps[appId];
 
-          // Unmount Vue instance if exists
           if (
             appState?.instance &&
             typeof (appState.instance as { unmount: () => void }).unmount === 'function'
@@ -176,20 +235,13 @@ export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
             }
           }
 
-          // Clear container
           const container = document.getElementById(`app-container-${appId}`);
           if (container) {
             container.innerHTML = '';
           }
 
-          // Clean up scripts
-          document.querySelectorAll(`script[src*="/dist-apps/${appId}/"]`).forEach(s => s.remove());
-          document.querySelectorAll(`script[id^="app-script-${appId}"]`).forEach(s => s.remove());
+          useCustomAppStore.getState().setAppLoading(appId);
 
-          // Reset loading state
-          useDynamicAppStore.getState().setAppLoading(appId);
-
-          // Notify listeners
           callbacks.forEach(cb => {
             try {
               cb.onReload(appId);
@@ -203,11 +255,24 @@ export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
         case 'app-registered': {
           if (message.manifest) {
             console.log(`[HMR] App registered: ${message.manifest.id}`);
-            useDynamicAppStore.getState().registerApp(message.manifest);
-            useDesktopStore.getState().handleDynamicAppRegistered?.(message.manifest);
-            notify('New App Available', `${message.manifest.name} is now available`, {
-              fcIcon: 'FcApproval',
-            });
+
+            const alreadyRegistered =
+              !!useCustomAppStore.getState().registeredApps[message.manifest.id];
+
+            clearManifestCache();
+            updateManifestCache(message.manifest);
+            useCustomAppStore.getState().registerApp(message.manifest);
+            useDesktopStore.getState().handleCustomAppRegistered?.(message.manifest);
+
+            if (!alreadyRegistered) {
+              notify('New App Available', `${message.manifest.name} is now available`, {
+                fcIcon: 'FcApproval',
+              });
+            }
+            // Only broadcast to other tabs if this came from WebSocket (not from another tab)
+            if (!(message as HMRMessage & { _fromBroadcast?: boolean })._fromBroadcast) {
+              broadcastToTabs(message);
+            }
           }
           break;
         }
@@ -215,8 +280,14 @@ export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
         case 'app-unregistered': {
           const appId = message.appId;
           console.log(`[HMR] App unregistered: ${appId}`);
-          useDynamicAppStore.getState().unregisterApp(appId);
-          useDesktopStore.getState().handleDynamicAppUnregistered?.(appId);
+          clearManifestCache();
+          removeFromManifestCache(appId);
+          useCustomAppStore.getState().unregisterApp(appId);
+          useDesktopStore.getState().handleCustomAppUnregistered?.(appId);
+          // Only broadcast to other tabs if this came from WebSocket (not from another tab)
+          if (!(message as HMRMessage & { _fromBroadcast?: boolean })._fromBroadcast) {
+            broadcastToTabs(message);
+          }
           break;
         }
 
@@ -231,7 +302,7 @@ export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
   );
 
   const handleOffline = useCallback(() => {
-    useDynamicAppStore.getState().setDevServerOffline(true);
+    useCustomAppStore.getState().setDevServerOffline(true);
     notify(
       'Development Server Offline',
       'HMR is disabled. Changes will not be applied until the server reconnects.',
@@ -246,16 +317,15 @@ export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
   useEffect(() => {
     callbacks.add(callbackRef.current);
 
-    // Only connect once
     if (!connectedRef.current) {
       connectedRef.current = true;
+      setupBroadcastChannel(handleMessage);
       connect(handleMessage, handleOffline, handleOnline);
     }
 
     return () => {
       callbacks.delete(callbackRef.current);
 
-      // Only disconnect if no more callbacks
       if (callbacks.size === 0) {
         connectedRef.current = false;
         disconnect();
@@ -264,22 +334,22 @@ export function useDynamicAppHMR(callbacksArg: HMRCallbacks): void {
   }, [handleMessage, handleOffline, handleOnline]);
 }
 
-export function useDynamicAppLifecycle(): void {
+export function useCustomAppLifecycle(): void {
   const { notify } = useNotifications();
 
   const handleAppRegistered = useCallback(
-    (manifest: DynamicAppManifest) => {
-      useDesktopStore.getState().handleDynamicAppRegistered?.(manifest);
+    (manifest: CustomAppManifest) => {
+      useDesktopStore.getState().handleCustomAppRegistered?.(manifest);
       notify('New App Available', `${manifest.name} is now available`, { fcIcon: 'FcApproval' });
     },
     [notify],
   );
 
   const handleAppUnregistered = useCallback((appId: string) => {
-    useDesktopStore.getState().handleDynamicAppUnregistered?.(appId);
+    useDesktopStore.getState().handleCustomAppUnregistered?.(appId);
   }, []);
 
-  useDynamicAppHMR({
+  useCustomAppHMR({
     onReload: () => {},
     onRegistered: handleAppRegistered,
     onUnregistered: handleAppUnregistered,

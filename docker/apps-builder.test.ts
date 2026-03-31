@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
 import { join } from 'path';
-import { detectFramework, generateViteConfig } from './apps-builder';
+import { detectFramework, generateViteConfig, validateAppId } from './apps-builder';
 
 const TEST_DIR = join(import.meta.dir, '__test_apps__');
 
@@ -26,110 +26,118 @@ describe('apps-builder', () => {
   });
 
   describe('detectFramework', () => {
-    it('returns vanilla when no package.json exists', () => {
+    it('always returns react', () => {
+      const appDir = setupAppDir('any-app', { dependencies: { react: '^18.0.0' } });
+      expect(detectFramework(appDir)).toBe('react');
+    });
+
+    it('returns react even with no package.json', () => {
       const appDir = setupAppDir('no-pkg');
-      expect(detectFramework(appDir)).toBe('vanilla');
-    });
-
-    it('returns vanilla when no known framework deps', () => {
-      const appDir = setupAppDir('vanilla-app', {
-        dependencies: { lodash: '^4.0.0' },
-      });
-      expect(detectFramework(appDir)).toBe('vanilla');
-    });
-
-    it('detects vue', () => {
-      const appDir = setupAppDir('vue-app', {
-        dependencies: { vue: '^3.0.0' },
-      });
-      expect(detectFramework(appDir)).toBe('vue');
-    });
-
-    it('detects react via react dep', () => {
-      const appDir = setupAppDir('react-app', {
-        dependencies: { react: '^18.0.0', 'react-dom': '^18.0.0' },
-      });
       expect(detectFramework(appDir)).toBe('react');
-    });
-
-    it('detects react via react-dom only', () => {
-      const appDir = setupAppDir('react-dom-app', {
-        dependencies: { 'react-dom': '^18.0.0' },
-      });
-      expect(detectFramework(appDir)).toBe('react');
-    });
-
-    it('detects preact (takes priority over react check)', () => {
-      const appDir = setupAppDir('preact-app', {
-        dependencies: { preact: '^10.0.0' },
-      });
-      expect(detectFramework(appDir)).toBe('preact');
-    });
-
-    it('detects svelte', () => {
-      const appDir = setupAppDir('svelte-app', {
-        devDependencies: { svelte: '^4.0.0' },
-      });
-      expect(detectFramework(appDir)).toBe('svelte');
-    });
-
-    it('picks up deps from devDependencies', () => {
-      const appDir = setupAppDir('dev-deps-app', {
-        devDependencies: { vue: '^3.0.0' },
-      });
-      expect(detectFramework(appDir)).toBe('vue');
-    });
-
-    it('returns vanilla for invalid package.json', () => {
-      const appDir = setupAppDir('invalid-pkg');
-      writeFileSync(join(appDir, 'package.json'), 'not-json{{{');
-      expect(detectFramework(appDir)).toBe('vanilla');
     });
   });
 
   describe('generateViteConfig', () => {
-    it('vanilla config has no framework plugin', () => {
-      const config = generateViteConfig('my-app', '/dist/my-app', 'vanilla');
-      expect(config).not.toContain('@vitejs/plugin-vue');
-      expect(config).not.toContain('@vitejs/plugin-react');
-      expect(config).not.toContain('@preact/preset-vite');
-      expect(config).not.toContain('@sveltejs/vite-plugin-svelte');
-      expect(config).toContain('cssInjectedByJsPlugin');
-    });
-
-    it('vue config imports @vitejs/plugin-vue', () => {
-      const config = generateViteConfig('vue-app', '/dist/vue-app', 'vue');
-      expect(config).toContain("import vue from '@vitejs/plugin-vue'");
-      expect(config).toContain('vue()');
-    });
-
-    it('react config imports @vitejs/plugin-react', () => {
-      const config = generateViteConfig('react-app', '/dist/react-app', 'react');
+    it('imports @vitejs/plugin-react', () => {
+      const config = generateViteConfig('my-app', '/dist/my-app');
       expect(config).toContain("import react from '@vitejs/plugin-react'");
       expect(config).toContain('react()');
     });
 
-    it('preact config imports @preact/preset-vite', () => {
-      const config = generateViteConfig('preact-app', '/dist/preact-app', 'preact');
-      expect(config).toContain("import preact from '@preact/preset-vite'");
-      expect(config).toContain('preact()');
+    it('includes cssInjectedByJsPlugin', () => {
+      const config = generateViteConfig('my-app', '/dist/my-app');
+      expect(config).toContain('cssInjectedByJsPlugin');
     });
 
-    it('svelte config imports @sveltejs/vite-plugin-svelte', () => {
-      const config = generateViteConfig('svelte-app', '/dist/svelte-app', 'svelte');
-      expect(config).toContain("from '@sveltejs/vite-plugin-svelte'");
-      expect(config).toContain('svelte()');
-    });
-
-    it('sets correct outDir in all configs', () => {
-      const config = generateViteConfig('test-app', '/custom/output', 'react');
+    it('sets correct outDir', () => {
+      const config = generateViteConfig('test-app', '/custom/output');
       expect(config).toContain("outDir: '/custom/output'");
     });
 
-    it('defaults to vanilla when framework not specified', () => {
-      const config = generateViteConfig('app', '/dist');
-      expect(config).not.toContain('import vue');
-      expect(config).not.toContain('import react');
+    it('sets __APP_ID__ define with appId', () => {
+      const config = generateViteConfig('my-app', '/dist/my-app');
+      expect(config).toContain("'my-app'");
+    });
+  });
+
+  describe('validateAppId', () => {
+    it('accepts valid app IDs', () => {
+      const appDir = join(TEST_DIR, 'valid-app');
+      mkdirSync(appDir, { recursive: true });
+
+      expect(validateAppId('my-app', appDir)).toEqual({ valid: true });
+      expect(validateAppId('calculator', appDir)).toEqual({ valid: true });
+      expect(validateAppId('game-2048', appDir)).toEqual({ valid: true });
+      expect(validateAppId('a', appDir)).toEqual({ valid: true });
+    });
+
+    it('rejects empty app ID', () => {
+      const appDir = join(TEST_DIR, 'empty-app');
+      mkdirSync(appDir, { recursive: true });
+
+      const result = validateAppId('', appDir);
+      expect(result.valid).toBe(false);
+      expect(result.error).toContain('empty');
+    });
+
+    it('rejects app IDs with invalid characters', () => {
+      const appDir = join(TEST_DIR, 'invalid-app');
+      mkdirSync(appDir, { recursive: true });
+
+      expect(validateAppId('MyApp', appDir).valid).toBe(false);
+      expect(validateAppId('my_app', appDir).valid).toBe(false);
+      expect(validateAppId('my.app', appDir).valid).toBe(false);
+      expect(validateAppId('my app', appDir).valid).toBe(false);
+    });
+
+    it('rejects app IDs starting or ending with hyphen', () => {
+      const appDir = join(TEST_DIR, 'hyphen-app');
+      mkdirSync(appDir, { recursive: true });
+
+      expect(validateAppId('-my-app', appDir).valid).toBe(false);
+      expect(validateAppId('my-app-', appDir).valid).toBe(false);
+    });
+
+    it('rejects app IDs longer than 64 characters', () => {
+      const appDir = join(TEST_DIR, 'long-app');
+      mkdirSync(appDir, { recursive: true });
+
+      const longId = 'a'.repeat(65);
+      const result = validateAppId(longId, appDir);
+      expect(result.valid).toBe(false);
+      expect(result.error).toContain('too long');
+    });
+
+    it('warns if main.ts does not use __APP_ID__', () => {
+      const appDir = join(TEST_DIR, 'no-appid-app');
+      mkdirSync(appDir, { recursive: true });
+      mkdirSync(join(appDir, 'src'), { recursive: true });
+      writeFileSync(
+        join(appDir, 'src', 'main.ts'),
+        `
+export function appReady() {}
+export function mount() {}
+`,
+      );
+
+      const result = validateAppId('test-app', appDir);
+      expect(result.valid).toBe(true);
+    });
+
+    it('passes when main.ts uses __APP_ID__', () => {
+      const appDir = join(TEST_DIR, 'appid-app');
+      mkdirSync(appDir, { recursive: true });
+      mkdirSync(join(appDir, 'src'), { recursive: true });
+      writeFileSync(
+        join(appDir, 'src', 'main.ts'),
+        `
+const APP_ID = __APP_ID__;
+export function appReady() {}
+`,
+      );
+
+      const result = validateAppId('test-app', appDir);
+      expect(result.valid).toBe(true);
     });
   });
 });

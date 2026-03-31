@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { DynamicAppState, MountedAppState } from '@/Shared/Interfaces/IDynamicAppStore';
-import type { DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import type { CustomAppState, MountedAppState } from '@/Shared/Interfaces/ICustomAppStore';
+import type { CustomAppManifest } from '@shared/Constants/customApps';
 
 const DEFAULT_APP_STATE: MountedAppState = {
   isLoaded: false,
@@ -12,7 +12,7 @@ const DEFAULT_APP_STATE: MountedAppState = {
   instance: undefined,
 };
 
-export const useDynamicAppStore = create<DynamicAppState>(set => ({
+export const useCustomAppStore = create<CustomAppState>(set => ({
   mountedApps: {},
   registeredApps: {},
   hmrConnected: false,
@@ -81,7 +81,7 @@ export const useDynamicAppStore = create<DynamicAppState>(set => ({
       return { mountedApps: rest };
     }),
 
-  registerApp: (manifest: DynamicAppManifest) =>
+  registerApp: (manifest: CustomAppManifest) =>
     set(state => ({
       registeredApps: {
         ...state.registeredApps,

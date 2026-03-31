@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, act } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { render } from '@testing-library/react';
-import { DynamicAppLoader } from './DynamicAppLoader';
+import { CustomAppLoader } from './CustomAppLoader';
 import { renderWithMantine } from '@/Shared/Testing/Utils/renderWithMantine';
-import * as dynamicApps from '@shared/Constants/dynamicApps';
+import * as customApps from '@shared/Constants/customApps';
 import * as getRuntime from '@shared/Utils/getRuntime';
 import * as waitForContainerModule from '@shared/Utils/waitForContainer';
-import type { DynamicAppState } from '@/Shared/Interfaces/IDynamicAppStore';
+import type { CustomAppState } from '@/Shared/Interfaces/ICustomAppStore';
 
-vi.mock('@shared/Constants/dynamicApps', () => ({
+vi.mock('@shared/Constants/customApps', () => ({
   fetchAppManifest: vi.fn(),
+  clearManifestCache: vi.fn(),
 }));
 
 vi.mock('@shared/Utils/getRuntime', () => ({
@@ -22,8 +23,8 @@ vi.mock('@shared/Utils/waitForContainer', () => ({
   waitForContainer: vi.fn(),
 }));
 
-vi.mock('@shared/Hooks/useDynamicAppHMR', () => ({
-  useDynamicAppHMR: vi.fn(),
+vi.mock('@shared/Hooks/useCustomAppHMR', () => ({
+  useCustomAppHMR: vi.fn(),
 }));
 
 vi.mock('@/Presentation/Hooks/useNotifications', () => ({
@@ -34,7 +35,7 @@ vi.mock('@/Presentation/Hooks/useNotifications', () => ({
   })),
 }));
 
-const createMockStoreState = (): DynamicAppState => ({
+const createMockStoreState = (): CustomAppState => ({
   mountedApps: {},
   registeredApps: {},
   hmrConnected: false,
@@ -55,14 +56,14 @@ const createMockStoreState = (): DynamicAppState => ({
   resetHmrRetry: vi.fn(),
 });
 
-vi.mock('@/Presentation/Store/dynamicAppStore', () => ({
-  useDynamicAppStore: vi.fn((selector?: (state: DynamicAppState) => unknown) => {
+vi.mock('@/Presentation/Store/customAppStore', () => ({
+  useCustomAppStore: vi.fn((selector?: (state: CustomAppState) => unknown) => {
     const state = createMockStoreState();
     return selector ? selector(state) : state;
   }),
 }));
 
-describe('DynamicAppLoader', () => {
+describe('CustomAppLoader', () => {
   const defaultProps = {
     appId: 'test-app',
   };
@@ -70,10 +71,12 @@ describe('DynamicAppLoader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getRuntime.isDocker).mockReturnValue(true);
-    vi.mocked(waitForContainerModule.waitForContainer).mockResolvedValue(
-      document.createElement('div'),
+    // Reject container wait by default so the dynamic import is never reached
+    // (jsdom cannot resolve /dist-apps/... URLs and would crash the worker)
+    vi.mocked(waitForContainerModule.waitForContainer).mockRejectedValue(
+      new Error('Container not found'),
     );
-    vi.mocked(dynamicApps.fetchAppManifest).mockResolvedValue({
+    vi.mocked(customApps.fetchAppManifest).mockResolvedValue({
       version: '1.0.0',
       generated: '2024-01-01T00:00:00Z',
       apps: [
@@ -94,13 +97,13 @@ describe('DynamicAppLoader', () => {
   });
 
   it('should show loading screen initially', () => {
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} /> }));
 
     expect(screen.getByText('test-app')).toBeInTheDocument();
   });
 
   it('should fetch manifest on mount', async () => {
-    vi.mocked(dynamicApps.fetchAppManifest).mockResolvedValue({
+    vi.mocked(customApps.fetchAppManifest).mockResolvedValue({
       version: '1.0.0',
       generated: '2024-01-01T00:00:00Z',
       apps: [
@@ -115,20 +118,18 @@ describe('DynamicAppLoader', () => {
       ],
     });
 
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} /> }));
 
-    await act(async () => {
-      await waitFor(() => {
-        expect(dynamicApps.fetchAppManifest).toHaveBeenCalled();
-      });
+    await waitFor(() => {
+      expect(customApps.fetchAppManifest).toHaveBeenCalled();
     });
   });
 
   it('should show error when manifest fetch fails', async () => {
-    vi.mocked(dynamicApps.fetchAppManifest).mockRejectedValue(new Error('Network error'));
+    vi.mocked(customApps.fetchAppManifest).mockRejectedValue(new Error('Network error'));
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} /> }));
 
     await waitFor(() => {
       expect(screen.getByText(/Network error/)).toBeInTheDocument();
@@ -138,13 +139,13 @@ describe('DynamicAppLoader', () => {
   });
 
   it('should show error when app not found in manifest', async () => {
-    vi.mocked(dynamicApps.fetchAppManifest).mockResolvedValue({
+    vi.mocked(customApps.fetchAppManifest).mockResolvedValue({
       version: '1.0.0',
       generated: '2024-01-01T00:00:00Z',
       apps: [],
     });
 
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} /> }));
 
     await waitFor(() => {
       expect(screen.getByText(/not found in manifest/)).toBeInTheDocument();
@@ -152,46 +153,44 @@ describe('DynamicAppLoader', () => {
   });
 
   it('should display custom window icon', () => {
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} windowIcon="🎮" /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} windowIcon="🎮" /> }));
 
     expect(screen.getByText('🎮')).toBeInTheDocument();
   });
 
-  it('should render DynamicAppNotSupported when not in Docker', () => {
+  it('should render CustomAppNotSupported when not in Docker', () => {
     vi.mocked(getRuntime.isDocker).mockReturnValue(false);
 
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} /> }));
 
-    expect(screen.getByText('Dynamic Apps Not Available')).toBeInTheDocument();
+    expect(screen.getByText('Custom Apps Not Available')).toBeInTheDocument();
   });
 
-  it('should render DynamicAppOffline when server offline and app not loaded', async () => {
+  it('should render CustomAppOffline when server offline and app not loaded', async () => {
     vi.mocked(getRuntime.isDocker).mockReturnValue(true);
     vi.mocked(waitForContainerModule.waitForContainer).mockRejectedValue(new Error('Timeout'));
 
-    const { useDynamicAppStore } = await import('@/Presentation/Store/dynamicAppStore');
-    vi.mocked(useDynamicAppStore).mockImplementation(
-      (selector?: (state: DynamicAppState) => unknown) => {
+    const { useCustomAppStore } = await import('@/Presentation/Store/customAppStore');
+    vi.mocked(useCustomAppStore).mockImplementation(
+      (selector?: (state: CustomAppState) => unknown) => {
         const state = { ...createMockStoreState(), devServerOffline: true };
         return selector ? selector(state) : state;
       },
     );
 
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} /> }));
 
     expect(screen.getByText('Development Server Offline')).toBeInTheDocument();
   });
 
   it('should wait for container before loading script', async () => {
-    render(renderWithMantine({ children: <DynamicAppLoader {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoader {...defaultProps} /> }));
 
-    await act(async () => {
-      await waitFor(() => {
-        expect(waitForContainerModule.waitForContainer).toHaveBeenCalledWith(
-          'app-container-test-app',
-          5000,
-        );
-      });
+    await waitFor(() => {
+      expect(waitForContainerModule.waitForContainer).toHaveBeenCalledWith(
+        'app-container-test-app',
+        5000,
+      );
     });
   });
 });

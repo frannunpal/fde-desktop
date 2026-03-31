@@ -2,12 +2,12 @@ import { type FC } from 'react';
 import { Center, Progress, Stack, Text, useMantineTheme } from '@mantine/core';
 import type { LoadingProgress } from '@/Shared/Types/LoadingState';
 
-export interface DynamicAppLoadingScreenProps {
+export interface CustomAppLoadingScreenProps {
   progress: LoadingProgress;
   windowIcon?: string;
 }
 
-export const DynamicAppLoadingScreen: FC<DynamicAppLoadingScreenProps> = ({
+export const CustomAppLoadingScreen: FC<CustomAppLoadingScreenProps> = ({
   progress,
   windowIcon,
 }) => {
@@ -37,7 +37,7 @@ export const DynamicAppLoadingScreen: FC<DynamicAppLoadingScreenProps> = ({
   };
 
   return (
-    <Center style={{ width: '100%', height: '100%' }}>
+    <Center style={{ width: '100%', height: '100%' }} data-testid="custom-app-loading">
       <Stack align="center" gap="lg" p="xl">
         {windowIcon && <Text size="3rem">{windowIcon}</Text>}
         <Text size="lg" fw={700}>
@@ -67,4 +67,4 @@ export const DynamicAppLoadingScreen: FC<DynamicAppLoadingScreenProps> = ({
   );
 };
 
-export default DynamicAppLoadingScreen;
+export default CustomAppLoadingScreen;

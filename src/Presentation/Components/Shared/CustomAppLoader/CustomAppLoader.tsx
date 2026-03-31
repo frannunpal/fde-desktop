@@ -1,17 +1,21 @@
 import { type FC, useState, useEffect, useCallback, useRef } from 'react';
-import { DynamicAppLoadingScreen } from './DynamicAppLoadingScreen';
-import { DynamicAppOffline } from './DynamicAppOffline';
-import { DynamicAppNotSupported } from './DynamicAppNotSupported';
+import { CustomAppLoadingScreen } from './CustomAppLoadingScreen';
+import { CustomAppOffline } from './CustomAppOffline';
+import { CustomAppNotSupported } from './CustomAppNotSupported';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import type { LoadingProgress } from '@/Shared/Types/LoadingState';
-import { fetchAppManifest, type DynamicAppManifest } from '@shared/Constants/dynamicApps';
-import { useDynamicAppHMR } from '@shared/Hooks/useDynamicAppHMR';
-import { useDynamicAppStore } from '@/Presentation/Store/dynamicAppStore';
+import {
+  fetchAppManifest,
+  clearManifestCache,
+  type CustomAppManifest,
+} from '@shared/Constants/customApps';
+import { useCustomAppHMR } from '@shared/Hooks/useCustomAppHMR';
+import { useCustomAppStore } from '@/Presentation/Store/customAppStore';
 import { useNotifications } from '@/Presentation/Hooks/useNotifications';
 import { isDocker } from '@shared/Utils/getRuntime';
 import { waitForContainer } from '@shared/Utils/waitForContainer';
 
-interface DynamicAppLoaderProps {
+interface CustomAppLoaderProps {
   appId: string;
   windowIcon?: string;
   notifyReady?: WindowContentProps['notifyReady'];
@@ -25,7 +29,7 @@ const INITIAL_PROGRESS: LoadingProgress = {
 
 const READY_TIMEOUT = 10000;
 
-export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon, notifyReady }) => {
+export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, notifyReady }) => {
   const [progress, setProgress] = useState<LoadingProgress>({
     ...INITIAL_PROGRESS,
     appName: appId,
@@ -40,12 +44,12 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
   const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const readyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const devServerOffline = useDynamicAppStore(state => state.devServerOffline);
-  const appState = useDynamicAppStore(state => state.mountedApps[appId]);
-  const setAppLoading = useDynamicAppStore(state => state.setAppLoading);
-  const setAppLoaded = useDynamicAppStore(state => state.setAppLoaded);
-  const setAppError = useDynamicAppStore(state => state.setAppError);
-  const clearApp = useDynamicAppStore(state => state.clearApp);
+  const devServerOffline = useCustomAppStore(state => state.devServerOffline);
+  const appState = useCustomAppStore(state => state.mountedApps[appId]);
+  const setAppLoading = useCustomAppStore(state => state.setAppLoading);
+  const setAppLoaded = useCustomAppStore(state => state.setAppLoaded);
+  const setAppError = useCustomAppStore(state => state.setAppError);
+  const clearApp = useCustomAppStore(state => state.clearApp);
   const { notify } = useNotifications();
 
   const runtimeIsDocker = isDocker();
@@ -73,11 +77,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         // Ignore cleanup errors
       }
     }
-
-    // Clean up ALL scripts for this app (not just by ID prefix)
-    document.querySelectorAll(`script[src*="/dist-apps/${appId}/"]`).forEach(s => s.remove());
-    document.querySelectorAll(`script[id^="app-script-${appId}"]`).forEach(s => s.remove());
-  }, [appId, appState?.instance]);
+  }, [appState?.instance]);
 
   const loadApp = useCallback(async () => {
     if (!mountedRef.current) return;
@@ -93,15 +93,18 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
       setAppLoading(appId);
       setLoadError(null);
 
-      const manifest = await fetchAppManifest();
+      // Invalidate cache before fetching
+      clearManifestCache();
+
+      const manifest = await fetchAppManifest(true);
       if (!manifest) {
         throw new Error('Apps manifest not found. Make sure apps are built.');
       }
 
-      const appMeta = manifest.apps.find((a: DynamicAppManifest) => a.id === appId);
+      const appMeta = manifest.apps.find((a: CustomAppManifest) => a.id === appId);
       if (!appMeta) {
         throw new Error(
-          `App '${appId}' not found in manifest. Available apps: ${manifest.apps.map((a: DynamicAppManifest) => a.id).join(', ')}`,
+          `App '${appId}' not found in manifest. Available apps: ${manifest.apps.map((a: CustomAppManifest) => a.id).join(', ')}`,
         );
       }
 
@@ -124,21 +127,9 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         throw new Error(`Container #app-container-${appId} not found`);
       }
 
-      // Clean up previous scripts BEFORE loading new one
-      document.querySelectorAll(`script[src*="/dist-apps/${appId}/"]`).forEach(s => s.remove());
-      document.querySelectorAll(`script[id^="app-script-${appId}"]`).forEach(s => s.remove());
-
-      const scriptId = `app-script-${appId}-${Date.now()}`;
-      const script = document.createElement('script');
-      script.src = `/dist-apps/${appMeta.entry}?t=${Date.now()}`;
-      script.async = true;
-      script.id = scriptId;
-
-      await new Promise<void>((resolve, reject) => {
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error(`Failed to load script: ${appMeta.entry}`));
-        document.head.appendChild(script);
-      });
+      // Dynamic import — always fetches a fresh module (cache-busted URL),
+      // avoids the browser module-registry deduplication issue with <script type="module">
+      await import(/* @vite-ignore */ `/dist-apps/${appMeta.entry}?t=${Date.now()}`);
 
       clearProgressInterval();
 
@@ -150,7 +141,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         clearReadyTimeout();
 
         const checkReady = () => {
-          const currentState = useDynamicAppStore.getState().mountedApps[appId];
+          const currentState = useCustomAppStore.getState().mountedApps[appId];
           if (currentState?.isReady) {
             resolve();
             return;
@@ -159,7 +150,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
         };
 
         // Initial check
-        const currentState = useDynamicAppStore.getState().mountedApps[appId];
+        const currentState = useCustomAppStore.getState().mountedApps[appId];
         if (currentState?.isReady) {
           resolve();
           return;
@@ -171,7 +162,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
           notify('Warning', `App ${appId} took too long to initialize`, { fcIcon: 'FcInfo' });
           setTimedOut(true);
           // Force ready state on timeout
-          useDynamicAppStore.getState().setAppReady(appId);
+          useCustomAppStore.getState().setAppReady(appId);
           resolve();
         }, READY_TIMEOUT);
 
@@ -201,7 +192,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
       }));
       setAppError(appId, message);
       setLoadError(message);
-      console.error(`[DynamicAppLoader] Error loading app ${appId}:`, err);
+      console.error(`[CustomAppLoader] Error loading app ${appId}:`, err);
     }
   }, [
     appId,
@@ -229,7 +220,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
     [appId, clearApp, cleanupApp],
   );
 
-  useDynamicAppHMR({
+  useCustomAppHMR({
     onReload: handleReload,
   });
 
@@ -255,11 +246,11 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
   // 3. Real cleanup happens when the window is closed
 
   if (!runtimeIsDocker) {
-    return <DynamicAppNotSupported appId={appId} />;
+    return <CustomAppNotSupported appId={appId} />;
   }
 
   if (devServerOffline && !appState?.isLoaded && !loadError) {
-    return <DynamicAppOffline appId={appId} />;
+    return <CustomAppOffline appId={appId} />;
   }
 
   const hasError = progress.state === 'error';
@@ -271,7 +262,7 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
 
   if (isTimeoutWithNoMount) {
     return (
-      <DynamicAppLoadingScreen
+      <CustomAppLoadingScreen
         progress={{
           ...progress,
           state: 'error',
@@ -284,20 +275,24 @@ export const DynamicAppLoader: FC<DynamicAppLoaderProps> = ({ appId, windowIcon,
 
   return (
     <>
-      {showLoading && <DynamicAppLoadingScreen progress={progress} windowIcon={windowIcon} />}
+      {showLoading && <CustomAppLoadingScreen progress={progress} windowIcon={windowIcon} />}
       <div
         ref={containerRef}
         id={`app-container-${appId}`}
+        data-testid={`custom-app-container-${appId}`}
         style={{
+          all: 'initial',
+          display: hasError ? 'none' : 'block',
           width: '100%',
           height: '100%',
           overflow: 'auto',
-          display: hasError ? 'none' : 'block',
           visibility: isFullyReady || isTimeoutReady ? 'visible' : 'hidden',
-        }}
+          boxSizing: 'border-box',
+          fontFamily: 'sans-serif',
+        } as React.CSSProperties}
       />
     </>
   );
 };
 
-export default DynamicAppLoader;
+export default CustomAppLoader;

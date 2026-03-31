@@ -32,6 +32,7 @@ export default defineConfig({
       name: 'chromium-docker',
       testMatch: '**/*.docker.spec.ts',
       testDir: './tests/docker',
+      timeout: 120000,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },

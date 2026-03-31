@@ -43,7 +43,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm /tmp/code-server.deb && \
     rm -rf /var/lib/apt/lists/* \
            /usr/lib/code-server/lib/vscode/extensions/ms-vscode.js-debug* \
-           /tmp/* /var/tmp/*
+           /tmp/* /var/tmp* && \
+    # Pre-initialize zsh for bun user to avoid interactive zsh-newuser-install on first terminal open
+    mkdir -p /home/bun && \
+    touch /home/bun/.zshrc /home/bun/.zshenv && \
+    chown -R bun:bun /home/bun
 
 # ============================================
 # Stage 3: Development - Dev Container
@@ -68,6 +72,7 @@ COPY docker/nginx.dev.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.dev.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
+COPY docker/create-app.sh /usr/local/bin/create-app.sh
 
 # Adjust bun user UID/GID if different from default (1000)
 RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
@@ -85,7 +90,7 @@ RUN mkdir -p /app/dist /app/dist-apps /app/workspace \
                     /var/log/nginx \
                     /tmp/nginx_* \
                     /var/lib/nginx && \
-    chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh
+    chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh /usr/local/bin/create-app.sh
 
 # Install chokidar for apps watcher (needed for hot reload)
 RUN bun add chokidar
@@ -182,6 +187,15 @@ RUN chown -R bun:bun /usr/share/nginx/html
 # bun-pty is required by the API server (native .so library for PTY support)
 RUN bun add vite chokidar bun-pty --no-save
 
+# Pre-warm bun's create-vite cache as the bun user (uid 1000) so concurrent
+# `bun create vite` calls at runtime don't race to download create-vite@latest
+# and corrupt the shared /tmp/bunx-1000-create-vite@latest/ cache.
+RUN mkdir -p /tmp/vite-prewarm && \
+    chown bun:bun /tmp/vite-prewarm && \
+    cd /tmp/vite-prewarm && \
+    gosu bun bun create vite prewarm-app --template vanilla-ts 2>&1 | head -10 || true && \
+    rm -rf /tmp/vite-prewarm
+
 # Copy server bundle (compiled JavaScript, not source)
 # This prevents exposing src/Server in production
 COPY --from=build --chown=bun:bun /app/dist-server/ /app/dist-server/
@@ -195,6 +209,7 @@ COPY docker/nginx.prod.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.prod.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/seed-workspace.sh /usr/local/bin/seed-workspace.sh
+COPY docker/create-app.sh /usr/local/bin/create-app.sh
 
 # Adjust bun user UID/GID if different from default (1000)
 RUN if [ "$USER_ID" != "1000" ] || [ "$GROUP_ID" != "1000" ]; then \
@@ -212,7 +227,7 @@ RUN mkdir -p /app/workspace \
                     /var/log/nginx \
                     /tmp/nginx_* \
                     /var/lib/nginx && \
-    chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh
+    chmod +x /entrypoint.sh /usr/local/bin/seed-workspace.sh /usr/local/bin/create-app.sh
 
 # Seed workspace during build (manifest is in nginx html directory)
 # Note: do NOT remove seed-workspace.sh — entrypoint.sh calls it at runtime too

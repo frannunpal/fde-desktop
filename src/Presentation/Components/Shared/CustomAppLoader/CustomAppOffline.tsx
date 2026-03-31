@@ -2,11 +2,11 @@ import { type FC } from 'react';
 import { Center, Stack, Text, Button, Anchor } from '@mantine/core';
 import { FcDoNotInsert } from 'react-icons/fc';
 
-export interface DynamicAppOfflineProps {
+export interface CustomAppOfflineProps {
   appId: string;
 }
 
-export const DynamicAppOffline: FC<DynamicAppOfflineProps> = ({ appId }) => {
+export const CustomAppOffline: FC<CustomAppOfflineProps> = ({ appId }) => {
   const handleOpenWelcome = () => {
     const fran = (window as unknown as { __FRAN_API__?: { openApp: (id: string) => void } })
       .__FRAN_API__;
@@ -41,4 +41,4 @@ export const DynamicAppOffline: FC<DynamicAppOfflineProps> = ({ appId }) => {
   );
 };
 
-export default DynamicAppOffline;
+export default CustomAppOffline;

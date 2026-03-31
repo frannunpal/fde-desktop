@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
-// apps-builder.js - Build independent apps for fran-desktop
-// No requiere jq ni bash - usa Bun para JSON
-// Usage: bun run docker/apps-builder.js [--watch] [--clean]
+// apps-builder.ts - Build and watch independent apps for fran-desktop
+// Usage: bun run docker/apps-builder.ts [--watch] [--clean]
 
 import {
   existsSync,
@@ -23,9 +22,11 @@ const CLEAN_MODE = process.argv.includes('--clean');
 const VERBOSE = process.env.VERBOSE === 'true';
 const HMR_PORT = process.env.HMR_PORT || '3001';
 
-// Cache of file hashes for change detection
-// Cache of app hashes for polling mode
 const appHashCache = new Map<string, string>();
+// Tracks which app IDs have been registered with the HMR server.
+const registeredAppIds = new Set<string>();
+// Tracks which app IDs are currently being built — prevents duplicate concurrent builds.
+const buildsInProgress = new Set<string>();
 
 function log(msg: string) {
   console.log(`\x1b[32m[Builder]\x1b[0m ${msg}`);
@@ -84,20 +85,16 @@ interface AppsManifest {
   }>;
 }
 
-// Compute hash of all source files in an app
 function computeAppHash(app: AppEntry): string {
   const hash = createHash('md5');
 
-  // Hash manifest
   const manifestPath = join(app.dir, 'manifest.json');
   if (existsSync(manifestPath)) {
     hash.update(readFileSync(manifestPath));
   }
 
-  // Recursively hash all files in src/
   function hashDirectory(dir: string): void {
     if (!existsSync(dir)) return;
-
     const entries = readdirSync(dir, { withFileTypes: true });
     for (const entry of entries) {
       const path = join(dir, entry.name);
@@ -113,29 +110,20 @@ function computeAppHash(app: AppEntry): string {
     }
   }
 
-  const srcDir = join(app.dir, 'src');
-  hashDirectory(srcDir);
+  hashDirectory(join(app.dir, 'src'));
 
-  // Hash package.json if exists
   const pkgPath = join(app.dir, 'package.json');
-  if (existsSync(pkgPath)) {
-    hash.update(readFileSync(pkgPath));
-  }
+  if (existsSync(pkgPath)) hash.update(readFileSync(pkgPath));
 
-  // Hash vite.config if exists
   const vitePath = join(app.dir, 'vite.config.ts');
-  if (existsSync(vitePath)) {
-    hash.update(readFileSync(vitePath));
-  }
+  if (existsSync(vitePath)) hash.update(readFileSync(vitePath));
 
   return hash.digest('hex');
 }
 
-// Check if app has changed since last build
 function hasAppChanged(app: AppEntry): boolean {
   const currentHash = computeAppHash(app);
   const prevHash = appHashCache.get(app.id);
-
   if (currentHash !== prevHash) {
     appHashCache.set(app.id, currentHash);
     return true;
@@ -143,28 +131,44 @@ function hasAppChanged(app: AppEntry): boolean {
   return false;
 }
 
-// Notify HMR server about app reload
-async function notifyHMRSync(appId: string): Promise<void> {
+async function broadcastHMR(payload: object): Promise<void> {
   try {
     const response = await fetch(`http://localhost:${HMR_PORT}/api/hmr/broadcast`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'reload',
-        appId,
-        timestamp: Date.now(),
-      }),
+      body: JSON.stringify(payload),
     });
-
     if (response.ok) {
-      info(`HMR notification sent for ${appId}`);
+      info(`HMR notification sent: ${JSON.stringify(payload)}`);
     } else {
-      warn(`HMR notification failed for ${appId}: ${response.status}`);
+      warn(`HMR notification failed: ${response.status}`);
     }
   } catch (err) {
-    // HMR server might not be running, that's OK
     info(`HMR server not available: ${err}`);
   }
+}
+
+function buildAppManifestEntry(app: AppEntry) {
+  return {
+    id: app.id,
+    name: app.manifest.name || app.id,
+    version: app.manifest.version || '1.0.0',
+    icon: app.manifest.icon || '📦',
+    entry: `${app.id}/index.js`,
+    window: app.manifest.window || {},
+  };
+}
+
+async function notifyHMRAppRegistered(app: AppEntry): Promise<void> {
+  await broadcastHMR({ type: 'app-registered', appId: app.id, timestamp: Date.now(), manifest: buildAppManifestEntry(app) });
+}
+
+async function notifyHMRAppUnregistered(appId: string): Promise<void> {
+  await broadcastHMR({ type: 'app-unregistered', appId, timestamp: Date.now() });
+}
+
+async function notifyHMRSync(appId: string): Promise<void> {
+  await broadcastHMR({ type: 'reload', appId, timestamp: Date.now() });
 }
 
 function discoverApps(): AppEntry[] {
@@ -209,55 +213,26 @@ function discoverApps(): AppEntry[] {
   return apps;
 }
 
-export type Framework = 'vue' | 'react' | 'preact' | 'svelte' | 'vanilla';
+export type Framework = 'react';
 
-export function detectFramework(appDir: string): Framework {
-  const pkgPath = join(appDir, 'package.json');
-  if (!existsSync(pkgPath)) return 'vanilla';
-  try {
-    const { dependencies = {}, devDependencies = {} } = JSON.parse(readFileSync(pkgPath, 'utf-8'));
-    const deps: Record<string, string> = { ...dependencies, ...devDependencies };
-    if (deps['vue']) return 'vue';
-    if (deps['preact']) return 'preact';
-    if (deps['react'] || deps['react-dom']) return 'react';
-    if (deps['svelte']) return 'svelte';
-  } catch {
-    // invalid package.json — treat as vanilla
-  }
-  return 'vanilla';
+export function detectFramework(_appDir: string): Framework {
+  return 'react';
 }
 
-export function generateViteConfig(
-  appId: string,
-  outputDir: string,
-  framework: Framework = 'vanilla',
-): string {
-  const frameworkImport: Record<Framework, string> = {
-    vue: "import vue from '@vitejs/plugin-vue';",
-    react: "import react from '@vitejs/plugin-react';",
-    preact: "import preact from '@preact/preset-vite';",
-    svelte: "import { svelte } from '@sveltejs/vite-plugin-svelte';",
-    vanilla: '',
-  };
-  const frameworkPlugin: Record<Framework, string> = {
-    vue: '    vue(),',
-    react: '    react(),',
-    preact: '    preact(),',
-    svelte: '    svelte(),',
-    vanilla: '',
-  };
-
-  const fwImport = frameworkImport[framework];
-  const fwPlugin = frameworkPlugin[framework];
-  const pluginsSection = fwPlugin
-    ? `\n    // @ts-expect-error - Vite version compatibility\n    cssInjectedByJsPlugin(),\n${fwPlugin}`
-    : `\n    // @ts-expect-error - Vite version compatibility\n    cssInjectedByJsPlugin(),`;
-
-  return `${fwImport ? fwImport + '\n' : ''}import { defineConfig } from 'vite';
+export function generateViteConfig(appId: string, outputDir: string): string {
+  return `import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 
 export default defineConfig({
-  plugins: [${pluginsSection}
+  base: '',
+  define: {
+    '__APP_ID__': JSON.stringify(process.env.VITE_APP_ID || '${appId}'),
+  },
+  plugins: [
+    // @ts-expect-error - Vite version compatibility
+    cssInjectedByJsPlugin(),
+    react(),
   ],
   build: {
     outDir: '${outputDir}',
@@ -273,58 +248,167 @@ export default defineConfig({
 });`;
 }
 
-function buildApp(app: AppEntry): boolean {
+export function validateAppId(appId: string, appDir: string): { valid: boolean; error?: string } {
+  if (!appId || appId.trim() === '') {
+    return { valid: false, error: 'App ID is empty' };
+  }
+
+  if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$/.test(appId)) {
+    return {
+      valid: false,
+      error: `Invalid app ID format: "${appId}". Use lowercase letters, numbers, and hyphens only. Must start and end with alphanumeric.`,
+    };
+  }
+
+  if (appId.length > 64) {
+    return { valid: false, error: `App ID too long: ${appId.length} characters (max 64)` };
+  }
+
+  const mainTsPath = join(appDir, 'src', 'main.ts');
+  if (existsSync(mainTsPath)) {
+    const mainContent = readFileSync(mainTsPath, 'utf-8');
+    const importMatch = mainContent.match(/^(?:import|export).+from/gm);
+    const codeWithoutImports = importMatch
+      ? mainContent.replace(/^(?:import|export).+from.*/gm, '')
+      : mainContent;
+    const hardcodedIdMatch = codeWithoutImports.match(/['"]([a-z][a-z0-9-]*[a-z0-9])['"]/g);
+    if (hardcodedIdMatch) {
+      for (const match of hardcodedIdMatch) {
+        const extractedId = match.replace(/['"]/g, '');
+        if (extractedId !== appId && extractedId.length >= 2 && !['app', 'apps'].includes(extractedId)) {
+          warn(`Potential hardcoded app ID found in main.ts: "${extractedId}". Ensure __APP_ID__ is used instead.`);
+        }
+      }
+    }
+    if (!mainContent.includes('__APP_ID__')) {
+      warn(`main.ts does not use __APP_ID__. App may fail to register with desktop.`);
+    }
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Run a command as a subprocess. Kills the process if it exceeds timeoutMs.
+ * Collects stderr for error reporting. stdout is inherited (visible in logs).
+ */
+async function spawnCommand(
+  cmd: string,
+  args: string[],
+  cwd: string,
+  env?: Record<string, string>,
+  timeoutMs = 120000,
+): Promise<{ exitCode: number; stderr: string }> {
+  const proc = Bun.spawn([cmd, ...args], {
+    cwd,
+    env: { ...process.env, ...env },
+    stdout: 'inherit',
+    stderr: 'pipe',
+  });
+
+  // Kill the process if it hangs beyond the timeout
+  const timer = setTimeout(() => {
+    warn(`spawnCommand timeout (${timeoutMs}ms): killing ${cmd} ${args.join(' ')}`);
+    proc.kill();
+  }, timeoutMs);
+
+  const [exitCode, stderr] = await Promise.all([
+    proc.exited,
+    new Response(proc.stderr).text(),
+  ]);
+  clearTimeout(timer);
+
+  return { exitCode, stderr };
+}
+
+/**
+ * Poll until create-app.sh has finished scaffolding the app.
+ * The last step is `bun add -D vite-plugin-css-injected-by-js`, so we wait
+ * for that package to appear in node_modules before attempting a build.
+ */
+async function waitForScaffolding(appId: string, maxWaitMs = 120000): Promise<boolean> {
+  const appDir = join(APPS_DIR, appId);
+  const manifestPath = join(appDir, 'manifest.json');
+  const cssPluginPath = join(appDir, 'node_modules', 'vite-plugin-css-injected-by-js');
+  const start = Date.now();
+
+  while (Date.now() - start < maxWaitMs) {
+    if (!existsSync(appDir)) {
+      log(`App ${appId}: directory removed during scaffolding wait — aborting`);
+      return false;
+    }
+    if (existsSync(manifestPath) && existsSync(cssPluginPath)) {
+      return true;
+    }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+
+  warn(`App ${appId}: scaffolding wait timed out after ${maxWaitMs}ms`);
+  return false;
+}
+
+async function buildApp(app: AppEntry): Promise<boolean> {
+  const validation = validateAppId(app.id, app.dir);
+  if (!validation.valid) {
+    error(`Invalid app ID: ${validation.error}`);
+    return false;
+  }
+
   log(`Building: ${app.id}`);
 
   const outputDir = join(DIST_DIR, app.id);
   mkdirSync(outputDir, { recursive: true });
 
-  // Install dependencies if has own package.json
+  // Install dependencies if package.json exists but node_modules doesn't yet
   if (app.hasOwnDeps) {
-    info(`Installing dependencies for ${app.id}...`);
-    try {
-      execSync('bun install --silent', { cwd: app.dir, stdio: VERBOSE ? 'inherit' : 'pipe' });
-    } catch {
-      try {
-        execSync('bun install', { cwd: app.dir, stdio: 'inherit' });
-      } catch {
-        error(`Failed to install dependencies for ${app.id}`);
-        return false;
+    const nmDir = join(app.dir, 'node_modules');
+    if (existsSync(nmDir)) {
+      log(`Dependencies already installed for ${app.id}, skipping bun install`);
+    } else {
+      log(`Installing dependencies for ${app.id}...`);
+      const { exitCode, stderr } = await spawnCommand('bun', ['install'], app.dir);
+      if (exitCode !== 0) {
+        // bun has a known FileNotFound bug with react-dom cjs files — it copies
+        // the package but throws. Check if node_modules actually got populated.
+        if (existsSync(nmDir)) {
+          warn(`bun install reported an error for ${app.id} but node_modules exists — continuing: ${stderr}`);
+        } else {
+          error(`Failed to install dependencies for ${app.id}: ${stderr}`);
+          return false;
+        }
+      } else {
+        log(`Dependencies installed for ${app.id} ✓`);
       }
     }
   }
 
-  // Generate vite.config.ts if missing
+  // create-app.sh writes vite.config.ts with the correct outDir already.
+  // Only generate one if it's completely missing (e.g. hand-crafted apps).
   if (!app.hasViteConfig) {
-    const framework = detectFramework(app.dir);
-    info(`Generating vite.config.ts for ${app.id} (framework: ${framework})...`);
-    const config = generateViteConfig(app.id, outputDir, framework);
+    log(`Generating vite.config.ts for ${app.id}...`);
+    const config = generateViteConfig(app.id, outputDir);
     writeFileSync(join(app.dir, 'vite.config.ts'), config);
   }
 
-  // Build with Vite
-  info(`Compiling ${app.id}...`);
-  try {
-    execSync('bunx vite build --outDir ' + outputDir, {
-      cwd: app.dir,
-      stdio: VERBOSE ? 'inherit' : 'pipe',
-    });
-  } catch (err) {
-    error(`Failed to build ${app.id}: ${err}`);
+  log(`Compiling ${app.id}...`);
+  const { exitCode: buildExit, stderr: buildStderr } = await spawnCommand(
+    'bunx', ['vite', 'build'],
+    app.dir,
+    { VITE_APP_ID: app.id },
+  );
+  if (buildExit !== 0) {
+    error(`Failed to build ${app.id}:\n${buildStderr}`);
     return false;
   }
 
-  // Copy manifest
   copyFileSync(join(app.dir, 'manifest.json'), join(outputDir, 'manifest.json'));
 
-  // Copy assets if exist
   const assetsDir = join(app.dir, 'assets');
   if (existsSync(assetsDir)) {
     const destAssets = join(outputDir, 'assets');
     mkdirSync(destAssets, { recursive: true });
     try {
-      const files = readdirSync(assetsDir);
-      for (const file of files) {
+      for (const file of readdirSync(assetsDir)) {
         copyFileSync(join(assetsDir, file), join(destAssets, file));
       }
     } catch (err) {
@@ -340,14 +424,7 @@ function generateManifest(apps: AppEntry[]): void {
   const manifest: AppsManifest = {
     version: '1.0.0',
     generated: new Date().toISOString(),
-    apps: apps.map(app => ({
-      id: app.id,
-      name: app.manifest.name || app.id,
-      version: app.manifest.version || '1.0.0',
-      icon: app.manifest.icon || '📦',
-      entry: `${app.id}/index.js`,
-      window: app.manifest.window || {},
-    })),
+    apps: apps.map(buildAppManifestEntry),
   };
 
   mkdirSync(DIST_DIR, { recursive: true });
@@ -361,12 +438,11 @@ function clean(): void {
 
   if (existsSync(DIST_DIR)) {
     try {
-      // Remove all contents
       const entries = readdirSync(DIST_DIR, { withFileTypes: true });
       for (const entry of entries) {
         const path = join(DIST_DIR, entry.name);
         if (entry.isDirectory()) {
-          execSync(`rm -rf "${path}"`, { stdio: 'inherit' });
+          execSync(`rm -rf "${path}"`);
         } else {
           unlinkSync(path);
         }
@@ -379,81 +455,169 @@ function clean(): void {
   mkdirSync(DIST_DIR, { recursive: true });
 }
 
-async function watch(): Promise<void> {
-  // Try to load chokidar
-  // @ts-expect-error - chokidar is optional, we have a polling fallback
-  let chokidar: typeof import('chokidar') | undefined;
-  try {
-    chokidar = await import('chokidar');
-  } catch {
-    warn('chokidar not installed, falling back to hash-based polling (5 second interval)');
-
-    // Hash-based polling fallback (much better than always rebuilding)
-    log('Using hash-based change detection...');
-    setInterval(async () => {
-      const apps = discoverApps();
-      let hasChanges = false;
-
-      for (const app of apps) {
-        if (hasAppChanged(app)) {
-          log(`Change detected in ${app.id}`);
-          if (buildApp(app)) {
-            hasChanges = true;
-            await notifyHMRSync(app.id);
-          }
-        }
-      }
-
-      if (hasChanges) {
-        generateManifest(apps);
-      }
-    }, 5000);
-
+/**
+ * Initiate a build for a newly detected app directory.
+ * Uses buildsInProgress to prevent duplicate concurrent builds of the same app.
+ */
+async function buildNewApp(appId: string): Promise<void> {
+  if (buildsInProgress.has(appId)) {
+    info(`Build already in progress for ${appId} — skipping duplicate trigger`);
     return;
   }
+  buildsInProgress.add(appId);
 
-  log('Watching for changes...');
+  try {
+    const ready = await waitForScaffolding(appId);
+    if (!ready) return;
 
-  const watcher = chokidar.watch(APPS_DIR, {
-    ignored: /(^|[/\\])\../,
-    persistent: true,
-    awaitWriteFinish: true,
-  });
-
-  watcher.on('change', async (filePath: string) => {
-    const parts = filePath.split(/[/\\]/);
-    const appsIndex = parts.indexOf('apps');
-    if (appsIndex === -1 || appsIndex + 1 >= parts.length) {
+    const app = discoverApps().find(a => a.id === appId);
+    if (!app) {
+      error(`App ${appId}: directory exists but no valid manifest.json — skipping build`);
       return;
     }
 
-    const appId = parts[appsIndex + 1];
-    if (appId) {
-      log(`Change detected in ${appId}`);
-      const app = discoverApps().find(a => a.id === appId);
-      if (app && hasAppChanged(app)) {
-        if (buildApp(app)) {
-          generateManifest(discoverApps());
-          await notifyHMRSync(appId);
-        }
+    if (await buildApp(app)) {
+      generateManifest(discoverApps());
+      if (!registeredAppIds.has(appId)) {
+        registeredAppIds.add(appId);
+        await notifyHMRAppRegistered(app);
       }
+    } else {
+      error(`Build failed for ${appId} — manifest not updated`);
     }
+  } finally {
+    buildsInProgress.delete(appId);
+  }
+}
+
+async function watch(): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let chokidar: any;
+  try {
+    // @ts-expect-error - chokidar is an optional runtime dep, no type declarations needed
+    chokidar = await import('chokidar');
+  } catch {
+    warn('chokidar not installed — falling back to 5-second polling');
+    await watchWithPolling();
+    return;
+  }
+
+  log('Watching for changes with chokidar...');
+
+  const watcher = chokidar.watch(APPS_DIR, {
+    // Ignore dotfiles and node_modules — watching node_modules triggers EINVAL
+    // (exceeds inotify watchers limit) and causes spurious events during bun install
+    ignored: [/(^|[/\\])\./, '**/node_modules/**'],
+    persistent: true,
+    awaitWriteFinish: true,
+    // Docker bind-mounts use overlayfs where inotify doesn't fire for new subdirectories.
+    // usePolling ensures addDir/unlinkDir events are detected reliably in Docker.
+    usePolling: true,
+    interval: 2000,
   });
 
-  // Handle graceful shutdown
+  const getAppIdFromPath = (filePath: string): string | null => {
+    const parts = filePath.split(/[/\\]/);
+    const appsIndex = parts.lastIndexOf('apps');
+    if (appsIndex === -1 || appsIndex + 1 >= parts.length) return null;
+    return parts[appsIndex + 1] || null;
+  };
+
+  watcher.on('addDir', (filePath: string) => {
+    const appId = getAppIdFromPath(filePath);
+    if (!appId || filePath !== join(APPS_DIR, appId)) return;
+    log(`New app directory detected: ${appId}`);
+    void buildNewApp(appId);
+  });
+
+  watcher.on('unlinkDir', (filePath: string) => {
+    const appId = getAppIdFromPath(filePath);
+    if (!appId || filePath !== join(APPS_DIR, appId)) return;
+    log(`App directory removed: ${appId}`);
+    registeredAppIds.delete(appId);
+    generateManifest(discoverApps());
+    void notifyHMRAppUnregistered(appId);
+  });
+
+  watcher.on('change', (filePath: string) => {
+    const appId = getAppIdFromPath(filePath);
+    if (!appId) return;
+    if (buildsInProgress.has(appId)) return;
+    void (async () => {
+      const app = discoverApps().find(a => a.id === appId);
+      if (app && hasAppChanged(app)) {
+        log(`Change detected in ${appId}`);
+        buildsInProgress.add(appId);
+        try {
+          if (await buildApp(app)) {
+            generateManifest(discoverApps());
+            await notifyHMRSync(appId);
+          }
+        } finally {
+          buildsInProgress.delete(appId);
+        }
+      }
+    })();
+  });
+
   process.on('SIGINT', () => {
     log('Stopping watcher...');
     watcher.close();
     process.exit(0);
   });
 
-  // Keep alive
   log('Press Ctrl+C to stop');
+}
+
+async function watchWithPolling(): Promise<void> {
+  log('Using hash-based polling (5 second interval)...');
+
+  setInterval(async () => {
+    const currentApps = discoverApps();
+    const currentIds = new Set(currentApps.map(a => a.id));
+
+    // Detect new apps
+    for (const app of currentApps) {
+      if (!registeredAppIds.has(app.id) && !buildsInProgress.has(app.id)) {
+        log(`New app detected (poll): ${app.id}`);
+        void buildNewApp(app.id);
+      }
+    }
+
+    // Detect removed apps
+    let changed = false;
+    for (const appId of [...registeredAppIds]) {
+      if (!currentIds.has(appId)) {
+        log(`App removed (poll): ${appId}`);
+        registeredAppIds.delete(appId);
+        await notifyHMRAppUnregistered(appId);
+        changed = true;
+      }
+    }
+
+    // Detect changes in existing apps
+    for (const app of currentApps) {
+      if (registeredAppIds.has(app.id) && !buildsInProgress.has(app.id) && hasAppChanged(app)) {
+        log(`Change detected (poll): ${app.id}`);
+        buildsInProgress.add(app.id);
+        try {
+          if (await buildApp(app)) {
+            changed = true;
+            await notifyHMRSync(app.id);
+          }
+        } finally {
+          buildsInProgress.delete(app.id);
+        }
+      }
+    }
+
+    if (changed) generateManifest(currentApps);
+  }, 5000);
 }
 
 function showHelp(): void {
   console.log(`
-Usage: bun run docker/apps-builder.js [OPTIONS]
+Usage: bun run docker/apps-builder.ts [OPTIONS]
 
 Options:
   --watch    Watch for changes and rebuild apps
@@ -464,16 +628,10 @@ Environment Variables:
   APPS_PATH  Path to apps directory (default: ./apps)
   APPS_DIST  Path to output directory (default: ./dist-apps)
   VERBOSE    Enable verbose output (default: false)
-
-Examples:
-  bun run docker/apps-builder.js           # Build all apps once
-  bun run docker/apps-builder.js --watch    # Build and watch for changes
-  bun run docker/apps-builder.js --clean   # Clean and build
 `);
 }
 
-function main(): void {
-  // Handle --help
+async function main(): Promise<void> {
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
     showHelp();
     process.exit(0);
@@ -483,15 +641,12 @@ function main(): void {
   info(`Apps directory: ${APPS_DIR}`);
   info(`Output directory: ${DIST_DIR}`);
 
-  // Handle --clean
   if (CLEAN_MODE) {
     clean();
   }
 
-  // Ensure output directory exists
   mkdirSync(DIST_DIR, { recursive: true });
 
-  // Discover apps
   const apps = discoverApps();
 
   if (apps.length === 0) {
@@ -505,28 +660,25 @@ function main(): void {
 
     if (!WATCH_MODE) {
       log('Build complete (no apps)');
+      return;
     }
-    return;
+  } else {
+    log(`Found ${apps.length} app(s): ${apps.map(a => a.id).join(', ')}`);
+
+    let successCount = 0;
+    for (const app of apps) {
+      if (await buildApp(app)) {
+        successCount++;
+        registeredAppIds.add(app.id);
+      }
+    }
+
+    generateManifest(apps);
+    log(`Build complete: ${successCount}/${apps.length} apps built`);
   }
 
-  log(`Found ${apps.length} app(s): ${apps.map(a => a.id).join(', ')}`);
-
-  // Build each app
-  let successCount = 0;
-  for (const app of apps) {
-    if (buildApp(app)) {
-      successCount++;
-    }
-  }
-
-  // Generate manifest
-  generateManifest(apps);
-
-  log(`Build complete: ${successCount}/${apps.length} apps built`);
-
-  // Watch mode
   if (WATCH_MODE) {
-    watch();
+    await watch();
   }
 }
 

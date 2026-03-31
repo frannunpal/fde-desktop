@@ -21,7 +21,7 @@ interface MockStoreState {
   notifications: unknown[];
   addNotification: MockFn;
   removeNotification: MockFn;
-  dynamicApps: Array<{ id: string; name: string; icon?: string }>;
+  customApps: Array<{ id: string; name: string; icon?: string }>;
   [key: string]: unknown;
 }
 
@@ -41,7 +41,7 @@ const defaultMockStore: MockStoreState = {
   notifications: [],
   addNotification: vi.fn(),
   removeNotification: vi.fn(),
-  dynamicApps: [],
+  customApps: [],
 };
 
 function createMockStore(overrides?: Partial<MockStoreState>): MockStoreState {

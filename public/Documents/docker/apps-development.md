@@ -552,5 +552,5 @@ bun add -D vite-plugin-css-injected-by-js
 ## Next Steps
 
 - [Example app](../../apps/example-app/)
-- [Dynamic apps documentation](../dynamic-apps.md)
+- [Custom apps documentation](../custom-apps.md)
 - [Troubleshooting](./troubleshooting.md)

@@ -453,14 +453,14 @@ export class IndexedDBFileSystem implements IFileSystem {
    * subfolders (e.g. "Documents/docker") as children of their parent folders.
    * @param mergeMode - when true, reuse existing nodes from this.nodes instead of creating new ones
    */
-  private buildFolderMapFromManifest(manifest: FsManifest, mergeMode = false): Map<string, FolderNode> {
+  private buildFolderMapFromManifest(
+    manifest: FsManifest,
+    mergeMode = false,
+  ): Map<string, FolderNode> {
     const folderMap = new Map<string, FolderNode>();
 
     // Collect all folder paths: explicit ones + any subfolder paths referenced by files
-    const allPaths = new Set<string>([
-      ...manifest.folders,
-      ...manifest.files.map(f => f.folder),
-    ]);
+    const allPaths = new Set<string>([...manifest.folders, ...manifest.files.map(f => f.folder)]);
 
     // Sort so parent paths are always processed before children
     const sortedPaths = [...allPaths].sort((a, b) => a.split('/').length - b.split('/').length);
@@ -491,7 +491,10 @@ export class IndexedDBFileSystem implements IFileSystem {
 
       // Link new subfolder into its parent's children list
       if (parentFolder) {
-        const updatedParent: FolderNode = { ...parentFolder, children: [...parentFolder.children, folder.id] };
+        const updatedParent: FolderNode = {
+          ...parentFolder,
+          children: [...parentFolder.children, folder.id],
+        };
         this.nodes.set(parentFolder.id, updatedParent);
         folderMap.set(parentPath!, updatedParent);
       }

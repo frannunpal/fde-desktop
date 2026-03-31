@@ -18,8 +18,8 @@ import { minimizeVariant, restoreVariant, maximizeTransition } from '@shared/Con
 import { APPS } from '@shared/Constants/apps';
 import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
 import AppLoading from '@presentation/Components/Shared/AppLoading/AppLoading';
-import { DynamicAppLoader } from '@presentation/Components/Shared/DynamicAppLoader';
-import { isDynamicApp } from '@shared/Constants/dynamicApps';
+import { CustomAppLoader } from '@presentation/Components/Shared/CustomAppLoader';
+import { useCustomAppStore } from '@presentation/Store/customAppStore';
 import classes from './Window.module.css';
 import {
   getAppComponent,
@@ -52,7 +52,7 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
   const MenuBarComp = useMemo(() => getMenuBarComponent(win.content), [win.content]);
   const lazy = useMemo(() => isLazyApp(win.content), [win.content]);
   const appName = useMemo(() => getAppName(win.content), [win.content]);
-  const isDynamic = useMemo(() => isDynamicApp(win.content), [win.content]);
+  const isCustomApp = useCustomAppStore(state => win.content in state.registeredApps);
 
   const closeWindow = useDesktopStore(s => s.closeWindow);
 
@@ -60,8 +60,8 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
   const winWithContentData = { ...win, contentData: appContentData };
   const computedMenuBar = buildMenuBar ? buildMenuBar(winWithContentData) : undefined;
 
-  if (isDynamic) {
-    return <DynamicAppLoader appId={win.content} windowIcon={win.icon} notifyReady={notifyReady} />;
+  if (isCustomApp) {
+    return <CustomAppLoader appId={win.content} windowIcon={win.icon} notifyReady={notifyReady} />;
   }
 
   const content = lazy ? (

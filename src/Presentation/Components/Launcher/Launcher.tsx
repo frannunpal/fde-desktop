@@ -12,7 +12,7 @@ import { useCollapsible } from '@presentation/Hooks/useCollapsible';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
 import CollapsibleSection from '@presentation/Components/Shared/CollapsibleSection/CollapsibleSection';
 import { APPS, type AppEntry } from '@shared/Constants/apps';
-import { type DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import { type CustomAppManifest } from '@shared/Constants/customApps';
 import { CUSTOM_APPS_FOLDER_ID } from '@shared/Constants/launcherFolders';
 import type { LauncherProps } from '@/Shared/Interfaces/IComponentProps';
 import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
@@ -27,7 +27,7 @@ interface LauncherApp {
   iconColor?: string;
 }
 
-function toLauncherApp(app: AppEntry | DynamicAppManifest): LauncherApp {
+function toLauncherApp(app: AppEntry | CustomAppManifest): LauncherApp {
   const icon = app.icon;
   const fcIcon = 'fcIcon' in app ? app.fcIcon : undefined;
 
@@ -103,7 +103,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   const openApp = useOpenApp();
   const taskbar = useSettingsStore(state => state.theme.taskbar);
   const launcherFolders = useDesktopStore(state => state.launcherFolders);
-  const dynamicApps = useDesktopStore(state => state.dynamicApps);
+  const customApps = useDesktopStore(state => state.customApps);
   const { panelVariants } = useAnimationDuration();
   const rootRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -154,11 +154,11 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
       });
   }, [launcherFolders, searchQuery, allApps]);
 
-  const filteredDynamicApps = useMemo(() => {
-    if (!searchQuery.trim()) return dynamicApps;
+  const filteredCustomApps = useMemo(() => {
+    if (!searchQuery.trim()) return customApps;
     const query = searchQuery.toLowerCase();
-    return dynamicApps.filter(app => app.name.toLowerCase().includes(query));
-  }, [dynamicApps, searchQuery]);
+    return customApps.filter(app => app.name.toLowerCase().includes(query));
+  }, [customApps, searchQuery]);
 
   useEffect(() => {
     if (searchQuery.trim() && open) {
@@ -168,11 +168,11 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
           toggle(id);
         }
       });
-      if (filteredDynamicApps.length > 0 && !expanded.has(CUSTOM_APPS_FOLDER_ID)) {
+      if (filteredCustomApps.length > 0 && !expanded.has(CUSTOM_APPS_FOLDER_ID)) {
         toggle(CUSTOM_APPS_FOLDER_ID);
       }
     }
-  }, [searchQuery, filteredFolders, filteredDynamicApps, open, expanded, toggle]);
+  }, [searchQuery, filteredFolders, filteredCustomApps, open, expanded, toggle]);
 
   useEffect(() => {
     if (!open) {
@@ -292,18 +292,18 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
               {filteredFolders.map(folder => {
                 const isExpanded = expanded.has(folder.id);
 
-                // For Custom Apps folder, use dynamic apps
+                // For Custom Apps folder, use custom apps
                 if (folder.id === CUSTOM_APPS_FOLDER_ID) {
-                  if (filteredDynamicApps.length === 0) {
+                  if (filteredCustomApps.length === 0) {
                     return null;
                   }
-                  const customApps = filteredDynamicApps.map(toLauncherApp);
+                  const customAppsForFolder = filteredCustomApps.map(toLauncherApp);
                   return (
                     <FolderSection
                       key={folder.id}
                       folder={folder}
                       isExpanded={isExpanded}
-                      apps={customApps}
+                      apps={customAppsForFolder}
                       onToggle={() => handleToggleFolder(folder.id)}
                       onOpen={handleOpen}
                     />
@@ -339,7 +339,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
               {searchQuery &&
                 filteredAppsWithoutFolder.length === 0 &&
                 filteredFolders.length === 0 &&
-                filteredDynamicApps.length === 0 && (
+                filteredCustomApps.length === 0 && (
                   <Text size="sm" c="dimmed" ta="center" mt="md">
                     No apps found
                   </Text>

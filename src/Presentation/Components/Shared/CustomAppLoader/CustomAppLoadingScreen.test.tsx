@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { DynamicAppLoadingScreen } from './DynamicAppLoadingScreen';
+import { CustomAppLoadingScreen } from './CustomAppLoadingScreen';
 import type { LoadingProgress } from '@/Shared/Types/LoadingState';
 import { renderWithMantine } from '@/Shared/Testing/Utils/renderWithMantine';
 
-describe('DynamicAppLoadingScreen', () => {
+describe('CustomAppLoadingScreen', () => {
   const defaultProps = {
     progress: {
       state: 'loading' as const,
@@ -22,41 +22,41 @@ describe('DynamicAppLoadingScreen', () => {
   });
 
   it('should render app name', () => {
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen {...defaultProps} /> }));
 
     expect(screen.getByText('Test App')).toBeInTheDocument();
   });
 
   it('should render progress percentage', () => {
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen {...defaultProps} /> }));
 
     expect(screen.getByText('50%')).toBeInTheDocument();
   });
 
   it('should show fetching state message', () => {
     const progress: LoadingProgress = { state: 'fetching', progress: 10, appName: 'Test' };
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen progress={progress} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen progress={progress} /> }));
 
     expect(screen.getByText('Fetching app info...')).toBeInTheDocument();
   });
 
   it('should show compiling state message', () => {
     const progress: LoadingProgress = { state: 'compiling', progress: 30, appName: 'Test' };
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen progress={progress} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen progress={progress} /> }));
 
     expect(screen.getByText('Compiling app...')).toBeInTheDocument();
   });
 
   it('should show loading state message', () => {
     const progress: LoadingProgress = { state: 'loading', progress: 50, appName: 'Test' };
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen progress={progress} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen progress={progress} /> }));
 
     expect(screen.getByText('Loading app...')).toBeInTheDocument();
   });
 
   it('should show ready state message', () => {
     const progress: LoadingProgress = { state: 'ready', progress: 100, appName: 'Test' };
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen progress={progress} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen progress={progress} /> }));
 
     expect(screen.getByText('Ready!')).toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe('DynamicAppLoadingScreen', () => {
       appName: 'Test',
       error: 'Failed to load',
     };
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen progress={progress} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen progress={progress} /> }));
 
     expect(screen.getByText('Error loading app')).toBeInTheDocument();
     expect(screen.getByText('Failed to load')).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe('DynamicAppLoadingScreen', () => {
   it('should render window icon when provided', () => {
     render(
       renderWithMantine({
-        children: <DynamicAppLoadingScreen {...defaultProps} windowIcon="🎮" />,
+        children: <CustomAppLoadingScreen {...defaultProps} windowIcon="🎮" />,
       }),
     );
 
@@ -85,14 +85,14 @@ describe('DynamicAppLoadingScreen', () => {
   });
 
   it('should not render window icon when not provided', () => {
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen {...defaultProps} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen {...defaultProps} /> }));
 
     expect(screen.queryByText('🎮')).not.toBeInTheDocument();
   });
 
   it('should show default loading state', () => {
     const progress: LoadingProgress = { state: 'idle', progress: 0, appName: 'Test' };
-    render(renderWithMantine({ children: <DynamicAppLoadingScreen progress={progress} /> }));
+    render(renderWithMantine({ children: <CustomAppLoadingScreen progress={progress} /> }));
 
     expect(screen.getByText('Loading...')).toBeInTheDocument();
   });
@@ -101,7 +101,7 @@ describe('DynamicAppLoadingScreen', () => {
     const progress: LoadingProgress = { state: 'loading', progress: 50, appName: 'Progress App' };
     render(
       renderWithMantine({
-        children: <DynamicAppLoadingScreen progress={progress} windowIcon="📦" />,
+        children: <CustomAppLoadingScreen progress={progress} windowIcon="📦" />,
       }),
     );
 

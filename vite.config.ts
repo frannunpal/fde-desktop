@@ -81,9 +81,9 @@ export default defineConfig({
       // Allow serving files from dist-apps
       allow: ['..'],
     },
-    // Ignore dist-apps from Vite's HMR to prevent full page reloads
+    // Ignore dist-apps and apps/ from Vite's HMR — apps-builder handles those independently
     watch: {
-      ignored: ['**/dist-apps/**'],
+      ignored: ['**/dist-apps/**', '**/apps/**'],
     },
     // In Docker, client connects to nginx port 5173, not internal Vite port 3000
     hmr:
@@ -149,10 +149,7 @@ export default defineConfig({
           if (id.includes('/Apps/StorybookApp/')) {
             return 'app-storybook';
           }
-          if (
-            id.includes('/Apps/TerminalApp/') ||
-            id.includes('@xterm/')
-          ) {
+          if (id.includes('/Apps/TerminalApp/') || id.includes('@xterm/')) {
             return 'app-terminal';
           }
           if (id.includes('/Apps/LinkekinApp/')) {

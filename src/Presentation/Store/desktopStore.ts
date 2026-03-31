@@ -10,7 +10,7 @@ import {
   updateLauncherFolder as updateFolder,
 } from '@domain/Entities/LauncherFolder';
 import { DEFAULT_LAUNCHER_FOLDERS } from '@shared/Constants/launcherFolders';
-import { fetchAppManifest, type DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import { fetchAppManifest, type CustomAppManifest } from '@shared/Constants/customApps';
 import type { DesktopState, NotificationItem } from '@/Shared/Interfaces/IDesktopState';
 import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
@@ -20,7 +20,7 @@ import { sortDesktopIconsByMode } from '@/Shared/Utils/sortNodes';
 import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
 import { sortDesktopIcons } from '@/Shared/Utils/sortNodes';
-import { useDynamicAppStore } from './dynamicAppStore';
+import { useCustomAppStore } from './customAppStore';
 import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 import {
   ICON_COLUMN_WIDTH,
@@ -288,15 +288,32 @@ export const useDesktopStore = create<DesktopState>()(
             isFsReady: true,
           });
 
-          // Load dynamic apps manifest first
-          let dynamicAppsData: Awaited<ReturnType<typeof fetchAppManifest>> = null;
+          // Load custom apps manifest first
+          let customAppsData: Awaited<ReturnType<typeof fetchAppManifest>> = null;
           try {
-            dynamicAppsData = await fetchAppManifest();
-            if (dynamicAppsData?.apps?.length) {
-              set({ dynamicApps: dynamicAppsData.apps });
+            customAppsData = await fetchAppManifest();
+            if (customAppsData?.apps?.length) {
+              set({ customApps: customAppsData.apps });
+              for (const app of customAppsData.apps) {
+                useCustomAppStore.getState().registerApp(app);
+              }
+            }
+
+            // Prune stale custom app icons (apps no longer in the manifest)
+            const serverAppIds = new Set(customAppsData?.apps?.map(a => a.id) ?? []);
+            const staleAppIds = get()
+              .icons.filter(
+                ic => ic.appId && !APPS.find(a => a.id === ic.appId) && !serverAppIds.has(ic.appId),
+              )
+              .map(ic => ic.appId!);
+            if (staleAppIds.length > 0) {
+              set(state => ({
+                icons: state.icons.filter(ic => !staleAppIds.includes(ic.appId!)),
+                customApps: state.customApps.filter(a => !staleAppIds.includes(a.id)),
+              }));
             }
           } catch (error) {
-            console.warn('[DesktopStore] Failed to load dynamic apps manifest:', error);
+            console.warn('[DesktopStore] Failed to load custom apps manifest:', error);
           }
 
           // Seed app icons first so file icons don't overlap them (reverse alphabetical order)
@@ -314,9 +331,9 @@ export const useDesktopStore = create<DesktopState>()(
             }
           }
 
-          // Add dynamic app icons to desktop
-          if (dynamicAppsData?.apps?.length) {
-            for (const app of dynamicAppsData.apps) {
+          // Add custom app icons to desktop
+          if (customAppsData?.apps?.length) {
+            for (const app of customAppsData.apps) {
               if (!get().icons.some(ic => ic.appId === app.id)) {
                 set({
                   icons: appendDesktopIcon(
@@ -754,19 +771,21 @@ export const useDesktopStore = create<DesktopState>()(
         }));
       },
 
-      // ── Dynamic apps ───────────────────────────────────────────────────────
-      dynamicApps: [],
+      // ── Custom apps ───────────────────────────────────────────────────────
+      customApps: [],
 
-      setDynamicApps: apps => {
-        set({ dynamicApps: apps });
+      setCustomApps: apps => {
+        set({ customApps: apps });
       },
 
-      handleDynamicAppRegistered: (manifest: DynamicAppManifest) => {
+      handleCustomAppRegistered: (manifest: CustomAppManifest) => {
         set(state => {
-          if (state.dynamicApps.some(a => a.id === manifest.id)) {
-            return state;
-          }
-          return { dynamicApps: [...state.dynamicApps, manifest] };
+          const exists = state.customApps.some(a => a.id === manifest.id);
+          return {
+            customApps: exists
+              ? state.customApps.map(a => (a.id === manifest.id ? manifest : a))
+              : [...state.customApps, manifest],
+          };
         });
 
         const existingIcon = get().icons.find(ic => ic.appId === manifest.id);
@@ -785,9 +804,9 @@ export const useDesktopStore = create<DesktopState>()(
         }
       },
 
-      handleDynamicAppUnregistered: (appId: string) => {
+      handleCustomAppUnregistered: (appId: string) => {
         set(state => ({
-          dynamicApps: state.dynamicApps.filter(a => a.id !== appId),
+          customApps: state.customApps.filter(a => a.id !== appId),
         }));
 
         set(state => ({
@@ -798,7 +817,7 @@ export const useDesktopStore = create<DesktopState>()(
           .windows.filter(w => w.content === appId)
           .forEach(w => get().closeWindow(w.id));
 
-        useDynamicAppStore.getState().clearApp(appId);
+        useCustomAppStore.getState().clearApp(appId);
       },
     }),
     {
@@ -807,6 +826,7 @@ export const useDesktopStore = create<DesktopState>()(
       partialize: state => ({
         windows: state.windows,
         icons: state.icons,
+        customApps: state.customApps,
         desktopSortMode: state.desktopSortMode,
         filesSortMode: state.filesSortMode,
         launcherFolders: state.launcherFolders,
@@ -820,27 +840,25 @@ export const useDesktopStore = create<DesktopState>()(
           .filter(w => !TRANSIENT_WINDOWS.includes(w.content))
           .map(w => {
             const app = APPS.find(a => a.id === w.content);
-            const dynamicApp = (p.dynamicApps ?? current.dynamicApps)?.find(
-              a => a.id === w.content,
-            );
+            const customApp = (p.customApps ?? current.customApps)?.find(a => a.id === w.content);
             return {
               ...w,
-              icon: w.icon ?? app?.icon ?? dynamicApp?.icon,
+              icon: w.icon ?? app?.icon ?? customApp?.icon,
               fcIcon: w.fcIcon ?? app?.fcIcon,
               iconUrl: w.iconUrl ?? app?.iconUrl,
               iconColor: app?.iconColor,
-              canMaximize: app?.canMaximize ?? dynamicApp?.window?.canMaximize,
+              canMaximize: app?.canMaximize ?? customApp?.window?.canMaximize,
               minWidth:
-                app?.minWidth === false || dynamicApp?.window?.minWidth === false
+                app?.minWidth === false || customApp?.window?.minWidth === false
                   ? undefined
                   : (app?.minWidth ??
-                    dynamicApp?.window?.minWidth ??
+                    customApp?.window?.minWidth ??
                     DEFAULT_WINDOW_DIMENSIONS.minWidth),
               minHeight:
-                app?.minHeight === false || dynamicApp?.window?.minHeight === false
+                app?.minHeight === false || customApp?.window?.minHeight === false
                   ? undefined
                   : (app?.minHeight ??
-                    dynamicApp?.window?.minHeight ??
+                    customApp?.window?.minHeight ??
                     DEFAULT_WINDOW_DIMENSIONS.minHeight),
             };
           });

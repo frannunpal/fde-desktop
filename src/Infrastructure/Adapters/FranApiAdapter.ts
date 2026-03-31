@@ -1,6 +1,6 @@
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { useDynamicAppStore } from '@presentation/Store/dynamicAppStore';
+import { useCustomAppStore } from '@presentation/Store/customAppStore';
 import type {
   FranDesktopAPI,
   OpenAppOptions,
@@ -231,11 +231,11 @@ export function initializeFranApi(): void {
     fs: getFileSystemAdapter(),
 
     appReady: (appId: string) => {
-      useDynamicAppStore.getState().setAppReady(appId);
+      useCustomAppStore.getState().setAppReady(appId);
     },
 
     registerAppInstance: (appId: string, instance: unknown) => {
-      useDynamicAppStore.getState().setAppReady(appId, instance);
+      useCustomAppStore.getState().setAppReady(appId, instance);
     },
   };
 

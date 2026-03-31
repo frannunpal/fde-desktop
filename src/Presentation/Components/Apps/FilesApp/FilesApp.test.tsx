@@ -68,7 +68,7 @@ const mockStore = {
   notifications: [],
   addNotification: vi.fn(),
   removeNotification: vi.fn(),
-  dynamicApps: [] as Array<{ id: string; name: string; icon?: string }>,
+  customApps: [] as Array<{ id: string; name: string; icon?: string }>,
 };
 
 vi.mock('@presentation/Store/desktopStore', () => ({

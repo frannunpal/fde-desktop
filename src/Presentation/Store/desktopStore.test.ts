@@ -9,6 +9,7 @@ const localStorageMock = setupDesktopTest();
 // Import AFTER stubbing so the store picks up the mock
 const { useDesktopStore, resolveFileUrl, fileSystem, resetFileSystem } =
   await import('./desktopStore');
+const { useCustomAppStore } = await import('./customAppStore');
 
 const baseWindowInput = {
   title: 'Test Window',
@@ -1496,6 +1497,234 @@ describe('desktopStore', () => {
       expect(
         parsed.state.launcherFolders.some((f: { name: string }) => f.name === 'Persisted Folder'),
       ).toBe(true);
+    });
+  });
+
+  // ── Custom apps ────────────────────────────────────────────────────────────
+  describe('initFs – custom apps', () => {
+    const fsFetchManifest = {
+      folders: ['Desktop'],
+      files: [],
+    };
+
+    const appsManifest = {
+      version: '1.0.0',
+      generated: '2026-01-01T00:00:00.000Z',
+      apps: [
+        {
+          id: 'my-app',
+          name: 'My App',
+          version: '1.0.0',
+          icon: '📦',
+          entry: 'index.js',
+          window: { defaultWidth: 800, defaultHeight: 600 },
+        },
+      ],
+    };
+
+    beforeEach(async () => {
+      resetFileSystem();
+      indexedDB.deleteDatabase('fran-desktop-fs');
+      useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false, customApps: [] });
+      useCustomAppStore.setState({ registeredApps: {}, mountedApps: {}, hmrConnected: false, hmrError: null, devServerOffline: false, hmrRetryCount: 0 });
+    });
+
+    it('should register icons and customApps from the manifest on fresh load', async () => {
+      // Arrange
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(fsFetchManifest) })
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(appsManifest) }),
+      );
+
+      // Act
+      await useDesktopStore.getState().initFs();
+
+      // Assert
+      expect(useDesktopStore.getState().icons.some(ic => ic.appId === 'my-app')).toBe(true);
+      expect(useDesktopStore.getState().customApps.some(a => a.id === 'my-app')).toBe(true);
+    });
+
+    it('should not duplicate icon if already present from a prior session', async () => {
+      // Arrange: simulate persisted icon from previous session
+      useDesktopStore.setState({
+        icons: [{ id: 'pre-id', name: 'My App', icon: '📦', appId: 'my-app', x: 20, y: 20 }],
+        fsNodes: [],
+        isFsReady: false,
+        customApps: [],
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(fsFetchManifest) })
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(appsManifest) }),
+      );
+
+      // Act
+      await useDesktopStore.getState().initFs();
+
+      // Assert
+      const appIcons = useDesktopStore.getState().icons.filter(ic => ic.appId === 'my-app');
+      expect(appIcons).toHaveLength(1);
+    });
+
+    it('should remove stale icon for an app no longer in the manifest', async () => {
+      // Arrange: icon for 'old-app' persisted from a previous session
+      useDesktopStore.setState({
+        icons: [{ id: 'old-id', name: 'Old App', icon: '📦', appId: 'old-app', x: 20, y: 20 }],
+        fsNodes: [],
+        isFsReady: false,
+        customApps: [
+          {
+            id: 'old-app',
+            name: 'Old App',
+            version: '1.0.0',
+            icon: '📦',
+            entry: 'index.js',
+            window: {},
+          },
+        ],
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(fsFetchManifest) })
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(appsManifest) }),
+      );
+
+      // Act
+      await useDesktopStore.getState().initFs();
+
+      // Assert: stale icon removed, new app added
+      expect(useDesktopStore.getState().icons.some(ic => ic.appId === 'old-app')).toBe(false);
+      expect(useDesktopStore.getState().customApps.some(a => a.id === 'old-app')).toBe(false);
+      expect(useDesktopStore.getState().icons.some(ic => ic.appId === 'my-app')).toBe(true);
+    });
+
+    it('should populate customAppStore.registeredApps after initFs', async () => {
+      // Arrange
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(fsFetchManifest) })
+          .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(appsManifest) }),
+      );
+
+      // Act
+      await useDesktopStore.getState().initFs();
+
+      // Assert
+      expect(useCustomAppStore.getState().registeredApps['my-app']).toBeDefined();
+      expect(useCustomAppStore.getState().registeredApps['my-app'].name).toBe('My App');
+    });
+  });
+
+  describe('custom apps – handleCustomAppRegistered', () => {
+    const manifest = {
+      id: 'test-app',
+      name: 'Test App',
+      version: '1.0.0',
+      icon: '🧪',
+      entry: 'index.js',
+      window: { defaultWidth: 800, defaultHeight: 600 },
+    };
+
+    it('should add icon and customApps entry on first call', () => {
+      // Arrange
+      useDesktopStore.setState({ icons: [], customApps: [] });
+
+      // Act
+      useDesktopStore.getState().handleCustomAppRegistered(manifest);
+
+      // Assert
+      expect(useDesktopStore.getState().customApps.some(a => a.id === 'test-app')).toBe(true);
+      expect(useDesktopStore.getState().icons.some(ic => ic.appId === 'test-app')).toBe(true);
+    });
+
+    it('should be idempotent — no duplicate icon on second call', () => {
+      // Arrange
+      useDesktopStore.setState({ icons: [], customApps: [] });
+      useDesktopStore.getState().handleCustomAppRegistered(manifest);
+
+      // Act
+      useDesktopStore.getState().handleCustomAppRegistered(manifest);
+
+      // Assert
+      const appIcons = useDesktopStore.getState().icons.filter(ic => ic.appId === 'test-app');
+      expect(appIcons).toHaveLength(1);
+      expect(useDesktopStore.getState().customApps.filter(a => a.id === 'test-app')).toHaveLength(
+        1,
+      );
+    });
+
+    it('should update existing customApps entry when manifest changes (upsert)', () => {
+      // Arrange
+      useDesktopStore.setState({ icons: [], customApps: [] });
+      useDesktopStore.getState().handleCustomAppRegistered(manifest);
+
+      const updatedManifest = { ...manifest, name: 'Test App Updated', version: '2.0.0' };
+
+      // Act
+      useDesktopStore.getState().handleCustomAppRegistered(updatedManifest);
+
+      // Assert
+      const entries = useDesktopStore.getState().customApps.filter(a => a.id === 'test-app');
+      expect(entries).toHaveLength(1);
+      expect(entries[0].name).toBe('Test App Updated');
+      expect(entries[0].version).toBe('2.0.0');
+    });
+  });
+
+  describe('custom apps – handleCustomAppUnregistered', () => {
+    const manifest = {
+      id: 'remove-app',
+      name: 'Remove App',
+      version: '1.0.0',
+      icon: '🗑️',
+      entry: 'index.js',
+      window: { defaultWidth: 800, defaultHeight: 600 },
+    };
+
+    it('should remove icon, close windows, and remove from customApps', () => {
+      // Arrange
+      useDesktopStore.setState({ icons: [], customApps: [] });
+      useDesktopStore.getState().handleCustomAppRegistered(manifest);
+      useDesktopStore.getState().openWindow({
+        title: 'Remove App',
+        content: 'remove-app',
+        x: 100,
+        y: 100,
+        width: 800,
+        height: 600,
+      });
+      expect(useDesktopStore.getState().windows.some(w => w.content === 'remove-app')).toBe(true);
+
+      // Act
+      useDesktopStore.getState().handleCustomAppUnregistered('remove-app');
+
+      // Assert
+      expect(useDesktopStore.getState().icons.some(ic => ic.appId === 'remove-app')).toBe(false);
+      expect(useDesktopStore.getState().customApps.some(a => a.id === 'remove-app')).toBe(false);
+      expect(useDesktopStore.getState().windows.some(w => w.content === 'remove-app')).toBe(false);
+    });
+
+    it('should be a no-op for unknown app IDs', () => {
+      // Arrange
+      useDesktopStore.setState({ icons: [], customApps: [], windows: [] });
+
+      // Act — should not throw
+      expect(() => {
+        useDesktopStore.getState().handleCustomAppUnregistered('nonexistent-app');
+      }).not.toThrow();
+
+      // Assert — state unchanged
+      expect(useDesktopStore.getState().icons).toHaveLength(0);
+      expect(useDesktopStore.getState().customApps).toHaveLength(0);
     });
   });
 });

@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from 'bun';
-import type { DynamicAppManifest } from '../../Shared/Constants/dynamicApps';
+import type { CustomAppManifest } from '../../Shared/Constants/customApps';
 
 export interface HMRMessage {
   type:
@@ -16,7 +16,7 @@ export interface HMRMessage {
   appId: string;
   timestamp: number;
   path?: string;
-  manifest?: DynamicAppManifest;
+  manifest?: CustomAppManifest;
   error?: string;
 }
 
@@ -66,7 +66,7 @@ export function broadcastHMREvent(message: HMRMessage): void {
   console.log(`[HMR] Successfully sent to ${sent}/${clients.size} clients`);
 }
 
-export function broadcastAppRegistered(appId: string, manifest: DynamicAppManifest): void {
+export function broadcastAppRegistered(appId: string, manifest: CustomAppManifest): void {
   console.log(`[HMR] Broadcasting app-registered: ${appId} (${manifest.name})`);
   broadcastHMREvent({
     type: 'app-registered',

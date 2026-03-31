@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import type { DynamicAppManifest } from '../../Shared/Constants/dynamicApps';
+import type { CustomAppManifest } from '../../Shared/Constants/customApps';
 
 interface HMRClient {
   id: string;
@@ -17,7 +17,7 @@ function createMockWebSocket(id: string = 'test-client'): TestWebSocket {
   };
 }
 
-function createMockManifest(id: string = 'test-app'): DynamicAppManifest {
+function createMockManifest(id: string = 'test-app'): CustomAppManifest {
   return {
     id,
     name: `App ${id}`,

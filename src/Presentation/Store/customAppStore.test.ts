@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useDynamicAppStore } from './dynamicAppStore';
-import type { DynamicAppManifest } from '@shared/Constants/dynamicApps';
+import { useCustomAppStore } from './customAppStore';
+import type { CustomAppManifest } from '@shared/Constants/customApps';
 
-describe('dynamicAppStore', () => {
+describe('customAppStore', () => {
   beforeEach(() => {
-    useDynamicAppStore.setState({
+    useCustomAppStore.setState({
       mountedApps: {},
       registeredApps: {},
       hmrConnected: false,
@@ -16,9 +16,9 @@ describe('dynamicAppStore', () => {
 
   describe('setAppLoading', () => {
     it('should set app as loading', () => {
-      useDynamicAppStore.getState().setAppLoading('test-app');
+      useCustomAppStore.getState().setAppLoading('test-app');
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
       expect(state.mountedApps['test-app']).toBeDefined();
       expect(state.mountedApps['test-app'].isLoading).toBe(true);
       expect(state.mountedApps['test-app'].isLoaded).toBe(false);
@@ -28,10 +28,10 @@ describe('dynamicAppStore', () => {
 
     it('should set mountedAt timestamp', () => {
       const before = Date.now();
-      useDynamicAppStore.getState().setAppLoading('test-app');
+      useCustomAppStore.getState().setAppLoading('test-app');
       const after = Date.now();
 
-      const appState = useDynamicAppStore.getState().mountedApps['test-app'];
+      const appState = useCustomAppStore.getState().mountedApps['test-app'];
       expect(appState.mountedAt).toBeGreaterThanOrEqual(before);
       expect(appState.mountedAt).toBeLessThanOrEqual(after);
     });
@@ -39,21 +39,21 @@ describe('dynamicAppStore', () => {
 
   describe('setAppLoaded', () => {
     it('should set app as loaded', () => {
-      useDynamicAppStore.getState().setAppLoading('test-app');
-      useDynamicAppStore.getState().setAppLoaded('test-app');
+      useCustomAppStore.getState().setAppLoading('test-app');
+      useCustomAppStore.getState().setAppLoaded('test-app');
 
-      const appState = useDynamicAppStore.getState().mountedApps['test-app'];
+      const appState = useCustomAppStore.getState().mountedApps['test-app'];
       expect(appState.isLoaded).toBe(true);
       expect(appState.isLoading).toBe(false);
       expect(appState.hasError).toBe(false);
     });
 
     it('should clear error when app loads successfully', () => {
-      useDynamicAppStore.getState().setAppLoading('test-app');
-      useDynamicAppStore.getState().setAppError('test-app', 'Some error');
-      useDynamicAppStore.getState().setAppLoaded('test-app');
+      useCustomAppStore.getState().setAppLoading('test-app');
+      useCustomAppStore.getState().setAppError('test-app', 'Some error');
+      useCustomAppStore.getState().setAppLoaded('test-app');
 
-      const appState = useDynamicAppStore.getState().mountedApps['test-app'];
+      const appState = useCustomAppStore.getState().mountedApps['test-app'];
       expect(appState.hasError).toBe(false);
       expect(appState.error).toBeUndefined();
     });
@@ -61,10 +61,10 @@ describe('dynamicAppStore', () => {
 
   describe('setAppReady', () => {
     it('should set app as ready', () => {
-      useDynamicAppStore.getState().setAppLoading('test-app');
-      useDynamicAppStore.getState().setAppReady('test-app');
+      useCustomAppStore.getState().setAppLoading('test-app');
+      useCustomAppStore.getState().setAppReady('test-app');
 
-      const appState = useDynamicAppStore.getState().mountedApps['test-app'];
+      const appState = useCustomAppStore.getState().mountedApps['test-app'];
       expect(appState.isReady).toBe(true);
       expect(appState.isLoaded).toBe(true);
       expect(appState.isLoading).toBe(false);
@@ -72,20 +72,20 @@ describe('dynamicAppStore', () => {
 
     it('should store instance when provided', () => {
       const mockInstance = { unmount: vi.fn() };
-      useDynamicAppStore.getState().setAppLoading('test-app');
-      useDynamicAppStore.getState().setAppReady('test-app', mockInstance);
+      useCustomAppStore.getState().setAppLoading('test-app');
+      useCustomAppStore.getState().setAppReady('test-app', mockInstance);
 
-      const appState = useDynamicAppStore.getState().mountedApps['test-app'];
+      const appState = useCustomAppStore.getState().mountedApps['test-app'];
       expect(appState.instance).toBe(mockInstance);
     });
   });
 
   describe('setAppError', () => {
     it('should set app error state', () => {
-      useDynamicAppStore.getState().setAppLoading('test-app');
-      useDynamicAppStore.getState().setAppError('test-app', 'Failed to load');
+      useCustomAppStore.getState().setAppLoading('test-app');
+      useCustomAppStore.getState().setAppError('test-app', 'Failed to load');
 
-      const appState = useDynamicAppStore.getState().mountedApps['test-app'];
+      const appState = useCustomAppStore.getState().mountedApps['test-app'];
       expect(appState.hasError).toBe(true);
       expect(appState.error).toBe('Failed to load');
       expect(appState.isLoaded).toBe(false);
@@ -96,19 +96,19 @@ describe('dynamicAppStore', () => {
 
   describe('clearApp', () => {
     it('should remove app from mounted apps', () => {
-      useDynamicAppStore.getState().setAppLoading('app1');
-      useDynamicAppStore.getState().setAppLoading('app2');
-      useDynamicAppStore.getState().clearApp('app1');
+      useCustomAppStore.getState().setAppLoading('app1');
+      useCustomAppStore.getState().setAppLoading('app2');
+      useCustomAppStore.getState().clearApp('app1');
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
       expect(state.mountedApps['app1']).toBeUndefined();
       expect(state.mountedApps['app2']).toBeDefined();
     });
   });
 
   describe('registerApp', () => {
-    it('should register a dynamic app', () => {
-      const manifest: DynamicAppManifest = {
+    it('should register a custom app', () => {
+      const manifest: CustomAppManifest = {
         id: 'test-app',
         name: 'Test App',
         version: '1.0.0',
@@ -117,14 +117,14 @@ describe('dynamicAppStore', () => {
         window: {},
       };
 
-      useDynamicAppStore.getState().registerApp(manifest);
+      useCustomAppStore.getState().registerApp(manifest);
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
       expect(state.registeredApps['test-app']).toEqual(manifest);
     });
 
     it('should update existing app registration', () => {
-      const manifest1: DynamicAppManifest = {
+      const manifest1: CustomAppManifest = {
         id: 'test-app',
         name: 'Test App',
         version: '1.0.0',
@@ -133,7 +133,7 @@ describe('dynamicAppStore', () => {
         window: {},
       };
 
-      const manifest2: DynamicAppManifest = {
+      const manifest2: CustomAppManifest = {
         id: 'test-app',
         name: 'Updated App',
         version: '2.0.0',
@@ -142,17 +142,17 @@ describe('dynamicAppStore', () => {
         window: { defaultWidth: 800 },
       };
 
-      useDynamicAppStore.getState().registerApp(manifest1);
-      useDynamicAppStore.getState().registerApp(manifest2);
+      useCustomAppStore.getState().registerApp(manifest1);
+      useCustomAppStore.getState().registerApp(manifest2);
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
       expect(state.registeredApps['test-app']).toEqual(manifest2);
     });
   });
 
   describe('unregisterApp', () => {
-    it('should unregister a dynamic app', () => {
-      const manifest: DynamicAppManifest = {
+    it('should unregister a custom app', () => {
+      const manifest: CustomAppManifest = {
         id: 'test-app',
         name: 'Test App',
         version: '1.0.0',
@@ -161,27 +161,27 @@ describe('dynamicAppStore', () => {
         window: {},
       };
 
-      useDynamicAppStore.getState().registerApp(manifest);
-      useDynamicAppStore.getState().unregisterApp('test-app');
+      useCustomAppStore.getState().registerApp(manifest);
+      useCustomAppStore.getState().unregisterApp('test-app');
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
       expect(state.registeredApps['test-app']).toBeUndefined();
     });
   });
 
   describe('setHmrConnected', () => {
     it('should set hmrConnected to true', () => {
-      useDynamicAppStore.getState().setHmrConnected(true);
+      useCustomAppStore.getState().setHmrConnected(true);
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
       expect(state.hmrConnected).toBe(true);
       expect(state.devServerOffline).toBe(false);
     });
 
     it('should set devServerOffline when hmrConnected is false', () => {
-      useDynamicAppStore.getState().setHmrConnected(false);
+      useCustomAppStore.getState().setHmrConnected(false);
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
       expect(state.hmrConnected).toBe(false);
       expect(state.devServerOffline).toBe(true);
     });
@@ -189,60 +189,60 @@ describe('dynamicAppStore', () => {
 
   describe('setHmrError', () => {
     it('should set hmr error', () => {
-      useDynamicAppStore.getState().setHmrError('Connection failed');
+      useCustomAppStore.getState().setHmrError('Connection failed');
 
-      expect(useDynamicAppStore.getState().hmrError).toBe('Connection failed');
+      expect(useCustomAppStore.getState().hmrError).toBe('Connection failed');
     });
 
     it('should clear hmr error', () => {
-      useDynamicAppStore.getState().setHmrError('Error');
-      useDynamicAppStore.getState().setHmrError(null);
+      useCustomAppStore.getState().setHmrError('Error');
+      useCustomAppStore.getState().setHmrError(null);
 
-      expect(useDynamicAppStore.getState().hmrError).toBeNull();
+      expect(useCustomAppStore.getState().hmrError).toBeNull();
     });
   });
 
   describe('setDevServerOffline', () => {
     it('should set devServerOffline to true', () => {
-      useDynamicAppStore.getState().setDevServerOffline(true);
+      useCustomAppStore.getState().setDevServerOffline(true);
 
-      expect(useDynamicAppStore.getState().devServerOffline).toBe(true);
+      expect(useCustomAppStore.getState().devServerOffline).toBe(true);
     });
 
     it('should set devServerOffline to false', () => {
-      useDynamicAppStore.getState().setDevServerOffline(true);
-      useDynamicAppStore.getState().setDevServerOffline(false);
+      useCustomAppStore.getState().setDevServerOffline(true);
+      useCustomAppStore.getState().setDevServerOffline(false);
 
-      expect(useDynamicAppStore.getState().devServerOffline).toBe(false);
+      expect(useCustomAppStore.getState().devServerOffline).toBe(false);
     });
   });
 
   describe('incrementHmrRetry and resetHmrRetry', () => {
     it('should increment retry count', () => {
-      useDynamicAppStore.getState().incrementHmrRetry();
-      expect(useDynamicAppStore.getState().hmrRetryCount).toBe(1);
+      useCustomAppStore.getState().incrementHmrRetry();
+      expect(useCustomAppStore.getState().hmrRetryCount).toBe(1);
 
-      useDynamicAppStore.getState().incrementHmrRetry();
-      expect(useDynamicAppStore.getState().hmrRetryCount).toBe(2);
+      useCustomAppStore.getState().incrementHmrRetry();
+      expect(useCustomAppStore.getState().hmrRetryCount).toBe(2);
     });
 
     it('should reset retry count', () => {
-      useDynamicAppStore.getState().incrementHmrRetry();
-      useDynamicAppStore.getState().incrementHmrRetry();
-      useDynamicAppStore.getState().resetHmrRetry();
+      useCustomAppStore.getState().incrementHmrRetry();
+      useCustomAppStore.getState().incrementHmrRetry();
+      useCustomAppStore.getState().resetHmrRetry();
 
-      expect(useDynamicAppStore.getState().hmrRetryCount).toBe(0);
+      expect(useCustomAppStore.getState().hmrRetryCount).toBe(0);
     });
   });
 
   describe('multiple apps', () => {
     it('should manage multiple apps independently', () => {
-      useDynamicAppStore.getState().setAppLoading('app1');
-      useDynamicAppStore.getState().setAppLoading('app2');
-      useDynamicAppStore.getState().setAppLoaded('app1');
-      useDynamicAppStore.getState().setAppError('app2', 'Failed');
+      useCustomAppStore.getState().setAppLoading('app1');
+      useCustomAppStore.getState().setAppLoading('app2');
+      useCustomAppStore.getState().setAppLoaded('app1');
+      useCustomAppStore.getState().setAppError('app2', 'Failed');
 
-      const state = useDynamicAppStore.getState();
+      const state = useCustomAppStore.getState();
 
       expect(state.mountedApps['app1'].isLoaded).toBe(true);
       expect(state.mountedApps['app1'].hasError).toBe(false);
