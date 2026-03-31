@@ -1,10 +1,10 @@
 # Developing Apps in Docker
 
-Guide for creating and developing user apps in fran-desktop.
+Guide for creating and developing React apps in fran-desktop.
 
 ## Overview
 
-Apps in fran-desktop are standalone applications that run inside windows. Each app is compiled independently and can use any framework (React, Vue, Svelte, vanilla JS).
+Apps in fran-desktop are standalone React applications that run inside windows. Each app is compiled independently with its own dependencies.
 
 ### Two Development Modes
 
@@ -20,27 +20,19 @@ Apps in fran-desktop are standalone applications that run inside windows. Each a
 ```bash
 # Create from template
 ./docker/create-app.sh my-app "My App"
-
-cd apps/my-app
-bun install
 ```
 
 ### Template Structure
 
 ```
-apps/example-app/
+apps/my-app/
 ├── manifest.json         # App metadata
-├── package.json          # Dependencies
+├── package.json          # Dependencies (React + TypeScript)
 ├── vite.config.ts        # Build configuration (with CSS injection)
-├── tsconfig.json         # TypeScript configuration
 └── src/
-    ├── main.ts           # Entry point with lifecycle setup
-    ├── App.vue           # Main component
-    ├── App.css           # Styles
-    ├── index.css         # Global styles
-    ├── vite-env.d.ts     # Vite types
-    └── types/
-        └── fran-api.d.ts # Framework API types
+    ├── main.tsx          # Entry point with lifecycle setup
+    ├── App.tsx           # Main component
+    └── index.css         # Global styles
 ```
 
 ## App Lifecycle
@@ -52,7 +44,7 @@ Apps must properly manage their lifecycle to work correctly with the framework:
 Your app must wait for the container element before mounting:
 
 ```typescript
-const APP_ID = 'my-app';
+const APP_ID = __APP_ID__;
 const CONTAINER_ID = `app-container-${APP_ID}`;
 
 function waitForContainer(): Promise<HTMLElement> {
@@ -77,57 +69,29 @@ function waitForContainer(): Promise<HTMLElement> {
 }
 ```
 
-### 2. Clean Up Previous Instance (HMR)
-
-Before mounting, clean up any previous instance:
-
-```typescript
-function init() {
-  waitForContainer().then(container => {
-    const fran = window.__FRAN_API__;
-
-    // Check for previous instance (HMR support)
-    const prevState = fran?.getAppState?.(APP_ID);
-    if (prevState?.instance && typeof prevState.instance.unmount === 'function') {
-      try {
-        prevState.instance.unmount();
-        container.innerHTML = '';
-      } catch (e) {
-        console.warn('Error unmounting previous instance:', e);
-      }
-    }
-
-    // Mount new instance
-    const instance = createApp(App);
-    instance.mount(container);
-
-    // Notify framework
-    fran?.registerAppInstance?.(APP_ID, instance);
-  });
-}
-```
-
-### 3. Notify Ready
+### 2. Notify Ready
 
 After mounting, notify the framework so it can show your app:
 
 ```typescript
-const instance = createApp(App);
-instance.mount(container);
+const root = ReactDOM.createRoot(container);
+root.render(<App />);
 
 // This tells the framework your app is ready
-window.__FRAN_API__?.registerAppInstance?.(APP_ID, instance);
+window.__FRAN_API__?.registerAppInstance?.(APP_ID, root);
 ```
 
 ### Complete Entry Point
 
 ```typescript
-// apps/my-app/src/main.ts
-import { createApp } from 'vue';
-import App from './App.vue';
+// apps/my-app/src/main.tsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
 import './index.css';
 
-const APP_ID = 'my-app';
+declare const __APP_ID__: string;
+const APP_ID = __APP_ID__;
 const CONTAINER_ID = `app-container-${APP_ID}`;
 const READY_TIMEOUT = 10000;
 
@@ -151,33 +115,19 @@ function waitForContainer(): Promise<HTMLElement> {
   });
 }
 
-function init() {
-  waitForContainer()
-    .then(container => {
-      const fran = window.__FRAN_API__;
+async function init() {
+  try {
+    const container = await waitForContainer();
+    const fran = (window as any).__FRAN_API__;
 
-      // Clean up previous instance (HMR)
-      const prevState = fran?.getAppState?.(APP_ID);
-      if (prevState?.instance && typeof prevState.instance.unmount === 'function') {
-        try {
-          prevState.instance.unmount();
-          container.innerHTML = '';
-        } catch (e) {
-          console.warn('Error unmounting previous:', e);
-        }
-      }
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
 
-      // Create and mount
-      const instance = createApp(App);
-      instance.mount(container);
-
-      // Notify framework
-      fran?.registerAppInstance?.(APP_ID, instance);
-      console.log(`[${APP_ID}] App initialized`);
-    })
-    .catch(err => {
-      console.error(`[${APP_ID}] Failed to initialize:`, err);
-    });
+    fran?.registerAppInstance?.(APP_ID, root);
+    console.log(`[${APP_ID}] App initialized`);
+  } catch (err) {
+    console.error(`[${APP_ID}] Failed to initialize:`, err);
+  }
 }
 
 init();
@@ -251,7 +201,6 @@ interface FranAPI {
 ### Usage in Apps
 
 ```typescript
-// TypeScript - with type safety
 const fran = window.__FRAN_API__;
 
 // Open another app
@@ -284,25 +233,25 @@ bun add -D vite-plugin-css-injected-by-js
 2. Add to your `vite.config.ts`:
 
 ```typescript
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
-import { resolve } from 'path';
 
 export default defineConfig({
   plugins: [
-    vue(),
     // @ts-expect-error - Vite version compatibility
     cssInjectedByJsPlugin(),
+    react(),
   ],
   build: {
-    lib: {
-      entry: resolve(__dirname, 'src/main.ts'),
-      name: 'MyApp',
-      formats: ['es'],
-      fileName: 'index',
-    },
     outDir: '../../dist-apps/my-app',
+    emptyOutDir: true,
+    rollupOptions: {
+      input: 'src/main.tsx',
+      output: {
+        entryFileNames: 'index.js',
+      },
+    },
   },
 });
 ```
@@ -336,34 +285,6 @@ When running in Docker with `--watch`, apps are automatically rebuilt when files
 2. When changes are detected, Vite rebuilds the app
 3. WebSocket notification is sent to all connected clients
 4. Framework unmounts previous instance and loads the new one
-
-### HMR Support in Apps
-
-For HMR to work properly, your app must:
-
-1. Clean up previous instance before mounting
-2. Register instance with framework
-
-```typescript
-function init() {
-  waitForContainer().then(container => {
-    const fran = window.__FRAN_API__;
-
-    // Required for HMR: clean up previous instance
-    const prevState = fran?.getAppState?.(APP_ID);
-    if (prevState?.instance && typeof prevState.instance.unmount === 'function') {
-      prevState.instance.unmount();
-      container.innerHTML = '';
-    }
-
-    const instance = createApp(App);
-    instance.mount(container);
-
-    // Required for HMR: register instance
-    fran?.registerAppInstance?.(APP_ID, instance);
-  });
-}
-```
 
 ### HMR Limitations
 
@@ -423,12 +344,7 @@ docker compose up -d
 # 2. Create new app
 ./docker/create-app.sh my-app "My App"
 
-# 3. Develop (changes are auto-rebuilt)
-cd apps/my-app
-bun install
-bun run dev
-
-# 4. Check app in browser
+# 3. Check app in browser
 # Open: http://localhost
 # Look for "My App" in the launcher
 ```
@@ -470,22 +386,12 @@ Apps are compiled to `dist-apps/`:
 ```
 dist-apps/
 ├── apps-manifest.json    # Registry of all apps
-├── example-app/
+├── my-app/
 │   ├── index.js          # Entry point (with CSS inline)
 │   └── manifest.json     # Metadata
-└── my-app/
+└── another-app/
     └── ...
 ```
-
-## Example: Complete Vue 3 App
-
-See `apps/example-app/` for a complete working example with:
-
-- **manifest.json** - App configuration
-- **vite.config.ts** - Build config with CSS injection
-- **src/main.ts** - Lifecycle setup with container waiting and HMR support
-- **src/App.vue** - Main component using `__FRAN_API__`
-- **src/types/fran-api.d.ts** - TypeScript declarations
 
 ## Troubleshooting
 
@@ -508,7 +414,7 @@ This usually means `registerAppInstance` wasn't called:
 
 ```typescript
 // Make sure to call this after mounting
-window.__FRAN_API__?.registerAppInstance?.(APP_ID, instance);
+window.__FRAN_API__?.registerAppInstance?.(APP_ID, root);
 ```
 
 ### Container Not Found
@@ -551,6 +457,5 @@ bun add -D vite-plugin-css-injected-by-js
 
 ## Next Steps
 
-- [Example app](../../apps/example-app/)
 - [Custom apps documentation](../custom-apps.md)
 - [Troubleshooting](./troubleshooting.md)

@@ -168,7 +168,7 @@ export const APPS: AppEntry[] = [
   },
 ];
 
-export const DESKTOP_APPS_ORDER = [
+export const DESKTOP_APPS_ORDER: string[] = [
   'welcome',
   'uploader',
   'terminal',
@@ -180,4 +180,20 @@ export const DESKTOP_APPS_ORDER = [
   'github',
   'files',
   'doom',
-] as const;
+];
+
+export function registerCustomApps(apps: AppEntry[]): void {
+  for (const app of apps) {
+    if (!APPS.find(a => a.id === app.id)) {
+      APPS.push(app);
+    }
+  }
+}
+
+export function registerDesktopApps(appIds: string[]): void {
+  for (const id of appIds) {
+    if (!DESKTOP_APPS_ORDER.includes(id)) {
+      DESKTOP_APPS_ORDER.push(id);
+    }
+  }
+}

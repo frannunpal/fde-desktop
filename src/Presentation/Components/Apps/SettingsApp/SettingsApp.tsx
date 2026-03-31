@@ -263,6 +263,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
                 ))}
               </SimpleGrid>
             </div>
+            {/* // TODO: AÑADIR MI NOMBRE AQUI}' */}
             <Text size="xs" c="dimmed" ta="center" className={classes.versionFooter}>
               {getVersionString()}
             </Text>
@@ -272,5 +273,4 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     </div>
   );
 };
-
 export default SettingsApp;

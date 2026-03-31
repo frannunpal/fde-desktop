@@ -43,3 +43,8 @@ export function isLazyApp(content: string): boolean {
 export function getAppName(content: string): string | undefined {
   return _registry?.[content]?.appName;
 }
+
+export function registerComponents(entries: Record<string, AppRegistryEntry>): void {
+  if (!_registry) _registry = {};
+  Object.assign(_registry, entries);
+}
