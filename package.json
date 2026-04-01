@@ -2,6 +2,9 @@
   "name": "@frannunpal/fde-desktop",
   "private": true,
   "version": "0.3.0",
+  "workspaces": [
+    "packages/*"
+  ],
   "main": "electron/main.cjs",
   "type": "module",
   "description": "FDE Desktop Environment",
@@ -96,7 +99,8 @@
     "docker:dev": "docker compose up dev",
     "docker:prod": "docker compose up prod",
     "docker:build": "docker compose build",
-    "publish": "./scripts/docker-publish.sh"
+    "publish": "./scripts/docker-publish.sh",
+    "sync-version": "node scripts/sync-package-version.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

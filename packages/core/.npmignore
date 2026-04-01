@@ -1,0 +1,15 @@
+tests/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+vitest.config.ts
+tsconfig.json
+vite.config.ts
+node_modules/
+src/
+*.map
+.DS_Store
+*.log
+coverage/
+.npmrc

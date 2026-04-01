@@ -1,0 +1,27 @@
+{
+  "extends": "../../tsconfig.app.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.core.tsbuildinfo"
+  },
+  "include": [
+    "src/**/*",
+    "../../src/Presentation/**/*",
+    "../../src/Shared/**/*",
+    "../../src/Domain/**/*",
+    "../../src/Infrastructure/**/*",
+    "../../src/Application/**/*"
+  ],
+  "exclude": [
+    "tests/**",
+    "node_modules/**",
+    "dist/**",
+    "../../src/Server/**/*",
+    "../../src/Shared/Testing/**/*",
+    "../../**/*.test.ts",
+    "../../**/*.test.tsx",
+    "../../**/*.spec.ts",
+    "../../**/*.spec.tsx"
+  ]
+}
