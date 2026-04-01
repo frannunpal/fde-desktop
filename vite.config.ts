@@ -102,6 +102,26 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // ═══════════════════════════════════════════════════════════════════
+          // VENDOR CHUNKS - Check these FIRST before app-specific chunks
+          // ═══════════════════════════════════════════════════════════════════
+
+          // xterm is large (~300KB), used only in Docker Terminal app
+          if (id.includes('@xterm/') || id.includes('xterm.css')) {
+            return 'xterm';
+          }
+
+          // Icons - loaded on demand across the app
+          if (id.includes('react-icons/vsc')) {
+            return 'icons-vsc';
+          }
+          if (id.includes('react-icons/fc')) {
+            return 'icons-fc';
+          }
+          if (id.includes('react-icons/fi')) {
+            return 'icons-fi';
+          }
+
           // Core dependencies
           if (
             id.includes('@mantine/core') ||
@@ -114,23 +134,15 @@ export default defineConfig({
             return 'motion';
           }
 
-          // Icons - loaded on demand
-          if (id.includes('react-icons/vsc')) {
-            return 'icons-vsc';
-          }
-          if (id.includes('react-icons/fc')) {
-            return 'icons-fc';
-          }
-          if (id.includes('react-icons/fi')) {
-            return 'icons-fi';
-          }
-
           // Editor
           if (id.includes('@tiptap')) {
             return 'tiptap';
           }
 
-          // App chunks - lazy loaded apps
+          // ═══════════════════════════════════════════════════════════════════
+          // APP CHUNKS - Check these AFTER vendor chunks
+          // ═══════════════════════════════════════════════════════════════════
+
           if (id.includes('/Apps/NotesApp/')) {
             return 'app-notepad';
           }
@@ -149,14 +161,14 @@ export default defineConfig({
           if (id.includes('/Apps/StorybookApp/')) {
             return 'app-storybook';
           }
-          if (id.includes('/Apps/TerminalApp/') || id.includes('@xterm/')) {
+          if (id.includes('/Apps/TerminalApp/')) {
             return 'app-terminal';
           }
           if (id.includes('/Apps/LinkekinApp/')) {
-            return 'ExternalLinkApp'; // Small chunk for external link apps
+            return 'ExternalLinkApp';
           }
           if (id.includes('/Apps/GithubApp/')) {
-            return 'ExternalLinkApp'; // Share chunk with LinkedinApp
+            return 'ExternalLinkApp';
           }
         },
       },

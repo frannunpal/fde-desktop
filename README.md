@@ -1,5 +1,3 @@
-[![Deploy to GitHub Pages](https://github.com/frannunpal/fde-desktop/actions/workflows/deploy.yml/badge.svg)](https://github.com/frannunpal/fde-desktop/actions/workflows/deploy.yml)[![Build electron release](https://github.com/frannunpal/fde-desktop/actions/workflows/electron-release.yml/badge.svg)](https://github.com/frannunpal/fde-desktop/actions/workflows/electron-release.yml)[![Dependabot Updates](https://github.com/frannunpal/fde-desktop/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/frannunpal/fde-desktop/actions/workflows/dependabot/dependabot-updates)
-
 # FDE Desktop Environment
 
 ![full desktop screenshot](image.png)

@@ -9,6 +9,7 @@ import {
   clearManifestCache,
   syncWithServer,
 } from '@shared/Constants/customApps';
+import { isDocker, isDev, getRuntime } from '@shared/Utils/getRuntime';
 
 interface HMRMessage {
   type: 'reload' | 'app-registered' | 'app-unregistered' | 'app-error';
@@ -35,6 +36,24 @@ let initialConnectionTimeout: ReturnType<typeof setTimeout> | null = null;
 let isConnecting = false;
 let connectionId = 0;
 let bc: BroadcastChannel | null = null;
+let endpointCheckInProgress = false;
+let isConnected = false;
+
+/**
+ * Reset connection state - useful for testing
+ * @internal
+ */
+export function resetHMRState(): void {
+  callbacks.clear();
+  ws = null;
+  reconnectTimeout = null;
+  initialConnectionTimeout = null;
+  isConnecting = false;
+  connectionId = 0;
+  bc = null;
+  endpointCheckInProgress = false;
+  isConnected = false;
+}
 
 const INITIAL_TIMEOUT = 10000;
 const RECONNECT_INTERVAL = 2000;
@@ -45,6 +64,17 @@ function getWebSocketUrl(): string {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const host = window.location.host;
   return `${protocol}//${host}/api/hmr`;
+}
+
+export async function checkHMREndpointExists(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/hmr', { method: 'HEAD' });
+    // Only Docker HMR server returns 426 (Upgrade Required) or 400 (Bad Request)
+    // GitHub Pages and other static hosts return 200 for all paths (SPA fallback)
+    return response.status === 426 || response.status === 400;
+  } catch {
+    return false;
+  }
 }
 
 function cleanup(): void {
@@ -211,7 +241,6 @@ function disconnect(): void {
 export function useCustomAppHMR(callbacksArg: HMRCallbacks): void {
   const callbackRef = useRef(callbacksArg);
   const { notify } = useNotifications();
-  const connectedRef = useRef(false);
 
   useEffect(() => {
     callbackRef.current = callbacksArg;
@@ -315,19 +344,47 @@ export function useCustomAppHMR(callbacksArg: HMRCallbacks): void {
   }, [notify]);
 
   useEffect(() => {
+    // Guard: HMR only runs in Docker runtime
+    // Browser runtime (GitHub Pages, Netlify, etc.) should never attempt HMR
+    if (getRuntime() === 'browser') {
+      console.log('[HMR] Skipping: not running in Docker');
+      return;
+    }
+
+    if (!isDocker() || !isDev()) {
+      return;
+    }
+
+    let cancelled = false;
+
     callbacks.add(callbackRef.current);
 
-    if (!connectedRef.current) {
-      connectedRef.current = true;
-      setupBroadcastChannel(handleMessage);
-      connect(handleMessage, handleOffline, handleOnline);
+    if (!isConnected && !endpointCheckInProgress) {
+      endpointCheckInProgress = true;
+      checkHMREndpointExists()
+        .then(exists => {
+          endpointCheckInProgress = false;
+          if (cancelled || !exists) {
+            if (!exists) {
+              console.warn('[HMR] HMR endpoint not available, skipping WebSocket connection');
+            }
+            return;
+          }
+          isConnected = true;
+          setupBroadcastChannel(handleMessage);
+          connect(handleMessage, handleOffline, handleOnline);
+        })
+        .catch(() => {
+          endpointCheckInProgress = false;
+        });
     }
 
     return () => {
+      cancelled = true;
       callbacks.delete(callbackRef.current);
 
       if (callbacks.size === 0) {
-        connectedRef.current = false;
+        isConnected = false;
         disconnect();
       }
     };

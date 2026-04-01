@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fran-desktop-v2';
+const CACHE_NAME = 'fran-desktop-v3';
 
 // Detect development mode: check hostname (no access to window in Service Worker)
 const isDev = () => {
@@ -11,13 +11,34 @@ const log = (...args) => {
   }
 };
 
+// URLs that should NEVER be cached (always fetch fresh from network)
+const NEVER_CACHE = [
+  '/index.html',
+  '/',
+  '/api/',
+  // HTML documents should never be cached - they contain runtime flags
+];
+
+function shouldNeverCache(url) {
+  const pathname = url.pathname;
+  // Check explicit list
+  if (NEVER_CACHE.some(path => pathname === path || pathname.startsWith(path))) {
+    return true;
+  }
+  // Never cache HTML documents
+  if (pathname.endsWith('.html') || pathname === '/' || pathname === '') {
+    return true;
+  }
+  return false;
+}
+
 self.addEventListener('install', event => {
-  log('Installing service worker v2');
+  log('Installing service worker v3');
   event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {
-  log('Activating service worker v2, cleaning old caches');
+  log('Activating service worker v3, cleaning old caches');
   event.waitUntil(
     caches
       .keys()
@@ -33,6 +54,14 @@ self.addEventListener('fetch', event => {
   // This prevents caching stale filesystem data and CORS errors from Docker sessions
   if (url.pathname.startsWith('/api/')) {
     log('Skipping cache for API request:', url.pathname);
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
+  // Never cache HTML documents (including index.html)
+  // This ensures runtime flags like __FDE_IN_DOCKER__ are always fresh
+  if (shouldNeverCache(url)) {
+    log('Skipping cache for HTML:', url.pathname);
     event.respondWith(fetch(event.request));
     return;
   }

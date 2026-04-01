@@ -10,12 +10,27 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          mantine: ['@mantine/core', '@mantine/hooks'],
-          motion: ['framer-motion'],
-          'icons-vsc': ['react-icons/vsc'],
-          'icons-fc': ['react-icons/fc'],
-          'icons-fi': ['react-icons/fi'],
+        manualChunks: id => {
+          if (id.includes('@mantine/core') || id.includes('@mantine/hooks')) {
+            return 'mantine';
+          }
+          if (id.includes('framer-motion')) {
+            return 'motion';
+          }
+          if (id.includes('react-icons/vsc')) {
+            return 'icons-vsc';
+          }
+          if (id.includes('react-icons/fc')) {
+            return 'icons-fc';
+          }
+          if (id.includes('react-icons/fi')) {
+            return 'icons-fi';
+          }
+          // xterm packages are large (~300KB), separate them from TerminalApp
+          if (id.includes('node_modules/@xterm/') || id.includes('node_modules/xterm/')) {
+            return 'xterm';
+          }
+          return null;
         },
       },
     },
