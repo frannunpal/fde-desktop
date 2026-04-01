@@ -3,20 +3,25 @@
 # ============================================
 # Installs ALL dependencies
 # Used by: development stage
-FROM oven/bun:1.2 AS deps
+FROM oven/bun:1.3 AS deps
 
 WORKDIR /app
 COPY package.json bun.lock ./
 
+# Skip puppeteer browser download - not needed in Docker (uses Playwright's Chrome for prerender)
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+# Allow lockfile changes for cross-platform compatibility (local vs Docker)
+ENV CI=false
+
 RUN echo ">>> [deps] Installing all dependencies..." && \
-    bun install --frozen-lockfile
+    bun install
 
 # ============================================
 # Stage 2: Runtime Base (shared by development and production)
 # ============================================
 # Common runtime dependencies and configuration
 # Used by: development, production stages
-FROM oven/bun:1.2-slim AS runtime-base
+FROM oven/bun:1.3-slim AS runtime-base
 
 WORKDIR /app
 
@@ -109,7 +114,7 @@ CMD ["/entrypoint.sh"]
 # Stage 4: Builder - Apps only (dynamic apps)
 # ============================================
 # Only needs vite for building apps, no tests/electron
-FROM oven/bun:1.2-slim AS builder
+FROM oven/bun:1.3-slim AS builder
 
 WORKDIR /app
 
@@ -129,7 +134,7 @@ CMD ["bun", "run", "/app/docker/apps-builder.ts"]
 # Stage 5: Build for Production
 # ============================================
 # Builds framework with Vite and Storybook, no tests/electron
-FROM oven/bun:1.2 AS build
+FROM oven/bun:1.3 AS build
 
 WORKDIR /app
 

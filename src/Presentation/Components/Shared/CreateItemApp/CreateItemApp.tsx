@@ -163,7 +163,7 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
               </Text>
             </UnstyledButton>
 
-            <Collapse in={iconPickerOpen}>
+            <Collapse expanded={iconPickerOpen}>
               <div className={classes.pickerWrapper}>
                 <IconColorPicker
                   selectedIcon={iconName}
