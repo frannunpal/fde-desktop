@@ -117,6 +117,12 @@
       "url": "Documents/terminal-app.md"
     },
     {
+      "name": "NPM-Package.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/npm-package.md"
+    },
+    {
       "name": "Runtime-Flags.md",
       "folder": "Documents",
       "mimeType": "text/markdown",

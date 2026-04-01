@@ -22,6 +22,8 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
+document.dispatchEvent(new Event('prerender-ready'));
+
 if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 }

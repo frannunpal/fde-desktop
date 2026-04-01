@@ -101,6 +101,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        sourcemap: false,
         manualChunks(id) {
           // ═══════════════════════════════════════════════════════════════════
           // VENDOR CHUNKS - Check these FIRST before app-specific chunks
