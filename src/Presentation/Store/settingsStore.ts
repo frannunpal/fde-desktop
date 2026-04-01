@@ -11,8 +11,11 @@ import {
 
 const persistedMode = (() => {
   try {
-    return (JSON.parse(localStorage.getItem('fran-desktop:settings') ?? '{}')?.state?.theme?.mode ??
-      null) as ThemeMode | null;
+    // Try new key first, fall back to legacy key for backwards compatibility
+    const newKey = localStorage.getItem('fde-desktop:settings');
+    const legacyKey = localStorage.getItem('fran-desktop:settings');
+    const stored = newKey ?? legacyKey;
+    return (JSON.parse(stored ?? '{}')?.state?.theme?.mode ?? null) as ThemeMode | null;
   } catch {
     return null;
   }
@@ -28,8 +31,10 @@ const detectBrowserLanguage = (): SupportedLanguage => {
 
 const persistedLanguage = (() => {
   try {
-    const storedState = JSON.parse(localStorage.getItem('fran-desktop:settings') ?? '{}')?.state
-      ?.language;
+    // Try new key first, fall back to legacy key for backwards compatibility
+    const newKey = localStorage.getItem('fde-desktop:settings');
+    const legacyKey = localStorage.getItem('fran-desktop:settings');
+    const storedState = JSON.parse(newKey ?? legacyKey ?? '{}')?.state?.language;
     if (storedState && SUPPORTED_LANGUAGES.includes(storedState)) {
       return storedState as SupportedLanguage;
     }

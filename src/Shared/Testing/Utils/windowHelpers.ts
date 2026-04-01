@@ -18,12 +18,17 @@ import type { Locator, Page } from '@playwright/test';
  * ```
  */
 export async function closeDefaultWelcomeWindow(page: Page): Promise<void> {
-  const welcomeWindow = page.locator('[data-testid="window-welcome"]');
+  const welcomeWindows = page.locator('[data-testid="window-welcome"]');
+  const count = await welcomeWindows.count();
 
-  if (await welcomeWindow.isVisible()) {
-    const closeButton = welcomeWindow.locator('button[aria-label="Close"]');
-    await closeButton.click();
-    await page.waitForTimeout(500);
+  // Close all welcome windows (there might be more than one from previous tests)
+  for (let i = 0; i < count; i++) {
+    const welcomeWindow = page.locator('[data-testid="window-welcome"]').first();
+    if (await welcomeWindow.isVisible()) {
+      const closeButton = welcomeWindow.locator('button[aria-label="Close"]');
+      await closeButton.click();
+      await page.waitForTimeout(300);
+    }
   }
 }
 

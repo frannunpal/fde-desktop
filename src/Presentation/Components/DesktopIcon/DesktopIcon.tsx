@@ -18,7 +18,7 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
 
   const isAppShortcut = icon.appId && !isFileIcon;
   // Use translation only for built-in apps (app exists in APPS[]); custom apps use icon.name directly
-  const displayName = (isAppShortcut && app) ? translatedAppName : icon.name;
+  const displayName = isAppShortcut && app ? translatedAppName : icon.name;
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {

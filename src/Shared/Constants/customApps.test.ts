@@ -17,10 +17,7 @@ describe('customApps', () => {
   describe('fetchAppManifest', () => {
     it('should return null on 404', async () => {
       // Arrange
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({ ok: false, status: 404 }),
-      );
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
 
       const { fetchAppManifest } = await import('./customApps');
 
@@ -36,7 +33,16 @@ describe('customApps', () => {
       const manifest = {
         version: '1.0.0',
         generated: '2026-01-01T00:00:00.000Z',
-        apps: [{ id: 'my-app', name: 'My App', version: '1.0.0', icon: '📦', entry: 'index.js', window: {} }],
+        apps: [
+          {
+            id: 'my-app',
+            name: 'My App',
+            version: '1.0.0',
+            icon: '📦',
+            entry: 'index.js',
+            window: {},
+          },
+        ],
       };
       vi.stubGlobal(
         'fetch',
@@ -61,7 +67,9 @@ describe('customApps', () => {
         generated: '2026-01-01T00:00:00.000Z',
         apps: [],
       };
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(manifest) });
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve(manifest) });
       vi.stubGlobal('fetch', fetchMock);
 
       const { fetchAppManifest } = await import('./customApps');
@@ -82,7 +90,9 @@ describe('customApps', () => {
         generated: '2026-01-01T00:00:00.000Z',
         apps: [],
       };
-      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(manifest) });
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: () => Promise.resolve(manifest) });
       vi.stubGlobal('fetch', fetchMock);
 
       const { fetchAppManifest } = await import('./customApps');
@@ -111,8 +121,22 @@ describe('customApps', () => {
 
   // ── syncWithServer ──────────────────────────────────────────────────────────
   describe('syncWithServer', () => {
-    const appA = { id: 'app-a', name: 'App A', version: '1.0.0', icon: '📦', entry: 'index.js', window: {} };
-    const appB = { id: 'app-b', name: 'App B', version: '1.0.0', icon: '📦', entry: 'index.js', window: {} };
+    const appA = {
+      id: 'app-a',
+      name: 'App A',
+      version: '1.0.0',
+      icon: '📦',
+      entry: 'index.js',
+      window: {},
+    };
+    const appB = {
+      id: 'app-b',
+      name: 'App B',
+      version: '1.0.0',
+      icon: '📦',
+      entry: 'index.js',
+      window: {},
+    };
 
     it('should return correct added/removed diff', async () => {
       // Arrange
@@ -172,10 +196,18 @@ describe('customApps', () => {
   describe('cache utilities', () => {
     it('updateManifestCache should add a new app to an empty cache', async () => {
       // Arrange
-      const { updateManifestCache, getCachedManifest, clearManifestCache } = await import('./customApps');
+      const { updateManifestCache, getCachedManifest, clearManifestCache } =
+        await import('./customApps');
       clearManifestCache();
 
-      const app = { id: 'new-app', name: 'New App', version: '1.0.0', icon: '📦', entry: 'index.js', window: {} };
+      const app = {
+        id: 'new-app',
+        name: 'New App',
+        version: '1.0.0',
+        icon: '📦',
+        entry: 'index.js',
+        window: {},
+      };
 
       // Act
       updateManifestCache(app);
@@ -188,10 +220,18 @@ describe('customApps', () => {
 
     it('updateManifestCache should update an existing app', async () => {
       // Arrange
-      const { updateManifestCache, getCachedManifest, clearManifestCache } = await import('./customApps');
+      const { updateManifestCache, getCachedManifest, clearManifestCache } =
+        await import('./customApps');
       clearManifestCache();
 
-      const app = { id: 'app-x', name: 'App X', version: '1.0.0', icon: '📦', entry: 'index.js', window: {} };
+      const app = {
+        id: 'app-x',
+        name: 'App X',
+        version: '1.0.0',
+        icon: '📦',
+        entry: 'index.js',
+        window: {},
+      };
       updateManifestCache(app);
 
       const updated = { ...app, name: 'App X Updated', version: '2.0.0' };
@@ -209,11 +249,22 @@ describe('customApps', () => {
 
     it('removeFromManifestCache should remove an app from the cache', async () => {
       // Arrange
-      const { updateManifestCache, removeFromManifestCache, getCachedManifest, clearManifestCache } =
-        await import('./customApps');
+      const {
+        updateManifestCache,
+        removeFromManifestCache,
+        getCachedManifest,
+        clearManifestCache,
+      } = await import('./customApps');
       clearManifestCache();
 
-      const app = { id: 'remove-me', name: 'Remove Me', version: '1.0.0', icon: '📦', entry: 'index.js', window: {} };
+      const app = {
+        id: 'remove-me',
+        name: 'Remove Me',
+        version: '1.0.0',
+        icon: '📦',
+        entry: 'index.js',
+        window: {},
+      };
       updateManifestCache(app);
 
       // Act

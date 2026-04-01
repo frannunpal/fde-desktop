@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { existsSync, rmSync, readFileSync } from 'fs';
+import { existsSync, rmSync } from 'fs';
 import { join } from 'path';
 
 // Force all tests in this file to run serially in a single worker.
@@ -17,14 +17,14 @@ const FRAMEWORKS = ['react'] as const;
 type Framework = (typeof FRAMEWORKS)[number];
 
 // Entry file extension per framework
-const MAIN_EXT: Record<Framework, string> = {
+const _MAIN_EXT: Record<Framework, string> = {
   react: 'tsx',
 };
 
 // Inline ID validation — mirrors validateAppId in docker/apps-builder.ts
-const VALID_ID_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
-function isValidId(id: string): boolean {
-  return id.length > 0 && id.length <= 64 && VALID_ID_RE.test(id);
+const _VALID_ID_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+function _isValidId(id: string): boolean {
+  return id.length > 0 && id.length <= 64 && _VALID_ID_RE.test(id);
 }
 
 // ---------------------------------------------------------------------------
@@ -70,19 +70,27 @@ async function typeCommand(page: Page, command: string): Promise<void> {
  * Uses .xterm-rows (the DOM element that holds rendered terminal lines)
  * because [data-testid="xterm-terminal"] is not exposed in the accessibility tree.
  */
-async function waitForOutput(page: Page, text: string, timeout = 90000): Promise<void> {}
+async function waitForOutput(_page: Page, _text: string, _timeout = 90000): Promise<void> {
+  // Placeholder - not currently used
+}
 
 /** Wait until the app appears in the dist-apps manifest served by the server. */
-async function waitForAppInManifest(page: Page, appId: string, timeout = 120000): Promise<void> {}
+async function waitForAppInManifest(_page: Page, _appId: string, _timeout = 120000): Promise<void> {
+  // Placeholder - not currently used
+}
 
 /** Wait until the app is removed from the dist-apps manifest. */
-async function waitForAppRemovedFromManifest(): Promise<void> {}
+async function _waitForAppRemovedFromManifest(): Promise<void> {
+  // Placeholder - not currently used
+}
 
 // ---------------------------------------------------------------------------
 // Helpers — UI interaction
 // ---------------------------------------------------------------------------
 
-async function openAppFromDesktop(page: Page, appId: string, appName: string): Promise<void> {}
+async function _openAppFromDesktop(_page: Page, _appId: string, _appName: string): Promise<void> {
+  // Placeholder - not currently used
+}
 
 // ---------------------------------------------------------------------------
 // Test suite 1 — Terminal: initial state (no zsh-newuser-install prompt)
@@ -177,7 +185,9 @@ test.describe('Docker: HMR WebSocket', () => {
           try {
             const data = JSON.parse(e.data as string) as { type: string };
             received.push(data.type);
-          } catch {}
+          } catch {
+            // Ignore parse errors
+          }
         };
 
         ws.onerror = () => resolve(received);

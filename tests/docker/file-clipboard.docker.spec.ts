@@ -21,14 +21,14 @@ test.describe.serial('Docker: File Clipboard Operations', () => {
     // rehydrates with clean state (must reload after modifying localStorage)
     await page.evaluate(() => {
       try {
-        const raw = localStorage.getItem('fran-desktop');
+        const raw = localStorage.getItem('fde-desktop');
         if (raw) {
           const state = JSON.parse(raw);
           if (state?.state) {
             state.state.clipboard = { content: [], action: null };
             state.state.filesCurrentFolderId = null;
             state.state.icons = [];
-            localStorage.setItem('fran-desktop', JSON.stringify(state));
+            localStorage.setItem('fde-desktop', JSON.stringify(state));
           }
         }
       } catch (e) {
@@ -86,14 +86,14 @@ test.describe.serial('Docker: File Clipboard Operations', () => {
     // Clear persisted clipboard, filesCurrentFolderId and icons to prevent cross-test contamination
     await page.evaluate(() => {
       try {
-        const raw = localStorage.getItem('fran-desktop');
+        const raw = localStorage.getItem('fde-desktop');
         if (raw) {
           const state = JSON.parse(raw);
           if (state?.state) {
             state.state.clipboard = { content: [], action: null };
             state.state.filesCurrentFolderId = null;
             state.state.icons = [];
-            localStorage.setItem('fran-desktop', JSON.stringify(state));
+            localStorage.setItem('fde-desktop', JSON.stringify(state));
           }
         }
       } catch (e) {

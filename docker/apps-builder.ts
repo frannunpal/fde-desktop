@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// apps-builder.ts - Build and watch independent apps for fran-desktop
+// apps-builder.ts - Build and watch independent apps for fde-desktop
 // Usage: bun run docker/apps-builder.ts [--watch] [--clean]
 
 import {
@@ -160,7 +160,12 @@ function buildAppManifestEntry(app: AppEntry) {
 }
 
 async function notifyHMRAppRegistered(app: AppEntry): Promise<void> {
-  await broadcastHMR({ type: 'app-registered', appId: app.id, timestamp: Date.now(), manifest: buildAppManifestEntry(app) });
+  await broadcastHMR({
+    type: 'app-registered',
+    appId: app.id,
+    timestamp: Date.now(),
+    manifest: buildAppManifestEntry(app),
+  });
 }
 
 async function notifyHMRAppUnregistered(appId: string): Promise<void> {
@@ -275,8 +280,14 @@ export function validateAppId(appId: string, appDir: string): { valid: boolean; 
     if (hardcodedIdMatch) {
       for (const match of hardcodedIdMatch) {
         const extractedId = match.replace(/['"]/g, '');
-        if (extractedId !== appId && extractedId.length >= 2 && !['app', 'apps'].includes(extractedId)) {
-          warn(`Potential hardcoded app ID found in main.ts: "${extractedId}". Ensure __APP_ID__ is used instead.`);
+        if (
+          extractedId !== appId &&
+          extractedId.length >= 2 &&
+          !['app', 'apps'].includes(extractedId)
+        ) {
+          warn(
+            `Potential hardcoded app ID found in main.ts: "${extractedId}". Ensure __APP_ID__ is used instead.`,
+          );
         }
       }
     }
@@ -312,10 +323,7 @@ async function spawnCommand(
     proc.kill();
   }, timeoutMs);
 
-  const [exitCode, stderr] = await Promise.all([
-    proc.exited,
-    new Response(proc.stderr).text(),
-  ]);
+  const [exitCode, stderr] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
   clearTimeout(timer);
 
   return { exitCode, stderr };
@@ -371,7 +379,9 @@ async function buildApp(app: AppEntry): Promise<boolean> {
         // bun has a known FileNotFound bug with react-dom cjs files — it copies
         // the package but throws. Check if node_modules actually got populated.
         if (existsSync(nmDir)) {
-          warn(`bun install reported an error for ${app.id} but node_modules exists — continuing: ${stderr}`);
+          warn(
+            `bun install reported an error for ${app.id} but node_modules exists — continuing: ${stderr}`,
+          );
         } else {
           error(`Failed to install dependencies for ${app.id}: ${stderr}`);
           return false;
@@ -392,7 +402,8 @@ async function buildApp(app: AppEntry): Promise<boolean> {
 
   log(`Compiling ${app.id}...`);
   const { exitCode: buildExit, stderr: buildStderr } = await spawnCommand(
-    'bunx', ['vite', 'build'],
+    'bunx',
+    ['vite', 'build'],
     app.dir,
     { VITE_APP_ID: app.id },
   );

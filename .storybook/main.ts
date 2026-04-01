@@ -2,7 +2,6 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { dirname } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -25,7 +24,7 @@ const config: StorybookConfig = {
       '@presentation': resolve(__dirname, '../src/Presentation'),
       '@shared': resolve(__dirname, '../src/Shared'),
     };
-    // When building for GitHub Pages, storybook lives at /fran-desktop/storybook/
+    // When building for GitHub Pages, storybook lives at /fde-desktop/storybook/
     if (process.env.NODE_ENV === 'production') {
       config.base = '/storybook/';
     }

@@ -1,10 +1,10 @@
 # Adding Games to the DOS Emulator
 
-This guide explains how to add new games to the DOS emulator in fran-desktop.
+This guide explains how to add new games to the DOS emulator in fde-desktop.
 
 ## Overview
 
-fran-desktop uses [js-dos](https://js-dos.com/overview.html) to run DOS games directly in the browser. Games are packaged as `.jsdos` bundles and can be launched through the Files app or desktop icons.
+fde-desktop uses [js-dos](https://js-dos.com/overview.html) to run DOS games directly in the browser. Games are packaged as `.jsdos` bundles and can be launched through the Files app or desktop icons.
 
 ## Adding a New Game
 

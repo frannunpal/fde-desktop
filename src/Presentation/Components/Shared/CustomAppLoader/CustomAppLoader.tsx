@@ -280,16 +280,18 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
         ref={containerRef}
         id={`app-container-${appId}`}
         data-testid={`custom-app-container-${appId}`}
-        style={{
-          all: 'initial',
-          display: hasError ? 'none' : 'block',
-          width: '100%',
-          height: '100%',
-          overflow: 'auto',
-          visibility: isFullyReady || isTimeoutReady ? 'visible' : 'hidden',
-          boxSizing: 'border-box',
-          fontFamily: 'sans-serif',
-        } as React.CSSProperties}
+        style={
+          {
+            all: 'initial',
+            display: hasError ? 'none' : 'block',
+            width: '100%',
+            height: '100%',
+            overflow: 'auto',
+            visibility: isFullyReady || isTimeoutReady ? 'visible' : 'hidden',
+            boxSizing: 'border-box',
+            fontFamily: 'sans-serif',
+          } as React.CSSProperties
+        }
       />
     </>
   );

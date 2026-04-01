@@ -1,14 +1,14 @@
 {
-  "name": "fran-desktop",
+  "name": "@frannunpal/fde-desktop",
   "private": true,
   "version": "0.2.25",
   "main": "electron/main.cjs",
   "type": "module",
-  "description": "FDE Fran Desktop Environment",
+  "description": "FDE Desktop Environment",
   "author": "Francisco Núñez Palomares (frannunpal@gmail.com)",
   "build": {
-    "appId": "com.fran.desktop",
-    "productName": "Fran Desktop Environment",
+    "appId": "com.fde.desktop",
+    "productName": "FDE Desktop Environment",
     "directories": {
       "output": "release"
     },

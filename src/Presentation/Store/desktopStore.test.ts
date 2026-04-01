@@ -1526,7 +1526,14 @@ describe('desktopStore', () => {
       resetFileSystem();
       indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false, customApps: [] });
-      useCustomAppStore.setState({ registeredApps: {}, mountedApps: {}, hmrConnected: false, hmrError: null, devServerOffline: false, hmrRetryCount: 0 });
+      useCustomAppStore.setState({
+        registeredApps: {},
+        mountedApps: {},
+        hmrConnected: false,
+        hmrError: null,
+        devServerOffline: false,
+        hmrRetryCount: 0,
+      });
     });
 
     it('should register icons and customApps from the manifest on fresh load', async () => {

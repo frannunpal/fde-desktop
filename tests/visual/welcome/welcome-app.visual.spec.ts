@@ -36,7 +36,7 @@ test.describe('Welcome App Visual Tests', () => {
   test('welcome app hero section - light theme', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem(
-        'fran-desktop:settings',
+        'fde-desktop:settings',
         JSON.stringify({
           state: { theme: { mode: 'light' } },
         }),
@@ -68,7 +68,7 @@ test.describe('Welcome App Visual Tests', () => {
   test('welcome app hero section - dark theme', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem(
-        'fran-desktop:settings',
+        'fde-desktop:settings',
         JSON.stringify({
           state: { theme: { mode: 'dark' } },
         }),

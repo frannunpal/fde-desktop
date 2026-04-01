@@ -1,6 +1,6 @@
 # Developing Apps in Docker
 
-Guide for creating and developing React apps in fran-desktop.
+Guide for creating and developing React apps in fde-desktop.
 
 ## Overview
 
@@ -140,7 +140,7 @@ init();
   "id": "my-app",
   "name": "My App",
   "version": "1.0.0",
-  "description": "A standalone app for fde-desktop",
+  "description": "A standalone app for fran-desktop",
   "icon": "📦",
   "author": "Your Name",
   "window": {

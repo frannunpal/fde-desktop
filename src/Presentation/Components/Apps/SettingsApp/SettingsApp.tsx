@@ -1,5 +1,5 @@
 import { type FC, useCallback, useState, useRef, useEffect } from 'react';
-import { Card, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Button, Card, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { getVersionString } from '@shared/Constants/version';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
@@ -16,6 +16,7 @@ import LanguageSettings from './sections/LanguageSettings';
 import ResetSettings from './sections/ResetSettings';
 import { useSettingsAppStore } from './settingsAppStore';
 import classes from './SettingsApp.module.css';
+import { PROFILE } from '@/Shared/Constants/profileData';
 
 type SectionId = SettingsSection['id'];
 
@@ -193,6 +194,10 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     setActiveSectionId(null);
   }, []);
 
+  const handleContactMe = useCallback(() => {
+    globalThis.location.href = `mailto:${PROFILE.email}`;
+  }, []);
+
   const ActiveSection = activeSectionId ? SECTION_COMPONENTS[activeSectionId] : null;
 
   return (
@@ -263,7 +268,9 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
                 ))}
               </SimpleGrid>
             </div>
-            {/* // TODO: AÑADIR MI NOMBRE AQUI}' */}
+            <Button gradient={{ from: 'blue', to: 'cyan', deg: 90 }} onClick={handleContactMe}>
+              FDE: Fran Desktop Environment
+            </Button>
             <Text size="xs" c="dimmed" ta="center" className={classes.versionFooter}>
               {getVersionString()}
             </Text>
