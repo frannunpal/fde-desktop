@@ -2,14 +2,14 @@ import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { useCustomAppStore } from '@presentation/Store/customAppStore';
 import type {
-  FranDesktopAPI,
+  FdeDesktopAPI,
   OpenAppOptions,
   FileDialogOptions,
   SaveDialogOptions,
   NotificationOptions,
-  FranEventType,
-  FranEventPayloads,
-} from '@/Shared/Types/FranApi';
+  FdeEventType,
+  FdeEventPayloads,
+} from '@/Shared/Types/FdeApi';
 import type { CustomThemeColors } from '@/Shared/Interfaces/ISettingsState';
 import type { IFileSystem } from '@/Shared/Interfaces/IFileSystem';
 import { APPS } from '@shared/Constants/apps';
@@ -18,7 +18,7 @@ import { generateUUID } from '@/Shared/Utils/uuid';
 
 type EventCallback<T = unknown> = (data: T) => void;
 
-let apiInstance: FranDesktopAPI | null = null;
+let apiInstance: FdeDesktopAPI | null = null;
 const subscribers: Map<string, Set<EventCallback>> = new Map();
 
 function getFileSystemAdapter(): IFileSystem {
@@ -35,14 +35,14 @@ function getActiveWindowId(): string | null {
   );
 }
 
-function emitEvent<T extends FranEventType>(event: T, data: FranEventPayloads[T]): void {
+function emitEvent<T extends FdeEventType>(event: T, data: FdeEventPayloads[T]): void {
   const callbacks = subscribers.get(event);
   if (callbacks) {
     callbacks.forEach(cb => {
       try {
         cb(data);
       } catch (err) {
-        console.error(`[FranAPI] Error in subscriber for ${event}:`, err);
+        console.error(`[FdeApi] Error in subscriber for ${event}:`, err);
       }
     });
   }
@@ -51,9 +51,9 @@ function emitEvent<T extends FranEventType>(event: T, data: FranEventPayloads[T]
 const DEFAULT_WINDOW_SIZE = { width: 800, height: 600 };
 const DEFAULT_WINDOW_POSITION = { x: 100, y: 100 };
 
-export function initializeFranApi(): void {
+export function initializeFdeApi(): void {
   if (apiInstance) {
-    console.warn('[FranAPI] Already initialized');
+    console.warn('[FdeApi] Already initialized');
     return;
   }
 
@@ -143,20 +143,20 @@ export function initializeFranApi(): void {
 
     openFileDialog: async (options?: FileDialogOptions): Promise<string | null> => {
       void options;
-      console.warn('[FranAPI] openFileDialog not yet implemented');
+      console.warn('[FdeApi] openFileDialog not yet implemented');
       return null;
     },
 
     saveFile: async (content: string, options?: SaveDialogOptions): Promise<boolean> => {
       void content;
       void options;
-      console.warn('[FranAPI] saveFile not yet implemented');
+      console.warn('[FdeApi] saveFile not yet implemented');
       return false;
     },
 
     saveFileDialog: async (options?: SaveDialogOptions): Promise<string | null> => {
       void options;
-      console.warn('[FranAPI] saveFileDialog not yet implemented');
+      console.warn('[FdeApi] saveFileDialog not yet implemented');
       return null;
     },
 
@@ -207,9 +207,9 @@ export function initializeFranApi(): void {
       return useDesktopStore.getState().windows.find(w => w.id === windowId) ?? null;
     },
 
-    on: <T extends FranEventType>(
+    on: <T extends FdeEventType>(
       event: T,
-      callback: (data: FranEventPayloads[T]) => void,
+      callback: (data: FdeEventPayloads[T]) => void,
     ): (() => void) => {
       if (!subscribers.has(event)) {
         subscribers.set(event, new Set());
@@ -221,9 +221,9 @@ export function initializeFranApi(): void {
       };
     },
 
-    off: <T extends FranEventType>(
+    off: <T extends FdeEventType>(
       event: T,
-      callback: (data: FranEventPayloads[T]) => void,
+      callback: (data: FdeEventPayloads[T]) => void,
     ): void => {
       subscribers.get(event)?.delete(callback as EventCallback);
     },
@@ -239,18 +239,18 @@ export function initializeFranApi(): void {
     },
   };
 
-  (window as unknown as { __FRAN_API__: FranDesktopAPI }).__FRAN_API__ = apiInstance;
+  (window as unknown as { __FDE_API__: FdeDesktopAPI }).__FDE_API__ = apiInstance;
 
-  console.log('[FranAPI] Initialized');
+  console.log('[FdeApi] Initialized');
 }
 
-export function getFranApi(): FranDesktopAPI {
+export function getFdeApi(): FdeDesktopAPI {
   if (!apiInstance) {
-    throw new Error('[FranAPI] API not initialized. Call initializeFranApi() first.');
+    throw new Error('[FdeApi] API not initialized. Call initializeFdeApi() first.');
   }
   return apiInstance;
 }
 
-export function isFranApiInitialized(): boolean {
+export function isFdeApiInitialized(): boolean {
   return apiInstance !== null;
 }

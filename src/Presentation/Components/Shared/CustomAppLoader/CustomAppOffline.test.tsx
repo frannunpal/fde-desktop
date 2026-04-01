@@ -35,9 +35,9 @@ describe('CustomAppOffline', () => {
     expect(link).toHaveAttribute('target', '_blank');
   });
 
-  it('should call __FRAN_API__.openApp when button is clicked', async () => {
+  it('should call __FDE_API__.openApp when button is clicked', async () => {
     const mockOpenApp = vi.fn();
-    (window as unknown as { __FRAN_API__: { openApp: typeof mockOpenApp } }).__FRAN_API__ = {
+    (window as unknown as { __FDE_API__: { openApp: typeof mockOpenApp } }).__FDE_API__ = {
       openApp: mockOpenApp,
     };
 
@@ -48,6 +48,6 @@ describe('CustomAppOffline', () => {
 
     expect(mockOpenApp).toHaveBeenCalledWith('welcome');
 
-    delete (window as unknown as { __FRAN_API__: unknown }).__FRAN_API__;
+    delete (window as unknown as { __FDE_API__: unknown }).__FDE_API__;
   });
 });

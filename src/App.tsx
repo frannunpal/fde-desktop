@@ -5,7 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { toMantineTheme } from '@infrastructure/Adapters/MantineThemeAdapter';
-import { initializeFranApi, isFranApiInitialized } from '@infrastructure/Adapters/FranApiAdapter';
+import { initializeFdeApi, isFdeApiInitialized } from '@infrastructure/Adapters/FdeApiAdapter';
 import DesktopArea from '@presentation/Components/DesktopArea/DesktopArea';
 import Window from '@presentation/Components/Window/Window';
 import Taskbar from '@presentation/Components/Taskbar/Taskbar';
@@ -42,11 +42,11 @@ function App() {
   const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
 
-  // Initialize FranAPI before any app can use it
+  // Initialize FdeApi before any app can use it
   useEffect(() => {
-    if (!isFranApiInitialized()) {
-      console.log('[App] Initializing FranAPI...');
-      initializeFranApi();
+    if (!isFdeApiInitialized()) {
+      console.log('[App] Initializing FdeApi...');
+      initializeFdeApi();
     }
   }, []);
 

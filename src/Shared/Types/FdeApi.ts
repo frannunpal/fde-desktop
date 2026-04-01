@@ -28,7 +28,7 @@ export interface NotificationOptions {
   duration?: number;
 }
 
-export type FranEventType =
+export type FdeEventType =
   | 'window-opened'
   | 'window-closed'
   | 'window-focused'
@@ -39,7 +39,7 @@ export type FranEventType =
   | 'theme-changed'
   | 'notification-shown';
 
-export interface FranEventPayloads {
+export interface FdeEventPayloads {
   'window-opened': { windowId: string; content: string };
   'window-closed': { windowId: string };
   'window-focused': { windowId: string };
@@ -51,7 +51,7 @@ export interface FranEventPayloads {
   'notification-shown': { notificationId: string };
 }
 
-export interface FranDesktopAPI {
+export interface FdeDesktopAPI {
   openApp: (appId: string, options?: OpenAppOptions) => void;
   closeWindow: (windowId?: string) => void;
   minimizeWindow: (windowId?: string) => void;
@@ -76,11 +76,11 @@ export interface FranDesktopAPI {
 
   fs: IFileSystem;
 
-  on: <T extends FranEventType>(
+  on: <T extends FdeEventType>(
     event: T,
-    callback: (data: FranEventPayloads[T]) => void,
+    callback: (data: FdeEventPayloads[T]) => void,
   ) => () => void;
-  off: <T extends FranEventType>(event: T, callback: (data: FranEventPayloads[T]) => void) => void;
+  off: <T extends FdeEventType>(event: T, callback: (data: FdeEventPayloads[T]) => void) => void;
 
   appReady: (appId: string) => void;
   registerAppInstance: (appId: string, instance: unknown) => void;
@@ -88,6 +88,6 @@ export interface FranDesktopAPI {
 
 declare global {
   interface Window {
-    __FRAN_API__?: FranDesktopAPI;
+    __FDE_API__?: FdeDesktopAPI;
   }
 }

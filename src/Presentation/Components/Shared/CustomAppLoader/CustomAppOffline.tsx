@@ -8,9 +8,9 @@ export interface CustomAppOfflineProps {
 
 export const CustomAppOffline: FC<CustomAppOfflineProps> = ({ appId }) => {
   const handleOpenWelcome = () => {
-    const fran = (window as unknown as { __FRAN_API__?: { openApp: (id: string) => void } })
-      .__FRAN_API__;
-    fran?.openApp('welcome');
+    const fde = (window as unknown as { __FDE_API__?: { openApp: (id: string) => void } })
+      .__FDE_API__;
+    fde?.openApp('welcome');
   };
 
   return (
