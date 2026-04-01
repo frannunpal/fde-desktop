@@ -75,10 +75,10 @@
       "url": "Documents/hooks.md"
     },
     {
-      "name": "Testing.md",
+      "name": "README.md",
       "folder": "Documents",
       "mimeType": "text/markdown",
-      "url": "Documents/testing.md"
+      "url": "Documents/README.md"
     },
     {
       "name": "How-to-Create-an-App.md",
@@ -121,12 +121,6 @@
       "folder": "Documents",
       "mimeType": "text/markdown",
       "url": "Documents/runtime-flags.md"
-    },
-    {
-      "name": "README.md",
-      "folder": "Documents",
-      "mimeType": "text/markdown",
-      "url": "Documents/README.md"
     },
     {
       "name": "README.md",
