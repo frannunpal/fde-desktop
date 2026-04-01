@@ -38,6 +38,7 @@ export const APPS: AppEntry[] = [
     name: 'FilesApp',
     icon: '📁',
     fcIcon: 'FcOpenedFolder',
+    multipleWindow: true,
     hasContextMenu: true,
     ...DEFAULT_WINDOW_DIMENSIONS,
   },

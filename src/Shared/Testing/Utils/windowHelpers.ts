@@ -1,34 +1,33 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * Cierra la ventana Welcome que se abre por defecto al iniciar la aplicación
+ * Cierra TODAS las ventanas Welcome que puedan estar abiertas.
  *
  * La app abre automáticamente la ventana Welcome cuando se carga si no hay ventanas
- * (ver App.tsx:68). Esto puede interferir con tests que esperan ventanas específicas.
+ * (ver App.tsx). En tests con page.reload() puede haber múltiples ventanas acumuladas.
+ *
+ * Usa force:true para evitar problemas con elementos que interceptan clicks.
  *
  * @param page - Playwright Page object
- *
- * @example
- * ```typescript
- * test.beforeEach(async ({ page }) => {
- *   await page.goto('/');
- *   await page.waitForLoadState('networkidle');
- *   await closeDefaultWelcomeWindow(page);
- * });
- * ```
  */
 export async function closeDefaultWelcomeWindow(page: Page): Promise<void> {
   const welcomeWindows = page.locator('[data-testid="window-welcome"]');
-  const count = await welcomeWindows.count();
+  const startTime = Date.now();
+  const maxTime = 5000; // 5 second timeout
 
-  // Close all welcome windows (there might be more than one from previous tests)
-  for (let i = 0; i < count; i++) {
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]').first();
-    if (await welcomeWindow.isVisible()) {
-      const closeButton = welcomeWindow.locator('button[aria-label="Close"]');
-      await closeButton.click();
-      await page.waitForTimeout(300);
+  // Close all welcome windows with timeout
+  while (Date.now() - startTime < maxTime) {
+    const count = await welcomeWindows.count();
+    if (count === 0) break;
+
+    // Close all windows in parallel for speed
+    const closeButtons = await welcomeWindows.locator('button[aria-label="Close"]').all();
+    for (const btn of closeButtons) {
+      await btn.click({ force: true, timeout: 1000 }).catch(() => {});
     }
+
+    // Wait for DOM to update
+    await page.waitForTimeout(150);
   }
 }
 

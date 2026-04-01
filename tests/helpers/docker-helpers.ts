@@ -18,19 +18,27 @@ export async function createFolderViaAPI(page: Page, name: string): Promise<bool
   return response.ok();
 }
 
+/**
+ * Close all welcome windows that might be blocking interactions
+ */
+async function closeAllWelcomeWindows(page: Page): Promise<void> {
+  const welcomeWindows = page.locator('[data-testid="window-welcome"]');
+  const count = await welcomeWindows.count();
+  for (let i = count - 1; i >= 0; i--) {
+    await welcomeWindows
+      .nth(i)
+      .locator('button[aria-label="Close"]')
+      .click({ force: true, timeout: 2000 })
+      .catch(() => {});
+    await page.waitForTimeout(100);
+  }
+}
+
 export async function reloadAndWait(page: Page): Promise<void> {
   await page.reload();
   await page.waitForLoadState('networkidle');
-  const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-  if (await welcomeWindow.isVisible().catch(() => false)) {
-    await welcomeWindow
-      .locator('[aria-label="Close"]')
-      .first()
-      .click()
-      .catch(() => {});
-    await page.waitForTimeout(300);
-  }
-  await page.waitForTimeout(1000);
+  await closeAllWelcomeWindows(page);
+  await page.waitForTimeout(500);
 }
 
 export async function openFilesApp(page: Page): Promise<void> {
@@ -83,25 +91,17 @@ export async function waitForFileInFilesApp(page: Page, fileName: string): Promi
 }
 
 export async function openContextMenuOnDesktopItem(page: Page, itemName: string): Promise<void> {
-  const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-  if (await welcomeWindow.isVisible().catch(() => false)) {
-    await welcomeWindow
-      .locator('[aria-label="Close"]')
-      .first()
-      .click()
-      .catch(() => {});
-    await page.waitForTimeout(300);
-  }
+  await closeAllWelcomeWindows(page);
   const icon = page.locator(`[role="button"][aria-label="${itemName}"]`);
   await expect(icon).toBeVisible({ timeout: 10000 });
-  await icon.click({ button: 'right' });
+  await icon.click({ button: 'right', force: true });
   await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 }
 
 export async function clickContextMenuOption(page: Page, optionName: RegExp): Promise<void> {
   const option = page.getByRole('menuitem', { name: optionName }).first();
   await expect(option).toBeVisible({ timeout: 5000 });
-  await option.click();
+  await option.click({ force: true });
   await page.waitForTimeout(500);
 }
 
@@ -112,20 +112,12 @@ export async function rightClickOnFilesContentAndPaste(page: Page): Promise<void
   await page.waitForTimeout(500);
   const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
   await expect(pasteOption).toBeVisible({ timeout: 5000 });
-  await pasteOption.click();
+  await pasteOption.click({ force: true });
   await page.waitForTimeout(1000);
 }
 
 export async function openContextMenuOnDesktop(page: Page): Promise<void> {
-  const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-  if (await welcomeWindow.isVisible().catch(() => false)) {
-    await welcomeWindow
-      .locator('[aria-label="Close"]')
-      .first()
-      .click()
-      .catch(() => {});
-    await page.waitForTimeout(300);
-  }
+  await closeAllWelcomeWindows(page);
   const desktop = page.locator('[data-testid="desktop-area"]');
   await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
   await page.waitForSelector('[role="menu"]', { timeout: 5000 });

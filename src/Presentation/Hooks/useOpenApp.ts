@@ -15,9 +15,14 @@ export type OpenAppOptions = {
  * Returns a stable `openApp(appId, options?)` callback that looks up app
  * metadata from static or custom apps, picks a random desktop position
  * (unless overridden) and calls `openWindow` on the desktop store.
+ *
+ * If `multipleWindow: true` on the app, always opens a new window.
+ * Otherwise, focuses existing window if one is already open.
  */
 export const useOpenApp = () => {
   const openWindow = useDesktopStore(state => state.openWindow);
+  const focusWindow = useDesktopStore(state => state.focusWindow);
+  const windows = useDesktopStore(state => state.windows);
   const customApps = useDesktopStore(state => state.customApps);
   const adaptiveDimensions = useAdaptiveDimensions();
 
@@ -25,6 +30,20 @@ export const useOpenApp = () => {
     (appId: string, { contentData, position }: OpenAppOptions = {}) => {
       const app = APPS.find(a => a.id === appId);
       const customApp = customApps.find(a => a.id === appId);
+
+      // Check if multiple windows are allowed for this app
+      const allowMultiple = app?.multipleWindow === true;
+
+      // If not, check if a window for this app is already open
+      if (!allowMultiple) {
+        const existingWindow = windows.find(w => w.content === appId);
+        if (existingWindow) {
+          // Focus and restore the existing window
+          focusWindow(existingWindow.id);
+          return;
+        }
+      }
+
       const { x, y } = position ?? randomWindowPosition();
       openWindow({
         title: app?.name ?? customApp?.name ?? appId.charAt(0).toUpperCase() + appId.slice(1),
@@ -57,6 +76,6 @@ export const useOpenApp = () => {
         alwaysOnTop: app?.alwaysOnTop,
       });
     },
-    [openWindow, customApps, adaptiveDimensions],
+    [openWindow, focusWindow, windows, customApps, adaptiveDimensions],
   );
 };

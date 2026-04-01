@@ -134,4 +134,64 @@ describe('useOpenApp', () => {
     expect(windows[0].minWidth).toBeGreaterThan(0);
     expect(windows[0].minHeight).toBeGreaterThan(0);
   });
+
+  describe('multipleWindow behavior', () => {
+    it('should focus existing window when app does not have multipleWindow and window is already open', () => {
+      // Arrange
+      const { result } = renderHook(() => useOpenApp());
+
+      // Open first window
+      act(() => result.current('notepad'));
+      const windows1 = useDesktopStore.getState().windows;
+      expect(windows1).toHaveLength(1);
+      const firstWindowId = windows1[0].id;
+
+      // Act - try to open second window for same app
+      act(() => result.current('notepad'));
+
+      // Assert - should still have only one window
+      const windows2 = useDesktopStore.getState().windows;
+      expect(windows2).toHaveLength(1);
+      expect(windows2[0].id).toBe(firstWindowId);
+    });
+
+    it('should open new window when app has multipleWindow: true', () => {
+      // Arrange
+      const { result } = renderHook(() => useOpenApp());
+
+      // Open first files window
+      act(() => result.current('files'));
+      const windows1 = useDesktopStore.getState().windows;
+      expect(windows1).toHaveLength(1);
+
+      // Act - open second files window (files has multipleWindow: true)
+      act(() => result.current('files'));
+
+      // Assert - should have two windows
+      const windows2 = useDesktopStore.getState().windows;
+      expect(windows2).toHaveLength(2);
+      expect(windows2[0].content).toBe('files');
+      expect(windows2[1].content).toBe('files');
+    });
+
+    it('should open new window with different contentData when app has multipleWindow: true', () => {
+      // Arrange
+      const { result } = renderHook(() => useOpenApp());
+
+      // Open first files window
+      act(() => result.current('files', { contentData: { initialFolderId: 'folder-1' } }));
+      const windows1 = useDesktopStore.getState().windows;
+      expect(windows1).toHaveLength(1);
+      expect(windows1[0].contentData?.initialFolderId).toBe('folder-1');
+
+      // Act - open second files window with different folder
+      act(() => result.current('files', { contentData: { initialFolderId: 'folder-2' } }));
+
+      // Assert - should have two windows with different contentData
+      const windows2 = useDesktopStore.getState().windows;
+      expect(windows2).toHaveLength(2);
+      expect(windows2[0].contentData?.initialFolderId).toBe('folder-1');
+      expect(windows2[1].contentData?.initialFolderId).toBe('folder-2');
+    });
+  });
 });

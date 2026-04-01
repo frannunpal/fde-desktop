@@ -57,6 +57,8 @@ const mockStore = {
   createFile: vi.fn(),
   createFolder: vi.fn(),
   openWindow: vi.fn(),
+  focusWindow: vi.fn(),
+  windows: [] as Array<{ id: string; content: string }>,
   contextMenu: {
     x: 0,
     y: 0,
