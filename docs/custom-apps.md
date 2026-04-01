@@ -2,7 +2,7 @@
 
 ## Overview
 
-Custom apps are standalone React applications that run inside fran-desktop windows. Each app is compiled independently with its own dependencies and communicates with the framework through the `window.__FRAN_API__` interface.
+Custom apps are standalone React applications that run inside fran-desktop windows. Each app is compiled independently with its own dependencies and communicates with the framework through the `window.__FDE_API__` interface.
 
 Custom apps are loaded at runtime from the `apps/` directory and can be added or modified without rebuilding the entire framework.
 
@@ -21,7 +21,7 @@ Custom apps are loaded at runtime from the `apps/` directory and can be added or
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
                                      │
-                                     │ window.__FRAN_API__
+                                     │ window.__FDE_API__
                                      ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    App Independiente (Contenedor DOM)                   │
@@ -32,7 +32,7 @@ Custom apps are loaded at runtime from the `apps/` directory and can be added or
 │  │  │    ↑                                                       │    │  │
 │  │  │    │ Su propio renderer                                    │    │  │
 │  │  │    │ Sus propias dependencias                              │    │  │
-│  │  │    │ Acceso a __FRAN_API__ por window                      │    │  │
+│  │  │    │ Acceso a __FDE_API__ por window                       │    │  │
 │  │  └───────────────────────────────────────────────────────────┘    │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -146,24 +146,24 @@ interface FranDesktopAPI {
 
 ```typescript
 // Get API reference
-const fran = window.__FRAN_API__;
+const fde = window.__FDE_API__;
 
-if (fran) {
+if (fde) {
   // Open another app
-  fran.openApp('files');
+  fde.openApp('files');
 
   // Show notification
-  fran.showNotification({
+  fde.showNotification({
     title: 'My App',
     message: 'Operation completed!',
     type: 'success',
   });
 
   // Close current window
-  fran.closeWindow();
+  fde.closeWindow();
 
   // Get all open windows
-  const windows = fran.getWindows();
+  const windows = fde.getWindows();
 }
 ```
 
@@ -176,7 +176,7 @@ Custom apps must notify the framework when they're ready. This ensures proper lo
 When your app is mounted and ready to display, call:
 
 ```typescript
-window.__FRAN_API__?.registerAppInstance?.('my-app', appInstance);
+window.__FDE_API__?.registerAppInstance?.('my-app', appInstance);
 ```
 
 ### App ID — Critical Rule
@@ -272,12 +272,12 @@ function waitForContainer(): Promise<HTMLElement> {
 async function init() {
   try {
     const container = await waitForContainer();
-    const fran = (window as any).__FRAN_API__;
+    const fde = (window as any).__FDE_API__;
 
     const root = ReactDOM.createRoot(container);
     root.render(<App />);
 
-    fran?.registerAppInstance?.(APP_ID, root);
+    fde?.registerAppInstance?.(APP_ID, root);
     console.log(`[${APP_ID}] React app initialized`);
   } catch (err) {
     console.error(`[${APP_ID}] Failed to initialize:`, err);
@@ -373,7 +373,7 @@ When running in Docker with `--watch` mode, custom apps support hot reloading.
 
 ### HMR Requirements
 
-- Only works in Docker mode (`window.__IN_DOCKER__ === true`)
+- Only works in Docker mode (`window.__FDE_IN_DOCKER__ === true`)
 - Apps must implement `registerAppInstance` for clean unmounting
 
 ## Creating a New App
@@ -476,7 +476,7 @@ async function init() {
   const container = await waitForContainer();
   const root = ReactDOM.createRoot(container);
   root.render(<App />);
-  window.__FRAN_API__?.registerAppInstance?.(APP_ID, root);
+  window.__FDE_API__?.registerAppInstance?.(APP_ID, root);
 }
 
 init();
@@ -530,10 +530,10 @@ docker compose up prod --build
 Include the framework API types in your app:
 
 ```typescript
-// src/types/fran-api.d.ts
+// src/types/fde-api.d.ts
 declare global {
   interface Window {
-    __FRAN_API__?: {
+    __FDE_API__?: {
       openApp: (appId: string, options?: { contentData?: unknown }) => void;
       closeWindow: (windowId?: string) => void;
       minimizeWindow: (windowId?: string) => void;
@@ -566,7 +566,7 @@ export {};
 
 ```javascript
 // Browser console
-window.__FRAN_API__?.getWindows();
+window.__FDE_API__?.getWindows();
 ```
 
 ### Check loaded apps manifest

@@ -136,7 +136,7 @@ else
 fi
 
 # Inject runtime flags (as root)
-sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' "$INDEX_HTML"
+sed -i 's/window.__FDE_IN_DOCKER__ = false;/window.__FDE_IN_DOCKER__ = true;/' "$INDEX_HTML"
 
 # Fix volume ownership (as root)
 VOLUME_DIRS="/app/dist-apps /app/workspace"  # prod
@@ -295,17 +295,17 @@ This ensures consistency and reproducibility.
 
 ### How It Works
 
-The container sets `window.__IN_DOCKER__ = true` at runtime:
+The container sets `window.__FDE_IN_DOCKER__ = true` at runtime:
 
 ```html
 <!-- index.html (default) -->
 <script>
-  window.__IN_DOCKER__ = false;
+  window.__FDE_IN_DOCKER__ = false;
 </script>
 
 <!-- After entrypoint injection -->
 <script>
-  window.__IN_DOCKER__ = true;
+  window.__FDE_IN_DOCKER__ = true;
 </script>
 ```
 
@@ -319,7 +319,7 @@ type Runtime = 'browser' | 'docker' | 'electron';
 
 export function getRuntime(): Runtime {
   if (typeof window === 'undefined') return 'browser';
-  if ((window as any).__IN_DOCKER__ === true) return 'docker';
+  if ((window as any).__FDE_IN_DOCKER__ === true) return 'docker';
   if (/Electron/i.test(navigator.userAgent)) return 'electron';
   return 'browser';
 }

@@ -413,7 +413,7 @@ const { activeItem, overTarget } = useDragDropState();
 
 ### useFranApi
 
-Returns the `__FRAN_API__` interface for dynamic apps. Provides access to desktop functionality like `openApp`, `closeWindow`, `showNotification`, etc.
+Returns the `__FDE_API__` interface for dynamic apps. Provides access to desktop functionality like `openApp`, `closeWindow`, `showNotification`, etc.
 
 ```typescript
 const api = useFranApi();

@@ -8,15 +8,15 @@ This directory contains all Playwright tests organized by type.
 
 Require a running Docker container with the Node.js server and `/app/workspace` mounted. They test server-side filesystem persistence via `/api/*` endpoints.
 
-| Test | Why Docker-only |
-|------|----------------|
-| `runtime.docker.spec.ts` | Verifies `__IN_DOCKER__` flag, `/api/runtime`, WebSocket PTY — Docker infrastructure |
-| `code-server.docker.spec.ts` | code-server start/stop/proxy — only available in Docker |
-| `hmr.docker.spec.ts` | WebSocket `/api/hmr` — only in Docker |
-| `file-management.docker.spec.ts` | Filesystem persistence across reloads requires server |
-| `file-navigation.docker.spec.ts` | Folder navigation with server-persisted folders |
-| `file-icons.docker.spec.ts` | Icon persistence across reloads requires server |
-| `uploader.docker.spec.ts` | Upload + server persistence via `/api/fs` |
+| Test                             | Why Docker-only                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `runtime.docker.spec.ts`         | Verifies `__FDE_IN_DOCKER__` flag, `/api/runtime`, WebSocket PTY — Docker infrastructure |
+| `code-server.docker.spec.ts`     | code-server start/stop/proxy — only available in Docker                                  |
+| `hmr.docker.spec.ts`             | WebSocket `/api/hmr` — only in Docker                                                    |
+| `file-management.docker.spec.ts` | Filesystem persistence across reloads requires server                                    |
+| `file-navigation.docker.spec.ts` | Folder navigation with server-persisted folders                                          |
+| `file-icons.docker.spec.ts`      | Icon persistence across reloads requires server                                          |
+| `uploader.docker.spec.ts`        | Upload + server persistence via `/api/fs`                                                |
 
 ### Web-only tests (`tests/e2e/`, `tests/integration/`, `tests/visual/`, `tests/accessibility/`)
 
@@ -29,13 +29,13 @@ Run against `http://localhost:5173` (dev server). Use IndexedDB/in-memory filesy
 
 ### Both environments (same feature, different filesystem backend)
 
-| Feature | Web test | Docker test |
-|---------|----------|-------------|
-| Clipboard copy/cut/paste | `clipboard-operations.e2e.spec.ts` | `file-clipboard.docker.spec.ts` |
-| Files open in correct app | `file-management.e2e.spec.ts` | `file-seed.docker.spec.ts` |
-| Uploader app | `uploader.e2e.spec.ts` | `uploader.docker.spec.ts` |
-| File operations (delete/copy/move) | `file-creation.integration.spec.ts` | `file-operations.docker.spec.ts` |
-| Terminal visual | `apps.visual.spec.ts` (not-supported state) | `terminal.visual.docker.spec.ts` (xterm running) |
+| Feature                            | Web test                                    | Docker test                                      |
+| ---------------------------------- | ------------------------------------------- | ------------------------------------------------ |
+| Clipboard copy/cut/paste           | `clipboard-operations.e2e.spec.ts`          | `file-clipboard.docker.spec.ts`                  |
+| Files open in correct app          | `file-management.e2e.spec.ts`               | `file-seed.docker.spec.ts`                       |
+| Uploader app                       | `uploader.e2e.spec.ts`                      | `uploader.docker.spec.ts`                        |
+| File operations (delete/copy/move) | `file-creation.integration.spec.ts`         | `file-operations.docker.spec.ts`                 |
+| Terminal visual                    | `apps.visual.spec.ts` (not-supported state) | `terminal.visual.docker.spec.ts` (xterm running) |
 
 The web versions test the IndexedDB filesystem (client-side, no persistence across hard reloads). The Docker versions test the server-side filesystem with true persistence.
 

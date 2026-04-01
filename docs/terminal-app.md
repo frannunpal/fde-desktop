@@ -263,5 +263,5 @@ See `TerminalApp.test.tsx`, `useTerminalMenuBar.test.ts`, and `terminalStore.tes
 ## Related Documentation
 
 - [Docker Architecture](./docker/architecture.md) - PTY server implementation
-- [Runtime Flags](./runtime-flags.md) - `__IN_DOCKER__` detection
+- [Runtime Flags](./runtime-flags.md) - `__FDE_IN_DOCKER__` detection
 - [How to Create an App](./how-to-create-an-app.md) - App registration patterns

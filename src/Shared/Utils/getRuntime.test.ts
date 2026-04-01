@@ -17,9 +17,9 @@ describe('getRuntime', () => {
     expect(getRuntime()).toBe('browser');
   });
 
-  it('should return "docker" when __IN_DOCKER__ is true', async () => {
+  it('should return "docker" when __FDE_IN_DOCKER__ is true', async () => {
     global.window = {
-      __IN_DOCKER__: true,
+      __FDE_IN_DOCKER__: true,
     } as unknown as Window & typeof globalThis;
 
     const { getRuntime, isDocker } = await import('./getRuntime');
@@ -53,7 +53,7 @@ describe('getRuntime', () => {
 
   it('should prioritize Docker over Electron when both flags are set', async () => {
     global.window = {
-      __IN_DOCKER__: true,
+      __FDE_IN_DOCKER__: true,
     } as unknown as Window & typeof globalThis;
     global.navigator = {
       userAgent: 'Electron/28.0.0',
@@ -63,9 +63,9 @@ describe('getRuntime', () => {
     expect(getRuntime()).toBe('docker');
   });
 
-  it('should return browser when __IN_DOCKER__ is explicitly false', async () => {
+  it('should return browser when __FDE_IN_DOCKER__ is explicitly false', async () => {
     global.window = {
-      __IN_DOCKER__: false,
+      __FDE_IN_DOCKER__: false,
     } as unknown as Window & typeof globalThis;
     global.navigator = {
       userAgent: 'Chrome/120.0.0.0',
@@ -86,7 +86,7 @@ describe('getRuntime', () => {
   });
 
   it('should return correct values for helper functions in docker mode', async () => {
-    global.window = { __IN_DOCKER__: true } as unknown as Window & typeof globalThis;
+    global.window = { __FDE_IN_DOCKER__: true } as unknown as Window & typeof globalThis;
     global.navigator = { userAgent: 'Chrome' } as Navigator;
 
     const { isDocker, isElectron, isBrowser } = await import('./getRuntime');

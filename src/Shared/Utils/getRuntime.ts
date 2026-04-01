@@ -11,7 +11,7 @@ export function getRuntime(): Runtime {
     return 'browser';
   }
 
-  if ((window as unknown as { __IN_DOCKER__: boolean }).__IN_DOCKER__ === true) {
+  if ((window as unknown as { __FDE_IN_DOCKER__: boolean }).__FDE_IN_DOCKER__ === true) {
     return 'docker';
   }
 

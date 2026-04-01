@@ -47,7 +47,7 @@ check_directory() {
 # =============================================
 log "Injecting Docker runtime flag..."
 if [ -f "$INDEX_HTML" ]; then
-  sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' "$INDEX_HTML"
+  sed -i 's/window.__FDE_IN_DOCKER__ = false;/window.__FDE_IN_DOCKER__ = true;/' "$INDEX_HTML"
 else
   warn "index.html not found at $INDEX_HTML"
 fi

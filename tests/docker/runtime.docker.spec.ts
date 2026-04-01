@@ -5,7 +5,7 @@ test.describe('Docker: Runtime Detection', () => {
     await page.goto('/');
 
     const isDocker = await page.evaluate(() => {
-      return (window as unknown as { __IN_DOCKER__: boolean }).__IN_DOCKER__;
+      return (window as unknown as { __FDE_IN_DOCKER__: boolean }).__FDE_IN_DOCKER__;
     });
 
     expect(isDocker).toBe(true);

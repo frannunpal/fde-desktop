@@ -78,7 +78,7 @@ const root = ReactDOM.createRoot(container);
 root.render(<App />);
 
 // This tells the framework your app is ready
-window.__FRAN_API__?.registerAppInstance?.(APP_ID, root);
+window.__FDE_API__?.registerAppInstance?.(APP_ID, root);
 ```
 
 ### Complete Entry Point
@@ -118,12 +118,12 @@ function waitForContainer(): Promise<HTMLElement> {
 async function init() {
   try {
     const container = await waitForContainer();
-    const fran = (window as any).__FRAN_API__;
+    const fde = (window as any).__FDE_API__;
 
     const root = ReactDOM.createRoot(container);
     root.render(<App />);
 
-    fran?.registerAppInstance?.(APP_ID, root);
+    fde?.registerAppInstance?.(APP_ID, root);
     console.log(`[${APP_ID}] App initialized`);
   } catch (err) {
     console.error(`[${APP_ID}] Failed to initialize:`, err);
@@ -167,10 +167,10 @@ init();
 
 ## Framework API
 
-The framework exposes `window.__FRAN_API__` at runtime:
+The framework exposes `window.__FDE_API__` at runtime:
 
 ```typescript
-interface FranAPI {
+interface FdeAPI {
   // Window management
   openApp: (appId: string, options?: { contentData?: unknown }) => void;
   closeWindow: (windowId?: string) => void;
@@ -201,20 +201,20 @@ interface FranAPI {
 ### Usage in Apps
 
 ```typescript
-const fran = window.__FRAN_API__;
+const fde = window.__FDE_API__;
 
 // Open another app
-fran?.openApp('files');
+fde?.openApp('files');
 
 // Show notification
-fran?.showNotification({
+fde?.showNotification({
   title: 'My App',
   message: 'Operation completed',
   type: 'success',
 });
 
 // Close current window
-fran?.closeWindow();
+fde?.closeWindow();
 ```
 
 ## CSS Configuration
@@ -288,7 +288,7 @@ When running in Docker with `--watch`, apps are automatically rebuilt when files
 
 ### HMR Limitations
 
-- Only works in Docker mode (`window.__IN_DOCKER__ === true`)
+- Only works in Docker mode (`window.__FDE_IN_DOCKER__ === true`)
 - Apps must implement `registerAppInstance` for clean unmounting
 - CSS changes require full reload (not hot-replaced)
 
@@ -297,10 +297,10 @@ When running in Docker with `--watch`, apps are automatically rebuilt when files
 Include framework API types in your app:
 
 ```typescript
-// src/types/fran-api.d.ts
+// src/types/fde-api.d.ts
 declare global {
   interface Window {
-    __FRAN_API__?: {
+    __FDE_API__?: {
       openApp: (appId: string, options?: { contentData?: unknown }) => void;
       closeWindow: (windowId?: string) => void;
       minimizeWindow: (windowId?: string) => void;
@@ -414,7 +414,7 @@ This usually means `registerAppInstance` wasn't called:
 
 ```typescript
 // Make sure to call this after mounting
-window.__FRAN_API__?.registerAppInstance?.(APP_ID, root);
+window.__FDE_API__?.registerAppInstance?.(APP_ID, root);
 ```
 
 ### Container Not Found

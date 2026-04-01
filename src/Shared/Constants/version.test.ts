@@ -31,7 +31,7 @@ describe('version constants', () => {
     });
 
     it('should return "docker" when runtime is "docker"', async () => {
-      global.window = { __IN_DOCKER__: true } as unknown as Window & typeof globalThis;
+      global.window = { __FDE_IN_DOCKER__: true } as unknown as Window & typeof globalThis;
       global.navigator = { userAgent: 'Chrome' } as Navigator;
       const { getReleaseType } = await import('./version');
       expect(getReleaseType()).toBe('docker');
@@ -66,7 +66,7 @@ describe('version constants', () => {
   describe('getVersionString', () => {
     it('should return formatted string for docker prod', async () => {
       vi.stubEnv('PROD', true);
-      global.window = { __IN_DOCKER__: true } as unknown as Window & typeof globalThis;
+      global.window = { __FDE_IN_DOCKER__: true } as unknown as Window & typeof globalThis;
       global.navigator = { userAgent: 'Chrome' } as Navigator;
       const { getVersionString } = await import('./version');
       const result = getVersionString();

@@ -14,8 +14,8 @@ docker compose ps
 docker compose logs dev --tail 100
 
 # Check runtime detection
-docker compose exec dev cat index.html | grep IN_DOCKER
-# Expected: window.__IN_DOCKER__ = true;
+docker compose exec dev cat index.html | grep FDE_IN_DOCKER
+# Expected: window.__FDE_IN_DOCKER__ = true;
 
 # Check API server
 curl http://localhost:5173/api/runtime
@@ -448,7 +448,7 @@ docker compose up dev -d
 
 # 3. Verify Docker flag
 docker compose exec dev cat index.html | grep IN_DOCKER
-# Expected: window.__IN_DOCKER__ = true;
+# Expected: window.__FDE_IN_DOCKER__ = true;
 
 # 4. Check API server
 curl http://localhost:5173/api/runtime
@@ -472,10 +472,10 @@ docker compose down
 
 ```javascript
 // Open browser console (F12)
-console.log(window.__IN_DOCKER__);
+console.log(window.__FDE_IN_DOCKER__);
 // Expected: true (in container) / false (local)
 
-console.log(window.__FRAN_API__.fs);
+console.log(window.__FDE_API__.fs);
 // Expected: DockerFileSystemAdapter (in container) / IndexedDBFileSystem (local)
 ```
 

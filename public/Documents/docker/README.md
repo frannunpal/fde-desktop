@@ -74,7 +74,7 @@ Access: http://localhost:5173
 | `APPS_PATH`      | /app/apps      | Dynamic apps source                |
 | `APPS_DIST`      | /app/dist-apps | Compiled apps output               |
 
-See [Runtime Flags](../runtime-flags.md) for front-end runtime detection (`__IN_DOCKER__`, `__IS_DEV__`).
+See [Runtime Flags](../runtime-flags.md) for front-end runtime detection (`__FDE_IN_DOCKER__`, `__IS_DEV__`).
 
 ## User Permissions
 

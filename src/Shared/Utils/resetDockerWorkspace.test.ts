@@ -11,7 +11,7 @@ describe('resetDockerWorkspace', () => {
   });
 
   it('calls POST /api/fs/reset and POST /api/fs/seed when in Docker mode', async () => {
-    Object.defineProperty(window, '__IN_DOCKER__', {
+    Object.defineProperty(window, '__FDE_IN_DOCKER__', {
       value: true,
       writable: true,
       configurable: true,
@@ -26,7 +26,7 @@ describe('resetDockerWorkspace', () => {
   });
 
   it('does not call fetch when not in Docker mode', async () => {
-    Object.defineProperty(window, '__IN_DOCKER__', {
+    Object.defineProperty(window, '__FDE_IN_DOCKER__', {
       value: false,
       writable: true,
       configurable: true,
@@ -40,7 +40,7 @@ describe('resetDockerWorkspace', () => {
   });
 
   it('returns a Promise', async () => {
-    Object.defineProperty(window, '__IN_DOCKER__', {
+    Object.defineProperty(window, '__FDE_IN_DOCKER__', {
       value: false,
       writable: true,
       configurable: true,

@@ -56,7 +56,7 @@ docker compose logs dev --tail 50
 [Dev] Injecting Docker runtime flag...
 [Dev] Checking dependencies...
 [Dev] Checking for dependency updates...
-[Server] Starting fran-desktop server...
+[Server] Starting FDE server...
 [Server] Docker mode: true
 [Server] Workspace: /app/workspace
 [Server] Port: 3001
@@ -70,13 +70,13 @@ VITE v7.3.1 ready in xxx ms
 ### 2.1 Verify Flag Injection
 
 ```bash
-curl -s http://localhost:5173/ | grep -o '__IN_DOCKER__[^<]*'
+curl -s http://localhost:5173/ | grep -o '__FDE_IN_DOCKER__[^<]*'
 ```
 
 **Expected:**
 
 ```
-__IN_DOCKER__ = true;
+__FDE_IN_DOCKER__ = true;
 ```
 
 ### 2.2 Test Runtime API Endpoint
@@ -289,19 +289,19 @@ Open DevTools and run these commands:
 
 ```javascript
 // Test runtime detection
-console.log('Runtime:', window.__IN_DOCKER__);
+console.log('Runtime:', window.__FDE_IN_DOCKER__);
 // Expected: true
 
 // Test filesystem API available
-console.log('FS API:', window.__FRAN_API__?.fs);
+console.log('FS API:', window.__FDE_API__?.fs);
 // Expected: DockerFileSystemAdapter {...}
 
 // Test filesystem operations
-window.__FRAN_API__.fs.getRootNodes().then(nodes => console.log('Root nodes:', nodes));
+window.__FDE_API__.fs.getRootNodes().then(nodes => console.log('Root nodes:', nodes));
 // Expected: [] initially, or files created via API
 
 // Create a file via browser
-window.__FRAN_API__.fs.createFile('browser-test.txt', 'Created from browser', null);
+window.__FDE_API__.fs.createFile('browser-test.txt', 'Created from browser', null);
 ```
 
 ### 5.3 Verify File Created
@@ -493,7 +493,7 @@ docker compose exec dev sh -c "chown -R bun:bun /app/workspace"
 | Filesystem read     | `curl '...?action=read&path=/test'`      | `{content:...}`    |
 | Filesystem write    | `curl -X POST ...`                       | `{path,...}`       |
 | Persistence         | `docker compose restart`                 | Files remain       |
-| Browser integration | `window.__IN_DOCKER__`                   | `true`             |
+| Browser integration | `window.__FDE_IN_DOCKER__`               | `true`             |
 | Hot reload          | Modify file                              | HMR update in logs |
 | Unit tests          | `bun test:run`                           | All pass           |
 
@@ -601,7 +601,7 @@ Docker tests require:
 
 | Test              | Verification                              |
 | ----------------- | ----------------------------------------- |
-| Runtime detection | `window.__IN_DOCKER__` is `true`          |
+| Runtime detection | `window.__FDE_IN_DOCKER__` is `true`      |
 | API endpoint      | `/api/runtime` returns `{docker: true}`   |
 | Filesystem API    | `/api/fs` lists seeded folders            |
 | File seed         | Desktop has files from `fs-manifest.json` |
@@ -628,7 +628,7 @@ Docker tests require:
 ├─────────────────────────────────────────────────────────────┤
 │  1. Playwright connects to http://localhost:5173              │
 │  2. Tests verify:                                             │
-│     - Runtime detection (__IN_DOCKER__)                       │
+│     - Runtime detection (__FDE_IN_DOCKER__)                   │
 │     - Filesystem API endpoints                                │
 │     - Seeded files appear in UI                               │
 │     - File operations persist                                  │

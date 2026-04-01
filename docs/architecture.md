@@ -589,7 +589,7 @@ The framework automatically detects the runtime environment:
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Runtime Detection Flow                        │
 │                                                                  │
-│  window.__IN_DOCKER__ = true?                                   │
+│  window.__FDE_IN_DOCKER__ = true?                               │
 │         │                                                        │
 │    YES  │  NO                                                    │
 │         ▼         ▼                                              │
@@ -609,7 +609,7 @@ The framework automatically detects the runtime environment:
 // src/Shared/Utils/getRuntime.ts
 export function getRuntime(): 'browser' | 'docker' | 'electron' {
   if (typeof window === 'undefined') return 'browser';
-  if ((window as any).__IN_DOCKER__ === true) return 'docker';
+  if ((window as any).__FDE_IN_DOCKER__ === true) return 'docker';
   if (/Electron/i.test(navigator.userAgent)) return 'electron';
   return 'browser';
 }

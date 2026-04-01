@@ -12,7 +12,7 @@ const IS_DOCKER = process.env.IN_DOCKER === 'true';
 const WORKSPACE_PATH = process.env.WORKSPACE_PATH || '/app/workspace';
 const IS_DEV = process.env.NODE_ENV === 'development';
 
-console.log('[Server] Starting fran-desktop server...');
+console.log('[Server] Starting FDE server...');
 console.log(`[Server] Docker mode: ${IS_DOCKER}`);
 console.log(`[Server] Development mode: ${IS_DEV}`);
 console.log(`[Server] Workspace: ${WORKSPACE_PATH}`);

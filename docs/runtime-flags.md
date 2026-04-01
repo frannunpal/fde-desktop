@@ -4,30 +4,30 @@ fran-desktop usa flags de runtime para detectar el entorno de ejecución y adapt
 
 ## Flags Disponibles
 
-| Flag                   | Tipo      | Descripción                                                                                                                                  |
-| ---------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `window.__IN_DOCKER__` | `boolean` | `true` cuando corre en Docker, `false` en navegador local/Electron                                                                           |
-| `window.__IS_DEV__`    | `boolean` | `true` en modo desarrollo (Docker dev), `false` en producción. Para desarrollo local (`bun run dev`), se detecta por hostname (`localhost`). |
+| Flag                       | Tipo      | Descripción                                                                                                                                  |
+| -------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `window.__FDE_IN_DOCKER__` | `boolean` | `true` cuando corre en Docker, `false` en navegador local/Electron                                                                           |
+| `window.__IS_DEV__`        | `boolean` | `true` en modo desarrollo (Docker dev), `false` en producción. Para desarrollo local (`bun run dev`), se detecta por hostname (`localhost`). |
 
 ## Funciones Helper
 
 Todas exportadas desde `src/Shared/Utils/getRuntime.ts`:
 
-| Función         | Retorna   | Descripción                                                        |
-| --------------- | --------- | ------------------------------------------------------------------ |
-| `getRuntime()`  | `Runtime` | Devuelve `'docker'`, `'browser'` o `'electron'`                    |
-| `isDocker()`    | `boolean` | `true` dentro de Docker                                            |
-| `isBrowser()`   | `boolean` | `true` en navegador estándar (ni Docker ni Electron)               |
-| `isElectron()`  | `boolean` | `true` dentro de Electron                                          |
-| `isDev()`       | `boolean` | `true` en Docker dev o localhost — usa hostname como fallback |
+| Función        | Retorna   | Descripción                                                   |
+| -------------- | --------- | ------------------------------------------------------------- |
+| `getRuntime()` | `Runtime` | Devuelve `'docker'`, `'browser'` o `'electron'`               |
+| `isDocker()`   | `boolean` | `true` dentro de Docker                                       |
+| `isBrowser()`  | `boolean` | `true` en navegador estándar (ni Docker ni Electron)          |
+| `isElectron()` | `boolean` | `true` dentro de Electron                                     |
+| `isDev()`      | `boolean` | `true` en Docker dev o localhost — usa hostname como fallback |
 
 ## Detección por Entorno
 
-| Entorno                             | `__IN_DOCKER__` | `__IS_DEV__`                         |
-| ----------------------------------- | --------------- | ------------------------------------ |
-| `bun run dev` (local)               | `false`         | Detectado por hostname (`localhost`) |
-| Docker dev (`NODE_ENV=development`) | `true`          | `true` (inyectado)                   |
-| Docker prod (`NODE_ENV=production`) | `true`          | `false`                              |
+| Entorno                             | `__FDE_IN_DOCKER__` | `__IS_DEV__`                         |
+| ----------------------------------- | ------------------- | ------------------------------------ |
+| `bun run dev` (local)               | `false`             | Detectado por hostname (`localhost`) |
+| Docker dev (`NODE_ENV=development`) | `true`              | `true` (inyectado)                   |
+| Docker prod (`NODE_ENV=production`) | `true`              | `false`                              |
 
 ## Uso en Código
 
@@ -82,7 +82,7 @@ if (isDev()) {
 
 ```html
 <script>
-  window.__IN_DOCKER__ = false;
+  window.__FDE_IN_DOCKER__ = false;
   window.__IS_DEV__ = false;
 </script>
 ```
@@ -90,8 +90,8 @@ if (isDev()) {
 ### Docker `entrypoint.sh`
 
 ```bash
-# Inyectar __IN_DOCKER__ (siempre en Docker)
-sed -i 's/window.__IN_DOCKER__ = false;/window.__IN_DOCKER__ = true;/' "$INDEX_HTML"
+# Inyectar __FDE_IN_DOCKER__ (siempre en Docker)
+sed -i 's/window.__FDE_IN_DOCKER__ = false;/window.__FDE_IN_DOCKER__ = true;/' "$INDEX_HTML"
 
 # Inyectar __IS_DEV__ solo en modo desarrollo
 if [ "$NODE_ENV" = "development" ]; then
@@ -126,9 +126,9 @@ if (url.pathname.startsWith('/api/')) {
 
 ```javascript
 // En la consola del navegador
-console.log('In Docker:', window.__IN_DOCKER__);
+console.log('In Docker:', window.__FDE_IN_DOCKER__);
 console.log('Is Dev:', window.__IS_DEV__);
-console.log('Runtime:', window.__FRAN_API__?.fs ? 'Docker/API' : 'IndexedDB');
+console.log('Runtime:', window.__FDE_API__?.fs ? 'Docker/API' : 'IndexedDB');
 ```
 
 ## Referencias

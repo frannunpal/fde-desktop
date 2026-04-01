@@ -15,7 +15,7 @@ export { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/window
 /**
  * Clears all browser caches that might persist between test sessions.
  * This includes Service Workers, Cache API, IndexedDB, localStorage, and sessionStorage.
- * Crucial when running tests after Docker tests, which set __IN_DOCKER__ = true
+ * Crucial when running tests after Docker tests, which set __FDE_IN_DOCKER__ = true
  * and cache it in the Service Worker.
  */
 export async function clearBrowserCache(page: Page): Promise<void> {
@@ -102,7 +102,7 @@ export async function setupE2eTest(
   page: Page,
   options?: { waitForFiles?: boolean },
 ): Promise<void> {
-  // Clear browser cache to remove any __IN_DOCKER__ flag from previous sessions
+  // Clear browser cache to remove any __FDE_IN_DOCKER__ flag from previous sessions
   await clearBrowserCache(page);
 
   // Navigate to the app first (required for IndexedDB access)

@@ -62,7 +62,7 @@ function cleanup(): void {
 function setupBroadcastChannel(onMessage: (data: HMRMessage) => void): void {
   if (typeof BroadcastChannel === 'undefined') return;
 
-  bc = new BroadcastChannel('fran-desktop-custom-apps');
+  bc = new BroadcastChannel('fde-custom-apps');
   bc.onmessage = event => {
     const message = event.data as HMRMessage;
     // Mark as coming from broadcast to prevent rebroadcast loop

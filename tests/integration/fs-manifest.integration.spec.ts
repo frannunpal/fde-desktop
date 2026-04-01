@@ -27,7 +27,7 @@ test.describe('fs-manifest integration', () => {
   });
 
   test.beforeEach(async ({ page }) => {
-    // Clear browser cache to remove any __IN_DOCKER__ flag from previous sessions
+    // Clear browser cache to remove any __FDE_IN_DOCKER__ flag from previous sessions
     await clearBrowserCache(page);
   });
 

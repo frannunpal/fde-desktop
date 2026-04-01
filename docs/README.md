@@ -10,7 +10,7 @@ This directory contains comprehensive documentation for the fran-desktop project
 | [folder-structure.md](./folder-structure.md) | How the code is organized on disk                                               |
 | [hooks.md](./hooks.md)                       | Custom React hooks reference                                                    |
 | [i18n.md](./i18n.md)                         | Internationalization setup and usage                                            |
-| [runtime-flags.md](./runtime-flags.md)       | Runtime detection flags (`__IN_DOCKER__`, `__IS_DEV__`)                         |
+| [runtime-flags.md](./runtime-flags.md)       | Runtime detection flags (`__FDE_IN_DOCKER__`, `__IS_DEV__`)                     |
 
 ## Docker & Deployment
 
@@ -28,7 +28,7 @@ This directory contains comprehensive documentation for the fran-desktop project
 
 | Document                                                                                             | Description                                                |
 | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [custom-apps.md](./custom-apps.md)                                                                 | How to create standalone apps that run inside fran-desktop |
+| [custom-apps.md](./custom-apps.md)                                                                   | How to create standalone apps that run inside fran-desktop |
 | [how-to-create-an-app.md](./how-to-create-an-app.md)                                                 | Step-by-step guide to create built-in apps                 |
 | [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md) | Adding menu bars and file pickers to apps                  |
 | [terminal-app.md](./terminal-app.md)                                                                 | Terminal app architecture (xterm.js + WebSocket PTY)       |

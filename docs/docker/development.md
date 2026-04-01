@@ -139,14 +139,14 @@ Open browser console (F12):
 
 ```javascript
 // Check runtime flags
-console.log('In Docker:', window.__IN_DOCKER__);
+console.log('In Docker:', window.__FDE_IN_DOCKER__);
 console.log('Dev mode:', window.__IS_DEV__);
 
 // Check filesystem API
-console.log('FS API:', window.__FRAN_API__?.fs);
+console.log('FS API:', window.__FDE_API__?.fs);
 
 // Test notification
-window.__FRAN_API__?.showNotification({
+window.__FDE_API__?.showNotification({
   title: 'Test',
   message: 'Hello from console',
   type: 'info',
