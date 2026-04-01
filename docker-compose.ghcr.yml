@@ -1,11 +1,11 @@
-# Docker Compose for downloading and running fran-desktop from GitHub Container Registry
+# Docker Compose for downloading and running FDE Desktop from GitHub Container Registry
 # Usage:
 #   docker compose -f docker-compose.ghcr.yml up
 #   IMAGE_TAG=latest docker compose -f docker-compose.ghcr.yml up
 
 services:
-  fran-desktop:
-    image: ghcr.io/frannunpal/fran-desktop:${IMAGE_TAG:-hola}
+  fde-desktop:
+    image: ghcr.io/frannunpal/fde-desktop:${IMAGE_TAG:-latest}
     ports:
       - '5173:8080'
     volumes:

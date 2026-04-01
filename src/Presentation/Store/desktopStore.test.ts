@@ -186,7 +186,7 @@ describe('desktopStore', () => {
     // Seed once before all initFs tests
     beforeEach(async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
       vi.stubGlobal(
         'fetch',
@@ -245,7 +245,7 @@ describe('desktopStore', () => {
 
     beforeEach(() => {
       resetFileSystem();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ json: () => Promise.resolve(manifest) }));
     });
 
@@ -332,7 +332,7 @@ describe('desktopStore', () => {
 
       // Reset FS but keep icons (simulates page reload with persisted icons)
       resetFileSystem();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ isFsReady: false, fsNodes: [] });
 
       // Act: second initFs
@@ -391,7 +391,7 @@ describe('desktopStore', () => {
 
     beforeEach(async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
       vi.stubGlobal(
         'fetch',
@@ -619,7 +619,7 @@ describe('desktopStore', () => {
   describe('initFs - file icon appId assignment', () => {
     beforeEach(async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
       const manifest = {
@@ -694,7 +694,7 @@ describe('desktopStore', () => {
   describe('initFs - SHA versioning', () => {
     it('should seed filesystem and save SHA on first visit', async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
       const manifest = {
@@ -714,7 +714,7 @@ describe('desktopStore', () => {
 
     it('should not modify filesystem when SHA matches', async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
       const manifest = {
@@ -736,7 +736,7 @@ describe('desktopStore', () => {
 
     it('should merge new files when SHA changes', async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
       const manifestV1 = {
@@ -780,7 +780,7 @@ describe('desktopStore', () => {
 
     it('should handle manifest without SHA field', async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false });
 
       const manifest = {
@@ -804,7 +804,7 @@ describe('desktopStore', () => {
 
     beforeEach(async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], viewportHeight: 800, fsNodes: [], isFsReady: false });
 
       const manifest = { folders: ['Desktop'], files: [] };
@@ -1243,7 +1243,7 @@ describe('desktopStore', () => {
 
     beforeEach(async () => {
       await fileSystem.clearAll();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], viewportHeight: 800, fsNodes: [], isFsReady: false });
       vi.stubGlobal(
         'fetch',
@@ -1490,7 +1490,7 @@ describe('desktopStore', () => {
         fcIcon: 'FcFolder',
       });
 
-      const state = localStorageMock.getItem('fran-desktop');
+      const state = localStorageMock.getItem('fde-desktop');
       const parsed = JSON.parse(state ?? '{}');
 
       expect(parsed.state.launcherFolders).toBeDefined();
@@ -1524,7 +1524,7 @@ describe('desktopStore', () => {
 
     beforeEach(async () => {
       resetFileSystem();
-      indexedDB.deleteDatabase('fran-desktop-fs');
+      indexedDB.deleteDatabase('fde-desktop-fs');
       useDesktopStore.setState({ icons: [], fsNodes: [], isFsReady: false, customApps: [] });
       useCustomAppStore.setState({ registeredApps: {}, mountedApps: {}, hmrConnected: false, hmrError: null, devServerOffline: false, hmrRetryCount: 0 });
     });

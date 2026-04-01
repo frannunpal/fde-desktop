@@ -1,6 +1,6 @@
-# fran-desktop Documentation
+# fde-desktop Documentation
 
-This directory contains comprehensive documentation for the fran-desktop project.
+This directory contains comprehensive documentation for the fde-desktop project.
 
 ## Architecture & Guides
 
@@ -26,13 +26,13 @@ This directory contains comprehensive documentation for the fran-desktop project
 
 ## App Development
 
-| Document                                                                                             | Description                                                |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [custom-apps.md](./custom-apps.md)                                                                   | How to create standalone apps that run inside fran-desktop |
-| [how-to-create-an-app.md](./how-to-create-an-app.md)                                                 | Step-by-step guide to create built-in apps                 |
-| [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md) | Adding menu bars and file pickers to apps                  |
-| [terminal-app.md](./terminal-app.md)                                                                 | Terminal app architecture (xterm.js + WebSocket PTY)       |
-| [adding-games-to-dos-emulator.md](./adding-games-to-dos-emulator.md)                                 | Adding DOS games to the emulator                           |
+| Document                                                                                             | Description                                               |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [custom-apps.md](./custom-apps.md)                                                                   | How to create standalone apps that run inside fde-desktop |
+| [how-to-create-an-app.md](./how-to-create-an-app.md)                                                 | Step-by-step guide to create built-in apps                |
+| [how-to-add-menubar-and-file-picker-to-an-app.md](./how-to-add-menubar-and-file-picker-to-an-app.md) | Adding menu bars and file pickers to apps                 |
+| [terminal-app.md](./terminal-app.md)                                                                 | Terminal app architecture (xterm.js + WebSocket PTY)      |
+| [adding-games-to-dos-emulator.md](./adding-games-to-dos-emulator.md)                                 | Adding DOS games to the emulator                          |
 
 ## Quick Start
 

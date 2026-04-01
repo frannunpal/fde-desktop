@@ -1,6 +1,6 @@
 # Docker Integration Testing
 
-This document provides a comprehensive testing guide for Docker functionality in fran-desktop.
+This document provides a comprehensive testing guide for Docker functionality in fde-desktop.
 
 ## Prerequisites
 
@@ -20,7 +20,7 @@ lsof -i :3001 || echo "Port 3001 available"
 ### 1.1 Build Image
 
 ```bash
-cd /home/francisque/repos/fran-desktop
+cd /home/francisque/repos/fde-desktop
 docker compose build dev
 ```
 
@@ -29,7 +29,7 @@ docker compose build dev
 ```
 >>> [dev] Installing dependencies...
 >>> [build] Installing dependencies...
-Image fran-desktop-dev Built
+Image fde-desktop-dev Built
 ```
 
 ### 1.2 Start Container
@@ -41,7 +41,7 @@ docker compose up dev -d
 **Expected output:**
 
 ```
-Container fran-desktop-dev-1 Started
+Container fde-desktop-dev-1 Started
 ```
 
 ### 1.3 Check Logs
@@ -455,7 +455,7 @@ curl -v http://localhost:5173/api/runtime
 docker volume ls | grep workspace
 
 # Inspect volume
-docker volume inspect fran-desktop_workspace
+docker volume inspect fde_workspace
 
 # List files in container
 docker compose exec dev ls -la /app/workspace/
@@ -509,12 +509,12 @@ docker compose exec dev sh
 
 # Volume inspection
 docker volume ls
-docker volume inspect fran-desktop_node_modules
-docker volume inspect fran-desktop_workspace
+docker volume inspect fde-desktop_node_modules
+docker volume inspect fde_workspace
 
 # Network inspection
 docker network ls
-docker network inspect fran-desktop_default
+docker network inspect fde-desktop_default
 
 # Complete reset
 docker compose down -v           # Stop and remove volumes

@@ -14,7 +14,7 @@ import { join, resolve, basename, dirname } from 'path';
 
 let WORKSPACE_PATH = process.env.WORKSPACE_PATH || '/app/workspace';
 
-const META_DIR = '.frandesktop';
+const META_DIR = 'fde-desktop';
 const META_FILE = 'meta.json';
 
 export function setWorkspacePath(path: string): void {

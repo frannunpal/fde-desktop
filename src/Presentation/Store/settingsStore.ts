@@ -96,7 +96,7 @@ export const useSettingsStore = create<ISettingsState>()(
       setLanguage: lang => set({ language: lang }),
     }),
     {
-      name: 'fran-desktop:settings',
+      name: 'fde-desktop:settings',
       storage: createJSONStorage(() => localStorage),
     },
   ),

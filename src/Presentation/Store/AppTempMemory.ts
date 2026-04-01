@@ -35,7 +35,7 @@ export const useAppTempMemoryStore = create<AppTempMemoryState>()(
         }),
     }),
     {
-      name: 'fran-desktop:appTempMemory', // storage key
+      name: 'fde-desktop:appTempMemory', // storage key
       storage: createJSONStorage(() => localStorage),
     },
   ),

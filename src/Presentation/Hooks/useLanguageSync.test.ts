@@ -58,7 +58,7 @@ describe('useLanguageSync', () => {
 
     renderHook(() => useLanguageSync());
 
-    expect(localStorage.getItem('fran-desktop:language')).toBe('es');
+    expect(localStorage.getItem('fde-desktop:language')).toBe('es');
   });
 
   it('should save language to localStorage on mount if not already saved', () => {
@@ -66,6 +66,6 @@ describe('useLanguageSync', () => {
 
     renderHook(() => useLanguageSync());
 
-    expect(localStorage.getItem('fran-desktop:language')).toBe('es');
+    expect(localStorage.getItem('fde-desktop:language')).toBe('es');
   });
 });

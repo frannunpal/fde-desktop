@@ -9,14 +9,14 @@ export function useLanguageSync() {
   useEffect(() => {
     if (language && i18n.language !== language) {
       i18n.changeLanguage(language);
-      localStorage.setItem('fran-desktop:language', language);
+      localStorage.setItem('fde-desktop:language', language);
     }
   }, [language, i18n]);
 
   useEffect(() => {
-    const storedLang = localStorage.getItem('fran-desktop:language');
+    const storedLang = localStorage.getItem('fde-desktop:language');
     if (language && !storedLang) {
-      localStorage.setItem('fran-desktop:language', language);
+      localStorage.setItem('fde-desktop:language', language);
     }
   }, [language]);
 }

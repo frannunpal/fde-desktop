@@ -1,6 +1,6 @@
 # Production Deployment
 
-Guide for deploying fran-desktop in production with the unified architecture.
+Guide for deploying fde-desktop in production with the unified architecture.
 
 ## Architecture
 
@@ -205,11 +205,11 @@ User files are stored in named Docker volumes:
 docker compose exec prod ls -la /app/workspace
 
 # Backup workspace
-docker run --rm -v fran-desktop_workspace:/data -v $(pwd):/backup alpine \
+docker run --rm -v fde_workspace:/data -v $(pwd):/backup alpine \
   tar czf /backup/workspace-backup.tar.gz /data
 
 # Restore workspace
-docker run --rm -v fran-desktop_workspace:/data -v $(pwd):/backup alpine \
+docker run --rm -v fde_workspace:/data -v $(pwd):/backup alpine \
   tar xzf /backup/workspace-backup.tar.gz -C /
 ```
 
@@ -275,7 +275,7 @@ docker compose up -d --force-recreate
 
 ```bash
 # Resource usage
-docker stats fran-desktop-prod-1
+docker stats fde-desktop-prod-1
 
 # Container processes
 docker compose exec prod ps aux

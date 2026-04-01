@@ -74,7 +74,7 @@ i18n
     },
     detection: {
       order: ['localStorage', 'navigator'],
-      lookupLocalStorage: 'fran-desktop:language',
+      lookupLocalStorage: 'fde-desktop:language',
       caches: ['localStorage'],
     },
   });

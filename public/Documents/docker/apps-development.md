@@ -4,7 +4,7 @@ Guide for creating and developing React apps in fran-desktop.
 
 ## Overview
 
-Apps in fran-desktop are standalone React applications that run inside windows. Each app is compiled independently with its own dependencies.
+Apps in fde-desktop are standalone React applications that run inside windows. Each app is compiled independently with its own dependencies.
 
 ### Two Development Modes
 
@@ -140,7 +140,7 @@ init();
   "id": "my-app",
   "name": "My App",
   "version": "1.0.0",
-  "description": "A standalone app for fran-desktop",
+  "description": "A standalone app for fde-desktop",
   "icon": "📦",
   "author": "Your Name",
   "window": {

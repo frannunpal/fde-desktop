@@ -1,6 +1,6 @@
-[![Deploy to GitHub Pages](https://github.com/frannunpal/fran-desktop/actions/workflows/deploy.yml/badge.svg)](https://github.com/frannunpal/fran-desktop/actions/workflows/deploy.yml)[![Build electron release](https://github.com/frannunpal/fran-desktop/actions/workflows/electron-release.yml/badge.svg)](https://github.com/frannunpal/fran-desktop/actions/workflows/electron-release.yml)[![Dependabot Updates](https://github.com/frannunpal/fran-desktop/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/frannunpal/fran-desktop/actions/workflows/dependabot/dependabot-updates)
+[![Deploy to GitHub Pages](https://github.com/frannunpal/fde-desktop/actions/workflows/deploy.yml/badge.svg)](https://github.com/frannunpal/fde-desktop/actions/workflows/deploy.yml)[![Build electron release](https://github.com/frannunpal/fde-desktop/actions/workflows/electron-release.yml/badge.svg)](https://github.com/frannunpal/fde-desktop/actions/workflows/electron-release.yml)[![Dependabot Updates](https://github.com/frannunpal/fde-desktop/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/frannunpal/fde-desktop/actions/workflows/dependabot/dependabot-updates)
 
-# Web Desktop Environment
+# FDE Desktop Environment
 
 ![full desktop screenshot](image.png)
 Since a few years back, I wanted to recreate the feeling of a real desktop inside a browser. Not just draggable divs but actual windows that behave like you expect: bring to front when clicked, minimize to a taskbar, snap to edges, etc.
@@ -70,8 +70,8 @@ This means I could theoretically port this to Vue or even native desktop without
 ## Quick start
 
 ```bash
-git clone https://github.com/frannunpal/fran-desktop.git
-cd fran-desktop
+git clone https://github.com/frannunpal/fde-desktop.git
+cd fde-desktop
 bun install
 bun run dev
 ```

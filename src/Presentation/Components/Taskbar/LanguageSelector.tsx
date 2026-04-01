@@ -21,7 +21,7 @@ const LanguageSelector: FC = () => {
     (lang: SupportedLanguage) => {
       setLanguage(lang);
       i18n.changeLanguage(lang);
-      localStorage.setItem('fran-desktop:language', lang);
+      localStorage.setItem('fde-desktop:language', lang);
       setOpened(false);
     },
     [setLanguage, i18n],

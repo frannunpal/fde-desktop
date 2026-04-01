@@ -54,8 +54,8 @@ The script will guide you through the process:
 4. **Push**: Tags and pushes the image to ghcr.io
 
    ```bash
-   docker tag fran-desktop-prod ghcr.io/frannunpal/fran-desktop:v0.2.0
-   docker push ghcr.io/frannunpal/fran-desktop:v0.2.0
+   docker tag fde-desktop-prod ghcr.io/frannunpal/fde-desktop:v0.2.0
+   docker push ghcr.io/frannunpal/fde-desktop:v0.2.0
    ```
 
 5. **URL**: Displays the package URL on GitHub
@@ -94,21 +94,21 @@ If you need more control, you can publish manually:
 UID=$(id -u) GID=$(id -g) docker compose build prod
 
 # 2. Tag the image
-docker tag fran-desktop-prod ghcr.io/frannunpal/fran-desktop:YOUR_TAG
+docker tag fde-desktop-prod ghcr.io/frannunpal/fde-desktop:YOUR_TAG
 
 # 3. Push to ghcr.io
-docker push ghcr.io/frannunpal/fran-desktop:YOUR_TAG
+docker push ghcr.io/frannunpal/fde-desktop:YOUR_TAG
 ```
 
 ## OCI Labels
 
 The production image includes OCI labels for automatic repository linking:
 
-| Label                                  | Value                                                      |
-| -------------------------------------- | ---------------------------------------------------------- |
-| `org.opencontainers.image.source`      | https://github.com/frannunpal/fran-desktop                 |
-| `org.opencontainers.image.description` | Fran Desktop Environment - A web-based desktop environment |
-| `org.opencontainers.image.licenses`    | MIT                                                        |
+| Label                                  | Value                                                     |
+| -------------------------------------- | --------------------------------------------------------- |
+| `org.opencontainers.image.source`      | https://github.com/frannunpal/fde-desktop                 |
+| `org.opencontainers.image.description` | FDE Desktop Environment - A web-based desktop environment |
+| `org.opencontainers.image.licenses`    | MIT                                                       |
 
 These labels are defined in `docker/Dockerfile` in the production stage.
 
@@ -117,7 +117,7 @@ These labels are defined in `docker/Dockerfile` in the production stage.
 After publishing, view your images at:
 
 ```
-https://github.com/frannunpal/fran-desktop/pkgs/container/fran-desktop
+https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop
 ```
 
 ## Pulling Published Images
@@ -125,28 +125,28 @@ https://github.com/frannunpal/fran-desktop/pkgs/container/fran-desktop
 ### Pull by Name (latest)
 
 ```bash
-docker pull ghcr.io/frannunpal/fran-desktop:latest
+docker pull ghcr.io/frannunpal/fde-desktop:latest
 ```
 
 ### Pull by Version
 
 ```bash
-docker pull ghcr.io/frannunpal/fran-desktop:v0.2.0
+docker pull ghcr.io/frannunpal/fde-desktop:v0.2.0
 ```
 
 ### Pull by Digest (immutable)
 
 ```bash
 # Find digest
-docker inspect ghcr.io/frannunpal/fran-desktop:v0.2.0
+docker inspect ghcr.io/frannunpal/fde-desktop:v0.2.0
 
 # Pull by digest
-docker pull ghcr.io/frannunpal/fran-desktop@sha256:YOUR_DIGEST
+docker pull ghcr.io/frannunpal/fde-desktop@sha256:YOUR_DIGEST
 ```
 
 ## Running with Docker Compose
 
-For users who want to run fran-desktop without building it locally, use `docker-compose.ghcr.yml`:
+For users who want to run fde-desktop without building it locally, use `docker-compose.ghcr.yml`:
 
 ```bash
 # Run with default tag (hola)
@@ -163,7 +163,7 @@ This downloads the pre-built image from ghcr.io and starts the application.
 
 ### Available Tags
 
-Check available tags at: https://github.com/frannunpal/fran-desktop/pkgs/container/fran-desktop/versions
+Check available tags at: https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop/versions
 
 ## Permissions
 
@@ -171,7 +171,7 @@ Check available tags at: https://github.com/frannunpal/fran-desktop/pkgs/contain
 
 By default, packages inherit visibility from the repository. To change:
 
-1. Go to https://github.com/frannunpal/fran-desktop/pkgs/container/fran-desktop/settings
+1. Go to https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop/settings
 2. Change visibility to Public or Private
 
 ### Access Control
@@ -245,8 +245,8 @@ jobs:
 
       - name: Push image
         run: |
-          docker tag fran-desktop-prod ghcr.io/frannunpal/fran-desktop:${{ github.event.release.tag_name }}
-          docker push ghcr.io/frannunpal/fran-desktop:${{ github.event.release.tag_name }}
+          docker tag fde-desktop-prod ghcr.io/frannunpal/fde-desktop:${{ github.event.release.tag_name }}
+          docker push ghcr.io/frannunpal/fde-desktop:${{ github.event.release.tag_name }}
 ```
 
 ## Related Documentation

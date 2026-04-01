@@ -188,7 +188,7 @@ MODE=$( [ "$IS_PRODUCTION" = "true" ] && echo "Production" || echo "Development"
 
 echo ""
 echo "${CYAN}╔════════════════════════════════════════${NC}"
-echo "${CYAN}║${NC}  ${BOLD}fran-desktop${NC} - ${GREEN}${MODE}${NC}"
+echo "${CYAN}║${NC}  ${BOLD}FDE Desktop${NC} - ${GREEN}${MODE}${NC}"
 echo "${CYAN}╚════════════════════════════════════════${NC}"
 echo ""
 echo "  ${YELLOW}Environment:${NC}  $NODE_ENV"

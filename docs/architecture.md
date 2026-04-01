@@ -52,7 +52,7 @@ The adapters that connect the real world with our logic:
 
 - **WindowManagerAdapter.ts**: Implements `IWindowManager`. Manages the entire window lifecycle (open, close, minimize, maximize, focus, move, resize). Also handles the z-index strategy with alwaysOnTop.
 - **IndexedDBFileSystem.ts**: Implements `IFileSystem`. Persists the file system and file blobs to IndexedDB. Supports seeding from a manifest, SHA-256 hash-based blob deduplication, and automatic migration from legacy localStorage data.
-- **IndexedDBBlobStore.ts**: Low-level blob storage module. Handles raw `save()`, `load()`, `remove()`, `toBlobUrl()` operations on a dedicated IndexedDB database (`fran-desktop-blobs`). Files stored here are referenced via the `idb://` URL scheme.
+- **IndexedDBBlobStore.ts**: Low-level blob storage module. Handles raw `save()`, `load()`, `remove()`, `toBlobUrl()` operations on a dedicated IndexedDB database (`fde-desktop-blobs`). Files stored here are referenced via the `idb://` URL scheme.
 - **LocalStorageFileSystem.ts**: Legacy `IFileSystem` implementation. Kept for backward compatibility — new installations use `IndexedDBFileSystem` by default.
 - **DefaultThemeProvider.ts**: Implements `IThemeProvider`. Manages light/dark themes.
 - **MantineThemeAdapter.ts**: Converts our custom Theme object to the format Mantine expects.
@@ -239,22 +239,23 @@ All stores persist to localStorage automatically.
 
 ### IndexedDB
 
-| Database             | Store   | What it saves                                        |
-| -------------------- | ------- | ---------------------------------------------------- |
-| `fran-desktop-fs`    | `nodes` | File system nodes (files and folders metadata)       |
-| `fran-desktop-fs`    | `blobs` | File blobs with SHA-256 hash deduplication           |
-| `fran-desktop-blobs` | `blobs` | Standalone blob store (used by `IndexedDBBlobStore`) |
+| Database            | Store   | What it saves                                        |
+| ------------------- | ------- | ---------------------------------------------------- |
+| `fde-desktop-fs`    | `nodes` | File system nodes (files and folders metadata)       |
+| `fde-desktop-fs`    | `blobs` | File blobs with SHA-256 hash deduplication           |
+| `fde-desktop-blobs` | `blobs` | Standalone blob store (used by `IndexedDBBlobStore`) |
 
 ### localStorage
 
-| Key                          | What it saves                           |
-| ---------------------------- | --------------------------------------- |
-| `fran-desktop`               | Desktop state (windows, icons)          |
-| `fran-desktop:settings`      | User settings (theme, wallpaper, font)  |
-| `fran-desktop:appTempMemory` | Temporary snapshots for useIsDirty hook |
-| `fran-desktop:version`       | App version (for detecting updates)     |
+| Key                         | What it saves                           |
+| --------------------------- | --------------------------------------- |
+| `fde-desktop`               | Desktop state (windows, icons)          |
+| `fde-desktop:settings`      | User settings (theme, wallpaper, font)  |
+| `fde-desktop:appTempMemory` | Temporary snapshots for useIsDirty hook |
+| `fde-desktop:version`       | App version (for detecting updates)     |
+| `fde-desktop:language`      | User's preferred language               |
 
-> **Migration note**: Older installations stored the file system in localStorage under `fran-desktop:filesystem`. The `IndexedDBFileSystem` adapter automatically migrates this data to IndexedDB on first initialization.
+> **Migration note**: Older installations stored data with `fran-desktop` prefix. A migration utility will be implemented to handle legacy data.
 
 Everything stays on your machine. No cookies, no servers, no tracking. Total privacy.
 
@@ -535,7 +536,7 @@ Right-click on taskbar buttons shows context menu with window controls:
 
 ## Docker Architecture
 
-fran-desktop supports running inside Docker containers with full filesystem access and runtime detection.
+fde-desktop supports running inside Docker containers with full filesystem access and runtime detection.
 
 ### Unified Architecture
 

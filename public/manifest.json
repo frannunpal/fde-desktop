@@ -1,6 +1,6 @@
 {
-  "name": "FDE Fran Desktop Environment",
-  "short_name": "fran-desktop-environment",
+  "name": "FDE Desktop Environment",
+  "short_name": "fde-desktop",
   "description": "A web desktop environment",
   "start_url": "/",
   "scope": "/",

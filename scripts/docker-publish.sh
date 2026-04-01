@@ -4,12 +4,12 @@
 
 set -e
 
-IMAGE_REGISTRY="ghcr.io/frannunpal/fran-desktop"
-LOCAL_IMAGE="fran-desktop-prod"
+IMAGE_REGISTRY="ghcr.io/frannunpal/fde-desktop"
+LOCAL_IMAGE="fde-desktop-prod"
 GH_USER="frannunpal"
 
 echo "============================================"
-echo "  Publish fran-desktop to GitHub Container Registry"
+echo "  Publish FDE Desktop to GitHub Container Registry"
 echo "============================================"
 echo ""
 
@@ -169,5 +169,5 @@ echo ""
 echo "Image: $FULL_IMAGE_NAME"
 echo ""
 echo "View your package at:"
-echo "https://github.com/frannunpal/fran-desktop/pkgs/container/fran-desktop"
+echo "https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop"
 echo ""

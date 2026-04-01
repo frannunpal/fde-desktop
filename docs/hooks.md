@@ -175,7 +175,7 @@ useLanguageSync(); // No return value, applies side effects
 
 1. Listens to language changes in the settings store
 2. Syncs i18next's language with the store
-3. Saves language to localStorage (`fran-desktop:language`) for persistence
+3. Saves language to localStorage (`fde-desktop:language`) for persistence
 
 **Location**: `src/Presentation/Hooks/useLanguageSync.ts`
 

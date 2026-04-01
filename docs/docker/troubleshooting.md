@@ -1,6 +1,6 @@
 # Docker Troubleshooting
 
-Common issues and solutions when developing fran-desktop in Docker.
+Common issues and solutions when developing fde-desktop in Docker.
 
 ## Quick Diagnostics
 
@@ -259,7 +259,7 @@ services:
     # ... nginx config
 
   api:
-    image: fran-desktop-api:latest
+    image: fde-desktop-api:latest
     ports:
       - '3001:3001'
 ```
@@ -386,7 +386,7 @@ Named volumes are removed with `docker compose down -v`.
 docker compose down
 
 # Or backup before removing
-docker run --rm -v fran-desktop_workspace:/data -v $(pwd):/backup alpine tar czf /backup/workspace-backup.tar.gz /data
+docker run --rm -v fde_workspace:/data -v $(pwd):/backup alpine tar czf /backup/workspace-backup.tar.gz /data
 docker compose down -v
 ```
 
@@ -510,11 +510,11 @@ docker compose exec dev sh
 
 # Volume inspection
 docker volume ls
-docker volume inspect fran-desktop_node_modules
+docker volume inspect fde-desktop_node_modules
 
 # Network inspection
 docker network ls
-docker network inspect fran-desktop_default
+docker network inspect fde_default
 
 # Complete reset
 docker compose down -v        # Stop and remove volumes

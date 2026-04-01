@@ -1,4 +1,4 @@
-const DB_NAME = 'fran-desktop-blobs';
+const DB_NAME = 'fde-desktop-blobs';
 const STORE_NAME = 'blobs';
 export const IDB_URL_PREFIX = 'idb://';
 

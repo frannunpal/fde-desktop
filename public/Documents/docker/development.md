@@ -1,6 +1,6 @@
 # Development Workflow
 
-Guide for developing fran-desktop in Docker with the unified architecture.
+Guide for developing fde-desktop in Docker with the unified architecture.
 
 ## Architecture
 
@@ -284,10 +284,10 @@ docker compose --profile dev up -e VERBOSE=true
 docker volume ls
 
 # Inspect volume
-docker volume inspect fran-desktop_workspace
+docker volume inspect fde_workspace
 
 # Backup volume
-docker run --rm -v fran-desktop_workspace:/data -v $(pwd):/backup alpine \
+docker run --rm -v fde_workspace:/data -v $(pwd):/backup alpine \
   tar czf /backup/workspace-backup.tar.gz /data
 ```
 

@@ -95,7 +95,7 @@ describe('AppTempMemory Store', () => {
 
       useAppTempMemoryStore.getState().setSnapshot(appId, snapshot);
 
-      const storedState = localStorageMock.getItem('fran-desktop:appTempMemory');
+      const storedState = localStorageMock.getItem('fde-desktop:appTempMemory');
       expect(storedState).not.toBeNull();
       const parsed = JSON.parse(storedState as string);
       expect(parsed.state.snapshots[appId]).toEqual(snapshot);
@@ -106,7 +106,7 @@ describe('AppTempMemory Store', () => {
         state: { snapshots: { 'restored-app': { restored: true } } },
         version: 0,
       };
-      localStorageMock.setItem('fran-desktop:appTempMemory', JSON.stringify(persistedData));
+      localStorageMock.setItem('fde-desktop:appTempMemory', JSON.stringify(persistedData));
 
       vi.resetModules();
       const { useAppTempMemoryStore: newStore } = await import('@presentation/Store/AppTempMemory');

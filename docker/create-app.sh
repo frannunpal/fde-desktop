@@ -1,5 +1,5 @@
 #!/bin/sh
-# create-app.sh - Create a new Fran Desktop React app
+# create-app.sh - Create a new FDE Desktop React app
 # Usage: ./create-app.sh <app-id> [app-name]
 
 set -e

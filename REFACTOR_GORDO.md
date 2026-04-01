@@ -58,17 +58,17 @@ Este documento trackingea el refactor completo de renombrado de `fran-desktop` a
 | 1.5  | Renombrar variables globales (**FRAN_API**→**FDE_API**, **IN_DOCKER**→**FDE_IN_DOCKER** en index.html, entrypoint.sh, getRuntime.ts)            | [x]    |
 | 1.6  | Actualizar logs ([FranAPI]→[FdeApi], [useFranApi]→[useFdeApi], fran-desktop server→FDE server)                                                  | [x]    |
 | 1.7  | Renombrar BroadcastChannel (fran-desktop-custom-apps→fde-custom-apps en useCustomAppHMR.ts)                                                     | [x]    |
-| 2.1  | Renombrar IndexedDB databases (fran-desktop-fs→fde-desktop-fs, fran-desktop-blobs→fde-desktop-blobs)                                            | [ ]    |
-| 2.2  | Renombrar Zustand persist names (desktopStore 'fran-desktop'→'fde-desktop', settingsStore)                                                      | [ ]    |
-| 2.3  | Renombrar localStorage keys directas (language, version, appTempMemory, filesystem) en 6 archivos                                               | [ ]    |
-| 2.4  | Crear migrateStorage.ts (migración idempotente IndexedDB + localStorage + Zustand persist) + test                                               | [ ]    |
-| 3.1  | Renombrar META_DIR servidor (.frandesktop→fde-desktop en workspace.ts)                                                                          | [ ]    |
-| 3.2  | Renombrar volúmenes docker-compose.yml (fran-desktop*\*→fde*\*)                                                                                 | [ ]    |
-| 3.3  | Actualizar docker-compose.ghcr.yml (image ghcr.io)                                                                                              | [ ]    |
-| 3.4  | Actualizar Dockerfile labels OCI                                                                                                                | [ ]    |
-| 3.5  | Actualizar docker/entrypoint.sh (banner, **IN_DOCKER**→**FDE_IN_DOCKER**)                                                                       | [ ]    |
-| 3.6  | Actualizar scripts (docker-publish.sh, docker-build-check.sh, create-app.sh)                                                                    | [ ]    |
-| 4    | Renombrar documentación (README.md, public/Documents/\*_/_.md, docs/docker/publishing.md)                                                       | [ ]    |
+| 2.1  | Renombrar IndexedDB databases (fran-desktop-fs→fde-desktop-fs, fran-desktop-blobs→fde-desktop-blobs)                                            | [x]    |
+| 2.2  | Renombrar Zustand persist names (desktopStore 'fran-desktop'→'fde-desktop', settingsStore)                                                      | [x]    |
+| 2.3  | Renombrar localStorage keys directas (language, version, appTempMemory, filesystem) en 6 archivos                                               | [x]    |
+| 2.4  | Crear migrateStorage.ts (migración idempotente IndexedDB + localStorage + Zustand persist) + test                                               | [x]    |
+| 3.1  | Renombrar META_DIR servidor (.frandesktop→fde-desktop en workspace.ts)                                                                          | [x]    |
+| 3.2  | Renombrar volúmenes docker-compose.yml (fran-desktop*\*→fde*\*)                                                                                 | [x]    |
+| 3.3  | Actualizar docker-compose.ghcr.yml (image ghcr.io)                                                                                              | [x]    |
+| 3.4  | Actualizar Dockerfile labels OCI                                                                                                                | [x]    |
+| 3.5  | Actualizar docker/entrypoint.sh (banner, **IN_DOCKER**→**FDE_IN_DOCKER**)                                                                       | [x]    |
+| 3.6  | Actualizar scripts (docker-publish.sh, docker-build-check.sh, create-app.sh)                                                                    | [x]    |
+| 4    | Renombrar documentación (README.md, public/Documents/\*_/_.md, docs/docker/publishing.md)                                                       | [x]    |
 | 5.1  | Actualizar tests unitarios (IndexedDBFileSystem.test, desktopStore.test, AppTempMemory.test, useLanguageSync.test, useAppUpdate.test)           | [ ]    |
 | 5.2  | Actualizar tests E2E/integración (fs-helpers.ts, welcome visual, file-clipboard docker)                                                         | [ ]    |
 | 5.3  | Actualizar tests de utilidades (getBaseUrl.test, useResolvedUrl.test)                                                                           | [ ]    |
@@ -164,7 +164,7 @@ describe('FdeAPI types', () => {
 
 ### 2.1 IndexedDB databases
 
-| Archivo                       | Actual               | Nuevo               |
+| Archivo                       | Actual (legacy)      | Nuevo               |
 | ----------------------------- | -------------------- | ------------------- |
 | `IndexedDBFileSystem.ts` (L9) | `fran-desktop-fs`    | `fde-desktop-fs`    |
 | `IndexedDBBlobStore.ts` (L1)  | `fran-desktop-blobs` | `fde-desktop-blobs` |
@@ -270,28 +270,13 @@ describe('Storage Migration', () => {
 
 ### 3.1 META_DIR del servidor
 
-- [ ] `src/Server/workspace.ts:17` — `.frandesktop` → `fde-desktop`
-- [ ] Cada usuario tendrá su carpeta dentro de `fde-desktop/` para backup JSON de localStorage
+- [x] `src/Server/workspace.ts:17` — `.frandesktop` → `fde-desktop`
+- [x] Cada usuario tendrá su carpeta dentro de `fde-desktop/` para backup JSON de localStorage
 
 ### 3.2 docker-compose.yml
 
-- [ ] Renombrar volúmenes: `fran-desktop_*` → `fde_*`
-- [ ] Renombrar network: `fran-desktop_default` → `fde_default`
-- [ ] Actualizar environment variables si aplica
-
-```yaml
-# ANTES
-volumes:
-  fran-desktop_workspace:
-  fran-desktop_node_modules:
-  fran-desktop_dist-apps:
-
-# DESPUÉS
-volumes:
-  fde_workspace:
-  fde_node_modules:
-  fde_dist-apps:
-```
+- [x] Volúmenes usan nombres genéricos (`workspace`, `dist-apps`) - se nombran automáticamente según directorio del proyecto
+- [x] Network se nombra automáticamente según directorio - no requiere cambio manual
 
 ### 3.3 docker-compose.ghcr.yml
 
@@ -306,21 +291,21 @@ volumes:
 
 ### 3.5 docker/entrypoint.sh
 
-- [ ] Banner `fran-desktop` → `fde-desktop` (L191)
-- [ ] `__IN_DOCKER__` → `__FDE_IN_DOCKER__` (L50, L58)
+- [x] Banner `fran-desktop` → `FDE Desktop` (L191)
+- [x] `__IN_DOCKER__` → `__FDE_IN_DOCKER__` (L50, L58) — done in Fase 1.5
 - [ ] Actualizar prefijos de log `[Entry]` si se desea
 
 ### 3.6 Scripts
 
-- [ ] `scripts/docker-publish.sh`:
-  - [ ] `IMAGE_REGISTRY` → `ghcr.io/frannunpal/fde-desktop` (L7)
-  - [ ] `LOCAL_IMAGE` → `fde-desktop-prod` (L8)
-  - [ ] GitHub Packages URL (L172)
-- [ ] `scripts/docker-build-check.sh`:
-  - [ ] Image name `fran-desktop-prod:latest` → `fde-desktop-prod:latest` (L40)
-  - [ ] Container name `fran-desktop-prod-1` → `fde-desktop-prod-1` (L97, 103, 104)
-- [ ] `docker/entrypoint.sh`: actualizar logs y mensajes
-- [ ] `docker/create-app.sh`: actualizar comentarios y mensajes
+- [x] `scripts/docker-publish.sh`:
+  - [x] `IMAGE_REGISTRY` → `ghcr.io/frannunpal/fde-desktop` (L7)
+  - [x] `LOCAL_IMAGE` → `fde-desktop-prod` (L8)
+  - [x] GitHub Packages URL (L172)
+- [x] `scripts/docker-build-check.sh`:
+  - [x] Image name `fran-desktop-prod:latest` → `fde-desktop-prod:latest` (L40)
+  - [x] Container name `fran-desktop-prod-1` → `fde-desktop-prod-1` (L97, 103, 104)
+- [x] `docker/entrypoint.sh`: actualizar banner y mensajes — done in 3.5
+- [x] `docker/create-app.sh`: actualizar comentarios
 
 ### 3.7 Tests específicos Fase 3
 

@@ -253,8 +253,8 @@ HEALTHCHECK --interval=30s --timeout=3s \
     CMD wget -q --spider http://localhost:8080/health || exit 1
 
 # OCI Labels for GitHub Container Registry
-LABEL org.opencontainers.image.source=https://github.com/frannunpal/fran-desktop
-LABEL org.opencontainers.image.description="Fran Desktop Environment - A web-based desktop environment"
+LABEL org.opencontainers.image.source=https://github.com/frannunpal/fde-desktop
+LABEL org.opencontainers.image.description="FDE Desktop Environment - A web-based desktop environment"
 LABEL org.opencontainers.image.licenses=MIT
 
 CMD ["/entrypoint.sh"]

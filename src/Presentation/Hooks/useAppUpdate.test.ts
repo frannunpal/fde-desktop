@@ -6,7 +6,7 @@ import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.
 
 vi.stubGlobal('__APP_VERSION__', '0.1.3');
 
-const VERSION_KEY = 'fran-desktop:version';
+const VERSION_KEY = 'fde-desktop:version';
 
 const localStorageMock = createLocalStorageMock();
 vi.stubGlobal('localStorage', localStorageMock);

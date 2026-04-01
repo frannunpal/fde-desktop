@@ -15,7 +15,7 @@ export const SEEDED_FILES = {
 export async function clearIndexedDB(page: Page): Promise<void> {
   await page.evaluate(() => {
     return new Promise<void>((resolve, reject) => {
-      const request = indexedDB.deleteDatabase('fran-desktop-fs');
+      const request = indexedDB.deleteDatabase('fde-desktop-fs');
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
       request.onblocked = () => {

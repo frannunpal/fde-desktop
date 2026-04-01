@@ -1,10 +1,10 @@
 # Docker Architecture
 
-Complete guide to Docker architecture, deployment, and development in fran-desktop.
+Complete guide to Docker architecture, deployment, and development in fde-desktop.
 
 ## Overview
 
-fran-desktop runs in Docker with a **unified architecture** for both development and production:
+fde-desktop runs in Docker with a **unified architecture** for both development and production:
 
 - **Same processes**: Both use nginx + supervisord + gosu
 - **Same endpoints**: Both expose the same routes
@@ -412,10 +412,10 @@ services:
 docker volume ls
 
 # Inspect a volume
-docker volume inspect fran-desktop_workspace
+docker volume inspect fde_workspace
 
 # Copy files from volume
-docker cp fran-desktop-prod-1:/app/workspace/. ./backup/
+docker cp fde-desktop-prod-1:/app/workspace/. ./backup/
 
 # Remove volumes (WARNING: destroys data)
 docker compose down -v

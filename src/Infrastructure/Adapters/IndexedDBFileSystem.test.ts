@@ -12,7 +12,7 @@ vi.stubGlobal('localStorage', createLocalStorageMock());
 // because contract tests may leave async state in jsdom
 describe('IndexedDBFileSystem - Manifest SHA', () => {
   it('handles SHA operations: save, get, overwrite, clearAll', async () => {
-    indexedDB.deleteDatabase('fran-desktop-fs');
+    indexedDB.deleteDatabase('fde-desktop-fs');
     const testFs = new IndexedDBFileSystem();
     await testFs.initialize();
 
@@ -58,7 +58,7 @@ describe('IndexedDBFileSystem', () => {
   let fs: IndexedDBFileSystem;
 
   beforeEach(() => {
-    indexedDB.deleteDatabase('fran-desktop-fs');
+    indexedDB.deleteDatabase('fde-desktop-fs');
     fs = new IndexedDBFileSystem();
     // Skip initialization for sync operation tests
   });

@@ -6,6 +6,7 @@ import { useDesktopStore } from '@presentation/Store/desktopStore';
 import { useSettingsStore } from '@presentation/Store/settingsStore';
 import { toMantineTheme } from '@infrastructure/Adapters/MantineThemeAdapter';
 import { initializeFdeApi, isFdeApiInitialized } from '@infrastructure/Adapters/FdeApiAdapter';
+import { migrateStorage } from '@infrastructure/Migration/migrateStorage';
 import DesktopArea from '@presentation/Components/DesktopArea/DesktopArea';
 import Window from '@presentation/Components/Window/Window';
 import Taskbar from '@presentation/Components/Taskbar/Taskbar';
@@ -109,10 +110,12 @@ function App() {
   useEffect(() => {
     if (seedStarted) return;
     seedStarted = true;
-    initFs();
-    if (windows.length === 0) {
+
+    // Run storage migration, then initialize filesystem
+    migrateStorage().finally(() => {
+      initFs();
       openApp('welcome');
-    }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

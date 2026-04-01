@@ -6,7 +6,7 @@ import type { IFileSystem, FsManifest } from '@/Shared/Interfaces/IFileSystem';
 import { getMimeTypeFromExtension } from '@/Shared/Utils/getMimeTypeFromExtension';
 import { hashBlob } from '@/Shared/Utils/hashBlob';
 
-const DB_NAME = 'fran-desktop-fs';
+const DB_NAME = 'fde-desktop-fs';
 const NODES_STORE = 'nodes';
 const BLOBS_STORE = 'blobs';
 const METADATA_STORE = 'metadata';

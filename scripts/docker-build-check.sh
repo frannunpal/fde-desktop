@@ -37,7 +37,7 @@ health_ready() {
 }
 
 image_exists() {
-    docker image inspect fran-desktop-prod:latest > /dev/null 2>&1
+    docker image inspect fde-desktop-prod:latest > /dev/null 2>&1
 }
 
 needs_rebuild() {
@@ -94,14 +94,14 @@ wait_for_ready() {
         
         if [ $((retry % 15)) -eq 0 ]; then
             info "Still waiting... (${retry}s elapsed)"
-            docker logs fran-desktop-prod-1 --tail 3 2>/dev/null || true
-            docker port fran-desktop-prod-1 5173 2>/dev/null || true
+            docker logs fde-desktop-prod-1 --tail 3 2>/dev/null || true
+            docker port fde-desktop-prod-1 5173 2>/dev/null || true
         fi
     done
     
     warn "Container not ready after ${max_retries}s"
-    docker logs fran-desktop-prod-1 --tail 30
-    docker port fran-desktop-prod-1
+    docker logs fde-desktop-prod-1 --tail 30
+    docker port fde-desktop-prod-1
     return 1
 }
 

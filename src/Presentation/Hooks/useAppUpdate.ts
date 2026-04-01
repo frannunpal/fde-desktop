@@ -7,7 +7,7 @@ import { fetchLatestRelease } from '@infrastructure/Adapters/GitHubReleaseChecke
 import { DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
 import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
 
-const VERSION_STORAGE_KEY = 'fran-desktop:version';
+const VERSION_STORAGE_KEY = 'fde-desktop:version';
 
 interface AppVersion {
   sha: string;

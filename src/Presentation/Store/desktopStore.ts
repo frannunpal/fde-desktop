@@ -821,7 +821,7 @@ export const useDesktopStore = create<DesktopState>()(
       },
     }),
     {
-      name: 'fran-desktop',
+      name: 'fde-desktop',
       storage: createJSONStorage(() => localStorage),
       partialize: state => ({
         windows: state.windows,

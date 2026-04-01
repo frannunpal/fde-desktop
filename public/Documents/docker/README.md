@@ -1,6 +1,6 @@
-# fran-desktop Docker Guide
+# fde-desktop Docker Guide
 
-Quick start guide for running fran-desktop in Docker.
+Quick start guide for running fde-desktop in Docker.
 
 ## Quick Start
 
@@ -32,7 +32,7 @@ Access: http://localhost:5173
 
 ### Using Pre-built Image from ghcr.io
 
-If you want to run fran-desktop without building it locally, use the pre-built image from GitHub Container Registry:
+If you want to run fde-desktop without building it locally, use the pre-built image from GitHub Container Registry:
 
 ```bash
 # Using the ghcr compose file (default tag: hola)
