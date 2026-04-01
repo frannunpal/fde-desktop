@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fran-desktop-v3';
+const CACHE_NAME = 'fde-desktop-v3';
 
 // Detect development mode: check hostname (no access to window in Service Worker)
 const isDev = () => {

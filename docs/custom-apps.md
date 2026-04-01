@@ -14,7 +14,7 @@ Custom apps are loaded at runtime from the `apps/` directory and can be added or
 │  ┌───────────────────────────────────────────────────────────────────┐  │
 │  │  React 19 + Mantine + Zustand                                     │  │
 │  │  ┌─────────────┐  ┌─────────────┐  ┌──────────────────────┐     │  │
-│  │  │   Stores    │  │   Hooks     │  │  window.__FRAN_API__ │     │  │
+│  │  │   Stores    │  │   Hooks     │  │  window.__FDE_API__  │     │  │
 │  │  │ desktopStore│  │ useOpenApp  │  │  (Public API)        │     │  │
 │  │  │customAppStore│  │ useTheme    │  │                      │     │  │
 │  │  └─────────────┘  └─────────────┘  └──────────────────────┘     │  │
@@ -24,15 +24,15 @@ Custom apps are loaded at runtime from the `apps/` directory and can be added or
                                      │ window.__FDE_API__
                                      ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                    App Independiente (Contenedor DOM)                   │
+│                    Independent App (DOM Container)                      │
 │  ┌───────────────────────────────────────────────────────────────────┐  │
 │  │  <div id="app-container-{appId}">                                │  │
 │  │  ┌───────────────────────────────────────────────────────────┐    │  │
 │  │  │  React 18                                                  │    │  │
 │  │  │    ↑                                                       │    │  │
-│  │  │    │ Su propio renderer                                    │    │  │
-│  │  │    │ Sus propias dependencias                              │    │  │
-│  │  │    │ Acceso a __FDE_API__ por window                       │    │  │
+│  │  │    │ Own renderer                                          │    │  │
+│  │  │    │ Own dependencies                                      │    │  │
+│  │  │    │ Access to __FDE_API__ via window                      │    │  │
 │  │  └───────────────────────────────────────────────────────────┘    │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘

@@ -103,13 +103,19 @@ else
     fi
 fi
 
-# Step 2: Build production image
+# Step 2: Build production image (multi-arch)
 echo ""
-echo "Step 2: Building production image..."
+echo "Step 2: Building production image (multi-arch: linux/amd64, linux/arm64)..."
 echo "Building with USER_ID=$(id -u) GROUP_ID=$(id -g)..."
 
-# Use env command to set UID variable (since UID is readonly in bash)
-env UID=$(id -u) GID=$(id -g) docker compose build prod
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  --build-arg USER_ID=$(id -u) \
+  --build-arg GROUP_ID=$(id -g) \
+  --target production \
+  -t "$LOCAL_IMAGE" \
+  --load \
+  .
 
 if [ $? -ne 0 ]; then
     echo "Error: Build failed"

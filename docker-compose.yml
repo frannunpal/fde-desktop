@@ -64,6 +64,7 @@ services:
   # Architecture: nginx -> supervisord -> api + watcher
   # Source code is INSIDE the image (compiled), not mounted
   prod:
+    image: fde-desktop-prod:latest
     build:
       context: .
       dockerfile: docker/Dockerfile

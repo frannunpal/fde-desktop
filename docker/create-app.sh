@@ -109,14 +109,14 @@ async function init() {
   try {
     const container = await waitForContainer();
 
-    const fran = (window as unknown as { __FRAN_API__?: {
+    const fde = (window as unknown as { __FDE_API__?: {
       registerAppInstance?: (appId: string, instance: unknown) => void
-    }}).__FRAN_API__;
+    }}).__FDE_API__;
 
     const root = ReactDOM.createRoot(container);
     root.render(<App />);
 
-    fran?.registerAppInstance?.(APP_ID, root);
+    fde?.registerAppInstance?.(APP_ID, root);
     console.log(`[${APP_ID}] React app initialized`);
   } catch (err) {
     console.error(`[${APP_ID}] Failed to initialize:`, err);
@@ -129,10 +129,10 @@ MAINEOF
 cat > "$APP_DIR/src/App.tsx" << 'APPEOF'
 import { useState } from 'react';
 
-const fran = (window as unknown as { __FRAN_API__?: {
+const fde = (window as unknown as { __FDE_API__?: {
   showNotification: (opts: { title: string; message: string }) => void;
   closeWindow: () => void;
-} }).__FRAN_API__;
+} }).__FDE_API__;
 
 declare const __APP_ID__: string;
 const APP_ID = __APP_ID__;
@@ -148,10 +148,10 @@ function App() {
         <button onClick={() => setCount(c => c + 1)}>
           Count: {count}
         </button>
-        <button onClick={() => fran?.showNotification({ title: APP_ID, message: `Count is ${count}` })}>
+        <button onClick={() => fde?.showNotification({ title: APP_ID, message: `Count is ${count}` })}>
           Notify count
         </button>
-        <button onClick={() => fran?.closeWindow()}>
+        <button onClick={() => fde?.closeWindow()}>
           Close window
         </button>
       </div>

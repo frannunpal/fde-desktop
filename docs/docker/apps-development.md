@@ -1,10 +1,10 @@
 # Developing Apps in Docker
 
-Guide for creating and developing React apps in fran-desktop.
+Guide for creating and developing React apps in fde-desktop.
 
 ## Overview
 
-Apps in fran-desktop are standalone React applications that run inside windows. Each app is compiled independently with its own dependencies.
+Apps in fde-desktop are standalone React applications that run inside windows. Each app is compiled independently with its own dependencies.
 
 ### Two Development Modes
 
