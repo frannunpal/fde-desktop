@@ -1,8 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests',
-  testMatch: '**/*.docker.spec.ts',
+  testDir: './tests/docker',
 
   expect: {
     toHaveScreenshot: {
@@ -28,11 +27,40 @@ export default defineConfig({
   },
 
   projects: [
+    // Grupo A: Tests independientes (pueden correr en paralelo total)
     {
-      name: 'chromium-docker',
-      testMatch: '**/*.docker.spec.ts',
-      testDir: './tests/docker',
+      name: 'docker-parallel',
+      testMatch:
+        /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual)\.docker\.spec\.ts/,
+      timeout: 60000,
+      fullyParallel: true,
+      workers: 4,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 720 },
+      },
+    },
+
+    // Grupo B: Tests de clipboard y filesystem (serial dentro del archivo)
+    {
+      name: 'docker-filesystem',
+      testMatch: /(file-clipboard|file-operations|uploader)\.docker\.spec\.ts/,
       timeout: 120000,
+      fullyParallel: false,
+      workers: 1,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 720 },
+      },
+    },
+
+    // Grupo C: Tests de apps y servicios (serial dentro del archivo)
+    {
+      name: 'docker-services',
+      testMatch: /(custom-apps|code-server)\.docker\.spec\.ts/,
+      timeout: 120000,
+      fullyParallel: false,
+      workers: 1,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },

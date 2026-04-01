@@ -15,6 +15,9 @@ test.describe('Docker: Terminal Visual', () => {
   test('terminal app shows xterm in docker', async ({ page }) => {
     await openAppFromLauncher(page, 'Terminal');
 
+    // Wait for window to appear (lazy loaded)
+    await page.waitForSelector('[data-testid="window-terminal"]', { timeout: 10000 });
+
     const terminalWindow = page.locator('[data-testid="window-terminal"]');
     await expect(terminalWindow).toBeVisible({ timeout: 10000 });
 

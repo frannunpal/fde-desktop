@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe.serial('Docker: Code Server', () => {
   test.beforeEach(async ({ page }) => {
+    await page.request.post('http://localhost:5173/api/code-server/stop').catch(() => {});
     await page.goto('/');
     await page.waitForLoadState('networkidle');
   });
