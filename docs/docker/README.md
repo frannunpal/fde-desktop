@@ -1,4 +1,4 @@
-# fran-desktop Docker Guide
+# fde-desktop Docker Guide
 
 Quick start guide for running fde-desktop in Docker.
 

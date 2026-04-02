@@ -133,9 +133,9 @@ describe('resolveUrl', () => {
   });
 
   it('handles subdirectory base URLs correctly', () => {
-    setTestBaseUrl('/fran-desktop/');
+    setTestBaseUrl('/fde-desktop/');
 
-    expect(resolveUrl('Desktop/wallpaper.jpg')).toBe('/fran-desktop/Desktop/wallpaper.jpg');
+    expect(resolveUrl('Desktop/wallpaper.jpg')).toBe('/fde-desktop/Desktop/wallpaper.jpg');
   });
 
   it('handles nested files correctly', () => {

@@ -5,7 +5,7 @@
 set -e
 
 IMAGE_PRIVATE="ghcr.io/frannunpal/fde-desktop"
-IMAGE_PUBLIC="ghcr.io/frannunpal/fran-desktop"
+IMAGE_PUBLIC="ghcr.io/frannunpal/fde-desktop"
 GH_USER="frannunpal"
 
 echo "============================================"
@@ -186,5 +186,5 @@ echo "Public:  $PUBLIC_IMAGE"
 echo ""
 echo "View packages at:"
 echo "  https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop"
-echo "  https://github.com/frannunpal/frannunpal.github.io/pkgs/container/fran-desktop"
+echo "  https://github.com/frannunpal/frannunpal.github.io/pkgs/container/fde-desktop"
 echo ""

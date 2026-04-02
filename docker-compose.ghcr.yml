@@ -5,7 +5,7 @@
 
 services:
   fde-desktop:
-    image: ghcr.io/frannunpal/fran-desktop:${IMAGE_TAG:-latest}
+    image: ghcr.io/frannunpal/fde-desktop:${IMAGE_TAG:-latest}
     ports:
       - '5173:8080'
     volumes:
