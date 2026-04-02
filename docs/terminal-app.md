@@ -1,6 +1,6 @@
 # Terminal App
 
-A fully interactive terminal emulator that runs inside fran-desktop. Uses xterm.js for the frontend and connects to a WebSocket-based PTY backend when running in Docker mode.
+A fully interactive terminal emulator that runs inside fde-desktop. Uses xterm.js for the frontend and connects to a WebSocket-based PTY backend when running in Docker mode.
 
 ## Overview
 

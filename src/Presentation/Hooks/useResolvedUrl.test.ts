@@ -62,10 +62,10 @@ describe('useResolvedUrl', () => {
   });
 
   it('handles subdirectory BASE_URL correctly', () => {
-    setTestBaseUrl('/fran-desktop/');
+    setTestBaseUrl('/fde-desktop/');
     resetBaseUrlCache();
     const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_English.pdf'));
-    expect(result.current).toBe('/fran-desktop/Desktop/CV_2026_English.pdf');
+    expect(result.current).toBe('/fde-desktop/Desktop/CV_2026_English.pdf');
   });
 
   it('handles BASE_URL without trailing slash', () => {
