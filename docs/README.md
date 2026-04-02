@@ -14,6 +14,14 @@ This directory contains comprehensive documentation for the fde-desktop project.
 | [runtime-flags.md](./runtime-flags.md)       | Runtime detection flags (`__FDE_IN_DOCKER__`, `__IS_DEV__`)                     |
 | [npm-package.md](./npm-package.md)           | Using `@fde-desktop/fde-core` package in your own projects                       |
 
+## npm Package
+
+| Document                                                            | Description                                           |
+| ------------------------------------------------------------------- | ----------------------------------------------------- |
+| [npm/README.md](./npm/README.md)                                    | Package overview and what's included                  |
+| [npm/getting-started.md](./npm/getting-started.md)                  | Full tutorial: build a desktop app from zero          |
+| [npm/api-reference.md](./npm/api-reference.md)                      | Complete reference for all exported symbols           |
+
 ## Docker & Deployment
 
 | Document                                                   | Description                                                |
