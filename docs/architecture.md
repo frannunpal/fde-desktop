@@ -6,14 +6,14 @@ This project is a virtual desktop in the browser, like those web-based desktop e
 
 Before diving into the details, here's what it's built with:
 
-| Technology        | Why                                                                  |
-| ----------------- | -------------------------------------------------------------------- |
-| **React 18**      | What I know and works well                                           |
-| **TypeScript**    | Window state is complex, types catch bugs before they hit production |
-| **react-rnd**     | 170k weekly downloads. Handles all the drag and resize math          |
-| **Zustand**       | State management without the boilerplate. We're happy with it        |
-| **Mantine**       | Pretty Components Without a Designer                                 |
-| **Framer Motion** | Animations that don't kill performance                               |
+| Technology        | Why                                                                        |
+| ----------------- | -------------------------------------------------------------------------- |
+| **React 19**      | Latest React with improved concurrent features                             |
+| **TypeScript**    | Window state is complex, types catch bugs before they hit production       |
+| **react-rnd**     | 170k weekly downloads. Handles all the drag and resize math                |
+| **Zustand**       | State management without the boilerplate. We're happy with it              |
+| **Mantine v9**    | Pretty Components Without a Designer. Upgraded from v8 for latest features |
+| **Framer Motion** | Animations that don't kill performance                                     |
 
 ## Hexagonal Architecture (Ports & Adapters)
 
@@ -466,6 +466,90 @@ Current app lineup:
 - **Uploader**: File upload wizard with folder picker
 - **Code Server**: VS Code in a browser (code-server). Docker only — starts the code-server process on demand and embeds it in an iframe
 
+## NPM Package Structure
+
+The project exports core functionality as `@frannunpal/fde-core`, allowing others to build their own desktop environments.
+
+### Package Location
+
+```
+packages/
+└── core/                    # @frannunpal/fde-core
+    ├── package.json         # Package definition
+    ├── src/
+    │   ├── apps/            # CORE_APPS exports
+    │   ├── components/      # (future) UI components
+    │   ├── constants/       # Shared constants
+    │   ├── domain/          # Domain entities
+    │   ├── hooks/           # Exported hooks
+    │   ├── i18n/            # i18n setup
+    │   ├── infrastructure/  # Adapters
+    │   ├── interfaces/      # TypeScript interfaces
+    │   ├── stores/          # Zustand stores
+    │   ├── types/           # Shared types
+    │   ├── utils/           # Utility functions
+    │   └── index.ts         # Public API
+    ├── tests/               # Package tests
+    └── vite.config.ts       # Build config
+```
+
+### CORE_APPS vs EXTRA_APPS
+
+The package splits apps into two categories:
+
+| Category       | Apps                                                                                 | Availability                             |
+| -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------- |
+| **CORE_APPS**  | Files, Settings, Notepad, ImageViewer, PDF, Uploader, MenuEdit, DeviceInfo, Calendar | Exported in `@frannunpal/fde-core`       |
+| **EXTRA_APPS** | Welcome, Storybook, Linkedin, Github, Terminal, CodeServer, DosEmulator, Doom        | Host app only (depends on static assets) |
+
+```typescript
+// From @frannunpal/fde-core
+import { CORE_APPS, CORE_APP_IDS } from '@frannunpal/fde-core';
+
+// From host app (src/Shared/Constants)
+import { EXTRA_APPS, EXTRA_APP_IDS } from '@/Shared/Constants/extraApps';
+```
+
+### Exports
+
+The package exports:
+
+```typescript
+// Apps
+export { CORE_APPS, CORE_APP_IDS, FilesApp, SettingsApp /* ... */ } from './apps';
+
+// Stores
+export { useDesktopStore, useSettingsStore, useCustomAppStore } from './stores';
+
+// Hooks
+export { useOpenApp, useFdeApi, useNotifications /* ... */ } from './hooks';
+
+// Domain Entities
+export { createWindow, createDesktopIcon, createLauncherFolder } from './domain';
+
+// Types & Interfaces
+export type { AppEntry, WindowEntity, FSNode, IFileSystem } from './types';
+
+// Utils
+export { getRuntime, isDocker, isBrowser, uuid, formatBytes } from './utils';
+
+// Constants
+export { DEFAULT_WINDOW_DIMENSIONS, DEFAULT_THEME_COLORS /* ... */ } from './constants';
+```
+
+### Usage
+
+See [npm-package.md](./npm-package.md) for full usage guide.
+
+### Publishing
+
+The package is published automatically via GitHub Actions when a release is created:
+
+1. Create a git tag: `git tag v0.3.1 && git push --tags`
+2. Create a GitHub release from the tag
+3. `release.yml` runs → syncs version to `packages/core/package.json`
+4. `npm-publish.yml` runs → tests, builds, publishes to npm
+
 ### LanguageFlag Component
 
 Flag icons for language selection:
@@ -476,7 +560,7 @@ Flag icons for language selection:
 
 ### Profile Data
 
-Personal profile constants in `src/Shared/Constants/profileData.ts`:
+Personal profile constants in `src/Shared/constants/profileData.ts`:
 
 - **PROFILE**: Contact info (name, title, email, phone, location, links, CV URLs)
 - **EXPERIENCE**: Work history with company, role, period, description
@@ -485,6 +569,60 @@ Personal profile constants in `src/Shared/Constants/profileData.ts`:
 - **TECH_STACK**: List of technologies for skills display
 
 Used by WelcomeApp to render the portfolio page.
+
+## SSG and SEO
+
+The project uses static site generation (SSG) for SEO optimization on GitHub Pages.
+
+### Prerendering
+
+The build process generates static HTML for the homepage:
+
+- **scripts/prerender.ts**: Uses `@prerenderer/prerenderer` with Puppeteer
+- Waits for `prerender-ready` event before capturing
+- Generates `sitemap.xml` automatically
+- Runs after `bun run build` in production builds
+
+### Meta Tags
+
+`index.html` includes comprehensive meta tags:
+
+```html
+<!-- Primary Meta Tags -->
+<title>FDE Desktop - Web Desktop Environment</title>
+<meta name="description" content="A web-based desktop environment..." />
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://frannunpal.github.io/" />
+<meta property="og:image" content="https://frannunpal.github.io/og-image.png" />
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image" />
+```
+
+### Sitemap and Robots
+
+Generated during build:
+
+- `sitemap.xml`: Auto-generated by prerender script
+- `robots.txt`: Served at `/robots.txt` for crawler instructions
+- `fs-manifest.json`: File system manifest (excluded from robots)
+
+### SEO Tests
+
+Visual and E2E tests verify SEO tags:
+
+- `tests/e2e/robots.e2e.spec.ts`: Verifies robots.txt exists
+- `tests/e2e/sitemap.e2e.spec.ts`: Verifies sitemap.xml exists
+- `tests/visual/seo/meta-tags.visual.spec.ts`: Screenshots of meta tags
+
+### Build Process
+
+```bash
+bun run build     # Builds the React app
+bun run prerender # Generates static HTML + sitemap
+```
 
 ### Desktop App Reordering
 
@@ -533,6 +671,15 @@ Right-click on taskbar buttons shows context menu with window controls:
 - Minimize, Maximize, Restore, Close
 - Dynamic positioning above taskbar
 - State-aware options (only shows applicable actions)
+
+### Mantine v9 Upgrade (2025)
+
+Upgraded from Mantine v8 to v9:
+
+- **Breaking changes**: Some component props changed
+- **New features**: Improved color scheme handling
+- **Migration**: Updated all Mantine imports and usages
+- **Tests**: Updated component tests for v9 compatibility
 
 ## Docker Architecture
 

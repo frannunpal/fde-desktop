@@ -11,6 +11,7 @@ This directory contains comprehensive documentation for the fde-desktop project.
 | [hooks.md](./hooks.md)                       | Custom React hooks reference                                                    |
 | [i18n.md](./i18n.md)                         | Internationalization setup and usage                                            |
 | [runtime-flags.md](./runtime-flags.md)       | Runtime detection flags (`__FDE_IN_DOCKER__`, `__IS_DEV__`)                     |
+| [npm-package.md](./npm-package.md)           | Using `@frannunpal/fde-core` package in your own projects                       |
 
 ## Docker & Deployment
 
@@ -23,6 +24,13 @@ This directory contains comprehensive documentation for the fde-desktop project.
 | [docker/apps-development.md](./docker/apps-development.md) | Developing user apps in production                         |
 | [docker/troubleshooting.md](./docker/troubleshooting.md)   | Common Docker issues and solutions                         |
 | [docker/testing.md](./docker/testing.md)                   | Docker integration testing guide                           |
+
+## Testing
+
+| Document                                   | Description                                              |
+| ------------------------------------------ | -------------------------------------------------------- |
+| [testing/testing.md](./testing/testing.md) | Unit testing guide with Vitest and React Testing Library |
+| [testing/README.md](../tests/README.md)    | E2E, visual, and Docker test overview                    |
 
 ## App Development
 

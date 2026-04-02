@@ -522,6 +522,52 @@ docker compose build --no-cache   # Rebuild from scratch
 docker compose up dev             # Start fresh
 ```
 
+## SEO and Prerendering Tests
+
+Docker containers serve static files for SEO:
+
+### Robots and Sitemap
+
+```bash
+# Test robots.txt
+curl http://localhost:5173/robots.txt
+# Expected:
+# User-agent: *
+# Allow: /
+# ...
+
+# Test sitemap.xml
+curl http://localhost:5173/sitemap.xml
+# Expected:
+# <?xml version="1.0" encoding="UTF-8"?>
+# <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+#   <url>...</url>
+# </urlset>
+```
+
+### Playwright Tests
+
+For Docker-specific SEO tests:
+
+| File                                  | Description                                 | Environment |
+| ------------------------------------- | ------------------------------------------- | ----------- |
+| `tests/docker/robots.docker.spec.ts`  | Verifies `/robots.txt` exists and is valid  | Docker only |
+| `tests/docker/sitemap.docker.spec.ts` | Verifies `/sitemap.xml` exists and is valid | Docker only |
+| `tests/e2e/robots.e2e.spec.ts`        | Verifies robots.txt in web mode             | Web/E2E     |
+| `tests/e2e/sitemap.e2e.spec.ts`       | Verifies sitemap in web mode                | Web/E2E     |
+
+### Running SEO Tests
+
+```bash
+# Run Docker SEO tests
+bunx playwright test tests/docker/robots.docker.spec.ts
+bunx playwright test tests/docker/sitemap.docker.spec.ts
+
+# Run web SEO tests
+bunx playwright test tests/e2e/robots.e2e.spec.ts
+bunx playwright test tests/e2e/sitemap.e2e.spec.ts
+```
+
 ## Performance Verification
 
 ### Build Time

@@ -20,10 +20,78 @@ src/
 │   ├── Testing/          # Test utilities
 │   ├── Types/            # Utility types
 │   └── Utils/            # Utility functions
+├── packages/              # NPM packages
+│   └── core/             # @frannunpal/fde-core
 ├── App.tsx                # Root component
 ├── main.tsx               # React entry point
 └── index.css              # Global styles
 ```
+
+## Packages Directory (`packages/`)
+
+The `packages/` directory contains NPM packages that can be published and used independently.
+
+```
+packages/
+└── core/                    # @frannunpal/fde-core
+    ├── package.json          # Package definition
+    ├── bun.lock              # Lock file
+    ├── tsconfig.json         # TypeScript config
+    ├── vite.config.ts        # Build config (library mode)
+    ├── vitest.config.ts       # Test config
+    ├── .npmignore            # Files to exclude from npm
+    ├── README.md             # Package documentation
+    ├── src/
+    │   ├── apps/             # Exports CORE_APPS
+    │   │   └── index.ts
+    │   ├── components/       # (future) UI components
+    │   ├── constants/        # Shared constants
+    │   │   └── index.ts
+    │   ├── domain/           # Domain entities
+    │   │   └── index.ts
+    │   ├── hooks/            # Exported hooks
+    │   │   └── index.ts
+    │   ├── i18n/             # i18n setup
+    │   │   └── index.ts
+    │   ├── infrastructure/   # Adapters
+    │   │   └── index.ts
+    │   ├── interfaces/       # TypeScript interfaces
+    │   │   └── index.ts
+    │   ├── stores/           # Zustand stores
+    │   │   └── index.ts
+    │   ├── types/            # Shared types
+    │   │   └── index.ts
+    │   ├── utils/            # Utility functions
+    │   │   └── index.ts
+    │   └── index.ts          # Main entry point
+    └── tests/
+        ├── apps.test.ts      # CORE_APPS/EXTRA_APPS tests
+        ├── build.test.ts     # Build output verification
+        └── exports.test.ts   # All exports verification
+```
+
+### Package Structure
+
+| Path                 | Description                                    |
+| -------------------- | ---------------------------------------------- |
+| `src/apps/`          | Exports `CORE_APPS` and individual app entries |
+| `src/constants/`     | `DEFAULT_WINDOW_DIMENSIONS`, theme colors, etc |
+| `src/domain/`        | Entity factories: `createWindow`, etc.         |
+| `src/hooks/`         | Re-exported hooks from main project            |
+| `src/infrastructure/ | Adapters: `IndexedDBFileSystem`, etc.          |
+| `src/interfaces/`    | TypeScript interfaces: `IFileSystem`, etc.     |
+| `src/stores/`        | Zustand stores: `useDesktopStore`, etc.        |
+| `src/types/`         | Shared TypeScript types                        |
+| `src/utils/`         | Utility functions: `uuid`, `formatBytes`, etc. |
+
+### CORE_APPS vs EXTRA_APPS
+
+The package exports `CORE_APPS` (reusable apps) while `EXTRA_APPS` remain in the host app:
+
+- **CORE_APPS**: Files, Settings, Notepad, ImageViewer, PDF, Uploader, MenuEdit, DeviceInfo, Calendar
+- **EXTRA_APPS**: Welcome, Storybook, Linkedin, Github, Terminal, CodeServer, DosEmulator, Doom
+
+See [npm-package.md](./npm-package.md) for usage details.
 
 ## Domain Layer (`src/Domain/`)
 
@@ -152,86 +220,105 @@ Code used across multiple layers. Types, interfaces, constants, utilities.
 ```
 Shared/
 ├── Constants/
-│   ├── apps.ts             # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
+│   ├── coreApps.ts          # Core apps (exported in @frannunpal/fde-core)
+│   ├── extraApps.ts          # Extra apps (host app only)
+│   ├── appIds.ts            # App ID constants and mappings
+│   ├── apps.ts              # Combined APPS array (coreApps + extraApps)
+│   ├── apps.test.ts         # Tests for apps registry
+│   ├── coreApps.test.ts     # Tests for core apps
+│   ├── extraApps.test.ts    # Tests for extra apps
 │   ├── launcherFolders.ts  # Predefined launcher folders (Social Links, Office, Programming, Games)
 │   ├── profileData.ts      # Personal profile data (PROFILE, EXPERIENCE, SKILLS)
+│   ├── version.ts          # App version
 │   ├── Animations.ts       # Framer Motion variants (window animations)
 │   ├── Colors.ts           # Color palette
 │   ├── Fonts.ts            # Font stacks and Google Fonts URLs
 │   └── Icons.ts            # Icon mappings
+```
+
+Shared/
+├── Constants/
+│ ├── apps.ts # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
+│ ├── launcherFolders.ts # Predefined launcher folders (Social Links, Office, Programming, Games)
+│ ├── profileData.ts # Personal profile data (PROFILE, EXPERIENCE, SKILLS)
+│ ├── Animations.ts # Framer Motion variants (window animations)
+│ ├── Colors.ts # Color palette
+│ ├── Fonts.ts # Font stacks and Google Fonts URLs
+│ └── Icons.ts # Icon mappings
 │
-├── Locales/                # Translation files
-│   ├── en/                 # English translations
-│   │   ├── common.json     # Common UI strings
-│   │   ├── apps.json       # App names and descriptions
-│   │   ├── settings.json   # Settings sections
-│   │   ├── window.json     # Window-related strings
-│   │   ├── contextMenu.json # Context menu strings
-│   │   ├── notifications.json # Notification strings
-│   │   ├── welcome.json    # Welcome app strings
-│   │   └── notes.json      # Notes app strings
-│   └── es/                 # Spanish translations
-│       └── ...             # Same structure as en/
+├── Locales/ # Translation files
+│ ├── en/ # English translations
+│ │ ├── common.json # Common UI strings
+│ │ ├── apps.json # App names and descriptions
+│ │ ├── settings.json # Settings sections
+│ │ ├── window.json # Window-related strings
+│ │ ├── contextMenu.json # Context menu strings
+│ │ ├── notifications.json # Notification strings
+│ │ ├── welcome.json # Welcome app strings
+│ │ └── notes.json # Notes app strings
+│ └── es/ # Spanish translations
+│ └── ... # Same structure as en/
 │
 ├── Interfaces/
-│   ├── AppEntry.ts         # App interface (id, name, icon, fcIcon, dimensions)
-│   ├── IDesktopIcon.ts     # Desktop icon entity interface (DesktopIconEntity)
-│   ├── FileNode.ts         # File node interface
-│   ├── FolderNode.ts       # Folder node interface
-│   ├── FileSystemNode.ts   # Base FS node interface
-│   ├── IDesktopState.ts    # Complete desktop state
-│   ├── IFileSystem.ts      # File system interface
-│   ├── IWindowManager.ts   # Window manager interface
-│   ├── IThemeProvider.ts   # Theme provider interface
-│   ├── ISettingsState.ts   # Settings state (wallpaper, font, theme, custom colors)
-│   ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, MenuBarComponentProps
-│   ├── IAppMenuElement.ts  # Menu bar element types
-│   ├── WindowEntity.ts     # Window entity with contentData
-│   └── ... (others)
+│ ├── AppEntry.ts # App interface (id, name, icon, fcIcon, dimensions)
+│ ├── IDesktopIcon.ts # Desktop icon entity interface (DesktopIconEntity)
+│ ├── FileNode.ts # File node interface
+│ ├── FolderNode.ts # Folder node interface
+│ ├── FileSystemNode.ts # Base FS node interface
+│ ├── IDesktopState.ts # Complete desktop state
+│ ├── IFileSystem.ts # File system interface
+│ ├── IWindowManager.ts # Window manager interface
+│ ├── IThemeProvider.ts # Theme provider interface
+│ ├── ISettingsState.ts # Settings state (wallpaper, font, theme, custom colors)
+│ ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, MenuBarComponentProps
+│ ├── IAppMenuElement.ts # Menu bar element types
+│ ├── WindowEntity.ts # Window entity with contentData
+│ └── ... (others)
 │
 ├── Styles/
-│   └── variables.css       # Global CSS variables
+│ └── variables.css # Global CSS variables
 │
 ├── Testing/
-│   ├── __mocks__/          # Global mocks
-│   │   ├── framer-motion.mock.tsx
-│   │   ├── i18n.mock.ts    # i18n mock with real translations for tests
-│   │   ├── jsdom-setup.tsx
-│   │   ├── localStorage.mock.ts
-│   │   └── react-rnd.mock.tsx
-│   └── Utils/
-│       ├── makeWindow.ts        # Helper for creating windows in tests
-│       ├── makeWindowInput.ts   # Input for creating windows
-│       ├── makeWindowEntity.ts  # Mock window entity factory
-│       ├── resetDesktopStore.ts # Store reset for tests
-│       ├── launcherHelpers.ts   # E2E helpers for launcher (open, search, openAppFromLauncher)
-│       ├── renderWithMantine.tsx # Render with Mantine provider
-│       ├── renderApp.ts         # Render a full app component with all providers
-│       ├── setupDesktopTest.ts  # Composite test setup (mocks + store reset)
-│       ├── testHelpers.ts       # Store-level test helpers (createTestFileState, etc.)
-│       ├── testFactories.ts     # Factory functions for FileNode, FolderNode, DesktopIconEntity
-│       └── windowHelpers.ts     # Playwright helpers (closeDefaultWelcomeWindow, etc.)
+│ ├── **mocks**/ # Global mocks
+│ │ ├── framer-motion.mock.tsx
+│ │ ├── i18n.mock.ts # i18n mock with real translations for tests
+│ │ ├── jsdom-setup.tsx
+│ │ ├── localStorage.mock.ts
+│ │ └── react-rnd.mock.tsx
+│ └── Utils/
+│ ├── makeWindow.ts # Helper for creating windows in tests
+│ ├── makeWindowInput.ts # Input for creating windows
+│ ├── makeWindowEntity.ts # Mock window entity factory
+│ ├── resetDesktopStore.ts # Store reset for tests
+│ ├── launcherHelpers.ts # E2E helpers for launcher (open, search, openAppFromLauncher)
+│ ├── renderWithMantine.tsx # Render with Mantine provider
+│ ├── renderApp.ts # Render a full app component with all providers
+│ ├── setupDesktopTest.ts # Composite test setup (mocks + store reset)
+│ ├── testHelpers.ts # Store-level test helpers (createTestFileState, etc.)
+│ ├── testFactories.ts # Factory functions for FileNode, FolderNode, DesktopIconEntity
+│ └── windowHelpers.ts # Playwright helpers (closeDefaultWelcomeWindow, etc.)
 │
 ├── Types/
-│   ├── DesktopIconTypes.ts
-│   ├── FileSystemTypes.ts
-│   └── WindowTypes.ts
+│ ├── DesktopIconTypes.ts
+│ ├── FileSystemTypes.ts
+│ └── WindowTypes.ts
 │
 └── Utils/
-    ├── getFileExtension.ts  # Extract file extension
-    ├── sortNodes.ts         # Sort file/folder nodes
-    ├── buildBreadcrumbs.ts  # Build breadcrumb paths
-    ├── getFourRandomColors.ts # Generate random colors
-    ├── getAppIdForMime.ts   # Map MIME types to app IDs
-    ├── hashBlob.ts          # SHA-256 hash for blob deduplication
-    ├── formatBytes.ts       # Format byte sizes (B, KB, MB, GB)
-    ├── getMimeTypeFromExtension.ts # Infer MIME type from file extension
-    ├── getRuntime.ts        # Runtime detection (getRuntime, isDocker, isBrowser, isElectron, isDev)
-    ├── isNewerVersion.ts    # Semver comparison for update detection
-    ├── clearBrowserData.ts  # Clear all browser data (SW, Cache, IndexedDB, localStorage)
-    ├── uuid.ts              # UUID generator (wraps uuid v4)
-    ├── waitForContainer.ts  # Poll for a DOM element to appear by ID
-    └── resetDockerWorkspace.ts # POST /api/fs/reset (Docker only)
+├── getFileExtension.ts # Extract file extension
+├── sortNodes.ts # Sort file/folder nodes
+├── buildBreadcrumbs.ts # Build breadcrumb paths
+├── getFourRandomColors.ts # Generate random colors
+├── getAppIdForMime.ts # Map MIME types to app IDs
+├── hashBlob.ts # SHA-256 hash for blob deduplication
+├── formatBytes.ts # Format byte sizes (B, KB, MB, GB)
+├── getMimeTypeFromExtension.ts # Infer MIME type from file extension
+├── getRuntime.ts # Runtime detection (getRuntime, isDocker, isBrowser, isElectron, isDev)
+├── isNewerVersion.ts # Semver comparison for update detection
+├── clearBrowserData.ts # Clear all browser data (SW, Cache, IndexedDB, localStorage)
+├── uuid.ts # UUID generator (wraps uuid v4)
+├── waitForContainer.ts # Poll for a DOM element to appear by ID
+└── resetDockerWorkspace.ts # POST /api/fs/reset (Docker only)
+
 ```
 
 ## Where to Find Common Things
@@ -274,3 +361,4 @@ Shared/
 ## Next Step
 
 Now that you know where everything is, check out [hooks.md](./hooks.md) to see all available hooks and what each one does.
+```
