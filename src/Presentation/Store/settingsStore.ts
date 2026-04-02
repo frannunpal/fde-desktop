@@ -22,6 +22,10 @@ const persistedMode = (() => {
 })();
 
 const detectBrowserLanguage = (): SupportedLanguage => {
+  // Safe for SSR/Node environments where navigator doesn't exist
+  if (typeof navigator === 'undefined') {
+    return DEFAULT_LANGUAGE;
+  }
   const browserLang = navigator.language.split('-')[0];
   if (SUPPORTED_LANGUAGES.includes(browserLang as SupportedLanguage)) {
     return browserLang as SupportedLanguage;

@@ -57,3 +57,9 @@ storybook-static
 
 dist-apps/
 .playwright-mcp/element-2026-03-28T15-18-18-899Z.png
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.npmrc

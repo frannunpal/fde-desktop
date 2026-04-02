@@ -124,6 +124,9 @@ jobs:
       - name: Run tests
         run: bun run test:unit
 
+      - name: Run package tests
+        run: cd packages/core && bun run test
+
   bump-version:
     needs: test
     runs-on: ubuntu-latest
@@ -352,3 +355,18 @@ jobs:
             release/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+      - name: Create Release on this repo (triggers npm publish)
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ needs.bump-version.outputs.version }}
+          name: FDE Desktop v${{ needs.bump-version.outputs.version }}
+          body: |
+            ## Changes in this release:
+            ${{ needs.bump-version.outputs.changelog }}
+          draft: false
+          prerelease: false
+          files: |
+            release/*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

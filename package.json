@@ -83,7 +83,8 @@
     "seed:test": "bun test docker/seed-workspace.test.ts",
     "test:playwright": "playwright test",
     "test:playwright:local": "playwright test --project=chromium-e2e --project=chromium-accessibility --project=chromium-integration --project=chromium-visual",
-    "test:all": "bun run test:unit && bun run test:docker && bun run test:playwright:local",
+    "test:packages": "cd packages/core && bun run test",
+    "test:all": "bun run test:unit && bun run test:packages && bun run test:docker && bun run test:playwright:local",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "build:electron": "tsc -b && vite build --config vite.config.electron.ts",
@@ -98,7 +99,8 @@
     "docker:dev": "docker compose up dev",
     "docker:prod": "docker compose up prod",
     "docker:build": "docker compose build",
-    "publish": "./scripts/docker-publish.sh",
+    "publish:docker": "./scripts/docker-publish.sh",
+    "publish:npm": "./scripts/publish-npm.sh",
     "sync-version": "node scripts/sync-package-version.js"
   },
   "dependencies": {

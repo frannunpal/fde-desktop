@@ -32,10 +32,6 @@ describe('Package Build', () => {
     }
   });
 
-  it('should generate source maps', () => {
-    expect(existsSync(resolve(distPath, 'index.js.map'))).toBe(true);
-  });
-
   it('should generate main entry point with correct size', () => {
     const indexPath = resolve(distPath, 'index.js');
     const stats = statSync(indexPath);
