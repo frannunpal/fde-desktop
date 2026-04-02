@@ -20,21 +20,11 @@ test.describe('Uploader Visual', () => {
     await openAppFromLauncher(page, 'uploader');
 
     const uploaderWindow = page.locator('[data-testid="window-uploader"]');
-    await expect(uploaderWindow).toBeVisible({ timeout: 5000 });
+    await expect(uploaderWindow).toBeVisible({ timeout: 10000 });
 
-    // Wait for uploader to render
     await page.waitForTimeout(500);
 
-    // Check for upload icon or initial state
-    const uploadIcon = uploaderWindow
-      .locator('[class*="backgroundIcon"]')
-      .or(uploaderWindow.locator('svg').first());
-
-    if (await uploadIcon.isVisible()) {
-      await expect(uploaderWindow).toHaveScreenshot('uploader-initial-icon.png');
-    } else {
-      await expect(uploaderWindow).toHaveScreenshot('uploader-initial.png');
-    }
+    await expect(uploaderWindow).toHaveScreenshot('uploader-initial.png');
   });
 
   test('uploader shows file selection step', async ({ page }) => {

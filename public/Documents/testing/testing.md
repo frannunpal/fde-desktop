@@ -10,6 +10,7 @@ Tests are important. Yeah, I know nobody likes writing them, but this project ha
 | **React Testing Library** | Testing React components                          |
 | **Jest DOM**              | Additional matchers (`toBeInTheDocument()`, etc.) |
 | **jsdom**                 | Browser simulation for tests                      |
+| **Playwright**            | E2E, visual, and accessibility testing            |
 
 ## Test Commands
 
@@ -22,6 +23,21 @@ bun run test:run
 
 # Run tests with coverage
 bun run test:coverage
+
+# Run E2E tests (Playwright)
+bun run test:e2e
+
+# Run visual tests
+bun run test:visual
+
+# Run visual tests with UI
+bun run test:visual:ui
+
+# Update visual snapshots
+bun run test:visual:update
+
+# Run Docker tests
+bun run test:docker
 ```
 
 ## Test File Structure
@@ -600,6 +616,292 @@ Object.defineProperty(window, 'localStorage', { value: localStorageMock });
 
 Run `bun run test:coverage` to see what percentage of the code is tested. The goal is to keep it as high as possible, but prioritize tests for business logic.
 
-## Next Step
+## E2E Tests (Playwright)
 
-You know how to test! Check the main [README](../README.md) or look at [architecture.md](./architecture.md) if you want to remember the overall vision of the project.
+End-to-end tests verify user flows in a real browser. These tests run against `http://localhost:5173` using Playwright.
+
+### Structure
+
+```
+tests/
+├── e2e/                    # End-to-end functional tests
+│   ├── calendar.e2e.spec.ts         # Calendar app
+│   ├── clipboard-operations.e2e.spec.ts  # Clipboard copy/cut/paste
+│   ├── desktop.e2e.spec.ts         # Desktop interactions
+│   ├── desktop-icons.e2e.spec.ts   # Desktop icon behavior
+│   ├── device-info.e2e.spec.ts     # Device info app
+│   ├── dos-emulator.e2e.spec.ts    # DOS emulator
+│   ├── file-management.e2e.spec.ts # File operations (IndexedDB)
+│   ├── image-viewer-zoom.e2e.spec.ts  # Zoom functionality
+│   ├── launcher-folders.e2e.spec.ts   # Launcher folder drag/drop
+│   ├── notes-dirty-state.e2e.spec.ts  # Notes dirty tracking
+│   ├── settings-dirty-state.e2e.spec.ts # Settings dirty tracking
+│   ├── sort-icons.e2e.spec.ts      # Icon sorting
+│   ├── taskbar-context-menu.e2e.spec.ts  # Taskbar right-click menu
+│   ├── uploader.e2e.spec.ts        # Uploader app (IndexedDB)
+│   ├── viewport-resize.e2e.spec.ts # Responsive behavior
+│   ├── welcome-app.e2e.spec.ts     # Welcome app
+│   └── window-management.e2e.spec.ts  # Window operations
+├── docker/                 # Docker-specific tests (requires container)
+│   ├── code-server.docker.spec.ts
+│   ├── file-clipboard.docker.spec.ts
+│   ├── file-management.docker.spec.ts
+│   ├── runtime.docker.spec.ts
+│   └── ...
+├── accessibility/          # Accessibility tests
+│   └── a11y.a11y.spec.ts
+├── integration/            # Integration tests
+│   ├── file-creation.integration.spec.ts
+│   ├── file-save.integration.spec.ts
+│   └── notepad.integration.spec.ts
+└── visual/                 # Visual regression tests
+    ├── apps/
+    │   ├── calendar.visual.spec.ts
+    │   ├── device-info.visual.spec.ts
+    │   ├── menu-edit.visual.spec.ts
+    │   ├── pdf.visual.spec.ts
+    │   └── uploader.visual.spec.ts
+    ├── desktop/
+    └── seo/
+        └── meta-tags.visual.spec.ts
+```
+
+### Running E2E Tests
+
+```bash
+# All E2E tests
+bun run test:e2e
+
+# Specific test file
+bunx playwright test tests/e2e/calendar.e2e.spec.ts
+
+# With UI for debugging
+bunx playwright test --ui
+
+# Single browser
+bunx playwright test --project=chromium
+```
+
+### E2E Test Pattern
+
+```typescript
+import { test, expect } from '@playwright/test';
+
+test.describe('Feature Name', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+  });
+
+  test('should do something', async ({ page }) => {
+    // Arrange
+    const element = page.locator('[aria-label="Test"]');
+
+    // Act
+    await element.click();
+
+    // Assert
+    await expect(element).toBeVisible();
+  });
+});
+```
+
+### Docker vs Web Tests
+
+| Test Type   | Environment            | Filesystem             | Location             |
+| ----------- | ---------------------- | ---------------------- | -------------------- |
+| E2E         | Web (`localhost:5173`) | IndexedDB              | `tests/e2e/`         |
+| Docker      | Docker container       | Server API (`/api/fs`) | `tests/docker/`      |
+| Visual      | Web                    | IndexedDB              | `tests/visual/`      |
+| Integration | Web                    | IndexedDB              | `tests/integration/` |
+
+See [tests/README.md](../../tests/README.md) for full test structure.
+
+## Visual Tests (Playwright Screenshots)
+
+Visual regression tests capture screenshots and compare them against baselines.
+
+### Running Visual Tests
+
+```bash
+# Run visual tests
+bun run test:visual
+
+# Update snapshots after intentional changes
+bun run test:visual:update
+
+# Debug with UI
+bun run test:visual:ui
+```
+
+### Visual Test Pattern
+
+```typescript
+import { test, expect } from '@playwright/test';
+
+test.describe('Component Visual', () => {
+  test('component screenshot', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    const component = page.locator('[data-testid="my-component"]');
+    await expect(component).toHaveScreenshot('my-component.png');
+  });
+
+  test('hover state', async ({ page }) => {
+    await page.goto('/');
+    const button = page.locator('[data-testid="submit-button"]');
+    await button.hover();
+    await expect(button).toHaveScreenshot('submit-button-hover.png');
+  });
+});
+```
+
+### Best Practices for Visual Tests
+
+1. **Use `data-testid`**: Always use test IDs, not CSS selectors
+2. **Wait for stability**: `await page.waitForLoadState('networkidle')`
+3. **Mask dynamic content**: Hide timestamps, dates, random IDs
+4. **Consistent viewport**: Use `viewport: { width: 1280, height: 720 }`
+5. **Update baselines**: After intentional UI changes
+
+```typescript
+// Mask dynamic content
+await expect(page).toHaveScreenshot({
+  mask: [page.locator('[data-testid="timestamp"]'), page.locator('[data-testid="random-id"]')],
+});
+```
+
+### Visual Test Locations
+
+- `tests/visual/apps/` - App-specific visual tests
+- `tests/visual/desktop/` - Desktop layout tests
+- `tests/visual/seo/` - SEO/meta tag tests
+
+## SEO Tests
+
+Tests for SEO-related features: sitemap, robots.txt, and meta tags.
+
+### Tests
+
+| File                                        | Description                                 |
+| ------------------------------------------- | ------------------------------------------- |
+| `tests/e2e/robots.e2e.spec.ts`              | Verifies `/robots.txt` exists and is valid  |
+| `tests/e2e/sitemap.e2e.spec.ts`             | Verifies `/sitemap.xml` exists and is valid |
+| `tests/visual/seo/meta-tags.visual.spec.ts` | Screenshots of rendered meta tags           |
+
+### Prerendering
+
+The build process generates static HTML for SEO:
+
+```bash
+bun run build      # Build React app
+bun run prerender  # Generate static HTML + sitemap
+```
+
+**scripts/prerender.ts**:
+
+- Uses `@prerenderer/prerenderer` with Puppeteer
+- Waits for `prerender-ready` event
+- Generates `sitemap.xml` with lastmod date
+
+### Verifying SEO
+
+```bash
+# Check robots.txt
+curl http://localhost:5173/robots.txt
+
+# Check sitemap
+curl http://localhost:5173/sitemap.xml
+
+# Run SEO tests
+bunx playwright test tests/e2e/robots.e2e.spec.ts
+bunx playwright test tests/e2e/sitemap.e2e.spec.ts
+```
+
+## NPM Package Tests
+
+The `packages/core/` directory has its own test suite for `@frannunpal/fde-core`.
+
+### Structure
+
+```
+packages/core/tests/
+├── apps.test.ts      # Verifies CORE_APPS/EXTRA_APPS exports
+├── build.test.ts     # Verifies build output exists
+└── exports.test.ts   # Verifies all exports work correctly
+```
+
+### Running Package Tests
+
+```bash
+# Run tests from root
+bun run test packages/core/
+
+# Or from packages/core
+cd packages/core && bun test
+```
+
+### What Package Tests Verify
+
+| Test              | Description                                                 |
+| ----------------- | ----------------------------------------------------------- |
+| `apps.test.ts`    | CORE_APPS array is valid, all apps have required properties |
+| `build.test.ts`   | `dist/` directory exists after build                        |
+| `exports.test.ts` | All named exports are accessible and correct type           |
+
+### Pre-publish Checks
+
+The package runs tests before publish:
+
+```json
+{
+  "scripts": {
+    "prepublishOnly": "bun test"
+  }
+}
+```
+
+## Test Helpers
+
+The project provides test utilities in `src/Shared/Testing/`:
+
+### Playwright Helpers
+
+Located in `tests/helpers/`:
+
+```typescript
+// tests/helpers/desktop-helpers.ts
+export async function closeDefaultWelcomeWindow(page: Page) {
+  const closeButton = page.locator('[aria-label="Close window"]').first();
+  await closeButton.click();
+}
+
+// tests/helpers/docker-helpers.ts
+export async function seedTestFile(page: Page, path: string, content: string) {
+  await page.evaluate(
+    async ({ path, content }) => {
+      await window.__FDE_API__.fs.createFile(path, content, null);
+    },
+    { path, content } as const,
+  );
+}
+```
+
+### Unit Test Helpers
+
+Located in `src/Shared/Testing/`:
+
+```typescript
+// Reset store before each test
+import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
+
+// Render with Mantine provider
+import { renderWithMantine } from '@/Shared/Testing/Utils/renderWithMantine';
+
+// Create mock window entity
+import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
+
+// i18n mock with real translations
+import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
+```

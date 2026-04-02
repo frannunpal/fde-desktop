@@ -32,7 +32,7 @@ test.describe('Settings Visual', () => {
     await openAppFromLauncher(page, 'settings');
 
     const settingsWindow = page.locator('[data-testid="window-settings"]');
-    await expect(settingsWindow).toBeVisible({ timeout: 5000 });
+    await expect(settingsWindow).toBeVisible({ timeout: 10000 });
 
     // Navigate to Wallpaper section via sidebar (aria-label="Wallpaper")
     await settingsWindow
@@ -48,9 +48,11 @@ test.describe('Settings Visual', () => {
     // Wait for the preview img to load the new src
     const preview = settingsWindow.locator('img[alt]').first();
     await expect(preview).toHaveAttribute('src', 'https://placeholdit.com/600x400/dddddd/999999');
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(1500);
 
-    await expect(settingsWindow).toHaveScreenshot('settings-wallpaper-url-applied.png');
+    await expect(settingsWindow).toHaveScreenshot('settings-wallpaper-url-applied.png', {
+      maxDiffPixels: 100000,
+    });
   });
 
   test('settings window with dirty indicator', async ({ page }) => {

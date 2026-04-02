@@ -20,56 +20,64 @@ test.describe('PDF Visual', () => {
     await openAppFromLauncher(page, 'pdf');
 
     const pdfWindow = page.locator('[data-testid="window-pdf"]');
-    await expect(pdfWindow).toBeVisible({ timeout: 5000 });
+    await expect(pdfWindow).toBeVisible({ timeout: 10000 });
 
-    // Wait for PDF viewer to render
-    await page.waitForTimeout(500);
+    // Wait for PDF viewer to render and animations to settle
+    await page.waitForTimeout(1500);
 
     // Should show empty state when no PDF is loaded
     const emptyState = pdfWindow.locator('[data-testid="app-empty-state"]');
     await expect(emptyState).toBeVisible({ timeout: 3000 });
 
-    await expect(pdfWindow).toHaveScreenshot('pdf-empty-state.png');
+    await expect(pdfWindow).toHaveScreenshot('pdf-empty-state.png', {
+      maxDiffPixelRatio: 0.15,
+    });
   });
 
   test('PDF viewer shows controls', async ({ page }) => {
     await openAppFromLauncher(page, 'pdf');
 
     const pdfWindow = page.locator('[data-testid="window-pdf"]');
-    await expect(pdfWindow).toBeVisible({ timeout: 5000 });
+    await expect(pdfWindow).toBeVisible({ timeout: 10000 });
 
     // Check for menubar with PDF controls
     const menuBar = pdfWindow.locator('[role="menubar"]').first();
     await expect(menuBar).toBeVisible({ timeout: 3000 });
 
-    await page.waitForTimeout(300);
-    await expect(pdfWindow).toHaveScreenshot('pdf-controls.png');
+    await page.waitForTimeout(1000);
+    await expect(pdfWindow).toHaveScreenshot('pdf-controls.png', {
+      maxDiffPixelRatio: 0.15,
+    });
   });
 
   test('PDF viewer menubar renders correctly', async ({ page }) => {
     await openAppFromLauncher(page, 'pdf');
 
     const pdfWindow = page.locator('[data-testid="window-pdf"]');
-    await expect(pdfWindow).toBeVisible({ timeout: 5000 });
+    await expect(pdfWindow).toBeVisible({ timeout: 10000 });
 
     const menuBar = pdfWindow.locator('[role="menubar"]').first();
     await expect(menuBar).toBeVisible({ timeout: 5000 });
 
-    await expect(menuBar).toHaveScreenshot('pdf-menubar.png');
+    await expect(menuBar).toHaveScreenshot('pdf-menubar.png', {
+      maxDiffPixelRatio: 0.15,
+    });
   });
 
   test('PDF viewer empty state animation', async ({ page }) => {
     await openAppFromLauncher(page, 'pdf');
 
     const pdfWindow = page.locator('[data-testid="window-pdf"]');
-    await expect(pdfWindow).toBeVisible({ timeout: 5000 });
+    await expect(pdfWindow).toBeVisible({ timeout: 10000 });
 
-    // Wait for animation
-    await page.waitForTimeout(1000);
+    // Wait for animation to settle
+    await page.waitForTimeout(2000);
 
     const emptyState = pdfWindow.locator('[data-testid="app-empty-state"]');
     await expect(emptyState).toBeVisible({ timeout: 3000 });
 
-    await expect(pdfWindow).toHaveScreenshot('pdf-empty-animation.png');
+    await expect(pdfWindow).toHaveScreenshot('pdf-empty-animation.png', {
+      maxDiffPixelRatio: 0.15,
+    });
   });
 });

@@ -20,39 +20,36 @@ test.describe('Device Info Visual', () => {
     await openAppFromLauncher(page, 'device-info');
 
     const deviceInfoWindow = page.locator('[data-testid="window-device-info"]');
-    await expect(deviceInfoWindow).toBeVisible({ timeout: 5000 });
+    await expect(deviceInfoWindow).toBeVisible({ timeout: 10000 });
 
-    // Wait for device info to load
     await page.waitForTimeout(500);
 
     await expect(deviceInfoWindow).toHaveScreenshot('device-info-window.png');
   });
 
-  test('device info shows hardware section', async ({ page }) => {
+  test('device info shows runtime environment section', async ({ page }) => {
     await openAppFromLauncher(page, 'device-info');
 
     const deviceInfoWindow = page.locator('[data-testid="window-device-info"]');
-    await expect(deviceInfoWindow).toBeVisible({ timeout: 5000 });
+    await expect(deviceInfoWindow).toBeVisible({ timeout: 10000 });
 
-    // Check for Hardware section
-    const hardwareHeading = deviceInfoWindow.getByText(/hardware/i);
-    await expect(hardwareHeading).toBeVisible({ timeout: 3000 });
+    const runtimeHeading = deviceInfoWindow.getByText(/runtime environment/i);
+    await expect(runtimeHeading).toBeVisible({ timeout: 3000 });
 
     await page.waitForTimeout(300);
-    await expect(deviceInfoWindow).toHaveScreenshot('device-info-hardware.png');
+    await expect(deviceInfoWindow).toHaveScreenshot('device-info-runtime.png');
   });
 
-  test('device info shows software section', async ({ page }) => {
+  test('device info shows device detection section', async ({ page }) => {
     await openAppFromLauncher(page, 'device-info');
 
     const deviceInfoWindow = page.locator('[data-testid="window-device-info"]');
-    await expect(deviceInfoWindow).toBeVisible({ timeout: 5000 });
+    await expect(deviceInfoWindow).toBeVisible({ timeout: 10000 });
 
-    // Check for Software section
-    const softwareHeading = deviceInfoWindow.getByText(/software/i);
-    await expect(softwareHeading).toBeVisible({ timeout: 3000 });
+    const deviceHeading = deviceInfoWindow.getByText(/device detection/i);
+    await expect(deviceHeading).toBeVisible({ timeout: 3000 });
 
     await page.waitForTimeout(300);
-    await expect(deviceInfoWindow).toHaveScreenshot('device-info-software.png');
+    await expect(deviceInfoWindow).toHaveScreenshot('device-info-detection.png');
   });
 });

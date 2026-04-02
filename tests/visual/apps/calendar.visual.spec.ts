@@ -34,12 +34,10 @@ test.describe('Calendar Visual', () => {
     const calendarWindow = page.locator('[data-testid="window-calendar"]');
     await expect(calendarWindow).toBeVisible({ timeout: 5000 });
 
-    // Check navigation buttons
-    const prevButton = calendarWindow.getByLabel(/previous/i);
-    const nextButton = calendarWindow.getByLabel(/next/i);
-
-    await expect(prevButton).toBeVisible();
-    await expect(nextButton).toBeVisible();
+    // Mantine Calendar has navigation buttons as part of the header
+    // Check for month/year button (e.g., "April 2026") - use first() to avoid strict mode
+    const monthYearButton = calendarWindow.getByRole('button', { name: /\w+ \d{4}/ }).first();
+    await expect(monthYearButton).toBeVisible();
 
     await page.waitForTimeout(300);
     await expect(calendarWindow).toHaveScreenshot('calendar-navigation.png');

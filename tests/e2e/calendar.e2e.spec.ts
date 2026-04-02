@@ -105,44 +105,22 @@ test.describe('Calendar App E2E', () => {
 
     await page.waitForTimeout(500);
 
-    // Look for day names in various formats (flexible matching)
-    // Try to find any day-related content
-    const dayPatterns = [
-      'Mon',
-      'Tue',
-      'Wed',
-      'Thu',
-      'Fri',
-      'Sat',
-      'Sun',
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-      'L',
-      'M',
-      'X',
-      'J',
-      'V',
-      'S',
-      'D',
-    ]; // Spanish initials
+    // Mantine Calendar shows days as "Mo Tu We Th Fr Sa Su"
+    const dayPatterns = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
     let foundDays = 0;
     for (const pattern of dayPatterns) {
-      const elements = calendarWindow.getByText(new RegExp(`^${pattern}$`, 'i'));
+      const elements = calendarWindow.getByRole('columnheader', {
+        name: new RegExp(`^${pattern}$`, 'i'),
+      });
       const count = await elements.count();
       if (count > 0) {
         foundDays += count;
       }
     }
 
-    // If we found at least 3 day references, the calendar is rendering days
-    // This is a more flexible check that works across locales
-    expect(foundDays).toBeGreaterThanOrEqual(3);
+    // Should find all 7 day headers
+    expect(foundDays).toBeGreaterThanOrEqual(7);
   });
 
   test('window can be closed', async ({ page }) => {
