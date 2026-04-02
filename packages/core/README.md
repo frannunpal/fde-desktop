@@ -169,4 +169,4 @@ For UI components, refer to the source code at:
 
 ## License
 
-MIT
+APACHE Version 2.0
