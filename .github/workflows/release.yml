@@ -151,6 +151,14 @@ jobs:
           TAG=$(git describe --tags --abbrev=0 HEAD 2>/dev/null || echo "")
           echo "tag=$TAG" >> $GITHUB_OUTPUT
 
+      - name: Get existing releases from deploy repo
+        id: existing_releases
+        run: |
+          RELEASES=$(gh release list --repo frannunpal/frannunpal.github.io --limit 50 --json tagName --jq '.[].tagName' | tr '\n' ',' | sed 's/,$//')
+          echo "releases=$RELEASES" >> $GITHUB_OUTPUT
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
       - name: Generate changelog
         id: changelog
         run: |
@@ -171,8 +179,21 @@ jobs:
           major=$(echo "$old_version" | cut -d. -f1)
           minor=$(echo "$old_version" | cut -d. -f2)
           patch=$(echo "$old_version" | cut -d. -f3)
+
+          # Get existing releases
+          EXISTING="${{ steps.existing_releases.outputs.releases }}"
+
+          # Keep bumping until we find a version that doesn't exist
           new_patch=$((patch + 1))
           new_version="$major.$minor.$new_patch"
+
+          while echo "$EXISTING" | grep -q "v$new_version"; do
+            echo "Version v$new_version already exists, bumping again..."
+            new_patch=$((new_patch + 1))
+            new_version="$major.$minor.$new_patch"
+          done
+
+          echo "Selected version: v$new_version"
           sed -i "s/\"version\": \"$old_version\"/\"version\": \"$new_version\"/" package.json
           echo "new_version=$new_version" >> $GITHUB_OUTPUT
 
@@ -292,7 +313,7 @@ jobs:
           retention-days: 7
 
   create-release:
-    needs: [bump-version, build-electron]
+    needs: [bump-version, build-electron, create-tag]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -305,6 +326,16 @@ jobs:
         with:
           path: release
           merge-multiple: true
+
+      - name: Delete existing release if present
+        run: |
+          VERSION="${{ needs.bump-version.outputs.version }}"
+          if gh release view "v$VERSION" --repo frannunpal/frannunpal.github.io >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists, deleting it..."
+            gh release delete "v$VERSION" --repo frannunpal/frannunpal.github.io --yes
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 
       - name: Create Release on public repo
         uses: softprops/action-gh-release@v1
