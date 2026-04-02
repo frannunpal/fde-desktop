@@ -411,12 +411,12 @@ const { activeItem, overTarget } = useDragDropState();
 
 ---
 
-### useFranApi
+### useFdeApi
 
 Returns the `__FDE_API__` interface for dynamic apps. Provides access to desktop functionality like `openApp`, `closeWindow`, `showNotification`, etc.
 
 ```typescript
-const api = useFranApi();
+const api = useFdeApi();
 
 if (api) {
   api.openApp('files');
@@ -426,7 +426,7 @@ if (api) {
 
 Returns `null` if the API hasn't been initialized (non-Docker environments).
 
-**Location**: `src/Presentation/Hooks/useFranApi.ts`
+**Location**: `src/Presentation/Hooks/useFdeApi.ts`
 
 ---
 
@@ -504,6 +504,50 @@ Used by Settings app to download custom fonts.
 ---
 
 ### useAnimationDuration
+
+Returns animation duration based on user preferences (for reduced motion support).
+
+```typescript
+const duration = useAnimationDuration(); // Returns milliseconds
+```
+
+Respects `prefers-reduced-motion` media query.
+
+**Location**: `src/Presentation/Hooks/useAnimationDuration.ts`
+
+---
+
+### useCustomAppHMR
+
+Hot Module Replacement for custom apps in Docker mode. Listens for WebSocket messages from the server and triggers app reloads when custom apps change.
+
+```typescript
+// Automatically connects in Docker mode
+// Handles reload, app-registered, app-unregistered events
+useCustomAppHMR();
+```
+
+Used internally by `CustomAppLoader` to handle custom app hot reloading.
+
+**Location**: `src/Shared/Hooks/useCustomAppHMR.ts`
+
+---
+
+### useMenuBarUtils
+
+Utility functions for menu bar handling. Provides helper functions used by menu bar builders.
+
+```typescript
+const { buildMenuStructure, handleMenuAction } = useMenuBarUtils();
+```
+
+Used by apps with complex menu structures.
+
+**Location**: `src/Shared/Hooks/useMenuBarUtils.ts`
+
+---
+
+### Related Stores
 
 Returns animation duration based on user preferences (for reduced motion support).
 

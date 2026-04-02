@@ -821,7 +821,7 @@ bunx playwright test tests/e2e/sitemap.e2e.spec.ts
 
 ## NPM Package Tests
 
-The `packages/core/` directory has its own test suite for `@frannunpal/fde-core`.
+The `packages/core/` directory has its own test suite for `@fde-desktop/fde-core`.
 
 ### Structure
 

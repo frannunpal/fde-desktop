@@ -8,10 +8,11 @@ This directory contains comprehensive documentation for the fde-desktop project.
 | -------------------------------------------- | ------------------------------------------------------------------------------- |
 | [architecture.md](./architecture.md)         | Complete architecture overview: layers, components, data flow, state management |
 | [folder-structure.md](./folder-structure.md) | How the code is organized on disk                                               |
+| [server-api.md](./server-api.md)           | Server API reference (Docker mode)                                              |
 | [hooks.md](./hooks.md)                       | Custom React hooks reference                                                    |
 | [i18n.md](./i18n.md)                         | Internationalization setup and usage                                            |
 | [runtime-flags.md](./runtime-flags.md)       | Runtime detection flags (`__FDE_IN_DOCKER__`, `__IS_DEV__`)                     |
-| [npm-package.md](./npm-package.md)           | Using `@frannunpal/fde-core` package in your own projects                       |
+| [npm-package.md](./npm-package.md)           | Using `@fde-desktop/fde-core` package in your own projects                       |
 
 ## Docker & Deployment
 

@@ -1,11 +1,11 @@
 # NPM Package Integration Guide
 
-This guide explains how to use `@frannunpal/fde-core` to build your own desktop environment application.
+This guide explains how to use `@fde-desktop/fde-core` to build your own desktop environment application.
 
 ## Installation
 
 ```bash
-npm install @frannunpal/fde-core react react-dom
+npm install @fde-desktop/fde-core react react-dom
 ```
 
 ## Quick Start
@@ -13,7 +13,7 @@ npm install @frannunpal/fde-core react react-dom
 ### 1. Install Dependencies
 
 ```bash
-npm install @frannunpal/fde-core react react-dom zustand @mantine/core @mantine/hooks framer-motion
+npm install @fde-desktop/fde-core react react-dom zustand @mantine/core @mantine/hooks framer-motion
 ```
 
 ### 2. Import Styles
@@ -33,7 +33,7 @@ import {
   useOpenApp,
   createWindow,
   createDesktopIcon,
-} from '@frannunpal/fde-core';
+} from '@fde-desktop/fde-core';
 
 function App() {
   const { windows, openWindow } = useDesktopStore();
@@ -59,7 +59,7 @@ function App() {
 The package exports `CORE_APPS` - an array of desktop applications:
 
 ```typescript
-import { CORE_APPS, FilesApp, SettingsApp } from '@frannunpal/fde-core';
+import { CORE_APPS, FilesApp, SettingsApp } from '@fde-desktop/fde-core';
 
 // Use individual apps
 console.log(FilesApp.id); // 'files'
@@ -76,7 +76,7 @@ CORE_APPS.forEach(app => {
 Access desktop state via stores:
 
 ```typescript
-import { useDesktopStore, useSettingsStore, useCustomAppStore } from '@frannunpal/fde-core';
+import { useDesktopStore, useSettingsStore, useCustomAppStore } from '@fde-desktop/fde-core';
 
 // Desktop state
 const { windows, openWindow, closeWindow, icons, fsNodes } = useDesktopStore();
@@ -93,7 +93,7 @@ const { customApps, registerApp } = useCustomAppStore();
 Detect the current runtime environment:
 
 ```typescript
-import { getRuntime, isDocker, isBrowser, isElectron, isDev } from '@frannunpal/fde-core';
+import { getRuntime, isDocker, isBrowser, isElectron, isDev } from '@fde-desktop/fde-core';
 
 if (isDocker()) {
   // Docker-specific logic
@@ -115,7 +115,7 @@ if (isElectron()) {
 The package provides file system adapters:
 
 ```typescript
-import { IndexedDBFileSystem, DockerFileSystemAdapter } from '@frannunpal/fde-core';
+import { IndexedDBFileSystem, DockerFileSystemAdapter } from '@fde-desktop/fde-core';
 
 // IndexedDB (browser-only)
 const fs = new IndexedDBFileSystem();
@@ -130,7 +130,7 @@ const dockerFs = new DockerFileSystemAdapter();
 Define your own apps:
 
 ```typescript
-import type { AppEntry } from '@frannunpal/fde-core';
+import type { AppEntry } from '@fde-desktop/fde-core';
 
 const MyCustomApp: AppEntry = {
   id: 'my-app',
@@ -156,7 +156,7 @@ import type {
   DesktopIconInput,
   IFileSystem,
   AppRegistration,
-} from '@frannunpal/fde-core';
+} from '@fde-desktop/fde-core';
 ```
 
 ## UI Components
@@ -189,7 +189,7 @@ import {
   useDeviceDetection, // Device info
   useDownload, // File download
   useCustomAppHMR, // Hot module replacement (dev)
-} from '@frannunpal/fde-core';
+} from '@fde-desktop/fde-core';
 ```
 
 ## Domain Entities
@@ -197,7 +197,7 @@ import {
 Use entity factories:
 
 ```typescript
-import { createWindow, createDesktopIcon, createLauncherFolder } from '@frannunpal/fde-core';
+import { createWindow, createDesktopIcon, createLauncherFolder } from '@fde-desktop/fde-core';
 
 const window = createWindow({
   title: 'My Window',
@@ -230,7 +230,7 @@ import {
   DEFAULT_VIEWPORT_WIDTH,
   DEFAULT_VIEWPORT_HEIGHT,
   ANIMATION_DURATION,
-} from '@frannunpal/fde-core';
+} from '@fde-desktop/fde-core';
 ```
 
 ## i18n
@@ -238,7 +238,7 @@ import {
 The package includes i18n setup:
 
 ```typescript
-import { i18n } from '@frannunpal/fde-core';
+import { i18n } from '@fde-desktop/fde-core';
 
 // Use with react-i18next
 import { useTranslation } from 'react-i18next';
@@ -263,7 +263,7 @@ import {
   buildBreadcrumbs, // Build breadcrumb path
   isNewerVersion, // Compare version strings
   clearBrowserData, // Clear browser storage
-} from '@frannunpal/fde-core';
+} from '@fde-desktop/fde-core';
 ```
 
 ## Docker Integration
@@ -271,7 +271,7 @@ import {
 For Docker-based deployments:
 
 ```typescript
-import { DockerFileSystemAdapter, FdeApiAdapter, useCustomAppHMR } from '@frannunpal/fde-core';
+import { DockerFileSystemAdapter, FdeApiAdapter, useCustomAppHMR } from '@fde-desktop/fde-core';
 
 // Initialize FDE API
 const api = FdeApiAdapter;

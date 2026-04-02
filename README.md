@@ -42,11 +42,11 @@ I picked these tools because I've never used many of them before and they don't 
 
 | What              | Why                                                    |
 | ----------------- | ------------------------------------------------------ |
-| **React 18**      | I know it, it works                                    |
+| **React 19**      | Latest React with improved concurrent features         |
 | **TypeScript**    | Window state is complex—types catch bugs               |
 | **react-rnd**     | 170k downloads/week, handles the hard drag/resize math |
 | **Zustand**       | State management without the boilerplate               |
-| **Mantine**       | Good-looking components out of the box                 |
+| **Mantine v9**    | Good-looking components out of the box                 |
 | **Framer Motion** | Animations that don't tank performance                 |
 
 ## Architecture

@@ -59,6 +59,25 @@ function copyDocsPlugin() {
       }
 
       copyMdRecursive(docsDir, destDir);
+
+      // Copy README.md and wallpaper-open.png to dist root for GitHub Pages
+      const distRoot = resolve(__dirname, 'dist');
+      const readmeSrc = resolve(__dirname, 'README.md');
+      const readmeDest = resolve(distRoot, 'README.md');
+      const wallpaperSrc = resolve(__dirname, 'wallpaper-open.png');
+      const wallpaperDest = resolve(distRoot, 'wallpaper-open.png');
+      const dockerComposeSrc = resolve(__dirname, 'docker-compose.ghcr.yml');
+      const dockerComposeDest = resolve(distRoot, 'docker-compose.yml');
+
+      if (existsSync(readmeSrc)) {
+        copyFileSync(readmeSrc, readmeDest);
+      }
+      if (existsSync(wallpaperSrc)) {
+        copyFileSync(wallpaperSrc, wallpaperDest);
+      }
+      if (existsSync(dockerComposeSrc)) {
+        copyFileSync(dockerComposeSrc, dockerComposeDest);
+      }
     },
   };
 }

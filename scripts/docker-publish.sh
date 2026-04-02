@@ -4,8 +4,8 @@
 
 set -e
 
-IMAGE_REGISTRY="ghcr.io/frannunpal/fde-desktop"
-LOCAL_IMAGE="fde-desktop-prod"
+IMAGE_PRIVATE="ghcr.io/frannunpal/fde-desktop"
+IMAGE_PUBLIC="ghcr.io/frannunpal/fran-desktop"
 GH_USER="frannunpal"
 
 echo "============================================"
@@ -103,32 +103,13 @@ else
     fi
 fi
 
-# Step 2: Build production image (multi-arch)
+# Step 2: Build production image
 echo ""
-echo "Step 2: Building production image (multi-arch: linux/amd64, linux/arm64)..."
-echo "Building with USER_ID=$(id -u) GROUP_ID=$(id -g)..."
-
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
-  --build-arg USER_ID=$(id -u) \
-  --build-arg GROUP_ID=$(id -g) \
-  --target production \
-  -t "$LOCAL_IMAGE" \
-  --load \
-  .
-
-if [ $? -ne 0 ]; then
-    echo "Error: Build failed"
-    exit 1
-fi
-
-echo "Build completed successfully!"
-
-# Step 3: Ask for tag
-echo ""
-echo "Step 3: Tag selection"
+echo "Step 2: Build and push"
 echo "----------------------"
-echo "Image will be published as: $IMAGE_REGISTRY:<tag>"
+echo "Images will be published as:"
+echo "  - $IMAGE_PRIVATE:<tag>"
+echo "  - $IMAGE_PUBLIC:<tag>"
 echo ""
 echo "Examples: latest, v0.2.0, v0.2.0-rc1, 2024-01-15"
 echo ""
@@ -145,25 +126,53 @@ if ! [[ "$TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
     exit 1
 fi
 
-# Step 4: Tag the image
-FULL_IMAGE_NAME="$IMAGE_REGISTRY:$TAG"
+PRIVATE_IMAGE="$IMAGE_PRIVATE:$TAG"
+PUBLIC_IMAGE="$IMAGE_PUBLIC:$TAG"
+
 echo ""
-echo "Step 4: Tagging image..."
-echo "Tagging $LOCAL_IMAGE as $FULL_IMAGE_NAME"
-docker tag "$LOCAL_IMAGE" "$FULL_IMAGE_NAME"
+echo "Building $PRIVATE_IMAGE..."
+
+docker build \
+  --build-arg USER_ID=$(id -u) \
+  --build-arg GROUP_ID=$(id -g) \
+  --target production \
+  -f docker/Dockerfile \
+  -t "$PRIVATE_IMAGE" \
+  .
 
 if [ $? -ne 0 ]; then
-    echo "Error: Tagging failed"
+    echo "Error: Build failed"
     exit 1
 fi
 
-# Step 5: Push to ghcr.io
+# Rebuild public image with label pointing to public repo
 echo ""
-echo "Step 5: Pushing to GitHub Container Registry..."
-docker push "$FULL_IMAGE_NAME"
+echo "Building $PUBLIC_IMAGE..."
+
+docker build \
+  --build-arg USER_ID=$(id -u) \
+  --build-arg GROUP_ID=$(id -g) \
+  --target production \
+  -f docker/Dockerfile \
+  --label "org.opencontainers.image.source=https://github.com/frannunpal/frannunpal.github.io" \
+  -t "$PUBLIC_IMAGE" \
+  .
+
+echo ""
+echo "Pushing $PRIVATE_IMAGE..."
+docker push "$PRIVATE_IMAGE"
 
 if [ $? -ne 0 ]; then
-    echo "Error: Push failed"
+    echo "Error: Push to $PRIVATE_IMAGE failed"
+    exit 1
+fi
+
+echo ""
+echo "Pushing $PUBLIC_IMAGE..."
+docker push "$PUBLIC_IMAGE"
+
+if [ $? -ne 0 ]; then
+    echo "Error: Push to $PUBLIC_IMAGE failed"
     exit 1
 fi
 
@@ -172,8 +181,10 @@ echo "============================================"
 echo "  Successfully published!"
 echo "============================================"
 echo ""
-echo "Image: $FULL_IMAGE_NAME"
+echo "Private: $PRIVATE_IMAGE"
+echo "Public:  $PUBLIC_IMAGE"
 echo ""
-echo "View your package at:"
-echo "https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop"
+echo "View packages at:"
+echo "  https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop"
+echo "  https://github.com/frannunpal/frannunpal.github.io/pkgs/container/fran-desktop"
 echo ""

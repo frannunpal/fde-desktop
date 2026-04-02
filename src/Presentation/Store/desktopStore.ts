@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { WindowManagerAdapter } from '@infrastructure/Adapters/WindowManagerAdapter';
 import { IndexedDBFileSystem } from '@infrastructure/Adapters/IndexedDBFileSystem';
 import { DockerFileSystemAdapter } from '@infrastructure/Adapters/DockerFileSystemAdapter';
-import { isDocker } from '@shared/Utils/getRuntime';
+import { isDocker, isBrowser } from '@shared/Utils/getRuntime';
 import { createDesktopIcon } from '@domain/Entities/DesktopIcon';
 import {
   createLauncherFolder,
@@ -288,32 +288,35 @@ export const useDesktopStore = create<DesktopState>()(
             isFsReady: true,
           });
 
-          // Load custom apps manifest first
-          let customAppsData: Awaited<ReturnType<typeof fetchAppManifest>> = null;
-          try {
-            customAppsData = await fetchAppManifest();
-            if (customAppsData?.apps?.length) {
-              set({ customApps: customAppsData.apps });
-              for (const app of customAppsData.apps) {
-                useCustomAppStore.getState().registerApp(app);
+          // Load custom apps manifest (Docker only — not available on static web hosts)
+          if (!isBrowser()) {
+            let customAppsData: Awaited<ReturnType<typeof fetchAppManifest>> = null;
+            try {
+              customAppsData = await fetchAppManifest();
+              if (customAppsData?.apps?.length) {
+                set({ customApps: customAppsData.apps });
+                for (const app of customAppsData.apps) {
+                  useCustomAppStore.getState().registerApp(app);
+                }
               }
-            }
 
-            // Prune stale custom app icons (apps no longer in the manifest)
-            const serverAppIds = new Set(customAppsData?.apps?.map(a => a.id) ?? []);
-            const staleAppIds = get()
-              .icons.filter(
-                ic => ic.appId && !APPS.find(a => a.id === ic.appId) && !serverAppIds.has(ic.appId),
-              )
-              .map(ic => ic.appId!);
-            if (staleAppIds.length > 0) {
-              set(state => ({
-                icons: state.icons.filter(ic => !staleAppIds.includes(ic.appId!)),
-                customApps: state.customApps.filter(a => !staleAppIds.includes(a.id)),
-              }));
+              // Prune stale custom app icons (apps no longer in the manifest)
+              const serverAppIds = new Set(customAppsData?.apps?.map(a => a.id) ?? []);
+              const staleAppIds = get()
+                .icons.filter(
+                  ic =>
+                    ic.appId && !APPS.find(a => a.id === ic.appId) && !serverAppIds.has(ic.appId),
+                )
+                .map(ic => ic.appId!);
+              if (staleAppIds.length > 0) {
+                set(state => ({
+                  icons: state.icons.filter(ic => !staleAppIds.includes(ic.appId!)),
+                  customApps: state.customApps.filter(a => !staleAppIds.includes(a.id)),
+                }));
+              }
+            } catch (error) {
+              console.warn('[DesktopStore] Failed to load custom apps manifest:', error);
             }
-          } catch (error) {
-            console.warn('[DesktopStore] Failed to load custom apps manifest:', error);
           }
 
           // Seed app icons first so file icons don't overlap them (reverse alphabetical order)
@@ -331,17 +334,20 @@ export const useDesktopStore = create<DesktopState>()(
             }
           }
 
-          // Add custom app icons to desktop
-          if (customAppsData?.apps?.length) {
-            for (const app of customAppsData.apps) {
-              if (!get().icons.some(ic => ic.appId === app.id)) {
-                set({
-                  icons: appendDesktopIcon(
-                    get().icons,
-                    { name: app.name, icon: app.icon, appId: app.id },
-                    get().viewportHeight,
-                  ),
-                });
+          // Add custom app icons to desktop (Docker only)
+          if (!isBrowser()) {
+            const customApps = get().customApps;
+            if (customApps.length) {
+              for (const app of customApps) {
+                if (!get().icons.some(ic => ic.appId === app.id)) {
+                  set({
+                    icons: appendDesktopIcon(
+                      get().icons,
+                      { name: app.name, icon: app.icon, appId: app.id },
+                      get().viewportHeight,
+                    ),
+                  });
+                }
               }
             }
           }

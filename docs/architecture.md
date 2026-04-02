@@ -50,13 +50,45 @@ The use cases were intentionally removed as they added unnecessary indirection. 
 
 The adapters that connect the real world with our logic:
 
+**Adapters:**
 - **WindowManagerAdapter.ts**: Implements `IWindowManager`. Manages the entire window lifecycle (open, close, minimize, maximize, focus, move, resize). Also handles the z-index strategy with alwaysOnTop.
 - **IndexedDBFileSystem.ts**: Implements `IFileSystem`. Persists the file system and file blobs to IndexedDB. Supports seeding from a manifest, SHA-256 hash-based blob deduplication, and automatic migration from legacy localStorage data.
 - **IndexedDBBlobStore.ts**: Low-level blob storage module. Handles raw `save()`, `load()`, `remove()`, `toBlobUrl()` operations on a dedicated IndexedDB database (`fde-desktop-blobs`). Files stored here are referenced via the `idb://` URL scheme.
 - **LocalStorageFileSystem.ts**: Legacy `IFileSystem` implementation. Kept for backward compatibility — new installations use `IndexedDBFileSystem` by default.
 - **DefaultThemeProvider.ts**: Implements `IThemeProvider`. Manages light/dark themes.
 - **MantineThemeAdapter.ts**: Converts our custom Theme object to the format Mantine expects.
+- **FdeApiAdapter.ts**: Provides the `__FDE_API__` interface for custom apps. Exposes window management, notifications, file system, and event APIs.
 - **i18n.ts**: Internationalization configuration using react-i18next. Supports English and Spanish with automatic language detection.
+
+**Loaders:**
+- **jsDosLoader.ts**: Loads DOS game bundles for the DOS emulator app.
+
+**Migration:**
+- **migrateStorage.ts**: Handles migration of storage data between versions (e.g., localStorage to IndexedDB).
+
+### Server Layer (`src/Server/`)
+
+Bun server for Docker mode. Handles API requests and WebSocket connections for file system operations, terminal PTY, and hot module replacement.
+
+**Entry Point:**
+- **index.ts**: Main server using `Bun.serve()`. Routes requests to appropriate handlers.
+
+**Routes:**
+- **fs.ts**: REST API for file system operations (`GET/POST/DELETE /api/fs/*`). Binds `WORKSPACE_PATH` for Docker workspace.
+- **fsWatcher.ts**: File watcher for custom app HMR. Monitors `apps/` directory for changes.
+- **pty.ts**: WebSocket handler for terminal PTY. Provides shell access in Docker mode.
+- **hmr.ts**: WebSocket handler for hot module replacement. Notifies connected clients when custom apps change.
+- **codeServer.ts**: Manages code-server processes for the CodeServer app.
+
+**API Endpoints:**
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/fs/*` | GET/POST/DELETE | File system operations |
+| `/api/runtime` | GET | Runtime info (docker, workspace, version) |
+| `/api/shell` | GET | Available shells |
+| `/api/pty` | WebSocket | Terminal PTY |
+| `/api/hmr` | WebSocket | Hot reload for custom apps |
 
 ### Presentation Layer (`src/Presentation/`)
 
@@ -71,10 +103,31 @@ This is where all the React stuff lives:
     - **AppReadyContext.tsx**: React context for app-window communication
     - **useAppReady.ts**: Hook to access notifyReady and getContentData from context
   - **DesktopIcon/**: Icons on the desktop that open apps
+  - **PortraitWarning/**: Warning overlay for portrait orientation on mobile devices
   - **Apps/**: Built-in applications (Welcome, Files, Terminal, Settings, Notes/Notepad, PDF Viewer, Image Viewer, Calendar, Storybook, Uploader, DOS Emulator, MenuEdit, CodeServer)
-  - **Shared/**: Reusable components (AppIcon, FilePickerApp, CreateItemApp, CollapsibleSection, etc.)
+  - **Shared/**: Reusable components
+    - **AppIcon/**: App icon component
+    - **AppLoading/**: Loading spinner for lazy-loaded apps
+    - **AppEmptyState/**: Empty state component for apps
+    - **BiIcon/**: BoxIcons loader component
+    - **VscIcon/**: VSCode icon wrapper component
+    - **CollapsibleSection/**: Collapsible folder/app sections
+    - **ColorPicker/**, **IconColorPicker/**: Color picker components
+    - **CreateItemApp/**: Create files/folders modal
+    - **DirtyIndicator/**: Unsaved changes indicator
+    - **DownloadProgress/**: Download progress component
+    - **ExternalLinkApp/**: Reusable external link app component
+    - **FilePickerApp/**, **FolderPicker/**: File picker and folder picker modals
+    - **LanguageFlag/**: SVG flag components for language selection
+    - **SettingsSection/**: Reusable settings section wrapper
+    - **CustomAppLoader/**: Dynamic app loader with error and offline states
+      - **CustomAppLoader.tsx**: Main loader component
+      - **CustomAppLoadingScreen.tsx**: Loading screen
+      - **CustomAppNotSupported.tsx**: Not supported message
+      - **CustomAppOffline.tsx**: Offline message
 - **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useFiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppUpdate, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop, useFdeApi, useJsDos, useDeviceDetection, useAdaptiveDimensions, useTaskbarContextMenu, useFontDownload, useAnimationDuration)
-- **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts)
+- **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts, customAppStore.ts)
+- **Utils/**: Presentation utilities
 
 ### Shared Layer (`src/Shared/`)
 
@@ -223,6 +276,19 @@ Handles close confirmation dialogs:
 
 - **isModalOpen**: Whether a close confirmation modal is displayed
 - **setIsModalOpen**: Toggle modal visibility
+
+### customAppStore (`src/Presentation/Store/customAppStore.ts`)
+
+Manages custom (dynamic) apps in Docker mode:
+
+- **customApps**: Array of loaded custom app manifests
+- **isLoading**: Loading state for custom apps
+- **error**: Error state if loading fails
+- **loadCustomApps**: Load custom app manifests from server
+- **registerApp**: Register a new custom app
+- **unregisterApp**: Remove a custom app
+
+Used by `CustomAppLoader` and `useCustomAppHMR` to manage dynamic apps.
 
 ### AppTempMemory (`src/Presentation/Store/AppTempMemory.ts`)
 
@@ -468,13 +534,13 @@ Current app lineup:
 
 ## NPM Package Structure
 
-The project exports core functionality as `@frannunpal/fde-core`, allowing others to build their own desktop environments.
+The project exports core functionality as `@fde-desktop/fde-core`, allowing others to build their own desktop environments.
 
 ### Package Location
 
 ```
 packages/
-└── core/                    # @frannunpal/fde-core
+└── core/                    # @fde-desktop/fde-core
     ├── package.json         # Package definition
     ├── src/
     │   ├── apps/            # CORE_APPS exports
@@ -499,12 +565,12 @@ The package splits apps into two categories:
 
 | Category       | Apps                                                                                 | Availability                             |
 | -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------- |
-| **CORE_APPS**  | Files, Settings, Notepad, ImageViewer, PDF, Uploader, MenuEdit, DeviceInfo, Calendar | Exported in `@frannunpal/fde-core`       |
+| **CORE_APPS**  | Files, Settings, Notepad, ImageViewer, PDF, Uploader, MenuEdit, DeviceInfo, Calendar | Exported in `@fde-desktop/fde-core`       |
 | **EXTRA_APPS** | Welcome, Storybook, Linkedin, Github, Terminal, CodeServer, DosEmulator, Doom        | Host app only (depends on static assets) |
 
 ```typescript
-// From @frannunpal/fde-core
-import { CORE_APPS, CORE_APP_IDS } from '@frannunpal/fde-core';
+// From @fde-desktop/fde-core
+import { CORE_APPS, CORE_APP_IDS } from '@fde-desktop/fde-core';
 
 // From host app (src/Shared/Constants)
 import { EXTRA_APPS, EXTRA_APP_IDS } from '@/Shared/Constants/extraApps';

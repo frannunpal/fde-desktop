@@ -13,15 +13,19 @@ src/
 │   ├── Hooks/            # Custom hooks
 │   ├── Store/            # Zustand store
 │   └── Utils/            # Presentation utilities
+├── Server/               # Bun server (Docker mode)
+│   ├── index.ts          # Server entry point
+│   └── routes/           # API routes (fs, pty, hmr, codeServer)
 ├── Shared/                # Shared code
 │   ├── Constants/         # Global constants
+│   ├── Hooks/            # Shared hooks (useCustomAppHMR, useMenuBarUtils)
 │   ├── Interfaces/        # TypeScript contracts
 │   ├── Styles/           # Global CSS
 │   ├── Testing/          # Test utilities
 │   ├── Types/            # Utility types
 │   └── Utils/            # Utility functions
 ├── packages/              # NPM packages
-│   └── core/             # @frannunpal/fde-core
+│   └── core/             # @fde-desktop/fde-core
 ├── App.tsx                # Root component
 ├── main.tsx               # React entry point
 └── index.css              # Global styles
@@ -33,7 +37,7 @@ The `packages/` directory contains NPM packages that can be published and used i
 
 ```
 packages/
-└── core/                    # @frannunpal/fde-core
+└── core/                    # @fde-desktop/fde-core
     ├── package.json          # Package definition
     ├── bun.lock              # Lock file
     ├── tsconfig.json         # TypeScript config
@@ -93,6 +97,35 @@ The package exports `CORE_APPS` (reusable apps) while `EXTRA_APPS` remain in the
 
 See [npm-package.md](./npm-package.md) for usage details.
 
+## Server Layer (`src/Server/`)
+
+Bun server for Docker mode. Handles API requests and WebSocket connections.
+
+```
+Server/
+├── index.ts                  # Server entry point (Bun.serve)
+├── types.ts                  # Server-specific types
+├── workspace.ts              # Workspace utilities
+└── routes/
+    ├── fs.ts                 # File system REST API
+    ├── fsWatcher.ts          # File watcher for HMR
+    ├── pty.ts                # PTY WebSocket (terminal)
+    ├── hmr.ts                # Hot Module Replacement WebSocket
+    └── codeServer.ts         # code-server management
+```
+
+**API Endpoints:**
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/fs/*` | GET/POST/DELETE | File system operations |
+| `/api/runtime` | GET | Runtime info (docker, workspace, version) |
+| `/api/shell` | GET | Available shells |
+| `/api/pty` | WebSocket | Terminal PTY |
+| `/api/hmr` | WebSocket | Hot reload for custom apps |
+
+---
+
 ## Domain Layer (`src/Domain/`)
 
 Pure business logic. No React, no state management, nothing. Just functions that create entities.
@@ -113,14 +146,20 @@ Adapters that connect to the outside world (localStorage, browser, etc).
 
 ```
 Infrastructure/
-└── Adapters/
-    ├── DefaultThemeProvider.ts     # Theme provider
-    ├── IndexedDBFileSystem.ts      # FS persistence (IndexedDB, default)
-    ├── IndexedDBBlobStore.ts       # Blob storage with idb:// URL scheme
-    ├── LocalStorageFileSystem.ts   # Legacy FS persistence (localStorage)
-    ├── MantineThemeAdapter.ts      # Mantine adapter
-    ├── WindowManagerAdapter.ts     # Window manager
-    └── i18n.ts                     # Internationalization config
+├── Adapters/
+│   ├── DefaultThemeProvider.ts     # Theme provider
+│   ├── FdeApiAdapter.ts            # FDE API adapter for custom apps
+│   ├── IndexedDBFileSystem.ts      # FS persistence (IndexedDB, default)
+│   ├── IndexedDBBlobStore.ts       # Blob storage with idb:// URL scheme
+│   ├── LocalStorageFileSystem.ts   # Legacy FS persistence (localStorage)
+│   ├── MantineThemeAdapter.ts      # Mantine adapter
+│   ├── WindowManagerAdapter.ts     # Window manager
+│   └── i18n.ts                     # Internationalization config
+├── Loaders/
+│   └── jsDosLoader.ts              # DOS emulator loader
+└── Migration/
+    ├── migrateStorage.ts           # Storage migration utilities
+    └── migrateStorage.test.ts
 ```
 
 ## Presentation Layer (`src/Presentation/`)
@@ -220,132 +259,133 @@ Code used across multiple layers. Types, interfaces, constants, utilities.
 ```
 Shared/
 ├── Constants/
-│   ├── coreApps.ts          # Core apps (exported in @frannunpal/fde-core)
-│   ├── extraApps.ts          # Extra apps (host app only)
 │   ├── appIds.ts            # App ID constants and mappings
 │   ├── apps.ts              # Combined APPS array (coreApps + extraApps)
-│   ├── apps.test.ts         # Tests for apps registry
-│   ├── coreApps.test.ts     # Tests for core apps
-│   ├── extraApps.test.ts    # Tests for extra apps
-│   ├── launcherFolders.ts  # Predefined launcher folders (Social Links, Office, Programming, Games)
-│   ├── profileData.ts      # Personal profile data (PROFILE, EXPERIENCE, SKILLS)
-│   ├── version.ts          # App version
-│   ├── Animations.ts       # Framer Motion variants (window animations)
-│   ├── Colors.ts           # Color palette
-│   ├── Fonts.ts            # Font stacks and Google Fonts URLs
-│   └── Icons.ts            # Icon mappings
-```
-
-Shared/
-├── Constants/
-│ ├── apps.ts # Available apps registry (APPS array, DEFAULT_WINDOW_DIMENSIONS)
-│ ├── launcherFolders.ts # Predefined launcher folders (Social Links, Office, Programming, Games)
-│ ├── profileData.ts # Personal profile data (PROFILE, EXPERIENCE, SKILLS)
-│ ├── Animations.ts # Framer Motion variants (window animations)
-│ ├── Colors.ts # Color palette
-│ ├── Fonts.ts # Font stacks and Google Fonts URLs
-│ └── Icons.ts # Icon mappings
+│   ├── breakpoints.ts       # Responsive breakpoints
+│   ├── coreApps.ts          # Core apps (exported in @fde-desktop/fde-core)
+│   ├── customApps.ts        # Custom apps registry (Docker)
+│   ├── electron.ts          # Electron detection constants
+│   ├── extraApps.ts         # Extra apps (host app only)
+│   ├── launcherFolders.ts   # Predefined launcher folders
+│   ├── layout.ts            # Layout constants
+│   ├── profileData.ts       # Personal profile data
+│   ├── themeColors.ts       # Theme color defaults
+│   ├── version.ts           # App version
+│   ├── Animations.ts        # Framer Motion variants
+│   ├── Colors.ts            # Color palette
+│   ├── Fonts.ts             # Font stacks and Google Fonts URLs
+│   └── Icons.ts             # Icon mappings
 │
-├── Locales/ # Translation files
-│ ├── en/ # English translations
-│ │ ├── common.json # Common UI strings
-│ │ ├── apps.json # App names and descriptions
-│ │ ├── settings.json # Settings sections
-│ │ ├── window.json # Window-related strings
-│ │ ├── contextMenu.json # Context menu strings
-│ │ ├── notifications.json # Notification strings
-│ │ ├── welcome.json # Welcome app strings
-│ │ └── notes.json # Notes app strings
-│ └── es/ # Spanish translations
-│ └── ... # Same structure as en/
+├── Hooks/
+│   ├── useCustomAppHMR.ts   # Hot reload for custom apps (Docker)
+│   └── useMenuBarUtils.ts   # Menu bar utilities
+│
+├── Locales/
+│   ├── en/                  # English translations
+│   │   ├── common.json
+│   │   ├── apps.json
+│   │   ├── settings.json
+│   │   ├── window.json
+│   │   ├── contextMenu.json
+│   │   ├── notifications.json
+│   │   ├── welcome.json
+│   │   └── notes.json
+│   └── es/                  # Spanish translations
 │
 ├── Interfaces/
-│ ├── AppEntry.ts # App interface (id, name, icon, fcIcon, dimensions)
-│ ├── IDesktopIcon.ts # Desktop icon entity interface (DesktopIconEntity)
-│ ├── FileNode.ts # File node interface
-│ ├── FolderNode.ts # Folder node interface
-│ ├── FileSystemNode.ts # Base FS node interface
-│ ├── IDesktopState.ts # Complete desktop state
-│ ├── IFileSystem.ts # File system interface
-│ ├── IWindowManager.ts # Window manager interface
-│ ├── IThemeProvider.ts # Theme provider interface
-│ ├── ISettingsState.ts # Settings state (wallpaper, font, theme, custom colors)
-│ ├── IWindowContentProps.ts # WindowContentProps, MenuBarBuilder, MenuBarComponentProps
-│ ├── IAppMenuElement.ts # Menu bar element types
-│ ├── WindowEntity.ts # Window entity with contentData
-│ └── ... (others)
+│   ├── AppEntry.ts          # App interface
+│   ├── IDesktopIcon.ts      # Desktop icon entity
+│   ├── FileNode.ts          # File node interface
+│   ├── FolderNode.ts        # Folder node interface
+│   ├── FileSystemNode.ts    # Base FS node interface
+│   ├── IDesktopState.ts     # Complete desktop state
+│   ├── IFileSystem.ts       # File system interface
+│   ├── IWindowManager.ts    # Window manager interface
+│   ├── IThemeProvider.ts    # Theme provider interface
+│   ├── ISettingsState.ts    # Settings state
+│   ├── IWindowContentProps.ts
+│   ├── IAppMenuElement.ts   # Menu bar element types
+│   ├── WindowEntity.ts      # Window entity with contentData
+│   └── ... (others)
 │
 ├── Styles/
-│ └── variables.css # Global CSS variables
+│   └── variables.css        # Global CSS variables
 │
 ├── Testing/
-│ ├── **mocks**/ # Global mocks
-│ │ ├── framer-motion.mock.tsx
-│ │ ├── i18n.mock.ts # i18n mock with real translations for tests
-│ │ ├── jsdom-setup.tsx
-│ │ ├── localStorage.mock.ts
-│ │ └── react-rnd.mock.tsx
-│ └── Utils/
-│ ├── makeWindow.ts # Helper for creating windows in tests
-│ ├── makeWindowInput.ts # Input for creating windows
-│ ├── makeWindowEntity.ts # Mock window entity factory
-│ ├── resetDesktopStore.ts # Store reset for tests
-│ ├── launcherHelpers.ts # E2E helpers for launcher (open, search, openAppFromLauncher)
-│ ├── renderWithMantine.tsx # Render with Mantine provider
-│ ├── renderApp.ts # Render a full app component with all providers
-│ ├── setupDesktopTest.ts # Composite test setup (mocks + store reset)
-│ ├── testHelpers.ts # Store-level test helpers (createTestFileState, etc.)
-│ ├── testFactories.ts # Factory functions for FileNode, FolderNode, DesktopIconEntity
-│ └── windowHelpers.ts # Playwright helpers (closeDefaultWelcomeWindow, etc.)
+│   ├── __mocks__/           # Global mocks (framer-motion, i18n, react-rnd)
+│   ├── Storybook/           # Storybook configuration
+│   ├── Types/               # Test type utilities
+│   └── Utils/               # Test utilities
+│       ├── makeWindow.ts
+│       ├── makeWindowEntity.ts
+│       ├── resetDesktopStore.ts
+│       ├── launcherHelpers.ts
+│       ├── renderWithMantine.tsx
+│       ├── renderApp.ts
+│       ├── setupDesktopTest.ts
+│       ├── testHelpers.ts
+│       ├── testFactories.ts
+│       ├── windowHelpers.ts
+│       └── AppWithPickerOpen.tsx
 │
 ├── Types/
-│ ├── DesktopIconTypes.ts
-│ ├── FileSystemTypes.ts
-│ └── WindowTypes.ts
+│   ├── DesktopIconTypes.ts
+│   ├── FileSystemTypes.ts
+│   ├── WindowTypes.ts
+│   └── FdeApi.ts            # FDE API types for custom apps
 │
 └── Utils/
-├── getFileExtension.ts # Extract file extension
-├── sortNodes.ts # Sort file/folder nodes
-├── buildBreadcrumbs.ts # Build breadcrumb paths
-├── getFourRandomColors.ts # Generate random colors
-├── getAppIdForMime.ts # Map MIME types to app IDs
-├── hashBlob.ts # SHA-256 hash for blob deduplication
-├── formatBytes.ts # Format byte sizes (B, KB, MB, GB)
-├── getMimeTypeFromExtension.ts # Infer MIME type from file extension
-├── getRuntime.ts # Runtime detection (getRuntime, isDocker, isBrowser, isElectron, isDev)
-├── isNewerVersion.ts # Semver comparison for update detection
-├── clearBrowserData.ts # Clear all browser data (SW, Cache, IndexedDB, localStorage)
-├── uuid.ts # UUID generator (wraps uuid v4)
-├── waitForContainer.ts # Poll for a DOM element to appear by ID
-└── resetDockerWorkspace.ts # POST /api/fs/reset (Docker only)
-
+    ├── buildBreadcrumbs.ts      # Build breadcrumb paths
+    ├── clearBrowserData.ts      # Clear all browser data
+    ├── formatBytes.ts           # Format byte sizes
+    ├── getAppIdForMime.ts       # Map MIME types to app IDs
+    ├── getBaseUrl.ts            # Get base URL for API calls
+    ├── getFileExtension.ts      # Extract file extension
+    ├── getFourRandomColors.ts   # Generate random colors
+    ├── getMimeTypeFromExtension.ts
+    ├── getRuntime.ts            # Runtime detection
+    ├── hashBlob.ts              # SHA-256 hash for blob deduplication
+    ├── isNewerVersion.ts        # Semver comparison
+    ├── resetDockerWorkspace.ts  # Reset Docker workspace
+    ├── sortNodes.ts             # Sort file/folder nodes
+    ├── uuid.ts                  # UUID generator
+    └── waitForContainer.ts      # Poll for DOM element
 ```
 
 ## Where to Find Common Things
 
-| What you're looking for     | Where it is                                                          |
-| --------------------------- | -------------------------------------------------------------------- |
-| How to register a new app   | `src/Shared/Constants/apps.ts`                                       |
-| Profile data (for Welcome)  | `src/Shared/Constants/profileData.ts`                                |
-| Menu bar builders           | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
-| App registry                | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
-| The main store              | `src/Presentation/Store/desktopStore.ts`                             |
-| Settings store              | `src/Presentation/Store/settingsStore.ts`                            |
-| Temp memory store           | `src/Presentation/Store/AppTempMemory.ts`                            |
-| i18n configuration          | `src/Infrastructure/i18n.ts`                                         |
-| Translation files           | `src/Shared/Locales/`                                                |
-| Window component            | `src/Presentation/Components/Window/Window.tsx`                      |
-| Hook for opening apps       | `src/Presentation/Hooks/useOpenApp.ts`                               |
-| Hook for tracking changes   | `src/Presentation/Hooks/useIsDirty.ts`                               |
-| Hook for closing intercepts | `src/Presentation/Hooks/useCloseInterceptor.tsx`                     |
-| File picker modal           | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx` |
-| Theme (colors)              | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                |
-| File system (default)       | `src/Infrastructure/Adapters/IndexedDBFileSystem.ts`                 |
-| Blob store                  | `src/Infrastructure/Adapters/IndexedDBBlobStore.ts`                  |
-| File system (legacy)        | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`              |
-| Window types                | `src/Shared/Interfaces/WindowEntity.ts`                              |
-| Font constants              | `src/Shared/Constants/Fonts.ts`                                      |
-| Global styles               | `src/index.css` and `src/Shared/Styles/variables.css`                |
+| What you're looking for       | Where it is                                                          |
+| ----------------------------- | -------------------------------------------------------------------- |
+| How to register a new app     | `src/Shared/Constants/apps.ts`                                       |
+| Custom apps (Docker)          | `src/Shared/Constants/customApps.ts`                                 |
+| Profile data (for Welcome)    | `src/Shared/Constants/profileData.ts`                                |
+| Menu bar builders             | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
+| App registry                  | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
+| The main store                | `src/Presentation/Store/desktopStore.ts`                             |
+| Settings store                | `src/Presentation/Store/settingsStore.ts`                            |
+| Custom apps store             | `src/Presentation/Store/customAppStore.ts`                           |
+| Temp memory store             | `src/Presentation/Store/AppTempMemory.ts`                             |
+| i18n configuration            | `src/Infrastructure/Adapters/i18n.ts`                                |
+| Translation files             | `src/Shared/Locales/`                                                |
+| Server entry point            | `src/Server/index.ts`                                                 |
+| Server API routes             | `src/Server/routes/`                                                 |
+| FDE API adapter               | `src/Infrastructure/Adapters/FdeApiAdapter.ts`                       |
+| Storage migration             | `src/Infrastructure/Migration/migrateStorage.ts`                      |
+| Window component              | `src/Presentation/Components/Window/Window.tsx`                      |
+| Custom app loader            | `src/Presentation/Components/Shared/CustomAppLoader/`                |
+| Hook for opening apps         | `src/Presentation/Hooks/useOpenApp.ts`                               |
+| Hook for tracking changes     | `src/Presentation/Hooks/useIsDirty.ts`                               |
+| Hook for FDE API              | `src/Presentation/Hooks/useFdeApi.ts`                                 |
+| Hook for custom app HMR       | `src/Shared/Hooks/useCustomAppHMR.ts`                                |
+| File picker modal             | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx`  |
+| Theme (colors)                | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                 |
+| File system (default)         | `src/Infrastructure/Adapters/IndexedDBFileSystem.ts`                  |
+| Blob store                    | `src/Infrastructure/Adapters/IndexedDBBlobStore.ts`                  |
+| File system (legacy)          | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`               |
+| Window types                  | `src/Shared/Interfaces/WindowEntity.ts`                              |
+| FDE API types                 | `src/Shared/Types/FdeApi.ts`                                          |
+| Font constants                | `src/Shared/Constants/Fonts.ts`                                       |
+| Global styles                 | `src/index.css` and `src/Shared/Styles/variables.css`                |
 
 ## Important Root Files
 

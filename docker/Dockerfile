@@ -39,13 +39,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tmux \
     htop \
     mc && \
-    # Install code-server from GitHub releases (not available in Debian repos)
+    # Install code-server from tarball (more reliable for multi-arch builds)
     ARCH=$(dpkg --print-architecture) && \
-    curl -fsSL "https://github.com/coder/code-server/releases/download/v4.112.0/code-server_4.112.0_${ARCH}.deb" \
-    -o /tmp/code-server.deb && \
-    dpkg -i /tmp/code-server.deb && \
+    CODE_SERVER_VERSION="4.112.0" && \
+    curl -fsSL "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz" \
+    -o /tmp/code-server.tar.gz && \
+    tar -xzf /tmp/code-server.tar.gz -C /usr/local --strip-components=1 && \
     # Cleanup in same layer so intermediate files don't inflate image size
-    rm /tmp/code-server.deb && \
+    rm /tmp/code-server.tar.gz && \
     rm -rf /var/lib/apt/lists/* \
            /usr/lib/code-server/lib/vscode/extensions/ms-vscode.js-debug* \
            /tmp/* /var/tmp* && \
