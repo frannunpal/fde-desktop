@@ -1,23 +1,5 @@
 import { useTranslation } from 'react-i18next';
-
-const APP_ID_TO_TRANSLATION_KEY: Record<string, string> = {
-  notepad: 'notepad',
-  uploader: 'uploader',
-  files: 'files',
-  settings: 'settings',
-  pdf: 'pdfViewer',
-  calendar: 'calendar',
-  storybook: 'storybook',
-  linkedin: 'linkedin',
-  github: 'github',
-  'image-viewer': 'imageViewer',
-  'dos-emulator': 'dosEmulator',
-  doom: 'doom',
-  terminal: 'terminal',
-  'device-info': 'deviceInfo',
-  welcome: 'welcome',
-  menuedit: 'menuedit',
-};
+import { APP_ID_TO_TRANSLATION_KEY } from '@shared/Constants/appIds';
 
 export function useAppName(appId: string | undefined): string {
   const { t } = useTranslation('apps');
@@ -26,11 +8,7 @@ export function useAppName(appId: string | undefined): string {
     return '';
   }
 
-  const translationKey = APP_ID_TO_TRANSLATION_KEY[appId];
+  const translationKey = APP_ID_TO_TRANSLATION_KEY[appId] ?? appId;
 
-  if (!translationKey) {
-    return appId;
-  }
-
-  return t(`names.${translationKey}`);
+  return t(`names.${translationKey}`, appId);
 }

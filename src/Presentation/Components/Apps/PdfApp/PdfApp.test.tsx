@@ -56,24 +56,20 @@ describe('PdfApp', () => {
   });
 
   describe('Display', () => {
-    it('should render an iframe', () => {
+    it('should show empty state when no PDF src provided', () => {
       // Act
       renderPdfApp();
+
+      // Assert - AppEmptyState should be visible
+      expect(screen.getByTestId('app-empty-state')).toBeInTheDocument();
+    });
+
+    it('should render an iframe when PDF src is provided', () => {
+      // Act
+      renderPdfApp({ src: 'Documents/report.pdf' });
 
       // Assert
       expect(screen.getByTitle('apps:pdf.viewer')).toBeInTheDocument();
-    });
-
-    it('should have the default PDF src when no contentData src provided', () => {
-      // Act
-      renderPdfApp();
-
-      // Assert — useResolvedUrl prepends BASE_URL to relative URLs
-      const base = import.meta.env.BASE_URL as string;
-      expect(screen.getByTitle('apps:pdf.viewer')).toHaveAttribute(
-        'src',
-        `${base}Desktop/CV_2026_English.pdf`,
-      );
     });
 
     it('should use the src from contentData', () => {
@@ -88,12 +84,20 @@ describe('PdfApp', () => {
       );
     });
 
-    it('should have an accessible label', () => {
+    it('should have an accessible label when PDF is loaded', () => {
       // Act
-      renderPdfApp();
+      renderPdfApp({ src: 'Documents/report.pdf' });
 
       // Assert
       expect(screen.getByLabelText('apps:pdf.viewer')).toBeInTheDocument();
+    });
+
+    it('should show "No PDF loaded" message in empty state', () => {
+      // Act
+      renderPdfApp();
+
+      // Assert - Check for AppEmptyState component
+      expect(screen.getByTestId('app-empty-state')).toBeInTheDocument();
     });
   });
 

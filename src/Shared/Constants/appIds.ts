@@ -18,6 +18,15 @@ export const APP_IDS = {
   MENUEDIT: 'menuedit',
 } as const;
 
+export const APP_ID_TO_TRANSLATION_KEY: Record<string, string> = {
+  [APP_IDS.FILES]: 'filesApp',
+  [APP_IDS.PDF]: 'pdfViewer',
+  [APP_IDS.IMAGE_VIEWER]: 'imageViewer',
+  [APP_IDS.DOS_EMULATOR]: 'dosEmulator',
+  [APP_IDS.CODE_SERVER]: 'codeServer',
+  [APP_IDS.DEVICE_INFO]: 'deviceInfo',
+};
+
 export type AppId = (typeof APP_IDS)[keyof typeof APP_IDS];
 
 export const DESKTOP_APPS: AppId[] = [

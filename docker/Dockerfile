@@ -147,6 +147,7 @@ COPY src src
 COPY public public
 COPY apps apps
 COPY docs docs
+COPY scripts/prerender.ts scripts/prerender.ts
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json ./
 COPY docker/apps-builder.ts docker/
 COPY .storybook .storybook

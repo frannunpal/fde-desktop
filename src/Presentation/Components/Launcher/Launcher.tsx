@@ -7,6 +7,7 @@ import { useAnimationDuration } from '@presentation/Hooks/useAnimationDuration';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { useOpenApp } from '@presentation/Hooks/useOpenApp';
 import { useFolderName } from '@presentation/Hooks/useFolderName';
+import { useAppName } from '@presentation/Hooks/useAppName';
 import { useSearchFilter } from '@presentation/Hooks/useSearchFilter';
 import { useCollapsible } from '@presentation/Hooks/useCollapsible';
 import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
@@ -49,13 +50,15 @@ interface AppButtonProps {
 }
 
 const AppButton: FC<AppButtonProps> = ({ app, onOpen }) => {
+  const translatedName = useAppName(app.id);
+
   return (
     <button
       key={app.id}
       className={classes.appButton}
       onClick={() => onOpen(app.id)}
       role="menuitem"
-      aria-label={app.name}
+      aria-label={translatedName}
     >
       <span className={classes.appIcon}>
         <AppIcon
@@ -65,7 +68,7 @@ const AppButton: FC<AppButtonProps> = ({ app, onOpen }) => {
           color={app.iconColor}
         />
       </span>
-      <Text size="sm">{app.name}</Text>
+      <Text size="sm">{translatedName}</Text>
     </button>
   );
 };
@@ -120,11 +123,10 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
     return allApps.filter(app => !appsInFolders.has(app.id));
   }, [allApps, appsInFolders]);
 
-  const filteredAppsWithoutFolder = useSearchFilter(
-    appsWithoutFolder,
-    searchQuery,
-    app => app.name,
-  );
+  const filteredAppsWithoutFolder = useSearchFilter(appsWithoutFolder, searchQuery, app => [
+    app.id,
+    app.name,
+  ]);
 
   const filteredFolders = useMemo(() => {
     if (!searchQuery.trim()) {
@@ -142,7 +144,9 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
         ...folder,
         appIds: folder.appIds.filter(appId => {
           const app = allApps.find(a => a.id === appId);
-          return app?.name.toLowerCase().includes(query);
+          return app
+            ? app.id.toLowerCase().includes(query) || app.name.toLowerCase().includes(query)
+            : false;
         }),
       }))
       .filter(folder => folder.appIds.length > 0)
@@ -157,7 +161,9 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   const filteredCustomApps = useMemo(() => {
     if (!searchQuery.trim()) return customApps;
     const query = searchQuery.toLowerCase();
-    return customApps.filter(app => app.name.toLowerCase().includes(query));
+    return customApps.filter(
+      app => app.id.toLowerCase().includes(query) || app.name.toLowerCase().includes(query),
+    );
   }, [customApps, searchQuery]);
 
   useEffect(() => {

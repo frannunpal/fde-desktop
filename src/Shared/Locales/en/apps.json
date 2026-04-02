@@ -16,7 +16,8 @@
     "doom": "DOOM",
     "deviceInfo": "Device Info",
     "welcome": "Welcome",
-    "menuedit": "Edit Launcher"
+    "menuedit": "Edit Launcher",
+    "codeServer": "VS Code"
   },
   "folders": {
     "socialLinks": "Social Links",

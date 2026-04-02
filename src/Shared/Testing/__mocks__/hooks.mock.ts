@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { APP_ID_TO_TRANSLATION_KEY } from '@shared/Constants/appIds';
 
 /**
  * Mock for useNotifications hook.
@@ -25,6 +26,8 @@ export const mockUseNotifications = () => ({
 
 /**
  * Default app name mappings for useAppName mock.
+ * Apps with mismatching IDs to translation keys use APP_ID_TO_TRANSLATION_KEY.
+ * Other apps default to their appId as the translation key.
  */
 const DEFAULT_APP_NAMES: Record<string, string> = {
   notepad: 'Notepad',
@@ -43,7 +46,19 @@ const DEFAULT_APP_NAMES: Record<string, string> = {
   'device-info': 'Device Info',
   menuedit: 'MenuEdit',
   welcome: 'Welcome',
+  'code-server': 'VS Code',
 };
+
+Object.keys(APP_ID_TO_TRANSLATION_KEY).forEach(appId => {
+  const translationKey = APP_ID_TO_TRANSLATION_KEY[appId];
+  if (!DEFAULT_APP_NAMES[appId] && translationKey) {
+    const capitalized = translationKey
+      .replace(/([A-Z])/g, ' $1')
+      .trim()
+      .replace(/^./, str => str.toUpperCase());
+    DEFAULT_APP_NAMES[appId] = capitalized;
+  }
+});
 
 /**
  * Creates a useAppName mock function.

@@ -3,6 +3,7 @@ import { Stack, Text, Code, Paper } from '@mantine/core';
 import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
 import { useAdaptiveDimensions } from '@presentation/Hooks/useAdaptiveDimensions';
 import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { isDocker, isDev } from '@shared/Utils/getRuntime';
 import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
 import classes from './DeviceInfoApp.module.css';
 
@@ -29,6 +30,20 @@ const DeviceInfoApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => 
   return (
     <div className={classes.container} data-windowid={win?.id}>
       <Paper p="sm" shadow="sm" withBorder>
+        <Stack gap="xs">
+          <Text fw="bold" size="sm">
+            Runtime Environment
+          </Text>
+          <Text size="xs">
+            <Code>isDocker:</Code> {String(isDocker())}
+          </Text>
+          <Text size="xs">
+            <Code>isDev:</Code> {String(isDev())}
+          </Text>
+        </Stack>
+      </Paper>
+
+      <Paper p="sm" shadow="sm" withBorder mt="sm">
         <Stack gap="xs">
           <Text fw="bold" size="sm">
             Device Detection

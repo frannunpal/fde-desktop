@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { createI18nMock } from '@/Shared/Testing/__mocks__/i18n.mock';
+import { createI18nMock } from '@shared/Testing/__mocks__/i18n.mock';
 
 const i18nMock = createI18nMock('apps', 'en');
 
@@ -47,5 +47,11 @@ describe('useAppName', () => {
     const { useAppName } = await import('./useAppName');
     const { result } = renderHook(() => useAppName('device-info'));
     expect(result.current).toBe('Device Info');
+  });
+
+  it('returns translated name for code-server', async () => {
+    const { useAppName } = await import('./useAppName');
+    const { result } = renderHook(() => useAppName('code-server'));
+    expect(result.current).toBe('VS Code');
   });
 });

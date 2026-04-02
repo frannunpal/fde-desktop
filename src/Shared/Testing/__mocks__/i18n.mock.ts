@@ -64,10 +64,10 @@ function getNestedValue(obj: TranslationMap, path: string): string | undefined {
 
 export function createI18nMock(namespace: Namespace = 'apps', language: SupportedLanguage = 'en') {
   return {
-    t: (key: string): string => {
+    t: (key: string, fallback?: string): string => {
       const translationsForNs = translations[language][namespace];
       const value = getNestedValue(translationsForNs, key);
-      return value ?? key;
+      return value ?? fallback ?? key;
     },
     i18n: {
       changeLanguage: vi.fn(),
