@@ -11,7 +11,14 @@ import prettierConfig from 'eslint-config-prettier';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'public/js-dos', 'electron/dist', 'storybook-static']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    'public/js-dos',
+    'electron/dist',
+    'storybook-static',
+    'packages/*/dist',
+  ]),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
