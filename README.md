@@ -76,6 +76,42 @@ bun run dev
 
 Goes live on `http://localhost:5173`.
 
+## Docker Deployment
+
+Run FDE Desktop in Docker for a self-hosted environment with full filesystem access.
+
+```bash
+# Build and start
+docker compose up
+
+# Or build first:
+docker compose build
+docker compose up
+```
+
+- Access at `http://localhost:5173`
+- User data persisted in named volumes (`workspace`, `dist-apps`)
+- Custom apps in `./apps` directory
+
+### Environment Variables
+
+| Variable         | Description                    | Default          |
+| ---------------- | ------------------------------ | ---------------- |
+| `WORKSPACE_PATH` | User files directory           | `/app/workspace` |
+| `APPS_PATH`      | Custom apps source             | `/app/apps`      |
+| `APPS_DIST`      | Compiled apps output           | `/app/dist-apps` |
+
+### Ports
+
+The production container exposes port 8080 internally, mapped to 5173 externally by default.
+
+### Volumes
+
+| Volume      | Purpose                              |
+| ----------- | ------------------------------------ |
+| `workspace` | User files (persisted across restarts) |
+| `dist-apps` | Compiled custom apps                 |
+
 ## How to use it
 
 **Window controls:**
