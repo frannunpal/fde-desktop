@@ -21,3 +21,12 @@ export type { FolderNode } from '@shared/Interfaces/FolderNode';
 export type { AppMenuElement } from '@shared/Interfaces/IAppMenuElement';
 export type { MenuPosition } from '@shared/Interfaces/IMenuPosition';
 export type { CreateFolderOptions } from '@shared/Interfaces/CreateFolderOptions';
+export type {
+  ThemeMode,
+  WindowTheme,
+  TaskbarTheme,
+  DesktopTheme,
+  FdeTheme,
+  PartialFdeTheme,
+  IThemeProvider,
+} from './IThemeProvider';
