@@ -206,15 +206,12 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await page.getByRole('menuitem', { name: /paste/i }).first().click();
 
       const replaceTitle = page.locator('text=/Replace file?|¿Reemplazar archivo?/i');
-      const modalVisible = await replaceTitle.isVisible({ timeout: 2000 }).catch(() => false);
 
-      if (modalVisible) {
-        const noButton = page.getByRole('button', { name: /^no$/i });
-        await noButton.first().click();
-        await page.waitForTimeout(500);
-      } else {
-        await page.waitForTimeout(1000);
-      }
+      // Always wait for and dismiss the replace modal — it may appear after a short delay
+      await expect(replaceTitle).toBeVisible({ timeout: 5000 });
+      const noButton = page.getByRole('button', { name: /^no$/i });
+      await noButton.first().click();
+      await expect(replaceTitle).not.toBeVisible({ timeout: 5000 });
 
       await desktop.click({ button: 'right' });
       await waitForContextMenu(page);
@@ -222,11 +219,8 @@ test.describe('Clipboard Operations E2E Tests', () => {
 
       await expect(replaceTitle).toBeVisible({ timeout: 5000 });
 
-      const noButton = page.getByRole('button', { name: /^no$/i });
-      await noButton.first().click();
-      await page.waitForTimeout(500);
-
-      await expect(replaceTitle).not.toBeVisible({ timeout: 3000 });
+      await page.getByRole('button', { name: /^no$/i }).first().click();
+      await expect(replaceTitle).not.toBeVisible({ timeout: 5000 });
     });
   });
 });

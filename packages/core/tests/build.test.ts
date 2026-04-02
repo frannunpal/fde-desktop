@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, statSync } from 'fs';
+import { existsSync, statSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 
 const distPath = resolve(__dirname, '../dist');
@@ -11,25 +11,11 @@ describe('Package Build', () => {
     expect(existsSync(resolve(distPath, 'index.d.ts'))).toBe(true);
   });
 
-  it('should generate declaration files for all modules', () => {
-    const expectedModules = [
-      'apps',
-      'constants',
-      'domain',
-      'hooks',
-      'i18n',
-      'infrastructure',
-      'interfaces',
-      'stores',
-      'types',
-      'utils',
-    ];
-
-    for (const mod of expectedModules) {
-      const modPath = resolve(distPath, mod);
-      expect(existsSync(modPath)).toBe(true);
-      expect(existsSync(resolve(modPath, 'index.d.ts'))).toBe(true);
-    }
+  it('should generate both ESM and CJS bundles', () => {
+    expect(existsSync(resolve(distPath, 'index.js'))).toBe(true);
+    expect(existsSync(resolve(distPath, 'index.cjs'))).toBe(true);
+    expect(existsSync(resolve(distPath, 'index.d.ts'))).toBe(true);
+    expect(existsSync(resolve(distPath, 'index.d.cts'))).toBe(true);
   });
 
   it('should generate main entry point with correct size', () => {
@@ -39,8 +25,25 @@ describe('Package Build', () => {
     expect(stats.size).toBeLessThan(500000);
   });
 
-  it('should have components directory (even if empty exports)', () => {
-    const componentsPath = resolve(distPath, 'components');
-    expect(existsSync(componentsPath)).toBe(true);
+  it('should have valid ESM imports (no require polyfill)', () => {
+    const indexPath = resolve(distPath, 'index.js');
+    const content = readFileSync(indexPath, 'utf-8');
+
+    expect(content).not.toContain('rolldown/runtime');
+    expect(content).not.toContain('var require_');
+
+    const lines = content.split('\n').slice(0, 20).join('\n');
+    expect(lines).toMatch(/^import /);
+  });
+
+  it('should export all modules from index', () => {
+    const dtsPath = resolve(distPath, 'index.d.ts');
+    const content = readFileSync(dtsPath, 'utf-8');
+
+    const expectedExports = ['CORE_APPS', 'useDesktopStore', 'fileSystem', 'FilesApp'];
+
+    for (const exp of expectedExports) {
+      expect(content).toContain(exp);
+    }
   });
 });
