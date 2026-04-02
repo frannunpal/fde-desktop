@@ -40,9 +40,6 @@ test.describe('Menu Edit Visual', () => {
   test('menu edit shows predefined folders', async ({ page }) => {
     const menuEditWindow = await openMenuEdit(page);
 
-    // Check for folder cards - they should exist
-    const folderCards = menuEditWindow.locator('[data-folder-id]');
-
     // Wait a bit for the component to render
     await page.waitForTimeout(500);
 
