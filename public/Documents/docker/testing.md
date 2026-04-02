@@ -349,13 +349,13 @@ git checkout src/main.tsx
 
 ```bash
 # Test getRuntime
-bun run test:run src/Shared/Utils/getRuntime.test.ts
+bun run test:unit src/Shared/Utils/getRuntime.test.ts
 
 # Test DockerFileSystemAdapter
-bun run test:run src/Infrastructure/Adapters/DockerFileSystemAdapter.test.ts
+bun run test:unit src/Infrastructure/Adapters/DockerFileSystemAdapter.test.ts
 
 # All tests
-bun run test:run
+bun run test:unit
 ```
 
 **Expected:**
@@ -495,7 +495,7 @@ docker compose exec dev sh -c "chown -R bun:bun /app/workspace"
 | Persistence         | `docker compose restart`                 | Files remain       |
 | Browser integration | `window.__FDE_IN_DOCKER__`               | `true`             |
 | Hot reload          | Modify file                              | HMR update in logs |
-| Unit tests          | `bun test:run`                           | All pass           |
+| Unit tests          | `bun test:unit`                          | All pass           |
 
 ## Debug Commands
 

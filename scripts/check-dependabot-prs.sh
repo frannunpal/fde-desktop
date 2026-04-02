@@ -78,7 +78,7 @@ while true; do
 
   # Correr tests
   echo "🧪 Ejecutando tests..."
-  if bun run test:run 2>&1; then
+  if bun run test:unit 2>&1; then
     echo ""
     echo "✅ Tests PASADOS para PR #$PR_NUMBER"
     
@@ -160,7 +160,7 @@ if [[ $MERGED_COUNT -gt 0 ]]; then
   bun install 2>/dev/null
   
   echo "🧪 Ejecutando tests finales..."
-  if bun run test:run 2>&1; then
+  if bun run test:unit 2>&1; then
     echo ""
     echo "📤 ¿Push a origin/main? (y/n)"
     read -r response </dev/tty

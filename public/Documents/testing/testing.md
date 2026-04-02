@@ -19,7 +19,7 @@ Tests are important. Yeah, I know nobody likes writing them, but this project ha
 bun run test
 
 # Run tests once (for CI)
-bun run test:run
+bun run test:unit
 
 # Run tests with coverage
 bun run test:coverage

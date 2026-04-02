@@ -162,7 +162,7 @@ window.__FDE_API__?.showNotification({
 docker compose exec dev bun run test
 
 # Specific test file
-docker compose exec dev bun run test:run src/Shared/Utils/getRuntime.test.ts
+docker compose exec dev bun run test:unit src/Shared/Utils/getRuntime.test.ts
 
 # Watch mode
 docker compose exec dev bun run test --watch
