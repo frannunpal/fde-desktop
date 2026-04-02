@@ -1,8 +1,19 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+
+// Mock getRuntime with spies that can be configured per-test
+vi.mock('@shared/Utils/getRuntime', () => ({
+  getRuntime: vi.fn(),
+  isDocker: vi.fn(),
+  isBrowser: vi.fn(),
+  isElectron: vi.fn(),
+  isDev: vi.fn(),
+}));
+
 import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
 import { resetDesktopStore } from '@/Shared/Testing/Utils/resetDesktopStore';
 import { DEFAULT_VIEWPORT_WIDTH, DEFAULT_VIEWPORT_HEIGHT } from '@shared/Constants/layout';
-import 'fake-indexeddb/auto';
+import * as getRuntime from '@shared/Utils/getRuntime';
 
 const localStorageMock = setupDesktopTest();
 
@@ -33,6 +44,11 @@ const baseIconInput = {
 describe('desktopStore', () => {
   beforeEach(() => {
     resetDesktopStore(useDesktopStore, localStorageMock);
+    // Default: browser environment (most tests don't need Docker)
+    vi.mocked(getRuntime.isBrowser).mockReturnValue(true);
+    vi.mocked(getRuntime.isDocker).mockReturnValue(false);
+    vi.mocked(getRuntime.isElectron).mockReturnValue(false);
+    vi.mocked(getRuntime.getRuntime).mockReturnValue('browser');
   });
 
   // ── Windows ────────────────────────────────────────────────────────────────
@@ -1534,6 +1550,10 @@ describe('desktopStore', () => {
         devServerOffline: false,
         hmrRetryCount: 0,
       });
+      // Custom apps only work in Docker environment
+      vi.mocked(getRuntime.isBrowser).mockReturnValue(false);
+      vi.mocked(getRuntime.isDocker).mockReturnValue(true);
+      vi.mocked(getRuntime.getRuntime).mockReturnValue('docker');
     });
 
     it('should register icons and customApps from the manifest on fresh load', async () => {

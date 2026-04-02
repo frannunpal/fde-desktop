@@ -129,6 +129,12 @@
       "url": "Documents/runtime-flags.md"
     },
     {
+      "name": "Server-API.md",
+      "folder": "Documents",
+      "mimeType": "text/markdown",
+      "url": "Documents/server-api.md"
+    },
+    {
       "name": "README.md",
       "folder": "Documents/docker",
       "mimeType": "text/markdown",
