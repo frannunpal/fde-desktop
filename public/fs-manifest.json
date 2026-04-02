@@ -136,6 +136,24 @@
     },
     {
       "name": "README.md",
+      "folder": "Documents/npm",
+      "mimeType": "text/markdown",
+      "url": "Documents/npm/README.md"
+    },
+    {
+      "name": "API-Reference.md",
+      "folder": "Documents/npm",
+      "mimeType": "text/markdown",
+      "url": "Documents/npm/api-reference.md"
+    },
+    {
+      "name": "Getting-Started.md",
+      "folder": "Documents/npm",
+      "mimeType": "text/markdown",
+      "url": "Documents/npm/getting-started.md"
+    },
+    {
+      "name": "README.md",
       "folder": "Documents/docker",
       "mimeType": "text/markdown",
       "url": "Documents/docker/README.md"

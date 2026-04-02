@@ -382,27 +382,17 @@ marca las tareas como realizadas en este archivo cuando estén hechas
 
 ### Fase 9: Publicación
 
+> **⚠️ NOTA:** Los commits y push los realiza manualmente el usuario (no el agente) porque los hooks ejecutan lint, tests y validaciones automáticamente.
+
 #### 9.1 Preparar commit
 
-- [ ] Verificar que todos los cambios están en staging
-- [ ] Crear commit con mensaje:
-
-  ```
-  fix(core): replace vite build with tsup to remove rolldown require polyfill
-
-  - Replace Vite lib mode with tsup for clean ESM/CJS output
-  - Add tsup.config.ts with ESM + CJS support
-  - Update package.json exports for dual format
-  - Remove vite.config.ts (no longer needed)
-  - Remove vite, @vitejs/plugin-react, vite-plugin-dts from devDependencies
-
-  Fixes NPM_BUGFIX Bug 1
-  ```
+- [x] Verificar que todos los cambios están en staging
+- [x] Commit creado por el usuario
 
 #### 9.2 Push a GitHub
 
-- [ ] Ejecutar `git push origin <branch>`
-- [ ] Verificar que GitHub CI pasa
+- [ ] Ejecutar `git push origin npm-package-migration` (lo hace el usuario)
+- [ ] Verificar que GitHub CI pasa (lint, tests automáticos)
 
 #### 9.3 Publicación automática
 
@@ -549,9 +539,9 @@ marca las tareas como realizadas en este archivo cuando estén hechas
 
 ### Publicación
 
-- [ ] Commit creado
-- [ ] Push a GitHub
-- [ ] CI pasa
+- [x] Commit creado
+- [ ] Push a GitHub (lo hace el usuario manually)
+- [ ] CI pasa (lint, tests automáticos en pre-push hooks)
 - [ ] npm publish ejecutado
 - [ ] Versión 0.3.8 publicada
 
