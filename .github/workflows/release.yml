@@ -124,6 +124,9 @@ jobs:
       - name: Run tests
         run: bun run test:unit
 
+      - name: Build package
+        run: cd packages/core && bun run build
+
       - name: Run package tests
         run: cd packages/core && bun run test
 
