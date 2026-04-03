@@ -1,0 +1,12 @@
+import { BREAKPOINTS, DEFAULT_VIEWPORT } from './breakpoints';
+
+export { BREAKPOINTS, DEFAULT_VIEWPORT };
+
+export const TASKBAR_HEIGHT = 48;
+
+export const ICON_COLUMN_WIDTH = 80;
+export const ICON_ROW_HEIGHT = 80;
+export const ICON_MARGIN = 20;
+
+export const DEFAULT_VIEWPORT_WIDTH = DEFAULT_VIEWPORT.WIDTH;
+export const DEFAULT_VIEWPORT_HEIGHT = DEFAULT_VIEWPORT.HEIGHT;

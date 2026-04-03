@@ -2,8 +2,10 @@
   "name": "@frannunpal/fde-desktop",
   "private": true,
   "version": "0.3.5",
+  "packageManager": "bun@1.3.11",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "main": "electron/main.cjs",
   "type": "module",
@@ -54,17 +56,18 @@
     "dev": "bun run copy-docs && vite",
     "dev:api": "IN_DOCKER=true WORKSPACE_PATH=/app/workspace bun run src/Server/index.ts",
     "copy-docs": "mkdir -p public/Documents && cp docs/*.md public/Documents/ 2>/dev/null; for d in docs/*/; do subdir=\"public/Documents/$(basename $d)\"; mkdir -p \"$subdir\" && cp \"$d\"*.md \"$subdir/\" 2>/dev/null; done; true",
-    "build": "tsc -b && vite build",
+    "build": "turbo build",
     "build:prod": "bun run build && bun run prerender",
     "prerender": "bun scripts/prerender.ts",
-    "typecheck": "tsc -b",
+    "typecheck": "turbo typecheck",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
-    "lint": "eslint .",
+    "lint": "turbo lint",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "preview": "vite preview",
     "test:unit": "vitest run",
+    "test:unit:all": "turbo test:unit",
     "test:coverage": "vitest run --coverage",
     "test:visual": "playwright test --project=chromium-visual",
     "test:visual:update": "playwright test --project=chromium-visual --update-snapshots",
@@ -83,8 +86,8 @@
     "seed:test": "bun test docker/seed-workspace.test.ts",
     "test:playwright": "playwright test",
     "test:playwright:local": "playwright test --project=chromium-e2e --project=chromium-accessibility --project=chromium-integration --project=chromium-visual",
-    "test:packages": "cd packages/core && bun run test",
-    "test:all": "bun run test:unit && bun run test:packages && bun run test:docker && bun run test:playwright:local",
+    "test:packages": "turbo test --filter=@fde-desktop/fde-core",
+    "test:all": "turbo test:unit && bun run test:docker && bun run test:playwright:local",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "build:electron": "tsc -b && vite build --config vite.config.electron.ts",
@@ -101,7 +104,8 @@
     "docker:build": "docker compose build",
     "publish:docker": "./scripts/docker-publish.sh",
     "publish:npm": "./scripts/publish-npm.sh",
-    "sync-version": "node scripts/sync-package-version.js"
+    "sync-version": "node scripts/sync-package-version.js",
+    "turbo:build:core": "turbo build --filter=@fde-desktop/fde-core"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -135,6 +139,8 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.58.2",
+    "@prerenderer/prerenderer": "^1.2.5",
+    "@prerenderer/renderer-puppeteer": "^1.2.4",
     "@storybook/react-vite": "10.3.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -159,14 +165,13 @@
     "husky": "^9.1.7",
     "jsdom": "^28.1.0",
     "prettier": "^3.8.1",
+    "puppeteer": "^23.0.0",
     "storybook": "10.3.3",
+    "turbo": "^2.9.3",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.0",
     "vite-plugin-css-injected-by-js": "^4.0.1",
-    "vitest": "^4.1.0",
-    "@prerenderer/prerenderer": "^1.2.5",
-    "@prerenderer/renderer-puppeteer": "^1.2.4",
-    "puppeteer": "^23.0.0"
+    "vitest": "^4.1.0"
   }
 }

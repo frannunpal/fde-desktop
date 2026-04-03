@@ -1,5 +1,13 @@
 export type ThemeMode = 'light' | 'dark';
 
+export interface Theme {
+  mode: ThemeMode;
+  desktop: string;
+  taskbar: string;
+  window: string;
+  accent: string;
+}
+
 export interface WindowTheme {
   borderRadius: string;
   headerHeight: number;

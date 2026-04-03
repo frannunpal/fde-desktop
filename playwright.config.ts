@@ -3,7 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   testIgnore: [],
-
   expect: {
     toHaveScreenshot: {
       maxDiffPixelRatio: 0.05,
@@ -18,7 +17,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [['html', { open: 'never' }], ['list']],
+  reporter: [['html', { open: 'on-failure' }], ['list']],
 
   use: {
     baseURL: 'http://localhost:5173',
@@ -32,6 +31,8 @@ export default defineConfig({
       name: 'chromium-e2e',
       testMatch: '**/*.e2e.spec.ts',
       testDir: './tests/e2e',
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -41,6 +42,8 @@ export default defineConfig({
       name: 'chromium-accessibility',
       testMatch: '**/*.a11y.spec.ts',
       testDir: './tests/accessibility',
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -50,6 +53,8 @@ export default defineConfig({
       name: 'chromium-integration',
       testMatch: '**/*.integration.spec.ts',
       testDir: './tests/integration',
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -59,6 +64,8 @@ export default defineConfig({
       name: 'chromium-visual',
       testMatch: '**/*.visual.spec.ts',
       testDir: './tests/visual',
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -72,6 +79,8 @@ export default defineConfig({
       testMatch: '**/*.docker.spec.ts',
       testDir: './tests/docker',
       timeout: 120000,
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -83,6 +92,5 @@ export default defineConfig({
     command: 'bun run dev',
     url: 'http://localhost:5173',
     reuseExistingServer: true,
-    timeout: 120000,
   },
 });

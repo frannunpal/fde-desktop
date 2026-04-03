@@ -13,11 +13,11 @@ export default defineConfig({
     },
   },
 
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: 1,
-  reporter: [['html', { open: 'never' }], ['list']],
+  workers: 4,
+  reporter: [['html', { open: 'on-failure' }], ['list']],
 
   use: {
     baseURL: 'http://localhost:5173',
@@ -32,7 +32,6 @@ export default defineConfig({
       name: 'docker-parallel',
       testMatch:
         /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual)\.docker\.spec\.ts/,
-      timeout: 60000,
       fullyParallel: true,
       workers: 4,
       use: {
@@ -45,7 +44,6 @@ export default defineConfig({
     {
       name: 'docker-filesystem',
       testMatch: /(file-clipboard|file-operations|uploader)\.docker\.spec\.ts/,
-      timeout: 120000,
       fullyParallel: false,
       workers: 1,
       use: {
@@ -58,7 +56,6 @@ export default defineConfig({
     {
       name: 'docker-services',
       testMatch: /(custom-apps|code-server)\.docker\.spec\.ts/,
-      timeout: 120000,
       fullyParallel: false,
       workers: 1,
       use: {

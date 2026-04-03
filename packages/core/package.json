@@ -29,6 +29,7 @@
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:unit": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "bun run build && bun run test"
   },

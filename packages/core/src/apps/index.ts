@@ -1,3 +1,4 @@
+// Re-export from local constants
 export {
   FilesApp,
   SettingsApp,
@@ -11,6 +12,7 @@ export {
   CORE_APPS,
   CORE_APP_IDS,
   DEFAULT_WINDOW_DIMENSIONS,
-} from '@shared/Constants/coreApps';
+} from '../constants';
 
-export type { AppEntry } from '@shared/Interfaces/IAppEntry';
+// Re-export type from local interfaces
+export type { AppEntry } from '../interfaces';

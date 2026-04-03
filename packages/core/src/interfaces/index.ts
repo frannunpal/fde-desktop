@@ -1,4 +1,4 @@
-export type { AppEntry } from '@shared/Interfaces/IAppEntry';
+export type { AppEntry } from './IAppEntry';
 export type {
   WindowContentProps,
   AppComponent,
@@ -6,7 +6,16 @@ export type {
   MenuBarComponentProps,
   MenuBarComponent,
   AppRegistration,
-} from '@shared/Interfaces/IWindowContentProps';
+} from './IWindowContentProps';
+export type { WindowEntity } from './WindowEntity';
+export type { AppMenuElement } from './IAppMenuElement';
+export type { FileSystemNode } from './FileSystemNode';
+export type { FileNode } from './FileNode';
+export type { FolderNode } from './FolderNode';
+export type { IFileSystem, FsManifest, FsManifestFile } from './IFileSystem';
+export type { DesktopIconEntity } from './IDesktopIcon';
+export type { MenuPosition } from './IMenuPosition';
+export type { CreateFolderOptions } from './CreateFolderOptions';
 export type {
   DesktopState,
   NotificationItem,
@@ -14,15 +23,9 @@ export type {
   ClipboardAction,
 } from '@shared/Interfaces/IDesktopState';
 export type { CustomAppState, MountedAppState } from '@shared/Interfaces/ICustomAppStore';
-export type { IFileSystem, FsManifest, FsManifestFile } from '@shared/Interfaces/IFileSystem';
-export type { WindowEntity } from '@shared/Interfaces/WindowEntity';
-export type { FileNode } from '@shared/Interfaces/FileNode';
-export type { FolderNode } from '@shared/Interfaces/FolderNode';
-export type { AppMenuElement } from '@shared/Interfaces/IAppMenuElement';
-export type { MenuPosition } from '@shared/Interfaces/IMenuPosition';
-export type { CreateFolderOptions } from '@shared/Interfaces/CreateFolderOptions';
 export type {
   ThemeMode,
+  Theme,
   WindowTheme,
   TaskbarTheme,
   DesktopTheme,

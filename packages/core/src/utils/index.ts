@@ -1,5 +1,5 @@
 export { getRuntime, isDocker, isBrowser, isElectron, isDev } from '@shared/Utils/getRuntime';
-export { generateUUID, uuidv4 } from '@shared/Utils/uuid';
+export { generateUUID, uuidv4 } from './uuid';
 export { waitForContainer } from '@shared/Utils/waitForContainer';
 export { getBaseUrl, resolveUrl } from '@shared/Utils/getBaseUrl';
 export { sortNodes, sortDesktopIcons, sortDesktopIconsByMode } from '@shared/Utils/sortNodes';
