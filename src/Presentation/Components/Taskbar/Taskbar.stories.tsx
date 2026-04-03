@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
-import Taskbar from './Taskbar';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
+import { Taskbar } from '@fde-desktop/fde-core';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { useSettingsStore } from '@fde-desktop/fde-core';
+import { WindowButtonRegistryProvider } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof Taskbar> = {
   title: 'Common components/Taskbar',

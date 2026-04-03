@@ -1,4 +1,4 @@
-import type { DesktopState } from '@/Shared/Interfaces/IDesktopState';
+import type { DesktopState } from '@fde-desktop/fde-core';
 
 /**
  * Partial state for testing DesktopStore
@@ -31,7 +31,7 @@ export interface CreateTestIconOptions {
  */
 export interface CreateTestFileStateOptions {
   /** File node to create state for */
-  file: import('@/Shared/Interfaces/FileNode').FileNode;
+  file: import('@fde-desktop/fde-core').FileNode;
   /** App ID to open the file with */
   appId: string;
   /** Icon ID (defaults to `icon-${file.id}`) */
@@ -47,7 +47,7 @@ export interface CreateTestFileStateOptions {
  */
 export interface CreateTestFolderStateOptions {
   /** Folder node to create state for */
-  folder: import('@/Shared/Interfaces/FolderNode').FolderNode;
+  folder: import('@fde-desktop/fde-core').FolderNode;
   /** App ID to open the folder with */
   appId: string;
   /** Icon ID (defaults to `icon-${folder.id}`) */

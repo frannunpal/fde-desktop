@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import FontSettings from './FontSettings';
-import { useSettingsStore } from '@/Presentation/Store/settingsStore';
+import { useSettingsStore } from '@fde-desktop/fde-core';
 
 const queryClient = new QueryClient({
   defaultOptions: {

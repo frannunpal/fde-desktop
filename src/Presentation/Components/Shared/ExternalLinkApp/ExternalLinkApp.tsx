@@ -1,6 +1,6 @@
 import { type FC, useEffect, useRef } from 'react';
 import { Button, Center, Stack, Text } from '@mantine/core';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import { useFiIconElement } from '@presentation/Hooks/useFiIcon';
 import classes from './ExternalLinkApp.module.css';
 

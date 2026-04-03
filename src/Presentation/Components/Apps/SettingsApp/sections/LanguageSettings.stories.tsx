@@ -1,4 +1,4 @@
-import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useSettingsStore } from '@fde-desktop/fde-core';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
 import LanguageSettings from './LanguageSettings';

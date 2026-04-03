@@ -1,8 +1,8 @@
 import { type FC, useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Slider } from '@mantine/core';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
 import { useJsDos } from '@presentation/Hooks/useJsDos';
 import { useFiIconElement } from '@presentation/Hooks/useFiIcon';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';

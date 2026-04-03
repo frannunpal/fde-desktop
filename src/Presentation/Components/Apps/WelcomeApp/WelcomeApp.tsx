@@ -1,7 +1,7 @@
 import { type FC, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Container, Title, Stack, Divider, Group } from '@mantine/core';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import HeroSection from './components/HeroSection';
 import SkillsBar from './components/SkillsBar';
 import TechTags from './components/TechTags';

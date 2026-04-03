@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import { SimpleGrid, Tooltip, UnstyledButton } from '@mantine/core';
-import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
+import { VscIcon } from '@fde-desktop/fde-core';
 import classes from './IconColorPicker.module.css';
-import { PRESET_ICONS } from '@/Shared/Constants/Icons';
+import { PRESET_ICONS } from '@fde-desktop/fde-core';
 import ColorPicker from '@presentation/Components/Shared/ColorPicker/ColorPicker';
 
 export interface IconColorPickerProps {

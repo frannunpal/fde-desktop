@@ -1,3 +1,6 @@
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+
 // Apps
 export * from './apps';
 
@@ -58,6 +61,7 @@ export {
   type LauncherProps,
   type DesktopAreaProps,
   type TaskbarContextMenuProps,
+  type FileIconProps,
 } from './interfaces';
 
 // Utils

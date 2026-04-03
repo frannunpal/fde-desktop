@@ -4,8 +4,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import IconColorPicker from './IconColorPicker';
-import { PRESET_ICONS } from '@/Shared/Constants/Icons';
-import { PRESET_COLORS } from '@/Shared/Constants/Colors';
+import { PRESET_ICONS } from '@fde-desktop/fde-core';
+import { PRESET_COLORS } from '@fde-desktop/fde-core';
 
 const defaultProps = {
   selectedIcon: 'VscFolder',

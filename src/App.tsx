@@ -1,35 +1,40 @@
-import '@mantine/core/styles.css';
 import { useEffect, useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MantineProvider } from '@mantine/core';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { toMantineTheme } from '@infrastructure/Adapters/MantineThemeAdapter';
-import { initializeFdeApi, isFdeApiInitialized } from '@infrastructure/Adapters/FdeApiAdapter';
+import {
+  useDesktopStore,
+  useSettingsStore,
+  initializeFdeApi,
+  isFdeApiInitialized,
+  Desktop,
+  DesktopIcon,
+  Window,
+  Taskbar,
+  useSystemTheme,
+  useOpenApp,
+  useDeviceDetection,
+  useNotifications,
+  useResolvedUrl,
+  WindowButtonRegistryProvider,
+  getAppIdForMime,
+  type FileNode,
+} from '@fde-desktop/fde-core';
 import { migrateStorage } from '@infrastructure/Migration/migrateStorage';
-import DesktopArea from '@presentation/Components/DesktopArea/DesktopArea';
-import Window from '@presentation/Components/Window/Window';
-import Taskbar from '@presentation/Components/Taskbar/Taskbar';
-import DesktopIcon from '@presentation/Components/DesktopIcon/DesktopIcon';
 import CreateItemContextMenu from '@presentation/Components/ContextMenu/CreateItemContextMenu';
 import PortraitWarning from '@presentation/Components/PortraitWarning/PortraitWarning';
-import { useSystemTheme } from '@presentation/Hooks/useSystemTheme';
 import { useAppUpdate } from '@presentation/Hooks/useAppUpdate';
 import { useApplyFont } from '@presentation/Hooks/useApplyFont';
-import { useOpenApp } from '@presentation/Hooks/useOpenApp';
-import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
 import { useLanguageSync } from '@presentation/Hooks/useLanguageSync';
-import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
-import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import { useNotifications } from '@presentation/Hooks/useNotifications';
 import { prefetchApps } from '@infrastructure/prefetchApps';
 import { useCustomAppLifecycle } from '@shared/Hooks/useCustomAppHMR';
+import defaultWallpaper from '/Images/wallpaper.jpg';
 
 let seedStarted = false;
 
 function App() {
   const theme = useSettingsStore(state => state.theme);
+  const wallpaper = useSettingsStore(state => state.wallpaper);
+  const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
   const windows = useDesktopStore(state => state.windows);
   const icons = useDesktopStore(state => state.icons);
   const initFs = useDesktopStore(state => state.initFs);
@@ -95,7 +100,7 @@ function App() {
         },
         {
           id: 'calendar',
-          loader: () => import('@presentation/Components/Apps/CalendarApp/CalendarApp'),
+          loader: () => import('@fde-desktop/fde-core'),
         },
         {
           id: 'dos-emulator',
@@ -116,8 +121,7 @@ function App() {
       initFs();
       openApp('welcome');
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initFs, openApp]);
 
   const handleOpenApp = useCallback(
     (appId: string, nodeId?: string) => {
@@ -185,11 +189,14 @@ function App() {
 
   return (
     <WindowButtonRegistryProvider>
-      <MantineProvider theme={toMantineTheme(theme)} forceColorScheme={theme.mode}>
+      <MantineProvider forceColorScheme={theme.mode}>
         {shouldShowWarning && !userDismissed && (
           <PortraitWarning onDismiss={() => setUserDismissed(true)} />
         )}
-        <DesktopArea onContextMenu={handleDesktopContextMenu}>
+        <Desktop
+          wallpaper={resolvedWallpaper ?? defaultWallpaper}
+          onContextMenu={handleDesktopContextMenu}
+        >
           {icons.map(icon => (
             <DesktopIcon
               key={icon.id}
@@ -203,7 +210,7 @@ function App() {
               <Window key={win.id} window={win} />
             ))}
           </AnimatePresence>
-        </DesktopArea>
+        </Desktop>
         <Taskbar />
         <CreateItemContextMenu owner="desktop" parentId={desktopFolderId} currentPath="/home" />
         <CreateItemContextMenu

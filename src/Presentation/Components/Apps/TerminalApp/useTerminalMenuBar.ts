@@ -1,6 +1,5 @@
 import { useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AppMenuElement, MenuItem } from '@/Shared/Interfaces/IAppMenuElement';
 import { useScrollback, useShell, useTerminalStore } from './terminalStore';
 
 const SHELL_OPTIONS = [
@@ -23,7 +22,8 @@ interface UseTerminalMenuBarOptions {
 
 export const useTerminalMenuBarElements = (
   options: UseTerminalMenuBarOptions,
-): AppMenuElement[] => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): any => {
   const {
     windowId,
     onExit,
@@ -56,7 +56,8 @@ export const useTerminalMenuBarElements = (
   const isConnected = connectionStatus === 'connected';
 
   return useMemo(() => {
-    const menuItems: MenuItem[] = [
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const menuItems: any[] = [
       {
         type: 'item' as const,
         label: tApps('terminal.menu.copy'),

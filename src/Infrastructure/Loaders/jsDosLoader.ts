@@ -1,4 +1,4 @@
-import { getBaseUrl } from '@/Shared/Utils/getBaseUrl';
+import { getBaseUrl } from '@fde-desktop/fde-core';
 
 let loaded = false;
 let loading = false;

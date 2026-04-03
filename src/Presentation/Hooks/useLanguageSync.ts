@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useSettingsStore } from '@fde-desktop/fde-core';
 
 export function useLanguageSync() {
   const { i18n } = useTranslation();

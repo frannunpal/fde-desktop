@@ -1,9 +1,9 @@
 import { type FC, useCallback } from 'react';
 import { Stack, Text, SegmentedControl, Box, Slider, Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useSettingsStore } from '@fde-desktop/fde-core';
 import ColorPicker from '@presentation/Components/Shared/ColorPicker/ColorPicker';
-import type { ThemeMode } from '@/Shared/Interfaces/IThemeProvider';
+import type { ThemeMode } from '@fde-desktop/fde-core';
 
 type ThemeValue = ThemeMode | 'system' | 'custom';
 

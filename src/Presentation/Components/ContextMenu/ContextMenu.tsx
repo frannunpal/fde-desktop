@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { Menu } from '@mantine/core';
-import type { DesktopContextMenuProps } from '@/Shared/Interfaces/IComponentProps';
-import { APPS } from '@shared/Constants/apps';
+import type { DesktopContextMenuProps } from '@fde-desktop/fde-core';
+import { APPS } from '@fde-desktop/fde-core';
 import ContextMenuAnchor from './ContextMenuAnchor';
 
 const CONTEXT_MENU_APPS = APPS.filter(a => a.id !== 'settings');

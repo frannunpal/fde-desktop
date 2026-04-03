@@ -1,3 +1,1 @@
-export * from './Entities/Window';
-export * from './Entities/DesktopIcon';
-export * from './Entities/FileSystem';
+export * from '@fde-desktop/fde-core';

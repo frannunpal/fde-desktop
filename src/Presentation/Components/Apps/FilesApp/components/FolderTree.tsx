@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import { Text, UnstyledButton } from '@mantine/core';
-import type { FSNode } from '@domain/Entities/FileSystem';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import FileIcon from './FileIcon';
+import type { FSNode } from '@fde-desktop/fde-core';
+import type { FolderNode } from '@fde-desktop/fde-core';
+import { FileIcon } from '@fde-desktop/fde-core';
 import classes from './FolderTree.module.css';
 
 interface FolderTreeItemProps {

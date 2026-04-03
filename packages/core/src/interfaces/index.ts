@@ -44,3 +44,5 @@ export type {
   DesktopAreaProps,
   TaskbarContextMenuProps,
 } from './IComponentProps';
+
+export type { FileIconProps } from './IFileIconProps';

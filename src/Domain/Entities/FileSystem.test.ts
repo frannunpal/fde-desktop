@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createFolder, createFile } from './FileSystem';
+import { createFolder, createFile } from '@fde-desktop/fde-core';
 
 describe('FileSystem Entities', () => {
   describe('createFolder', () => {

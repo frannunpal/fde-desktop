@@ -1,7 +1,7 @@
 import { type FC, useState, useEffect } from 'react';
 import { Progress, Text, Group, Box } from '@mantine/core';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
-import type { DownloadState } from '@presentation/Hooks/useDownload';
+import type { DownloadState } from '@fde-desktop/fde-core';
 import classes from './DownloadProgress.module.css';
 
 interface DownloadProgressProps {

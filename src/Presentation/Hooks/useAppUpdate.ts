@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { useNotifications } from '@presentation/Hooks/useNotifications';
-import { isElectron } from '@shared/Utils/getRuntime';
-import { isNewerVersion } from '@shared/Utils/isNewerVersion';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { useNotifications } from '@fde-desktop/fde-core';
+import { isElectron } from '@fde-desktop/fde-core';
+import { isNewerVersion } from '@fde-desktop/fde-core';
 import { fetchLatestRelease } from '@infrastructure/Adapters/GitHubReleaseChecker';
-import { DESKTOP_APPS_ORDER } from '@shared/Constants/apps';
-import { resolveUrl } from '@/Shared/Utils/getBaseUrl';
+import { DESKTOP_APPS_ORDER } from '@fde-desktop/fde-core';
+import { resolveUrl } from '@fde-desktop/fde-core';
 
 const VERSION_STORAGE_KEY = 'fde-desktop:version';
 

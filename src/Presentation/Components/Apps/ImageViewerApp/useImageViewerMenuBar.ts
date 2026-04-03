@@ -1,7 +1,7 @@
 import { useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDisplayZoom, useFitToWindow, useImageViewerStore } from './imageViewerStore';
-import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import type { AppMenuElement } from '@fde-desktop/fde-core';
 
 const ZOOM_MARKS = [
   { value: 25, label: '25%' },

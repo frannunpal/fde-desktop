@@ -2,10 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { FC } from 'react';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 import AppWithPickerOpen from '@/Shared/Testing/Utils/AppWithPickerOpen';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
-import DirtyIndicator from '@presentation/Components/Shared/DirtyIndicator/DirtyIndicator';
+import type { FolderNode } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
+import { VscIcon, DirtyIndicator } from '@fde-desktop/fde-core';
 import classes from './NotesApp.module.css';
 
 /* ── Shared nodes ─────────────────────────────────────────────────────── */

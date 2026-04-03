@@ -1,6 +1,6 @@
 import { type FC, useEffect, useCallback, useRef, useState } from 'react';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import { getRuntime } from '@/Shared/Utils/getRuntime';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { getRuntime } from '@fde-desktop/fde-core';
 import { useScrollback, useShell, useTerminalStore } from './terminalStore';
 import XTermTerminal from './XTermTerminal';
 import TerminalNotSupported from './TerminalNotSupported';

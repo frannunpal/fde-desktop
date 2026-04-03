@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import ExternalLinkApp from '@presentation/Components/Shared/ExternalLinkApp/ExternalLinkApp';
 
 const GITHUB_CONFIG = {

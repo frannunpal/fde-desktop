@@ -2,9 +2,9 @@ import { type FC, useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import { useResolvedUrl } from '@presentation/Hooks/useResolvedUrl';
+import type { FileNode } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { useResolvedUrl } from '@fde-desktop/fde-core';
 import classes from './PdfApp.module.css';
 
 const PdfApp: FC<WindowContentProps> = ({ window, notifyReady }) => {

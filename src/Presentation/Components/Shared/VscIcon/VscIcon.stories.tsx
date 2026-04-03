@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import VscIcon from './VscIcon';
+import { VscIcon } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof VscIcon> = {
   title: 'Shared/VscIcon',

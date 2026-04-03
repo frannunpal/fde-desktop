@@ -36,3 +36,15 @@ export { useAppName } from './useAppName';
 export { useTaskbarContextMenu } from './useTaskbarContextMenu';
 export type { TaskbarMenuType } from './useTaskbarContextMenu';
 export { useFolderName } from './useFolderName';
+export { useIsDirty } from './useIsDirty';
+export type { UseIsDirtyOptions } from './useIsDirty';
+export { useFontDownload } from './useFontDownload';
+export type { FontDownloadProgress } from './useFontDownload';
+export {
+  useCustomAppHMR,
+  useCustomAppLifecycle,
+  resetHMRState,
+  checkHMREndpointExists,
+} from './useCustomAppHMR';
+export { appendDirtyIndicator } from './useMenuBarUtils';
+export { injectFontLink } from './injectFontLink';

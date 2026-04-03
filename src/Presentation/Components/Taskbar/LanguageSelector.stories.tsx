@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import LanguageSelector from './LanguageSelector';
+import { LanguageSelector } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof LanguageSelector> = {
   title: 'Common components/LanguageSelector',

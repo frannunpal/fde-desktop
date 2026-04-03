@@ -1,5 +1,5 @@
-import type { MenuBarComponent } from '@/Shared/Interfaces/IWindowContentProps';
-import { initRegistry, type AppRegistryEntry, type AppComponent } from './helperRegistry';
+import type { MenuBarComponent } from '@fde-desktop/fde-core';
+import { initRegistry, type AppRegistryEntry, type AppComponent } from '@fde-desktop/fde-core';
 import {
   CalendarApp,
   StorybookApp,

@@ -1,8 +1,8 @@
 import { type FC } from 'react';
 import { UnstyledButton, Text } from '@mantine/core';
 import { useDraggableItem } from '@presentation/Hooks/useDragDrop';
-import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
-import type { AppEntry } from '@shared/Constants/apps';
+import { AppIcon } from '@fde-desktop/fde-core';
+import type { AppEntry } from '@fde-desktop/fde-core';
 import type { DropTargetType } from '@presentation/Hooks/useDragDrop/types';
 import classes from './DraggableApp.module.css';
 

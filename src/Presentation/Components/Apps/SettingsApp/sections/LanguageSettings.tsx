@@ -2,9 +2,9 @@ import { type FC, useCallback } from 'react';
 import { Stack, Text, UnstyledButton, Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useSettingsStore } from '@fde-desktop/fde-core';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/Infrastructure/i18n';
-import { LanguageFlag } from '@presentation/Components/Shared/LanguageFlag';
+import LanguageFlag from '@presentation/Components/Shared/LanguageFlag';
 
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   en: 'English',

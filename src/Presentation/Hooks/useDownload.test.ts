@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useDownload } from './useDownload';
+import { useDownload } from '@fde-desktop/fde-core';
 
 // Helpers to build a fake ReadableStream from chunks
 function makeStream(chunks: Uint8Array[]): ReadableStream<Uint8Array> {

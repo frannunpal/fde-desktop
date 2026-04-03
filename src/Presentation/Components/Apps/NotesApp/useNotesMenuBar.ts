@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import type { AppMenuElement } from '@fde-desktop/fde-core';
 import { appendDirtyIndicator } from '@/Shared/Hooks/useMenuBarUtils';
 import { useIsDirty } from './notesStore';
 import type { NotesAppActions } from './NotesApp';

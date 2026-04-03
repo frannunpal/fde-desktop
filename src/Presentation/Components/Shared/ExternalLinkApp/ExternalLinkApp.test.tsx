@@ -1,7 +1,7 @@
 import { describe, it, vi, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import ExternalLinkApp from './ExternalLinkApp';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import type { ExternalLinkAppConfig } from './ExternalLinkApp';
 import { createMockWindowEntity } from '@/Shared/Testing/Utils/makeWindowEntity';
 import { renderWithMantine } from '@/Shared/Testing/Utils/renderWithMantine';

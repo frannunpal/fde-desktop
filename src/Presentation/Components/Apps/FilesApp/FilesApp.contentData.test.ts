@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
+import { getAppIdForMime } from '@fde-desktop/fde-core';
 import { createMockFileNode } from '@/Shared/Testing/Utils/testFactories';
 
 /**

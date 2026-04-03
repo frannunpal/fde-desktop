@@ -1,8 +1,8 @@
 import { useRef, useState, useCallback, useEffect, type RefObject } from 'react';
 import type { DosEmulatorState } from '@/Shared/Interfaces/IDosEmulator';
 import { JsDosAdapter } from '@infrastructure/Adapters/JsDosAdapter';
-import { fileSystem } from '@presentation/Store/desktopStore';
-import { resolveUrl, getBaseUrl } from '@/Shared/Utils/getBaseUrl';
+import { fileSystem } from '@fde-desktop/fde-core';
+import { resolveUrl, getBaseUrl } from '@fde-desktop/fde-core';
 
 const resolveBundleUrl = async (url: string): Promise<string> => {
   if (url.startsWith('idb://')) {

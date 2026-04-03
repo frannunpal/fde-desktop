@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
+import { useSettingsStore } from '@fde-desktop/fde-core';
 import WallpaperSettings from './WallpaperSettings';
 
 const meta: Meta<typeof WallpaperSettings> = {

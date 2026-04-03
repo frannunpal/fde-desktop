@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { ColorInput, UnstyledButton } from '@mantine/core';
-import { PRESET_COLORS } from '@/Shared/Constants/Colors';
+import { PRESET_COLORS } from '@fde-desktop/fde-core';
 import classes from './ColorPicker.module.css';
 
 export interface ColorPickerProps {

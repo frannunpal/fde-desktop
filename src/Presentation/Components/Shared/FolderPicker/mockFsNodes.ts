@@ -1,5 +1,5 @@
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
+import type { FolderNode } from '@fde-desktop/fde-core';
 
 const now = new Date();
 

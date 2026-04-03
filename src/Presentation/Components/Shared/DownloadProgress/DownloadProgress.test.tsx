@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import DownloadProgress from './DownloadProgress';
-import type { DownloadState } from '@presentation/Hooks/useDownload';
+import type { DownloadState } from '@fde-desktop/fde-core';
 
 const idle: DownloadState = { status: 'idle', loaded: 0, total: null, percent: null, error: null };
 const downloading: DownloadState = {

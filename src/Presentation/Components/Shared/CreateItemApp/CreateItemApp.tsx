@@ -8,11 +8,11 @@ import {
   UnstyledButton,
   ActionIcon,
 } from '@mantine/core';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { useDesktopStore } from '@fde-desktop/fde-core';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { useVscIconElement } from '@presentation/Hooks/useVscIcon';
 import IconColorPicker from '../IconColorPicker/IconColorPicker';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import classes from './CreateItemApp.module.css';
 
 const CSS_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;

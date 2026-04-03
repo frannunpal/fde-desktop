@@ -8,6 +8,13 @@ export default defineConfig({
   sourcemap: false,
   clean: true,
   external: ['react', 'react-dom', 'react/jsx-runtime'],
+  noExternal: ['@mantine/core', '@mantine/hooks', '@mantine/dates'],
   minify: false,
   treeshake: true,
+  esbuildOptions(options) {
+    options.loader = {
+      ...options.loader,
+      '.css': 'css',
+    };
+  },
 });

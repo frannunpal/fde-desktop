@@ -1,7 +1,7 @@
 import { type FC, memo } from 'react';
-import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
+import { AppMenuBar } from '@fde-desktop/fde-core';
 import { usePdfMenuBarElements } from './usePdfMenuBar';
-import type { MenuBarComponentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { MenuBarComponentProps } from '@fde-desktop/fde-core';
 
 export const PdfMenuBar: FC<MenuBarComponentProps> = memo(({ windowId, contentData, onExit }) => {
   const elements = usePdfMenuBarElements({

@@ -1,16 +1,16 @@
 import { type FC, useState, useCallback } from 'react';
 import { Stepper, Button, Group, Text, FileButton, Box, Paper } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import { useDesktopStore, fileSystem } from '@presentation/Store/desktopStore';
-import { useOpenApp } from '@presentation/Hooks/useOpenApp';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
+import { useDesktopStore, fileSystem } from '@fde-desktop/fde-core';
+import { useOpenApp } from '@fde-desktop/fde-core';
 import { useFcIconElement } from '@presentation/Hooks/useFcIcon';
 import { FolderPickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import DownloadProgress from '@presentation/Components/Shared/DownloadProgress/DownloadProgress';
-import type { DownloadState } from '@presentation/Hooks/useDownload';
-import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
-import { formatBytes } from '@/Shared/Utils/formatBytes';
+import type { DownloadState } from '@fde-desktop/fde-core';
+import { getAppIdForMime } from '@fde-desktop/fde-core';
+import { formatBytes } from '@fde-desktop/fde-core';
 import classes from './UploaderApp.module.css';
 
 interface UploadState {

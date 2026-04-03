@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useCollapsible } from './useCollapsible';
+import { useCollapsible } from '@fde-desktop/fde-core';
 
 describe('useCollapsible', () => {
   it('should initialize with empty expanded set', () => {

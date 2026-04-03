@@ -7,7 +7,7 @@ import {
   getMenuBarComponent,
   isLazyApp,
   getAppName,
-} from './helperRegistry';
+} from '@fde-desktop/fde-core';
 import { registry } from './AppRegistry';
 
 // Mock all app modules to isolate the registry logic from their dependencies

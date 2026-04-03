@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import FileIcon from './FileIcon';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
+import { FileIcon } from '@fde-desktop/fde-core';
+import type { FolderNode } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof FileIcon> = {
   title: 'Apps/FilesApp/FileIcon',

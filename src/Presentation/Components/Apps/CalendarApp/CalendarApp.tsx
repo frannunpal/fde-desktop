@@ -1,7 +1,7 @@
 import '@mantine/dates/styles.css';
 import type { FC } from 'react';
 import { Calendar } from '@mantine/dates';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import classes from './CalendarApp.module.css';
 
 const CalendarApp: FC<WindowContentProps> = () => {

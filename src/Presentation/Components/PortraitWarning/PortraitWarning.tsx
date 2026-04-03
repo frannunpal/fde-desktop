@@ -1,6 +1,6 @@
 import { type FC } from 'react';
 import { Button, Text } from '@mantine/core';
-import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
+import { useDeviceDetection } from '@fde-desktop/fde-core';
 import classes from './PortraitWarning.module.css';
 
 interface PortraitWarningProps {

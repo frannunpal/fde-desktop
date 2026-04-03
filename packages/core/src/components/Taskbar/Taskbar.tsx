@@ -94,7 +94,7 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const prevNotifLenRef = useRef(0);
   useEffect(() => {
     if (notifications.length > prevNotifLenRef.current) {
-      setNotifOpen(true);
+      setTimeout(() => setNotifOpen(true), 0);
     }
     prevNotifLenRef.current = notifications.length;
   }, [notifications.length]);

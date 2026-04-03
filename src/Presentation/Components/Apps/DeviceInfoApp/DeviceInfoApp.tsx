@@ -1,10 +1,10 @@
 import { type FC, useEffect } from 'react';
 import { Stack, Text, Code, Paper } from '@mantine/core';
-import { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
-import { useAdaptiveDimensions } from '@presentation/Hooks/useAdaptiveDimensions';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { isDocker, isDev } from '@shared/Utils/getRuntime';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import { useDeviceDetection } from '@fde-desktop/fde-core';
+import { useAdaptiveDimensions } from '@fde-desktop/fde-core';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { isDocker, isDev } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import classes from './DeviceInfoApp.module.css';
 
 const DeviceInfoApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {

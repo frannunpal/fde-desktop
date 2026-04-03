@@ -4,19 +4,19 @@ import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { Extension } from '@tiptap/core';
 import { useTranslation } from 'react-i18next';
-import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import { VscIcon } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
 import {
   FilePickerModal,
   FileSaveModal,
   type FileSaveResult,
 } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
-import { useDesktopStore, resolveFileUrl } from '@presentation/Store/desktopStore';
-import { useAppTempMemoryStore } from '@presentation/Store/AppTempMemory';
-import { TEXT_MIME_TYPES } from '@/Shared/Utils/getAppIdForMime';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import { useDesktopStore, resolveFileUrl } from '@fde-desktop/fde-core';
+import { useAppTempMemoryStore } from '@fde-desktop/fde-core';
+import { TEXT_MIME_TYPES } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import classes from './NotesApp.module.css';
-import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
+import { useCloseInterceptor } from '@fde-desktop/fde-core';
 import { useNotesStore } from './notesStore';
 
 const ACCEPTED_MD_TYPES = [...TEXT_MIME_TYPES];

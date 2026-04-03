@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import classes from './StorybookApp.module.css';
 
 const STORYBOOK_URL = 'https://frannunpal.github.io/storybook/';

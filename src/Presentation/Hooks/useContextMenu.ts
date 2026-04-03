@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { MouseEvent } from 'react';
-import type { MenuPosition } from '@/Shared/Interfaces/IMenuPosition';
-import { APPS } from '@shared/Constants/apps';
+import type { MenuPosition } from '@fde-desktop/fde-core';
+import { APPS } from '@fde-desktop/fde-core';
 
 interface UseContextMenuReturn {
   opened: boolean;

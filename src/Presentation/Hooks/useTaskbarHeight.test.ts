@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useTaskbarHeight } from './useTaskbarHeight';
+import { useTaskbarHeight } from '@fde-desktop/fde-core';
 
 describe('useTaskbarHeight', () => {
   it('should return ref and initial height of 0', () => {

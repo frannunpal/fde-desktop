@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useCustomAppStore } from './customAppStore';
-import type { CustomAppManifest } from '@shared/Constants/customApps';
+import { useCustomAppStore } from '@fde-desktop/fde-core';
+import type { CustomAppManifest } from '@fde-desktop/fde-core';
 
 describe('customAppStore', () => {
   beforeEach(() => {

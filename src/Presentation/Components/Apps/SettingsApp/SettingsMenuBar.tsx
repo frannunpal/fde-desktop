@@ -1,7 +1,7 @@
 import type { FC } from 'react';
-import type { MenuBarComponentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { MenuBarComponentProps } from '@fde-desktop/fde-core';
 import { useSettingsMenuBarElements } from './useSettingsMenuBar';
-import AppMenuBar from '@presentation/Components/AppMenuBar/AppMenuBar';
+import { AppMenuBar } from '@fde-desktop/fde-core';
 
 export const SettingsMenuBar: FC<MenuBarComponentProps> = ({ windowId, contentData, onExit }) => {
   const elements = useSettingsMenuBarElements({

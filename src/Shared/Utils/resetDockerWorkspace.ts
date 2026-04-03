@@ -1,4 +1,4 @@
-import { isDocker } from './getRuntime';
+import { isDocker } from '@fde-desktop/fde-core';
 
 /**
  * Resets the server-side workspace by calling POST /api/fs/reset.

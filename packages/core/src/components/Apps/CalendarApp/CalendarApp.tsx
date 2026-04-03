@@ -1,4 +1,3 @@
-import '@mantine/dates/styles.css';
 import type { FC } from 'react';
 import { Calendar } from '@mantine/dates';
 import type { WindowContentProps } from '../../../interfaces';

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { FdeProvider, useFdeContext } from './FdeProvider';
+import { FdeProvider } from './FdeProvider';
+import { useFdeContext } from './useFdeContext';
 import type { IFileSystem } from '../../interfaces/IFileSystem';
 
 class MockFileSystem implements IFileSystem {
@@ -66,33 +67,36 @@ class MockFileSystem implements IFileSystem {
   }
 
   async delete(): Promise<void> {}
-
   async readFile(): Promise<string> {
     return '';
   }
-
   async writeFile(): Promise<void> {}
-
   async saveBlob(): Promise<string> {
     return '';
   }
-
   async getBlob(): Promise<null> {
     return null;
   }
-
   async toBlobUrl(): Promise<null> {
     return null;
   }
-
   async seed(): Promise<void> {}
   async mergeSeed(): Promise<void> {}
   async getManifestSha(): Promise<null> {
     return null;
   }
-
   async saveManifestSha(): Promise<void> {}
   async clearAll(): Promise<void> {}
+}
+
+function ContextCapture({
+  onCapture,
+}: {
+  onCapture: (ctx: ReturnType<typeof useFdeContext>) => void;
+}): null {
+  const ctx = useFdeContext();
+  onCapture(ctx);
+  return null;
 }
 
 describe('FdeProvider', () => {
@@ -118,7 +122,7 @@ describe('FdeProvider', () => {
     it('should render fallback while initializing', async () => {
       const fs = new MockFileSystem();
 
-      const { container } = render(
+      render(
         <FdeProvider fileSystem={fs} fallback={<div data-testid="fallback">Loading...</div>}>
           <div data-testid="child">Test Child</div>
         </FdeProvider>,
@@ -198,63 +202,60 @@ describe('FdeProvider', () => {
 
     it('should provide fs when ready', async () => {
       const fs = new MockFileSystem();
-      let capturedContext: ReturnType<typeof useFdeContext> | undefined;
-
-      const ContextCapture = (): null => {
-        capturedContext = useFdeContext();
-        return null;
-      };
+      const ctxRef = { current: null as ReturnType<typeof useFdeContext> | null };
 
       render(
         <FdeProvider fileSystem={fs}>
-          <ContextCapture />
+          <ContextCapture
+            onCapture={ctx => {
+              ctxRef.current = ctx;
+            }}
+          />
         </FdeProvider>,
       );
 
       await waitFor(() => {
-        expect(capturedContext!.isReady).toBe(true);
-        expect(capturedContext!.fs).toBe(fs);
+        expect(ctxRef.current!.isReady).toBe(true);
+        expect(ctxRef.current!.fs).toBe(fs);
       });
     });
 
     it('should provide theme context', async () => {
       const fs = new MockFileSystem();
-      let capturedContext: ReturnType<typeof useFdeContext> | undefined;
-
-      const ContextCapture = (): null => {
-        capturedContext = useFdeContext();
-        return null;
-      };
+      const ctxRef = { current: null as ReturnType<typeof useFdeContext> | null };
 
       render(
         <FdeProvider fileSystem={fs}>
-          <ContextCapture />
+          <ContextCapture
+            onCapture={ctx => {
+              ctxRef.current = ctx;
+            }}
+          />
         </FdeProvider>,
       );
 
       await waitFor(() => {
-        expect(capturedContext!.theme).toBeDefined();
-        expect(capturedContext!.theme.mode).toBe('light');
+        expect(ctxRef.current!.theme).toBeDefined();
+        expect(ctxRef.current!.theme.mode).toBe('light');
       });
     });
 
     it('should use initialMode for theme', async () => {
       const fs = new MockFileSystem();
-      let capturedContext: ReturnType<typeof useFdeContext> | undefined;
-
-      const ContextCapture = (): null => {
-        capturedContext = useFdeContext();
-        return null;
-      };
+      const ctxRef = { current: null as ReturnType<typeof useFdeContext> | null };
 
       render(
         <FdeProvider fileSystem={fs} initialMode="dark">
-          <ContextCapture />
+          <ContextCapture
+            onCapture={ctx => {
+              ctxRef.current = ctx;
+            }}
+          />
         </FdeProvider>,
       );
 
       await waitFor(() => {
-        expect(capturedContext!.theme.mode).toBe('dark');
+        expect(ctxRef.current!.theme.mode).toBe('dark');
       });
     });
   });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useSearchFilter } from './useSearchFilter';
+import { useSearchFilter } from '@fde-desktop/fde-core';
 
 interface TestItem {
   id: string;

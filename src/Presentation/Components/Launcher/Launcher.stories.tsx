@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
-import Launcher from './Launcher';
-import Taskbar from '@presentation/Components/Taskbar/Taskbar';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
+import { Launcher } from '@fde-desktop/fde-core';
+import { Taskbar } from '@fde-desktop/fde-core';
+import { useSettingsStore } from '@fde-desktop/fde-core';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { WindowButtonRegistryProvider } from '@fde-desktop/fde-core';
 import * as fcIcons from 'react-icons/fc';
 
 // Extraer nombres de iconos Fc dinámicamente

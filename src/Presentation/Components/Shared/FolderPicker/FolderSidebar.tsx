@@ -2,8 +2,8 @@ import { type FC, memo } from 'react';
 import { UnstyledButton, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import FileIcon from '@presentation/Components/Apps/FilesApp/components/FileIcon';
+import type { FolderNode } from '@fde-desktop/fde-core';
+import { FileIcon } from '@fde-desktop/fde-core';
 import { FolderTreeItem } from './FolderTreeItem';
 import classes from '../FilePickerApp/FilePickerApp.module.css';
 

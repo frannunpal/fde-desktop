@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import type { MenuBarComponent } from '@/Shared/Interfaces/IWindowContentProps';
+import type { MenuBarComponent } from '@fde-desktop/fde-core';
 
 export const CalendarApp = lazy(
   () => import('@presentation/Components/Apps/CalendarApp/CalendarApp'),

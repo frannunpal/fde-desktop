@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useTaskbarContextMenu } from './useTaskbarContextMenu';
+import { useTaskbarContextMenu } from '@fde-desktop/fde-core';
 
 describe('useTaskbarContextMenu', () => {
   const createMockEvent = (clientX: number, clientY: number) => {

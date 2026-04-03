@@ -1,1 +1,1 @@
-export { useVscIcon, useVscIconElement } from './useDynamicIcon';
+export { useVscIcon, useVscIconElement } from '@fde-desktop/fde-core';

@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import Window from './Window';
+import { Window } from '@fde-desktop/fde-core';
 import CalendarApp from '@/Presentation/Components/Apps/CalendarApp/CalendarApp';
 
 // Storybook needs a real store for Window — provide a minimal mock via decorators
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { WindowButtonRegistryProvider } from '@fde-desktop/fde-core';
 import { useEffect } from 'react';
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
+import type { WindowEntity } from '@fde-desktop/fde-core';
 import { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
 
 const StoreSeeder = ({ windows }: { windows: WindowEntity[] }) => {

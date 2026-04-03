@@ -1,17 +1,17 @@
 import { type FC, useState } from 'react';
 import { Menu, Modal, Button, Text, Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
-import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { fileSystem } from '@presentation/Store/desktopStore';
-import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
+import { VscIcon } from '@fde-desktop/fde-core';
+import { AppIcon } from '@fde-desktop/fde-core';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { fileSystem } from '@fde-desktop/fde-core';
+import type { DesktopSortMode } from '@fde-desktop/fde-core';
 import ContextMenuAnchor from './ContextMenuAnchor';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
-import { randomWindowPosition } from '@shared/Constants/Animations';
+import { randomWindowPosition } from '@fde-desktop/fde-core';
 
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import type { FolderNode } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
 
 interface CreateItemContextMenuProps {
   owner: string;

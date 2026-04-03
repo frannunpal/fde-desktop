@@ -1,10 +1,10 @@
 import type { FC } from 'react';
 import { Text, UnstyledButton } from '@mantine/core';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
-import { sortNodesByMode } from '@/Shared/Utils/sortNodes';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import FileIcon from './FileIcon';
+import type { FileNode } from '@fde-desktop/fde-core';
+import type { FolderNode } from '@fde-desktop/fde-core';
+import { sortNodesByMode } from '@fde-desktop/fde-core';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { FileIcon } from '@fde-desktop/fde-core';
 import classes from './FileList.module.css';
 import type { FileListProps, FileListItemProps } from '@/Shared/Interfaces/IFileListProps';
 

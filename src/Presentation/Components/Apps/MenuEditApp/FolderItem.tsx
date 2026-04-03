@@ -2,17 +2,17 @@ import { type FC } from 'react';
 import { Box, Group, Text, ActionIcon, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useVscIconElement } from '@presentation/Hooks/useVscIcon';
-import { useFolderName } from '@presentation/Hooks/useFolderName';
-import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
-import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
+import { useFolderName } from '@fde-desktop/fde-core';
+import { AppIcon } from '@fde-desktop/fde-core';
+import { VscIcon } from '@fde-desktop/fde-core';
 import {
   useDraggableItem,
   useDroppableArea,
   useDragDropState,
 } from '@presentation/Hooks/useDragDrop';
 import { ACCEPTED_TYPES } from '@presentation/Hooks/useDragDrop/constants';
-import { APPS } from '@shared/Constants/apps';
-import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
+import { APPS } from '@fde-desktop/fde-core';
+import type { LauncherFolder } from '@fde-desktop/fde-core';
 import classes from './FolderItem.module.css';
 
 interface FolderItemProps {

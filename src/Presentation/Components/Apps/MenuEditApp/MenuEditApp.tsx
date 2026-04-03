@@ -1,14 +1,14 @@
 import { type FC, useState, useCallback, useEffect, useRef } from 'react';
 import { Box, Card, Group, Text, ActionIcon, UnstyledButton, TextInput } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import { useCloseInterceptor } from '@presentation/Hooks/useCloseInterceptor';
-import { useFolderName } from '@presentation/Hooks/useFolderName';
-import VscIcon from '@presentation/Components/Shared/VscIcon/VscIcon';
-import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
-import { APPS } from '@shared/Constants/apps';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import { useCloseInterceptor } from '@fde-desktop/fde-core';
+import { useFolderName } from '@fde-desktop/fde-core';
+import { VscIcon } from '@fde-desktop/fde-core';
+import { AppIcon } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import type { LauncherFolder } from '@fde-desktop/fde-core';
+import { APPS } from '@fde-desktop/fde-core';
 import {
   DragDropProvider,
   DragOverlayComponent,
@@ -19,7 +19,7 @@ import {
   type DropTarget,
   ACCEPTED_TYPES,
 } from '@presentation/Hooks/useDragDrop';
-import { isDocker } from '@shared/Utils/getRuntime';
+import { isDocker } from '@fde-desktop/fde-core';
 import { useMenuEditStore } from './menuEditStore';
 import classes from './MenuEditApp.module.css';
 

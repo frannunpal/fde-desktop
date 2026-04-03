@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWindow } from './Window';
+import { createWindow } from '@fde-desktop/fde-core';
 import { makeWindowInput } from '@/Shared/Testing/Utils/makeWindowInput';
 
 const baseInput = makeWindowInput({ y: 150 });

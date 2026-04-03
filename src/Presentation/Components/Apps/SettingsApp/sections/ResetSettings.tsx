@@ -2,7 +2,7 @@ import { type FC, useState, useCallback } from 'react';
 import { Button, Group, Stack, Box, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
-import { clearBrowserData } from '@shared/Utils/clearBrowserData';
+import { clearBrowserData } from '@fde-desktop/fde-core';
 import { resetDockerWorkspace } from '@shared/Utils/resetDockerWorkspace';
 
 const ResetSettings: FC = () => {

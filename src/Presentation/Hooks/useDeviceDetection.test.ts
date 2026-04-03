@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useDeviceDetection } from './useDeviceDetection';
+import { useDeviceDetection } from '@fde-desktop/fde-core';
 
 describe('useDeviceDetection', () => {
   const originalInnerWidth = window.innerWidth;

@@ -1,6 +1,6 @@
 import { type FC, useEffect, useState, useCallback, useRef } from 'react';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import { isDocker } from '@shared/Utils/getRuntime';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { isDocker } from '@fde-desktop/fde-core';
 import { CodeServerNotSupported } from './CodeServerNotSupported';
 import classes from './CodeServerApp.module.css';
 

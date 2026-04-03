@@ -1,7 +1,7 @@
 import { type FC, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import classes from './AppEmptyState.module.css';
-import { getFourRandomColors } from '@/Shared/Utils/getFourRandomColors';
+import { getFourRandomColors } from '@fde-desktop/fde-core';
 
 const COLORS = getFourRandomColors();
 

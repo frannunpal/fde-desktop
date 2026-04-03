@@ -5,4 +5,4 @@ export {
   useFiIconElement,
   useVscIcon,
   useVscIconElement,
-} from './useDynamicIcon';
+} from '@fde-desktop/fde-core';

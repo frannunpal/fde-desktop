@@ -1,55 +1,57 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
-import { ThemeProvider, useTheme, useThemeContext } from './ThemeProvider';
+import { ThemeProvider } from './ThemeProvider';
+import { useTheme, useThemeContext } from './useTheme';
 import type { FdeTheme } from '../../interfaces/IThemeProvider';
+
+function ThemeCapture({ onCapture }: { onCapture: (theme: FdeTheme) => void }): null {
+  const theme = useTheme();
+  onCapture(theme);
+  return null;
+}
+
+function ThemeContextCapture({
+  onCapture,
+}: {
+  onCapture: (ctx: ReturnType<typeof useThemeContext>) => void;
+}): null {
+  const ctx = useThemeContext();
+  onCapture(ctx);
+  return null;
+}
 
 describe('ThemeProvider', () => {
   describe('default values', () => {
     it('should provide light theme by default', () => {
-      let capturedTheme: FdeTheme | undefined;
-
-      const ThemeCapture = (): null => {
-        capturedTheme = useTheme();
-        return null;
-      };
+      const themeRef = { current: null as FdeTheme | null };
 
       render(
         <ThemeProvider>
-          <ThemeCapture />
+          <ThemeCapture onCapture={theme => (themeRef.current = theme)} />
         </ThemeProvider>,
       );
 
-      expect(capturedTheme!.mode).toBe('light');
-      expect(capturedTheme!.colors.accent).toBe('#339af0');
+      expect(themeRef.current!.mode).toBe('light');
+      expect(themeRef.current!.colors.accent).toBe('#339af0');
     });
 
     it('should use initialMode when provided', () => {
-      let capturedTheme: FdeTheme | undefined;
-
-      const ThemeCapture = (): null => {
-        capturedTheme = useTheme();
-        return null;
-      };
+      const themeRef = { current: null as FdeTheme | null };
 
       render(
         <ThemeProvider initialMode="dark">
-          <ThemeCapture />
+          <ThemeCapture onCapture={theme => (themeRef.current = theme)} />
         </ThemeProvider>,
       );
 
-      expect(capturedTheme!.mode).toBe('dark');
-      expect(capturedTheme!.colors.accent).toBe('#4dabf7');
+      expect(themeRef.current!.mode).toBe('dark');
+      expect(themeRef.current!.colors.accent).toBe('#4dabf7');
     });
   });
 
   describe('theme merging', () => {
     it('should merge partial theme with defaults', () => {
-      let capturedTheme: FdeTheme | undefined;
-
-      const ThemeCapture = (): null => {
-        capturedTheme = useTheme();
-        return null;
-      };
+      const themeRef = { current: null as FdeTheme | null };
 
       render(
         <ThemeProvider
@@ -57,21 +59,16 @@ describe('ThemeProvider', () => {
             colors: { accent: '#ff0000' },
           }}
         >
-          <ThemeCapture />
+          <ThemeCapture onCapture={theme => (themeRef.current = theme)} />
         </ThemeProvider>,
       );
 
-      expect(capturedTheme!.colors.accent).toBe('#ff0000');
-      expect(capturedTheme!.window.borderRadius).toBe('8px');
+      expect(themeRef.current!.colors.accent).toBe('#ff0000');
+      expect(themeRef.current!.window.borderRadius).toBe('8px');
     });
 
     it('should merge nested objects correctly', () => {
-      let capturedTheme: FdeTheme | undefined;
-
-      const ThemeCapture = (): null => {
-        capturedTheme = useTheme();
-        return null;
-      };
+      const themeRef = { current: null as FdeTheme | null };
 
       render(
         <ThemeProvider
@@ -82,13 +79,13 @@ describe('ThemeProvider', () => {
             },
           }}
         >
-          <ThemeCapture />
+          <ThemeCapture onCapture={theme => (themeRef.current = theme)} />
         </ThemeProvider>,
       );
 
-      expect(capturedTheme!.window.borderRadius).toBe('16px');
-      expect(capturedTheme!.window.headerHeight).toBe(60);
-      expect(capturedTheme!.window.minWidth).toBe(400);
+      expect(themeRef.current!.window.borderRadius).toBe('16px');
+      expect(themeRef.current!.window.headerHeight).toBe(60);
+      expect(themeRef.current!.window.minWidth).toBe(400);
     });
   });
 
@@ -124,26 +121,21 @@ describe('ThemeProvider', () => {
     });
 
     it('should call setMode through useThemeContext', () => {
-      let themeContext: ReturnType<typeof useThemeContext> | undefined;
-
-      const ThemeCapture = (): null => {
-        themeContext = useThemeContext();
-        return null;
-      };
+      const ctxRef = { current: null as ReturnType<typeof useThemeContext> | null };
 
       render(
         <ThemeProvider>
-          <ThemeCapture />
+          <ThemeContextCapture onCapture={ctx => (ctxRef.current = ctx)} />
         </ThemeProvider>,
       );
 
-      expect(themeContext!.getTheme().mode).toBe('light');
+      expect(ctxRef.current!.getTheme().mode).toBe('light');
 
       act(() => {
-        themeContext!.setMode('dark');
+        ctxRef.current!.setMode('dark');
       });
 
-      expect(themeContext!.getTheme().mode).toBe('dark');
+      expect(ctxRef.current!.getTheme().mode).toBe('dark');
     });
   });
 
@@ -155,8 +147,8 @@ describe('ThemeProvider', () => {
         </ThemeProvider>,
       );
 
-      expect(screen.getByTestId('child')).toBeInTheDocument();
-      expect(screen.getByText('Test Child')).toBeInTheDocument();
+      expect(screen.getByTestId('child')).toBeDefined();
+      expect(screen.getByText('Test Child')).toBeDefined();
     });
   });
 });

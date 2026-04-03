@@ -1,12 +1,12 @@
 import { type FC, useCallback, useState } from 'react';
 import { Text, Button, Group, UnstyledButton, TextInput } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
+import type { FolderNode } from '@fde-desktop/fde-core';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
-import { sortNodes } from '@/Shared/Utils/sortNodes';
-import FileIcon from '@presentation/Components/Apps/FilesApp/components/FileIcon';
+import { sortNodes } from '@fde-desktop/fde-core';
+import { FileIcon } from '@fde-desktop/fde-core';
 import {
   FolderBreadcrumbs,
   FolderSidebar,

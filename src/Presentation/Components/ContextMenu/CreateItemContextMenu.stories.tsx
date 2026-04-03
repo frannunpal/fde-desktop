@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from 'react';
 import { MantineProvider } from '@mantine/core';
 import CreateItemContextMenu from './CreateItemContextMenu';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { useDesktopStore } from '@fde-desktop/fde-core';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 
 const PARENT_ID = 'folder-desktop';

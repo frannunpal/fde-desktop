@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import DownloadProgress from './DownloadProgress';
-import type { DownloadState } from '@presentation/Hooks/useDownload';
+import type { DownloadState } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof DownloadProgress> = {
   title: 'Shared/DownloadProgress',

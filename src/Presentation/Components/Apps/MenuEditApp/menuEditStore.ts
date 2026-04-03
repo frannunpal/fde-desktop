@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
+import type { LauncherFolder } from '@fde-desktop/fde-core';
 
 interface MenuEditWindowState {
   isDirty: boolean;

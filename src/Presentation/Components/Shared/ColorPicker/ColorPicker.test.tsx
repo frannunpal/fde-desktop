@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 import ColorPicker from './ColorPicker';
-import { PRESET_COLORS } from '@/Shared/Constants/Colors';
+import { PRESET_COLORS } from '@fde-desktop/fde-core';
 
 describe('ColorPicker', () => {
   it('renders all preset color swatches', () => {

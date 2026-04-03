@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import LauncherSettings from './LauncherSettings';
-import { useSettingsStore } from '@/Presentation/Store/settingsStore';
+import { useSettingsStore } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof LauncherSettings> = {
   title: 'Settings/Launcher',

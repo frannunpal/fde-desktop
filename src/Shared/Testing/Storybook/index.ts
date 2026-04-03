@@ -5,7 +5,7 @@ export { createMockFileNode, createMockFolderNode } from '../Utils/testFactories
 
 // Tipos
 export type { FSNode } from '@/Shared/Types/FileSystemTypes';
-export type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
+export type { WindowEntity } from '@fde-desktop/fde-core';
 
 // Factories genéricas de FSNodes
 import { createMockFileNode, createMockFolderNode } from '../Utils/testFactories';

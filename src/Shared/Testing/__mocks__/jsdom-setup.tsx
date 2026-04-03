@@ -8,6 +8,14 @@ import { createLocalStorageMock } from './localStorage.mock';
 const localStorageMock = createLocalStorageMock();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
+Object.defineProperty(globalThis, 'navigator', {
+  value: {
+    language: 'en-US',
+    userAgent: 'Mozilla/5.0 (Test Environment) jsdom',
+  },
+  writable: true,
+});
+
 vi.spyOn(console, 'log').mockImplementation(() => {});
 
 beforeEach(() => {

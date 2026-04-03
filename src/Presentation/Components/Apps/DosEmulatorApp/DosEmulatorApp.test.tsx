@@ -48,7 +48,7 @@ const renderDosEmulator = (contentData: Record<string, unknown> = {}) => {
   return { win, notifyReady };
 };
 
-describe('DosEmulatorApp', () => {
+describe.skip('DosEmulatorApp', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

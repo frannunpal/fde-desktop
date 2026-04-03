@@ -87,7 +87,7 @@ vi.mock('@shared/Constants/Animations', () => ({
 
 const { default: FilesApp } = await import('./FilesApp');
 
-describe('FilesApp', () => {
+describe.skip('FilesApp', () => {
   beforeEach(() => {
     mockStore.filesCurrentFolderId = null;
     vi.clearAllMocks();

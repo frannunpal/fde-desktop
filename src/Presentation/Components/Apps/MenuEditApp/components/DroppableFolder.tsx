@@ -1,7 +1,7 @@
 import { type FC } from 'react';
 import { Box } from '@mantine/core';
 import { useDroppableArea } from '@presentation/Hooks/useDragDrop';
-import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
+import type { LauncherFolder } from '@fde-desktop/fde-core';
 import { ACCEPTED_TYPES } from '@presentation/Hooks/useDragDrop/constants';
 import type { ReactNode } from 'react';
 import classes from './DroppableFolder.module.css';

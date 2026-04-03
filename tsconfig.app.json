@@ -32,7 +32,9 @@
       "@application/*": ["src/Application/*"],
       "@infrastructure/*": ["src/Infrastructure/*"],
       "@presentation/*": ["src/Presentation/*"],
-      "@shared/*": ["src/Shared/*"]
+      "@shared/*": ["src/Shared/*"],
+      "@fde-desktop/fde-core": ["packages/core/src"],
+      "@fde-desktop/fde-core/*": ["packages/core/src/*"]
     }
   },
   "include": ["src"],

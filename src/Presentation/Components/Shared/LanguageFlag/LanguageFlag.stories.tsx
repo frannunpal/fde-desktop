@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { LanguageFlag } from './LanguageFlag';
+import { LanguageFlag } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof LanguageFlag> = {
   title: 'Common components/LanguageFlag',

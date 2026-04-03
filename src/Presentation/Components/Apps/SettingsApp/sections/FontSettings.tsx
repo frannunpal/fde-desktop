@@ -1,11 +1,11 @@
 import { type FC, useCallback, useState, useEffect } from 'react';
 import { Badge, Button, Group, Paper, Radio, Slider, Stack, Text, TextInput } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { AVAILABLE_FONTS, GOOGLE_FONTS_HREF } from '@/Shared/Constants/Fonts';
+import { useSettingsStore } from '@fde-desktop/fde-core';
+import { AVAILABLE_FONTS, GOOGLE_FONTS_HREF } from '@fde-desktop/fde-core';
 import { useFontDownload } from '@presentation/Hooks/useFontDownload';
 import DownloadProgress from '@presentation/Components/Shared/DownloadProgress/DownloadProgress';
-import { PRESET_COLORS } from '@/Shared/Constants/Colors';
+import { PRESET_COLORS } from '@fde-desktop/fde-core';
 
 const ERROR_COLOR = PRESET_COLORS[1];
 

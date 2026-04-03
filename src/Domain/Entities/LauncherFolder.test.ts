@@ -4,7 +4,7 @@ import {
   createPredefinedLauncherFolder,
   updateLauncherFolder,
   type LauncherFolderInput,
-} from './LauncherFolder';
+} from '@fde-desktop/fde-core';
 
 const baseInput: LauncherFolderInput = {
   name: 'Games',

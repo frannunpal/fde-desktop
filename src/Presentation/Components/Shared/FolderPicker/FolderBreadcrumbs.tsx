@@ -1,6 +1,6 @@
 import { type FC, memo } from 'react';
 import { Text, Breadcrumbs, Anchor } from '@mantine/core';
-import { buildBreadcrumbs } from '@/Shared/Utils/buildBreadcrumbs';
+import { buildBreadcrumbs } from '@fde-desktop/fde-core';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 import classes from '../FilePickerApp/FilePickerApp.module.css';
 

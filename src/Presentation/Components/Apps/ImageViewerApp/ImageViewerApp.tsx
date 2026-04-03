@@ -1,13 +1,13 @@
 import { type FC, useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import type { FileNode } from '@fde-desktop/fde-core';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import { useResolvedUrl } from '@presentation/Hooks/useResolvedUrl';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { useResolvedUrl } from '@fde-desktop/fde-core';
 import { useImageViewerStore } from './imageViewerStore';
 import classes from './ImageViewerApp.module.css';
-import { IMAGE_MIME_TYPES } from '@/Shared/Utils/getAppIdForMime';
+import { IMAGE_MIME_TYPES } from '@fde-desktop/fde-core';
 
 const ACCEPTED_IMAGE_TYPES = [...IMAGE_MIME_TYPES, 'image/*'];
 

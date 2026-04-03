@@ -7,6 +7,7 @@ FROM oven/bun:1.3 AS deps
 
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY packages ./packages
 
 # Skip puppeteer browser download - not needed in Docker (uses Playwright's Chrome for prerender)
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -108,6 +109,8 @@ ENV NODE_ENV=development
 ENV APPS_PATH=/app/apps
 ENV APPS_DIST=/app/dist-apps
 ENV WORKSPACE_PATH=/app/workspace
+ENV TURBO_TELEMETRY_DISABLED=1
+ENV DO_NOT_TRACK=1
 
 CMD ["/entrypoint.sh"]
 
@@ -148,6 +151,7 @@ COPY src src
 COPY public public
 COPY apps apps
 COPY docs docs
+COPY packages packages
 COPY scripts/prerender.ts scripts/prerender.ts
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json ./
 COPY docker/apps-builder.ts docker/

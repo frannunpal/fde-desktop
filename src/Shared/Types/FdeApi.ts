@@ -1,5 +1,5 @@
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
-import type { IFileSystem } from '@/Shared/Interfaces/IFileSystem';
+import type { WindowEntity } from '@fde-desktop/fde-core';
+import type { IFileSystem } from '@fde-desktop/fde-core';
 
 export interface OpenAppOptions {
   title?: string;

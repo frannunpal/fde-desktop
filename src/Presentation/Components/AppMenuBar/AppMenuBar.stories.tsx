@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import AppMenuBar from './AppMenuBar';
-import type { AppMenuElement } from '@/Shared/Interfaces/IAppMenuElement';
+import { AppMenuBar } from '@fde-desktop/fde-core';
+import type { AppMenuElement } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof AppMenuBar> = {
   title: 'Common components/AppMenuBar',

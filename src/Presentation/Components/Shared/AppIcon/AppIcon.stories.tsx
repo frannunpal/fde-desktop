@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import AppIcon from './AppIcon';
+import { AppIcon } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof AppIcon> = {
   title: 'Shared/AppIcon',

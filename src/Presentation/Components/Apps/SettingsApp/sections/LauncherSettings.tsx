@@ -1,7 +1,7 @@
 import { type FC, useCallback, useDeferredValue, useEffect, useState } from 'react';
 import { ScrollArea, SimpleGrid, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
-import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
+import { useSettingsStore } from '@fde-desktop/fde-core';
+import { AppIcon } from '@fde-desktop/fde-core';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
 
 const LauncherSettings: FC = () => {

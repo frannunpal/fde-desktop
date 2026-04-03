@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useMenuEditStore } from './menuEditStore';
-import type { LauncherFolder } from '@domain/Entities/LauncherFolder';
+import type { LauncherFolder } from '@fde-desktop/fde-core';
 
 const createMockFolder = (id: string, name: string): LauncherFolder => ({
   id,

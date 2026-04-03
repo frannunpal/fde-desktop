@@ -1,11 +1,11 @@
 import { type FC, useCallback, useState, useEffect } from 'react';
 import { Text, Breadcrumbs, Anchor } from '@mantine/core';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import { useOpenApp } from '@presentation/Hooks/useOpenApp';
-import { useNotifications } from '@presentation/Hooks/useNotifications';
-import { getAppIdForMime } from '@/Shared/Utils/getAppIdForMime';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
+import { useOpenApp } from '@fde-desktop/fde-core';
+import { useNotifications } from '@fde-desktop/fde-core';
+import { getAppIdForMime } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import FolderTree from './components/FolderTree';
 import FileList from './components/FileList';
 import classes from './FilesApp.module.css';

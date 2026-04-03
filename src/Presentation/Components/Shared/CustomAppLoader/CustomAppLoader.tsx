@@ -2,18 +2,18 @@ import { type FC, useState, useEffect, useCallback, useRef } from 'react';
 import { CustomAppLoadingScreen } from './CustomAppLoadingScreen';
 import { CustomAppOffline } from './CustomAppOffline';
 import { CustomAppNotSupported } from './CustomAppNotSupported';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import type { LoadingProgress } from '@/Shared/Types/LoadingState';
 import {
   fetchAppManifest,
   clearManifestCache,
   type CustomAppManifest,
-} from '@shared/Constants/customApps';
+} from '@fde-desktop/fde-core';
 import { useCustomAppHMR } from '@shared/Hooks/useCustomAppHMR';
-import { useCustomAppStore } from '@/Presentation/Store/customAppStore';
-import { useNotifications } from '@/Presentation/Hooks/useNotifications';
-import { isDocker } from '@shared/Utils/getRuntime';
-import { waitForContainer } from '@shared/Utils/waitForContainer';
+import { useCustomAppStore } from '@fde-desktop/fde-core';
+import { useNotifications } from '@fde-desktop/fde-core';
+import { isDocker } from '@fde-desktop/fde-core';
+import { waitForContainer } from '@fde-desktop/fde-core';
 
 interface CustomAppLoaderProps {
   appId: string;

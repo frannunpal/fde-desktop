@@ -1,1 +1,1 @@
-export { useFiIcon, useFiIconElement } from './useDynamicIcon';
+export { useFiIcon, useFiIconElement } from '@fde-desktop/fde-core';

@@ -1,5 +1,5 @@
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import type { FileNode } from '@fde-desktop/fde-core';
 
 export interface FileListProps {
   nodes: FSNode[];

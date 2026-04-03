@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import FilesApp from './FilesApp';
 import CreateItemContextMenu from '../../ContextMenu/CreateItemContextMenu';
 import { makeWindow, AppWithPickerOpen, createNestedFsNodes } from '@/Shared/Testing/Storybook';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { useDesktopStore } from '@fde-desktop/fde-core';
 import { useEffect } from 'react';
-import type { DesktopSortMode } from '@/Shared/Utils/sortNodes';
+import type { DesktopSortMode } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof FilesApp> = {
   title: 'Apps/FilesApp',

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import TaskbarContextMenu from './TaskbarContextMenu';
-import { WindowButtonRegistryProvider } from '@/Presentation/Hooks/useWindowButtonRegistry';
-import { useTaskbarContextMenu } from '@/Presentation/Hooks/useTaskbarContextMenu';
+import { TaskbarContextMenu } from '@fde-desktop/fde-core';
+import { WindowButtonRegistryProvider } from '@fde-desktop/fde-core';
+import { useTaskbarContextMenu } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof TaskbarContextMenu> = {
   title: 'Common components/TaskbarContextMenu',

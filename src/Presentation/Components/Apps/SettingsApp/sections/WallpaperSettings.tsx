@@ -1,11 +1,11 @@
 import { type FC, useCallback, useRef, useState } from 'react';
 import { Button, TextInput, Group, SegmentedControl } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { useResolvedUrl } from '@presentation/Hooks/useResolvedUrl';
+import { useSettingsStore } from '@fde-desktop/fde-core';
+import { useResolvedUrl } from '@fde-desktop/fde-core';
 import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
 import SettingsSection from '@presentation/Components/Shared/SettingsSection/SettingsSection';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import type { FileNode } from '@fde-desktop/fde-core';
 import defaultWallpaperSrc from '/Images/wallpaper.jpg';
 
 const WallpaperSettings: FC = () => {

@@ -1,7 +1,7 @@
 import { type FC } from 'react';
 import { DragOverlay, defaultDropAnimation } from '@dnd-kit/core';
 import { Box, Text } from '@mantine/core';
-import AppIcon from '@presentation/Components/Shared/AppIcon/AppIcon';
+import { AppIcon } from '@fde-desktop/fde-core';
 import { useDragDropState } from './useDragDropState';
 import { snapCenterToCursor } from './modifiers/snapCenterToCursor';
 import classes from './DragOverlay.module.css';

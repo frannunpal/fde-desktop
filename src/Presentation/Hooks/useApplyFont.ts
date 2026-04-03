@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { useSettingsStore } from '@presentation/Store/settingsStore';
-import { FONT_STACKS, GOOGLE_FONTS_HREF, AVAILABLE_FONTS } from '@/Shared/Constants/Fonts';
+import { useSettingsStore } from '@fde-desktop/fde-core';
+import { FONT_STACKS, GOOGLE_FONTS_HREF, AVAILABLE_FONTS } from '@fde-desktop/fde-core';
 
 export { FONT_STACKS, GOOGLE_FONTS_HREF };
 

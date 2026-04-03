@@ -1,29 +1,12 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import type {
   FdeTheme,
   PartialFdeTheme,
   ThemeMode,
   IThemeProvider,
 } from '../../interfaces/IThemeProvider';
+import { ThemeContext } from './ThemeContext';
 import { DEFAULT_FDE_THEME } from './defaultTheme';
-
-const ThemeContext = createContext<IThemeProvider | undefined>(undefined);
-
-export function useTheme(): FdeTheme {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
-  return context.getTheme();
-}
-
-export function useThemeContext(): IThemeProvider {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useThemeContext must be used within a ThemeProvider');
-  }
-  return context;
-}
 
 export interface ThemeProviderProps {
   children: React.ReactNode;

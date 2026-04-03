@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import DirtyIndicator from './DirtyIndicator';
+import { DirtyIndicator } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof DirtyIndicator> = {
   title: 'Shared/DirtyIndicator',
