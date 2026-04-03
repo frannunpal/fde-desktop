@@ -6,3 +6,4 @@ export {
   updateLauncherFolder,
 } from './entities/LauncherFolder';
 export type { LauncherFolder, LauncherFolderInput } from './entities/LauncherFolder';
+export { createFolder, createFile } from './entities/FileSystem';

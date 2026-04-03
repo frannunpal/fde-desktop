@@ -21,8 +21,11 @@ export type {
   NotificationItem,
   ClipboardState,
   ClipboardAction,
-} from '@shared/Interfaces/IDesktopState';
-export type { CustomAppState, MountedAppState } from '@shared/Interfaces/ICustomAppStore';
+  DesktopSortMode,
+} from './IDesktopState';
+export type { CustomAppState, MountedAppState } from './ICustomAppStore';
+export type { ISettingsState, CustomThemeColors, SupportedLanguage } from './ISettingsState';
+export type { IWindowManager } from './IWindowManager';
 export type {
   ThemeMode,
   Theme,
@@ -33,3 +36,11 @@ export type {
   PartialFdeTheme,
   IThemeProvider,
 } from './IThemeProvider';
+export type {
+  WindowProps,
+  DesktopIconProps,
+  DesktopContextMenuProps,
+  LauncherProps,
+  DesktopAreaProps,
+  TaskbarContextMenuProps,
+} from './IComponentProps';

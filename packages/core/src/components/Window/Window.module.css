@@ -1,0 +1,59 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--color-surface-border-strong);
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 8px;
+  height: 48px;
+  cursor: grab;
+  user-select: none;
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-surface-border);
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.titleBar:active {
+  cursor: grabbing;
+}
+
+.windowButtons {
+  touch-action: auto;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin-right: 8px;
+}
+
+.content {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  position: relative;
+}
+
+.focusOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  .titleBar {
+    height: 44px;
+  }
+}

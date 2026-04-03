@@ -4,8 +4,7 @@
   "version": "0.3.5",
   "packageManager": "bun@1.3.11",
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "packages/*"
   ],
   "main": "electron/main.cjs",
   "type": "module",
@@ -56,10 +55,10 @@
     "dev": "bun run copy-docs && vite",
     "dev:api": "IN_DOCKER=true WORKSPACE_PATH=/app/workspace bun run src/Server/index.ts",
     "copy-docs": "mkdir -p public/Documents && cp docs/*.md public/Documents/ 2>/dev/null; for d in docs/*/; do subdir=\"public/Documents/$(basename $d)\"; mkdir -p \"$subdir\" && cp \"$d\"*.md \"$subdir/\" 2>/dev/null; done; true",
-    "build": "turbo build",
+    "build": "turbo build --filter=@fde-desktop/fde-core && tsc -b && vite build",
     "build:prod": "bun run build && bun run prerender",
     "prerender": "bun scripts/prerender.ts",
-    "typecheck": "turbo typecheck",
+    "typecheck": "turbo typecheck --filter=@fde-desktop/fde-core && tsc -b",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "lint": "turbo lint",
     "lint:fix": "eslint . --fix",

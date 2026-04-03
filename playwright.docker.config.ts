@@ -17,7 +17,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 4,
-  reporter: [['html', { open: 'on-failure' }], ['list']],
+  reporter: [['html', { open: 'never' }], ['list']],
 
   use: {
     baseURL: 'http://localhost:5173',

@@ -76,6 +76,9 @@ export { AVAILABLE_FONTS, FONT_STACKS, GOOGLE_FONTS_HREF } from './Fonts';
 export { PRESET_COLORS } from './Colors';
 
 // Moved to packages/core
+export { DEFAULT_THEME_COLORS } from './Theme';
+
+// Moved to packages/core
 export { PRESET_ICONS } from './Icons';
 
 // Moved to packages/core
