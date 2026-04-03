@@ -33,3 +33,6 @@ export {
 } from './useCloseInterceptor';
 export type { UseCloseInterceptorOptions } from './useCloseInterceptor';
 export { useAppName } from './useAppName';
+export { useTaskbarContextMenu } from './useTaskbarContextMenu';
+export type { TaskbarMenuType } from './useTaskbarContextMenu';
+export { useFolderName } from './useFolderName';

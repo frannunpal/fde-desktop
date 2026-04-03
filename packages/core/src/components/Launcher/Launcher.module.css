@@ -1,0 +1,86 @@
+.trigger {
+  height: 36px;
+  width: 36px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--color-surface-hover);
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-bg);
+  flex-shrink: 0;
+  overflow: visible;
+  padding: 0;
+  line-height: 0;
+}
+
+.trigger:hover {
+  background: var(--color-surface-active);
+}
+
+.panel {
+  position: fixed;
+  bottom: 56px;
+  left: 8px;
+  width: 260px;
+  max-height: calc(100vh - 100px);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  backdrop-filter: blur(64px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 9998;
+}
+
+.searchContainer {
+  flex-shrink: 0;
+}
+
+.searchInput {
+  font-size: 12px !important;
+}
+
+.scrollContainer {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.appsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.appButton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: var(--transition-bg);
+  color: inherit;
+  font-size: 14px;
+}
+
+.appButton:hover {
+  background: var(--color-surface-hover);
+}
+
+.appIcon {
+  font-size: 20px;
+  width: 28px;
+  text-align: center;
+}

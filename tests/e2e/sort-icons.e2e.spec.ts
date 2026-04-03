@@ -11,6 +11,9 @@ test.describe('Sort Icons E2E Tests', () => {
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
 
     await closeDefaultWelcomeWindow(page);
+
+    // Wait for desktop area to be fully rendered
+    await page.waitForTimeout(500);
   });
 
   test('desktop context menu shows sort options when clicking empty space', async ({ page }) => {

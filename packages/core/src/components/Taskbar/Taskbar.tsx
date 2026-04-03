@@ -1,0 +1,231 @@
+import { type FC, useState, useRef, useEffect, type ReactNode } from 'react';
+import { Text, Popover, Notification } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { useDesktopStore } from '../../stores/desktopStore';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { useClock } from '../../hooks/useClock';
+import { useWindowButtonRegistry } from '../../hooks/useWindowButtonRegistry';
+import { useTaskbarContextMenu } from '../../hooks/useTaskbarContextMenu';
+import Launcher from '../Launcher';
+import AppIcon from '../Shared/AppIcon';
+import TaskbarContextMenu from '../TaskbarContextMenu';
+import LanguageSelector from './LanguageSelector';
+import type { WindowEntity } from '../../interfaces';
+import classes from './Taskbar.module.css';
+
+interface WindowButtonProps {
+  win: WindowEntity;
+  onClick: () => void;
+  onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => void;
+}
+
+interface TaskbarProps {
+  calendarSlot?: ReactNode;
+}
+
+const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const { register, unregister } = useWindowButtonRegistry();
+
+  useEffect(() => {
+    if (ref.current) {
+      register(win.id, ref.current.getBoundingClientRect());
+    }
+    return () => unregister(win.id);
+  }, [win.id, register, unregister]);
+
+  return (
+    <button
+      ref={ref}
+      className={classes.windowButton}
+      data-active={win.state !== 'minimized' ? 'true' : 'false'}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+      aria-label={win.title}
+    >
+      <AppIcon
+        fcIcon={win.fcIcon}
+        iconUrl={win.iconUrl}
+        fallback={win.icon}
+        size={14}
+        color={win.iconColor}
+      />
+      <Text size="xs" truncate>
+        {win.title}
+      </Text>
+    </button>
+  );
+};
+
+const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
+  const { t } = useTranslation('notifications');
+  const taskbarTheme = useSettingsStore(state => state.theme.taskbar);
+  const themeMode = useSettingsStore(state => state.theme.mode);
+  const toggleTheme = useSettingsStore(state => state.toggleTheme);
+  const launcherIcon = useSettingsStore(state => state.launcherIcon);
+  const notifications = useDesktopStore(state => state.notifications);
+  const removeNotification = useDesktopStore(state => state.removeNotification);
+  const windows = useDesktopStore(state => state.windows);
+  const restoreWindow = useDesktopStore(state => state.restoreWindow);
+  const minimizeWindow = useDesktopStore(state => state.minimizeWindow);
+  const focusWindow = useDesktopStore(state => state.focusWindow);
+  const closeWindow = useDesktopStore(state => state.closeWindow);
+  const maximizeWindow = useDesktopStore(state => state.maximizeWindow);
+  const time = useClock();
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const {
+    position,
+    targetWindowId,
+    windowMenuOpened,
+    panelMenuOpened,
+    launcherMenuOpened,
+    openWindowMenu,
+    openPanelMenu,
+    openLauncherMenu,
+    closeMenu,
+  } = useTaskbarContextMenu();
+
+  const targetWindowState = targetWindowId
+    ? (windows.find(w => w.id === targetWindowId)?.state ?? null)
+    : null;
+
+  const prevNotifLenRef = useRef(0);
+  useEffect(() => {
+    if (notifications.length > prevNotifLenRef.current) {
+      setNotifOpen(true);
+    }
+    prevNotifLenRef.current = notifications.length;
+  }, [notifications.length]);
+
+  const openWindows = windows.filter(w => w.isOpen);
+
+  const handleClick = (id: string, state: string) => {
+    if (state === 'minimized') {
+      restoreWindow(id);
+      focusWindow(id);
+    } else {
+      minimizeWindow(id);
+    }
+  };
+
+  return (
+    <>
+      <div
+        className={classes.root}
+        style={{ background: taskbarTheme.background }}
+        role="toolbar"
+        aria-label="Taskbar"
+        onContextMenu={openPanelMenu}
+      >
+        <Launcher fcIcon={launcherIcon} onContextMenu={openLauncherMenu} />
+        {openWindows.map(win => (
+          <WindowButton
+            key={win.id}
+            win={win}
+            onClick={() => handleClick(win.id, win.state)}
+            onContextMenu={e => openWindowMenu(e, win.id)}
+          />
+        ))}
+        <div className={classes.systemTray} data-testid="system-tray">
+          <Popover
+            opened={notifOpen}
+            onChange={setNotifOpen}
+            position="top-end"
+            shadow="md"
+            withArrow
+            keepMounted
+          >
+            <Popover.Target>
+              <button
+                className={classes.notifButton}
+                onClick={() => setNotifOpen(o => !o)}
+                aria-label={
+                  notifOpen ? t('taskbar.hideNotifications') : t('taskbar.showNotifications')
+                }
+              >
+                <AppIcon fcIcon={notifOpen ? 'FcCollapse' : 'FcExpand'} size={18} />
+              </button>
+            </Popover.Target>
+            <Popover.Dropdown style={{ background: 'transparent', border: 'none', padding: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 300 }}>
+                {notifications.length === 0 ? (
+                  <Notification title={t('empty.title')} onClose={() => setNotifOpen(false)}>
+                    {t('empty.message')}
+                  </Notification>
+                ) : (
+                  notifications.map(n => (
+                    <Notification
+                      key={n.id}
+                      withBorder
+                      icon={n.fcIcon ? <AppIcon fcIcon={n.fcIcon} size={18} /> : undefined}
+                      title={n.title}
+                      onClose={() => {
+                        removeNotification(n.id);
+                        n.onClose?.();
+                      }}
+                    >
+                      {n.message}
+                    </Notification>
+                  ))
+                )}
+              </div>
+            </Popover.Dropdown>
+          </Popover>
+          <LanguageSelector />
+          <button
+            className={classes.themeToggle}
+            onClick={toggleTheme}
+            aria-label={
+              themeMode === 'dark'
+                ? t('theme.switchToLight', { ns: 'common' })
+                : t('theme.switchToDark', { ns: 'common' })
+            }
+            title={
+              themeMode === 'dark'
+                ? t('theme.switchToLight', { ns: 'common' })
+                : t('theme.switchToDark', { ns: 'common' })
+            }
+          >
+            {themeMode === 'dark' ? '☀️' : '🌙'}
+          </button>
+          <Popover
+            opened={calendarOpen}
+            onChange={setCalendarOpen}
+            position="top-end"
+            shadow="md"
+            withArrow
+          >
+            <Popover.Target>
+              <button
+                className={classes.clock}
+                onClick={() => setCalendarOpen(o => !o)}
+                aria-label={t('taskbar.clock')}
+                aria-expanded={calendarOpen}
+              >
+                <Text size="xs">{time}</Text>
+              </button>
+            </Popover.Target>
+            <Popover.Dropdown>{calendarSlot}</Popover.Dropdown>
+          </Popover>
+        </div>
+      </div>
+      <TaskbarContextMenu
+        windowMenuOpened={windowMenuOpened}
+        panelMenuOpened={panelMenuOpened}
+        launcherMenuOpened={launcherMenuOpened}
+        menuPosition={position}
+        targetWindowId={targetWindowId}
+        targetWindowState={targetWindowState}
+        onCloseWindow={closeWindow}
+        onMinimizeWindow={minimizeWindow}
+        onMaximizeWindow={maximizeWindow}
+        onRestoreWindow={restoreWindow}
+        onClose={closeMenu}
+      />
+    </>
+  );
+};
+
+export default Taskbar;

@@ -24,7 +24,20 @@ export type { AppComponent, AppRegistryEntry } from './Window/helperRegistry';
 
 export { default as AppMenuBar } from './AppMenuBar/AppMenuBar';
 
-export { AppIcon, VscIcon, AppLoading } from './Shared';
+export { default as Taskbar } from './Taskbar';
+export { default as Launcher } from './Launcher';
+export { default as TaskbarContextMenu } from './TaskbarContextMenu';
+// CalendarApp component is exported separately from CalendarApp metadata in ./apps
+export { CalendarApp as CalendarAppComponent } from './Apps';
+
+export {
+  AppIcon,
+  VscIcon,
+  AppLoading,
+  LanguageFlag,
+  CollapsibleSection,
+  ContextMenuAnchor,
+} from './Shared';
 export type { AppLoadingProps } from './Shared';
 export { default as DirtyIndicator } from './Shared/DirtyIndicator/DirtyIndicator';
 
