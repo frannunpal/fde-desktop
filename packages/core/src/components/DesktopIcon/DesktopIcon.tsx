@@ -1,7 +1,7 @@
 import { type FC, useRef, useCallback } from 'react';
 import { Text } from '@mantine/core';
 import type { DesktopIconProps } from '../../interfaces/IComponentProps';
-import { FileIcon } from '../Shared';
+import FileIcon from '../Shared/FileIcon/FileIcon';
 import AppIcon from '../Shared/AppIcon';
 import { APPS } from '../../constants/apps';
 import { useAppName } from '../../hooks/useAppName';

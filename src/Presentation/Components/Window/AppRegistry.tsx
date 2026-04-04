@@ -1,31 +1,34 @@
 import type { MenuBarComponent } from '@fde-desktop/fde-core';
-import { initRegistry, type AppRegistryEntry, type AppComponent } from '@fde-desktop/fde-core';
+import {
+  initRegistry,
+  type AppRegistryEntry,
+  type AppComponent,
+  FilesApp,
+  SettingsApp,
+  PdfApp,
+  ImageViewerApp,
+  UploaderApp,
+  CreateItemApp,
+  DeviceInfoApp,
+  MenuEditApp,
+  NotesApp,
+} from '@fde-desktop/fde-core';
 import {
   CalendarApp,
   StorybookApp,
-  DeviceInfoApp,
   LinkedinApp,
   GithubApp,
   DosEmulatorApp,
-  MenuEditApp,
-  NotesApp,
   NotesMenuBar,
   MenuEditMenuBar,
   TerminalApp,
   TerminalMenuBar,
+  SettingsMenuBar,
+  PdfMenuBar,
+  ImageViewerMenuBar,
 } from './lazyApps';
 
-// Core apps - loaded synchronously (always needed immediately)
-import WelcomeApp from '@presentation/Components/Apps/WelcomeApp';
-import FilesApp from '@presentation/Components/Apps/FilesApp/FilesApp';
-import SettingsApp from '@presentation/Components/Apps/SettingsApp/SettingsApp';
-import { SettingsMenuBar } from '@presentation/Components/Apps/SettingsApp/SettingsMenuBar';
-import PdfApp from '@presentation/Components/Apps/PdfApp/PdfApp';
-import { PdfMenuBar } from '@presentation/Components/Apps/PdfApp/PdfMenuBar';
-import ImageViewerApp from '@presentation/Components/Apps/ImageViewerApp/ImageViewerApp';
-import { ImageViewerMenuBar } from '@presentation/Components/Apps/ImageViewerApp/ImageViewerMenuBar';
-import UploaderApp from '@presentation/Components/Apps/UploaderApp/UploaderApp';
-import CreateItemApp from '@presentation/Components/Shared/CreateItemApp/CreateItemApp';
+import WelcomeApp from '@presentation/Components/Apps/WelcomeApp/WelcomeApp';
 import CodeServerApp from '@presentation/Components/Apps/CodeServerApp/CodeServerApp';
 
 const registry: Record<string, AppRegistryEntry> = {
@@ -119,7 +122,6 @@ const registry: Record<string, AppRegistryEntry> = {
   },
 };
 
-// Initialize helper registry
 initRegistry(registry);
 
 export { registry };

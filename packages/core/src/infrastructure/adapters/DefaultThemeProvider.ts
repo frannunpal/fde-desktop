@@ -1,4 +1,5 @@
 import type { IThemeProvider, FdeTheme, ThemeMode } from '../../interfaces';
+import type { CustomThemeColors } from '../../interfaces/ISettingsState';
 
 const DEFAULT_FDE_THEME_LIGHT: FdeTheme = {
   mode: 'light',
@@ -62,17 +63,33 @@ const DEFAULT_FDE_THEME_DARK: FdeTheme = {
 
 export class DefaultThemeProvider implements IThemeProvider {
   private mode: ThemeMode;
+  private customColors: CustomThemeColors | null = null;
 
   constructor(initialMode: ThemeMode = 'light') {
     this.mode = initialMode;
   }
 
   getTheme(): FdeTheme {
-    return this.mode === 'light' ? DEFAULT_FDE_THEME_LIGHT : DEFAULT_FDE_THEME_DARK;
+    const base = this.mode === 'light' ? DEFAULT_FDE_THEME_LIGHT : DEFAULT_FDE_THEME_DARK;
+    if (!this.customColors) return base;
+
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        taskbar: this.customColors.taskbar,
+        window: this.customColors.window,
+        accent: this.customColors.accent,
+      },
+    };
   }
 
   setMode(mode: ThemeMode): void {
     this.mode = mode;
+  }
+
+  setCustomColors(colors: CustomThemeColors | null): void {
+    this.customColors = colors;
   }
 
   toggle(): void {

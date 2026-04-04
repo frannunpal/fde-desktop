@@ -19,13 +19,13 @@ import {
   getAppIdForMime,
   type FileNode,
 } from '@fde-desktop/fde-core';
-import { migrateStorage } from '@infrastructure/Migration/migrateStorage';
-import CreateItemContextMenu from '@presentation/Components/ContextMenu/CreateItemContextMenu';
+import { migrateStorage } from '@fde-desktop/fde-core';
+import { CreateItemContextMenu } from '@fde-desktop/fde-core';
 import PortraitWarning from '@presentation/Components/PortraitWarning/PortraitWarning';
-import { useAppUpdate } from '@presentation/Hooks/useAppUpdate';
-import { useApplyFont } from '@presentation/Hooks/useApplyFont';
-import { useLanguageSync } from '@presentation/Hooks/useLanguageSync';
-import { prefetchApps } from '@infrastructure/prefetchApps';
+import { useAppUpdate } from '@fde-desktop/fde-core';
+import { useApplyFont } from '@fde-desktop/fde-core';
+import { useLanguageSync } from '@fde-desktop/fde-core';
+import { prefetchApps } from '@fde-desktop/fde-core';
 import { useCustomAppLifecycle } from '@shared/Hooks/useCustomAppHMR';
 import defaultWallpaper from '/Images/wallpaper.jpg';
 
@@ -93,10 +93,13 @@ function App() {
   useEffect(() => {
     const timer = setTimeout(() => {
       prefetchApps([
-        { id: 'notepad', loader: () => import('@presentation/Components/Apps/NotesApp/NotesApp') },
+        {
+          id: 'notepad',
+          loader: () => import('@fde-desktop/fde-core').then(m => ({ default: m.NotesApp })),
+        },
         {
           id: 'menuedit',
-          loader: () => import('@presentation/Components/Apps/MenuEditApp/MenuEditApp'),
+          loader: () => import('@fde-desktop/fde-core').then(m => ({ default: m.MenuEditApp })),
         },
         {
           id: 'calendar',

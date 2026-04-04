@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, useEffect, type RefObject } from 'react';
 import type { DosEmulatorState } from '@/Shared/Interfaces/IDosEmulator';
-import { JsDosAdapter } from '@infrastructure/Adapters/JsDosAdapter';
+import { JsDosAdapter } from '@fde-desktop/fde-core';
 import { fileSystem } from '@fde-desktop/fde-core';
 import { resolveUrl, getBaseUrl } from '@fde-desktop/fde-core';
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
+import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMantine';
@@ -8,7 +8,7 @@ import { setupDesktopTest } from '../../src/test/Utils/setupDesktopTest';
 setupDesktopTest();
 
 const { useSettingsStore } = await import('../../src/stores/settingsStore');
-const { default: LanguageSelector } = await import('./LanguageSelector');
+const { default: LanguageSelector } = await import('../../src/components/Taskbar/LanguageSelector');
 
 describe.skip('LanguageSelector', () => {
   beforeEach(() => {

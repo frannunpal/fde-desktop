@@ -3,7 +3,7 @@ import { Popover, UnstyledButton, Text, Group, Stack } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../../i18n';
-import { LanguageFlag } from '../Shared/LanguageFlag';
+import LanguageFlag from '../Shared/LanguageFlag';
 import classes from '../Taskbar/Taskbar.module.css';
 
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {

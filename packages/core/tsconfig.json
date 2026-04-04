@@ -16,6 +16,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
+    "rootDir": "src",
     "paths": {
       "@/*": ["../../src/*"],
       "@domain/*": ["../../src/Domain/*"],
@@ -26,5 +27,13 @@
     }
   },
   "include": ["src/**/*"],
-  "exclude": ["tests/**", "node_modules/**", "dist/**"]
+  "exclude": [
+    "tests/**",
+    "node_modules/**",
+    "dist/**",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.stories.ts",
+    "src/**/*.stories.tsx"
+  ]
 }

@@ -8,7 +8,7 @@ import { resetDesktopStore } from './resetDesktopStore';
  *
  * @example
  * // In your test file:
- * import { setupDesktopTest } from '@/Shared/Testing/Utils/setupDesktopTest';
+ * import { setupDesktopTest } from 'setupDesktopTest';
  *
  * const localStorageMock = setupDesktopTest();
  *
@@ -27,7 +27,7 @@ export function setupDesktopTest(): Storage {
  *
  * @example
  * // In your test file:
- * import { setupDesktopTestWithStore } from '@/Shared/Testing/Utils/setupDesktopTest';
+ * import { setupDesktopTestWithStore } from 'setupDesktopTest';
  *
  * beforeEach(() => {
  *   const { localStorageMock, useDesktopStore } = setupDesktopTestWithStore();

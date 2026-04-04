@@ -48,3 +48,14 @@ export {
 } from './useCustomAppHMR';
 export { appendDirtyIndicator } from './useMenuBarUtils';
 export { injectFontLink } from './injectFontLink';
+export { useApplyFont } from './useApplyFont';
+export { useAppUpdate } from './useAppUpdate';
+export { useContextMenu } from './useContextMenu';
+export {
+  DragDropProvider,
+  useDroppableArea,
+  useDraggableItem,
+  useDragDropState,
+} from './useDragDrop';
+export type { DropTargetType } from './useDragDrop/types';
+export { useLanguageSync } from './useLanguageSync';

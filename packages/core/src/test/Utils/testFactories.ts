@@ -1,5 +1,5 @@
-import type { FileNode } from '@fde-desktop/fde-core';
-import type { FolderNode } from '@fde-desktop/fde-core';
+import type { FileNode } from '../../interfaces/FileNode';
+import type { FolderNode } from '../../interfaces/FolderNode';
 import type { CreateTestIconOptions } from '../Types/testTypes';
 import type { DesktopIconEntity } from '@fde-desktop/fde-core';
 

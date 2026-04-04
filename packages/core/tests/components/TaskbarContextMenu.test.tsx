@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
+import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMantine';

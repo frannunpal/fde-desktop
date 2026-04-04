@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { StoreApi, UseBoundStore } from 'zustand';
-import type { DesktopState } from '@/Shared/Interfaces/IDesktopState';
+import type { DesktopState } from '../../interfaces/IDesktopState';
 
 type LocalStorageMock = { clear: () => void };
 

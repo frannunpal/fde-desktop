@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
+import type { CustomThemeColors } from '../../interfaces/ISettingsState';
 import type {
   FdeTheme,
   PartialFdeTheme,
@@ -20,13 +21,43 @@ export function ThemeProvider({
   theme,
 }: ThemeProviderProps): React.ReactElement {
   const [mode, setMode] = useState<ThemeMode>(initialMode);
+  const customColorsRef = useRef<CustomThemeColors | null>(null);
 
   const toggle = useCallback((): void => {
     setMode(current => (current === 'light' ? 'dark' : 'light'));
   }, []);
 
+  const setCustomColors = useCallback((colors: CustomThemeColors | null): void => {
+    customColorsRef.current = colors;
+  }, []);
+
   const getTheme = useCallback((): FdeTheme => {
     const baseTheme = DEFAULT_FDE_THEME[mode];
+    const custom = customColorsRef.current;
+
+    if (custom) {
+      return {
+        ...baseTheme,
+        colors: {
+          desktop: theme?.colors?.desktop ?? baseTheme.colors.desktop,
+          taskbar: custom.taskbar,
+          window: custom.window,
+          accent: custom.accent,
+        },
+        window: {
+          ...baseTheme.window,
+          ...theme?.window,
+        },
+        taskbar: {
+          ...baseTheme.taskbar,
+          ...theme?.taskbar,
+        },
+        desktop: {
+          ...baseTheme.desktop,
+          ...theme?.desktop,
+        },
+      };
+    }
 
     if (!theme) {
       return baseTheme;
@@ -60,8 +91,9 @@ export function ThemeProvider({
       getTheme,
       setMode,
       toggle,
+      setCustomColors,
     }),
-    [getTheme, toggle],
+    [getTheme, setMode, toggle, setCustomColors],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

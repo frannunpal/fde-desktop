@@ -3,7 +3,6 @@ import { resolve } from 'path';
 
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/*.test.ts'],
     environment: 'jsdom',
     globals: true,
     setupFiles: ['../../src/Shared/Testing/__mocks__/jsdom-setup.tsx'],
@@ -16,6 +15,11 @@ export default defineConfig({
       '@infrastructure': resolve(__dirname, '../../src/Infrastructure'),
       '@presentation': resolve(__dirname, '../../src/Presentation'),
       '@shared': resolve(__dirname, '../../src/Shared'),
+    },
+  },
+  css: {
+    modules: {
+      classNameStrategy: 'non-scoped',
     },
   },
 });

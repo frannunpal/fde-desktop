@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
+import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
@@ -18,7 +18,7 @@ vi.mock('../../src/hooks/useDynamicIcon', () => ({
     name ? <svg data-testid="vsc-icon" {...props} /> : null,
 }));
 
-const { default: AppIcon } = await import('./AppIcon');
+const { default: AppIcon } = await import('../../src/components/Shared/AppIcon');
 
 describe.skip('AppIcon', () => {
   describe('with iconUrl', () => {

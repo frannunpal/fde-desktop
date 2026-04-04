@@ -1,4 +1,4 @@
-import type { WindowInput } from '@/Shared/Types/WindowTypes';
+import type { WindowInput } from '../../types/WindowTypes';
 
 export const makeWindowInput = (overrides: Partial<WindowInput> = {}): WindowInput => ({
   title: 'Test Window',

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
+import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('useFdeApi', () => {

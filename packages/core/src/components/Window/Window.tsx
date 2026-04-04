@@ -5,6 +5,7 @@ import { ActionIcon, Group, Modal, Text, Button } from '@mantine/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
+import { useCustomAppStore } from '../../stores/customAppStore';
 import { useCloseModalStore } from '../../stores/closeModalStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useWindowButtonRegistry } from '../../hooks/useWindowButtonRegistry';
@@ -17,6 +18,7 @@ import AppIcon from '../Shared/AppIcon';
 import VscIcon from '../Shared/VscIcon';
 import AppLoading from '../Shared/AppLoading';
 import AppMenuBar from '../AppMenuBar/AppMenuBar';
+import CustomAppLoader from '../Shared/CustomAppLoader/CustomAppLoader';
 import {
   getAppComponent,
   getMenuBarBuilder,
@@ -39,6 +41,8 @@ interface WindowContentAreaProps {
 const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWindow }) => {
   const { notifyReady, getContentData } = useAppReady();
 
+  const isCustomApp = useCustomAppStore(state => win.content in state.registeredApps);
+
   const appComponent = useMemo(() => getAppComponent(win.content), [win.content]);
   const buildMenuBar = useMemo(() => getMenuBarBuilder(win.content), [win.content]);
   const MenuBarComp = useMemo(() => getMenuBarComponent(win.content), [win.content]);
@@ -50,6 +54,10 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
   const appContentData = getContentData() ?? win.contentData;
   const winWithContentData = { ...win, contentData: appContentData };
   const computedMenuBar = buildMenuBar ? buildMenuBar(winWithContentData) : undefined;
+
+  if (isCustomApp) {
+    return <CustomAppLoader appId={win.content} windowIcon={win.icon} notifyReady={notifyReady} />;
+  }
 
   const content = lazy ? (
     <Suspense fallback={<AppLoading message={appName ? `Loading ${appName}...` : undefined} />}>

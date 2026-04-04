@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
+import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMantine';
@@ -9,7 +9,7 @@ vi.mock('../../src/hooks/useDynamicIcon', () => ({
   useFcIconElement: (name: string) => (name ? <svg data-testid="fc-icon" /> : null),
 }));
 
-const { default: AppMenuBar } = await import('./AppMenuBar');
+const { default: AppMenuBar } = await import('../../src/components/AppMenuBar/AppMenuBar');
 
 describe.skip('AppMenuBar', () => {
   describe('given an empty elements array', () => {

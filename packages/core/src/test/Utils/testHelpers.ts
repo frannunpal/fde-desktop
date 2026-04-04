@@ -1,5 +1,5 @@
 import type { UseBoundStore, StoreApi } from 'zustand';
-import type { DesktopState } from '@/Shared/Interfaces/IDesktopState';
+import type { DesktopState } from '../../interfaces/IDesktopState';
 import type {
   TestDesktopState,
   CreateTestFileStateOptions,

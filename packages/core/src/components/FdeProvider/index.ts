@@ -1,1 +1,2 @@
-export { FdeProvider, useFdeContext, type FdeProviderProps } from './FdeProvider';
+export { FdeProvider, type FdeProviderProps } from './FdeProvider';
+export { useFdeContext } from './useFdeContext';

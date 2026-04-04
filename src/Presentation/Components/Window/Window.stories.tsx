@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Window } from '@fde-desktop/fde-core';
-import CalendarApp from '@/Presentation/Components/Apps/CalendarApp/CalendarApp';
+import { CalendarApp } from '@fde-desktop/fde-core';
 
 // Storybook needs a real store for Window — provide a minimal mock via decorators
 import { useDesktopStore } from '@fde-desktop/fde-core';

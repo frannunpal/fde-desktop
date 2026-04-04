@@ -1,3 +1,5 @@
+import type { CustomThemeColors } from './ISettingsState';
+
 export type ThemeMode = 'light' | 'dark';
 
 export interface Theme {
@@ -56,4 +58,5 @@ export interface IThemeProvider {
   getTheme(): FdeTheme;
   setMode(mode: ThemeMode): void;
   toggle(): void;
+  setCustomColors(colors: CustomThemeColors | null): void;
 }

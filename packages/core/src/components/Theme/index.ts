@@ -1,4 +1,5 @@
-export { ThemeProvider, useTheme, useThemeContext, type ThemeProviderProps } from './ThemeProvider';
+export { ThemeProvider, type ThemeProviderProps } from './ThemeProvider';
+export { useTheme, useThemeContext } from './useTheme';
 export {
   DEFAULT_FDE_THEME,
   DEFAULT_WINDOW_THEME,

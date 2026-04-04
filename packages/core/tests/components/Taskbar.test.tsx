@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
+import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { setupDesktopTest } from '../../src/test/Utils/setupDesktopTest';
@@ -24,7 +24,7 @@ const localStorageMock = setupDesktopTest();
 
 const { useDesktopStore } = await import('../../src/stores/desktopStore');
 const { useSettingsStore } = await import('../../src/stores/settingsStore');
-const { default: Taskbar } = await import('./Taskbar');
+const { default: Taskbar } = await import('../../src/components/Taskbar/Taskbar');
 
 const baseInput = makeWindowInput({ title: 'Notepad', width: 600, height: 400 });
 

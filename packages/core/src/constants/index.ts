@@ -1,21 +1,6 @@
-// Moved to packages/core
-export {
-  CORE_APPS,
-  CORE_APP_IDS,
-  DEFAULT_WINDOW_DIMENSIONS,
-  FilesApp,
-  SettingsApp,
-  NotepadApp,
-  ImageViewerApp,
-  PdfApp,
-  UploaderApp,
-  MenuEditApp,
-  DeviceInfoApp,
-  CalendarApp,
-} from './coreApps';
+export { CORE_APPS, CORE_APP_IDS, DEFAULT_WINDOW_DIMENSIONS } from './coreApps';
 export type { AppEntry } from '../interfaces/IAppEntry';
 
-// Moved to packages/core
 export {
   ANIMATION_DURATION,
   createEaseIn,
@@ -37,7 +22,6 @@ export {
   centerWindowPosition,
 } from './Animations';
 
-// Moved to packages/core
 export {
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
@@ -47,48 +31,28 @@ export {
   TASKBAR_HEIGHT,
 } from './layout';
 
-// Moved to packages/core
 export { BREAKPOINTS } from './breakpoints';
 export type { Breakpoint } from './breakpoints';
 
-// Moved to packages/core
 export { APP_IDS, APP_ID_TO_TRANSLATION_KEY, DESKTOP_APPS } from './appIds';
 export type { AppId } from './appIds';
 
-// Moved to packages/core
-export {
-  EXTRA_APPS,
-  EXTRA_APP_IDS,
-  WelcomeApp,
-  StorybookApp,
-  LinkedinApp,
-  GithubApp,
-  TerminalApp,
-  CodeServerApp,
-  DosEmulatorApp,
-  DoomApp,
-} from './extraApps';
+export { EXTRA_APPS, EXTRA_APP_IDS } from './extraApps';
 
-// Moved to packages/core
 export { AVAILABLE_FONTS, FONT_STACKS, GOOGLE_FONTS_HREF } from './Fonts';
 
-// Moved to packages/core
 export { PRESET_COLORS } from './Colors';
 
-// Moved to packages/core
 export { DEFAULT_THEME_COLORS } from './Theme';
 
-// Moved to packages/core
 export { PRESET_ICONS } from './Icons';
 
-// Moved to packages/core
 export {
   CUSTOM_APPS_FOLDER_ID,
   DEFAULT_LAUNCHER_FOLDERS,
   PREDEFINED_LAUNCHER_FOLDERS,
 } from './launcherFolders';
 
-// Moved to packages/core
 export {
   fetchAppManifest,
   getCachedManifest,
@@ -104,5 +68,8 @@ export {
 } from './customApps';
 export type { CustomAppManifest, AppsManifest } from './customApps';
 
-// Moved to packages/core
 export { APPS, DESKTOP_APPS_ORDER, registerCustomApps, registerDesktopApps } from './apps';
+
+export { GITHUB_RELEASES_REPO, GITHUB_LATEST_RELEASE_URL } from './electron';
+
+export { PROFILE } from './profileData';

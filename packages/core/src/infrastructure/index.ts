@@ -4,3 +4,10 @@ export { toMantineTheme } from './adapters/MantineThemeAdapter';
 export { IndexedDBFileSystem } from './adapters/IndexedDBFileSystem';
 export { DockerFileSystemAdapter, setApiBaseUrl } from './adapters/DockerFileSystemAdapter';
 export { initializeFdeApi, getFdeApi, isFdeApiInitialized } from './adapters/FdeApiAdapter';
+export { JsDosAdapter } from './adapters/JsDosAdapter';
+export type { JsDosAdapterCallbacks } from './adapters/JsDosAdapter';
+
+export { prefetchApps } from './prefetchApps';
+export { migrateStorage } from './Migration/migrateStorage';
+export { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from './i18nConstants';
+export type { SupportedLanguage } from './i18nConstants';

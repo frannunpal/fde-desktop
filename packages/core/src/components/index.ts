@@ -1,16 +1,15 @@
-// Theme
 export { ThemeProvider } from './Theme/ThemeProvider';
 export type { ThemeProviderProps } from './Theme/ThemeProvider';
 export { useTheme, useThemeContext } from './Theme/useTheme';
 export { DEFAULT_FDE_THEME } from './Theme/defaultTheme';
 
-// Context
 export { FdeProvider } from './FdeProvider/FdeProvider';
 export type { FdeProviderProps } from './FdeProvider/FdeProvider';
 export type { FdeContextValue } from './FdeProvider/FdeContext';
 export { useFdeContext } from './FdeProvider/useFdeContext';
+export { FdeDesktop } from './FdeDesktop/FdeDesktop';
+export type { FdeDesktopProps } from './FdeDesktop/FdeDesktop';
 
-// Components
 export { default as Window } from './Window/Window';
 export { AppReadyProvider } from './Window/AppReadyContext';
 export { useAppReady } from './Window/useAppReady';
@@ -31,9 +30,38 @@ export { default as AppMenuBar } from './AppMenuBar/AppMenuBar';
 export { default as Taskbar } from './Taskbar';
 export { default as Launcher } from './Launcher';
 export { default as TaskbarContextMenu } from './TaskbarContextMenu';
-// CalendarApp component is exported separately from CalendarApp metadata in ./apps
-export { CalendarApp as CalendarAppComponent } from './Apps';
+export { default as Desktop } from './Desktop';
+export type { DesktopProps } from './Desktop/Desktop';
+export { default as DesktopIcon } from './DesktopIcon';
+export { default as LanguageSelector } from './Taskbar/LanguageSelector';
+export { default as DynamicMenuBarRenderer } from './Window/DynamicMenuBarRenderer';
 
+// ContextMenu
+export { default as ContextMenu } from './ContextMenu/ContextMenu';
+export { default as CreateItemContextMenu } from './ContextMenu/CreateItemContextMenu';
+
+// Apps
+export {
+  FilesApp,
+  NotesApp,
+  ImageViewerApp,
+  PdfApp,
+  MenuEditApp,
+  UploaderApp,
+  StorybookApp,
+  SettingsApp,
+  DeviceInfoApp,
+  CalendarApp,
+  SETTINGS_SECTIONS,
+  NotesMenuBar,
+  MenuEditMenuBar,
+  SettingsMenuBar,
+  PdfMenuBar,
+  ImageViewerMenuBar,
+} from './Apps';
+export type { SettingsSection } from './Apps';
+
+// Shared
 export {
   AppIcon,
   VscIcon,
@@ -42,20 +70,29 @@ export {
   CollapsibleSection,
   ContextMenuAnchor,
   FileIcon,
+  DirtyIndicator,
+  AppEmptyState,
+  ColorPicker,
+  CreateItemApp,
+  DownloadProgress,
+  FilePickerApp,
+  FilePickerModal,
+  FolderPicker,
+  IconColorPicker,
+  SettingsSection as SettingsSectionComponent,
+  ExternalLinkApp,
 } from './Shared';
 export type { AppLoadingProps } from './Shared';
-export { default as DirtyIndicator } from './Shared/DirtyIndicator/DirtyIndicator';
 
-// Desktop
-export { default as Desktop } from './Desktop';
-export type { DesktopProps } from './Desktop/Desktop';
+// CustomAppLoader
+export {
+  CustomAppLoader,
+  CustomAppLoadingScreen,
+  CustomAppOffline,
+  CustomAppNotSupported,
+} from './Shared/CustomAppLoader';
 
-// DesktopIcon
-export { default as DesktopIcon } from './DesktopIcon';
-
-// Additional exports needed by src/ re-exports
-export { default as LanguageSelector } from './Taskbar/LanguageSelector';
-export { default as DynamicMenuBarRenderer } from './Window/DynamicMenuBarRenderer';
+// Hooks re-exports
 export { getCloseInterceptor } from '../hooks/useCloseInterceptor';
 export { useAppName } from '../hooks/useAppName';
 export { useFolderName } from '../hooks/useFolderName';
@@ -67,11 +104,15 @@ export { useTaskbarHeight } from '../hooks/useTaskbarHeight';
 export { useTaskbarContextMenu } from '../hooks/useTaskbarContextMenu';
 export { useCollapsible } from '../hooks/useCollapsible';
 export { useSearchFilter } from '../hooks/useSearchFilter';
-export { AppReadyContext } from './Window/useAppReady';
-export type { AppReadyContextValue as AppReadyContextValueType } from './Window/useAppReady';
-
-// Hooks (re-exported for convenience)
 export {
   WindowButtonRegistryProvider,
   useWindowButtonRegistry,
 } from '../hooks/useWindowButtonRegistry';
+
+export { useApplyFont } from '../hooks/useApplyFont';
+export { useAppUpdate } from '../hooks/useAppUpdate';
+export { useContextMenu } from '../hooks/useContextMenu';
+export { DragDropProvider, useDroppableArea, useDraggableItem } from '../hooks/useDragDrop';
+export { useFontDownload } from '../hooks/useFontDownload';
+export { useIsDirty } from '../hooks/useIsDirty';
+export { useLanguageSync } from '../hooks/useLanguageSync';

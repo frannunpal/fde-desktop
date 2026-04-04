@@ -2,7 +2,7 @@ import { type FC, useState, useLayoutEffect, useMemo, type CSSProperties } from 
 import { Menu } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { TaskbarContextMenuProps } from '../../interfaces';
-import { ContextMenuAnchor } from '../Shared/ContextMenu';
+import ContextMenuAnchor from '../Shared/ContextMenu/ContextMenuAnchor';
 import { useFcIconElement } from '../../hooks/useDynamicIcon';
 import { useOpenApp } from '../../hooks/useOpenApp';
 import { useAppName } from '../../hooks/useAppName';
