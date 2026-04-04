@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { useResolvedUrl } from '@fde-desktop/fde-core';
-import * as desktopStore from '@fde-desktop/fde-core';
-import * as getRuntime from '@fde-desktop/fde-core';
-import { resetBaseUrlCache, setTestBaseUrl } from '@fde-desktop/fde-core';
+import { useResolvedUrl } from '../../src';
+import * as desktopStore from '../../src';
+import * as getRuntime from '../../src';
+import { resetBaseUrlCache, setTestBaseUrl } from '../../src';
 
 vi.mock('@/Presentation/Store/desktopStore', () => ({
   fileSystem: {

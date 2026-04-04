@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import React from 'react';
+import type { AppEntry, FSNode, DesktopIconEntity, AppMenuElement } from '@fde-desktop/fde-core';
 
 // Create a mock Zustand-like store
 const createMockStore = (initialState: Record<string, unknown>) => {
@@ -268,8 +269,7 @@ vi.mock('@fde-desktop/fde-core', () => {
     getCustomAppById: () => undefined,
     isCustomApp: () => false,
     convertToAppEntry: () => ({}),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mergeAppsWithCustomApps: (apps: any[]) => apps,
+    mergeAppsWithCustomApps: (apps: AppEntry[]): AppEntry[] => apps,
     syncWithServer: async () => ({ added: [], removed: [] }),
     registerCustomApps: () => {},
     registerDesktopApps: () => {},
@@ -294,14 +294,10 @@ vi.mock('@fde-desktop/fde-core', () => {
     getMimeTypeFromExtension: () => 'application/octet-stream',
     hashBlob: async () => 'test-hash',
     isNewerVersion: () => false,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sortNodes: (nodes: any[]) => [...nodes],
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sortNodesByMode: (nodes: any[]) => [...nodes],
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sortDesktopIcons: (icons: any[]) => [...icons],
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sortDesktopIconsByMode: (icons: any[]) => [...icons],
+    sortNodes: (nodes: FSNode[]): FSNode[] => [...nodes],
+    sortNodesByMode: (nodes: FSNode[]): FSNode[] => [...nodes],
+    sortDesktopIcons: (icons: DesktopIconEntity[]): DesktopIconEntity[] => [...icons],
+    sortDesktopIconsByMode: (icons: DesktopIconEntity[]): DesktopIconEntity[] => [...icons],
     buildBreadcrumbs: () => [],
     waitForContainer: async () => document.createElement('div'),
     getVersionString: () => '0.0.0-dev-browser',
@@ -383,8 +379,7 @@ vi.mock('@fde-desktop/fde-core', () => {
     useAdaptiveDimensions: vi.fn(() => ({ width: 800, height: 600 })),
     useDownload: vi.fn(() => ({ state: 'idle', progress: 0 })),
     useDynamicIcon: vi.fn(() => ({ icon: null })),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    appendDirtyIndicator: (items: any[], isDirty: boolean) =>
+    appendDirtyIndicator: (items: AppMenuElement[], isDirty: boolean): AppMenuElement[] =>
       isDirty ? [...items, { type: 'dirty-indicator' }] : items,
     useCustomAppHMR: vi.fn(),
     checkHMREndpointExists: vi.fn(async () => true),

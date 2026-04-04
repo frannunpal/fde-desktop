@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { getAppIdForMime } from '@fde-desktop/fde-core';
 import { createMockFileNode } from '../../../test/Utils/testFactories';

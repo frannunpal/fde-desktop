@@ -26,7 +26,7 @@ import { useAppUpdate } from '@fde-desktop/fde-core';
 import { useApplyFont } from '@fde-desktop/fde-core';
 import { useLanguageSync } from '@fde-desktop/fde-core';
 import { prefetchApps } from '@fde-desktop/fde-core';
-import { useCustomAppLifecycle } from '@shared/Hooks/useCustomAppHMR';
+import { useCustomAppLifecycle } from '@fde-desktop/fde-core';
 import defaultWallpaper from '/Images/wallpaper.jpg';
 
 let seedStarted = false;

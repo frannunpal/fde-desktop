@@ -26,6 +26,7 @@ export {
   type AppRegistration,
   type WindowEntity,
   type AppMenuElement,
+  type MenuItem,
   type FileSystemNode,
   type FileNode,
   type FolderNode,

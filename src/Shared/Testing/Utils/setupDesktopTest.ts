@@ -35,8 +35,7 @@ export function setupDesktopTest(): Storage {
  */
 export async function setupDesktopTestWithStore(): Promise<{
   localStorageMock: Storage;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  useDesktopStore: any;
+  useDesktopStore: typeof import('@fde-desktop/fde-core').useDesktopStore;
 }> {
   const localStorageMock = createLocalStorageMock();
   vi.stubGlobal('localStorage', localStorageMock);

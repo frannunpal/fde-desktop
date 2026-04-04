@@ -8,7 +8,7 @@ export type {
   AppRegistration,
 } from './IWindowContentProps';
 export type { WindowEntity } from './WindowEntity';
-export type { AppMenuElement } from './IAppMenuElement';
+export type { AppMenuElement, MenuItem } from './IAppMenuElement';
 export type { FileSystemNode } from './FileSystemNode';
 export type { FileNode } from './FileNode';
 export type { FolderNode } from './FolderNode';

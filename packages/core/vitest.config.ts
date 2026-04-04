@@ -4,22 +4,19 @@ import { resolve } from 'path';
 export default defineConfig({
   test: {
     environment: 'jsdom',
+    environmentOptions: {
+      jsdom: {
+        url: 'http://localhost/',
+      },
+    },
     globals: true,
-    setupFiles: ['../../src/Shared/Testing/__mocks__/jsdom-setup.tsx'],
+    isolate: true,
+    setupFiles: ['./src/test/setup.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*'],
   },
   resolve: {
     alias: {
-      '@': resolve(__dirname, '../../src'),
-      '@domain': resolve(__dirname, '../../src/Domain'),
-      '@application': resolve(__dirname, '../../src/Application'),
-      '@infrastructure': resolve(__dirname, '../../src/Infrastructure'),
-      '@presentation': resolve(__dirname, '../../src/Presentation'),
-      '@shared': resolve(__dirname, '../../src/Shared'),
-    },
-  },
-  css: {
-    modules: {
-      classNameStrategy: 'non-scoped',
+      '@fde-desktop/fde-core': resolve(__dirname, './src/index.ts'),
     },
   },
 });

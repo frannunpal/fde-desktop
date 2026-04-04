@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, vi, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import ExternalLinkApp from './ExternalLinkApp';

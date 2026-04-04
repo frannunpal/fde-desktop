@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useNotifications } from '@fde-desktop/fde-core';
+import { useNotifications } from '../../src';
 
 vi.mock('@/Presentation/Store/desktopStore', () => ({
   useDesktopStore: vi.fn(selector => {

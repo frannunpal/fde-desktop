@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useMenuEditStore } from './menuEditStore';
 import type { LauncherFolder } from '../../../domain/entities/LauncherFolder';

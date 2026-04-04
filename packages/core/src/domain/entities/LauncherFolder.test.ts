@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import {
   createLauncherFolder,
   createPredefinedLauncherFolder,
   updateLauncherFolder,
   type LauncherFolderInput,
-} from './LauncherFolder';
+} from '../index';
 
 const baseInput: LauncherFolderInput = {
   name: 'Games',

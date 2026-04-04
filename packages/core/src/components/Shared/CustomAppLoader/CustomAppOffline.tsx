@@ -1,12 +1,14 @@
 import { type FC } from 'react';
 import { Center, Stack, Text, Button, Anchor } from '@mantine/core';
-import { FcDoNotInsert } from 'react-icons/fc';
+import { useFcIconElement } from '../../../hooks/useDynamicIcon';
 
 export interface CustomAppOfflineProps {
   appId: string;
 }
 
 export const CustomAppOffline: FC<CustomAppOfflineProps> = ({ appId }) => {
+  const OfflineIcon = useFcIconElement('FcDoNotInsert');
+
   const handleOpenWelcome = () => {
     const fde = (window as unknown as { __FDE_API__?: { openApp: (id: string) => void } })
       .__FDE_API__;
@@ -16,9 +18,7 @@ export const CustomAppOffline: FC<CustomAppOfflineProps> = ({ appId }) => {
   return (
     <Center style={{ width: '100%', height: '100%' }}>
       <Stack align="center" gap="lg" p="xl" maw={400}>
-        <Text size="3rem">
-          <FcDoNotInsert />
-        </Text>
+        <Text size="3rem">{OfflineIcon}</Text>
         <Text size="lg" fw={700} ta="center">
           Development Server Offline
         </Text>

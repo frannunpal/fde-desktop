@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '../../../test/Utils/renderWithMantine';
@@ -9,7 +8,7 @@ import { createMockWindowEntity } from '../../../test/Utils/makeWindowEntity';
 
 import { createMultiNsI18nMock } from '../../../test/__mocks__/i18n.mock';
 
-vi.mock('framer-motion', async () => await import('@/Shared/Testing/__mocks__/framer-motion.mock'));
+vi.mock('framer-motion', async () => await import('../../../test/__mocks__/framer-motion.mock'));
 vi.mock('react-i18next', () => createMultiNsI18nMock('en'));
 
 const folderDesktop: FolderNode = {

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { setupDesktopTest } from '../../src/test/Utils/setupDesktopTest';

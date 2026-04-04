@@ -9,7 +9,7 @@ import {
   clearManifestCache,
   type CustomAppManifest,
 } from '@fde-desktop/fde-core';
-import { useCustomAppHMR } from '@shared/Hooks/useCustomAppHMR';
+import { useCustomAppHMR } from '@fde-desktop/fde-core';
 import { useCustomAppStore } from '@fde-desktop/fde-core';
 import { useNotifications } from '@fde-desktop/fde-core';
 import { isDocker } from '@fde-desktop/fde-core';

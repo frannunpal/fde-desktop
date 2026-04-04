@@ -23,7 +23,7 @@ const persistedMode = (() => {
 })();
 
 const detectBrowserLanguage = (): SupportedLanguage => {
-  if (typeof navigator === 'undefined') {
+  if (typeof navigator === 'undefined' || !navigator.language) {
     return DEFAULT_LANGUAGE;
   }
   const browserLang = navigator.language.split('-')[0];

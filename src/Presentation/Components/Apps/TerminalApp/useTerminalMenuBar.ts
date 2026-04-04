@@ -1,6 +1,7 @@
 import { useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useScrollback, useShell, useTerminalStore } from './terminalStore';
+import type { AppMenuElement, MenuItem } from '@fde-desktop/fde-core';
 
 const SHELL_OPTIONS = [
   { value: '/bin/sh', label: 'sh' },
@@ -20,10 +21,7 @@ interface UseTerminalMenuBarOptions {
   connectionStatus?: ConnectionStatus;
 }
 
-export const useTerminalMenuBarElements = (
-  options: UseTerminalMenuBarOptions,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): any => {
+export function useTerminalMenuBarElements(options: UseTerminalMenuBarOptions): AppMenuElement[] {
   const {
     windowId,
     onExit,
@@ -56,8 +54,7 @@ export const useTerminalMenuBarElements = (
   const isConnected = connectionStatus === 'connected';
 
   return useMemo(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const menuItems: any[] = [
+    const menuItems: MenuItem[] = [
       {
         type: 'item' as const,
         label: tApps('terminal.menu.copy'),
@@ -147,4 +144,4 @@ export const useTerminalMenuBarElements = (
     handleScrollbackChange,
     handleShellChange,
   ]);
-};
+}

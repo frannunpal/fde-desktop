@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 

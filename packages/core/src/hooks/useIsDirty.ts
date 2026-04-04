@@ -35,9 +35,7 @@ export function useIsDirty<T>({
       if (appId) {
         const stored = useAppTempMemoryStore.getState().getSnapshot(appId);
         if (stored !== null) {
-          // Typescript cannot guarantee the stored type matches T, cast safely.
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          snapshotRef.current = stored as any;
+          snapshotRef.current = stored as T;
           return;
         }
       }

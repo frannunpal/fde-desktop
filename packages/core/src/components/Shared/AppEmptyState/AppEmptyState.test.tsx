@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 
-vi.mock('framer-motion', async () => await import('@/Shared/Testing/__mocks__/framer-motion.mock'));
+vi.mock('framer-motion', async () => await import('../../../test/__mocks__/framer-motion.mock'));
 
 const { default: AppEmptyState } = await import('./AppEmptyState');
 

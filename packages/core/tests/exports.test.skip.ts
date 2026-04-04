@@ -23,13 +23,11 @@ describe('Package Exports', () => {
     });
 
     it('should export individual apps', async () => {
-      const { FilesApp, SettingsApp, NotepadApp } = await import('../src/index');
+      const { FilesApp, SettingsApp } = await import('../src/index');
       expect(FilesApp).toBeDefined();
-      expect(FilesApp.id).toBe('files');
+      expect(typeof FilesApp).toBe('function');
       expect(SettingsApp).toBeDefined();
-      expect(SettingsApp.id).toBe('settings');
-      expect(NotepadApp).toBeDefined();
-      expect(NotepadApp.id).toBe('notepad');
+      expect(typeof SettingsApp).toBe('function');
     });
 
     it('should export DEFAULT_WINDOW_DIMENSIONS', async () => {
