@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import type { ReactNode } from 'react';
 import { Window, WindowButtonRegistryProvider, useDesktopStore } from '../index';
 import type { WindowEntity, FileNode, FolderNode } from '../index';
