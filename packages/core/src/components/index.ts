@@ -26,6 +26,24 @@ export {
 } from './Window/helperRegistry';
 export type { AppComponent, AppRegistryEntry } from './Window/helperRegistry';
 
+export {
+  FilesAppLazy,
+  NotesAppLazy,
+  ImageViewerAppLazy,
+  PdfAppLazy,
+  MenuEditAppLazy,
+  UploaderAppLazy,
+  SettingsAppLazy,
+  DeviceInfoAppLazy,
+  CalendarAppLazy,
+  CreateItemAppLazy,
+  NotesMenuBarLazy,
+  MenuEditMenuBarLazy,
+  SettingsMenuBarLazy,
+  PdfMenuBarLazy,
+  ImageViewerMenuBarLazy,
+} from './Window/lazyApps';
+
 export { default as AppMenuBar } from './AppMenuBar/AppMenuBar';
 
 export { default as Taskbar } from './Taskbar';

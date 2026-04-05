@@ -1,27 +1,74 @@
+import { lazy } from 'react';
 import type { FC } from 'react';
 import type { WindowContentProps, MenuBarBuilder, MenuBarComponent } from '../../interfaces';
+import {
+  FilesAppLazy,
+  NotesAppLazy,
+  ImageViewerAppLazy,
+  PdfAppLazy,
+  MenuEditAppLazy,
+  UploaderAppLazy,
+  SettingsAppLazy,
+  DeviceInfoAppLazy,
+  CalendarAppLazy,
+  CreateItemAppLazy,
+  NotesMenuBarLazy,
+  MenuEditMenuBarLazy,
+  SettingsMenuBarLazy,
+  PdfMenuBarLazy,
+  ImageViewerMenuBarLazy,
+  TerminalAppLazy,
+  TerminalMenuBarLazy,
+  CodeServerAppLazy,
+  StorybookAppLazy,
+} from './lazyApps';
 
 export type AppComponent = FC<WindowContentProps>;
 
 export interface AppRegistryEntry {
-  component: AppComponent;
+  component?: AppComponent;
+  loader?: () => Promise<{ default: AppComponent }>;
+  menuBarLoader?: () => Promise<{ default: MenuBarComponent }>;
   buildMenuBar?: MenuBarBuilder;
   MenuBarComponent?: MenuBarComponent;
   isLazy?: boolean;
   appName?: string;
 }
 
+// --- Runtime registry ---
+
 let _registry: Record<string, AppRegistryEntry> | null = null;
 
+const NULL_COMPONENT = (() => null) as AppComponent;
+
+function resolveEntry(entry: AppRegistryEntry): AppRegistryEntry {
+  return {
+    ...entry,
+    component: entry.component ?? (entry.loader ? (lazy(entry.loader) as AppComponent) : undefined),
+    MenuBarComponent:
+      entry.MenuBarComponent ??
+      (entry.menuBarLoader ? (lazy(entry.menuBarLoader) as MenuBarComponent) : undefined),
+  };
+}
+
 export function initRegistry(registry: Record<string, AppRegistryEntry>): void {
-  _registry = registry;
+  _registry = {};
+  for (const [key, entry] of Object.entries(registry)) {
+    _registry[key] = resolveEntry(entry);
+  }
 }
 
 export function getAppComponent(content: string): AppComponent {
   if (!_registry) {
-    return (() => null) as AppComponent;
+    console.warn(`[AppRegistry] Registry not initialized, requested app: ${content}`);
+    return NULL_COMPONENT;
   }
-  return _registry[content]?.component ?? ((() => null) as unknown as AppComponent);
+  const component = _registry[content]?.component;
+  if (!component) {
+    console.warn(`[AppRegistry] App not found: ${content}`);
+    return NULL_COMPONENT;
+  }
+  return component;
 }
 
 export function getMenuBarBuilder(content: string): MenuBarBuilder | undefined {
@@ -42,7 +89,90 @@ export function getAppName(content: string): string | undefined {
 
 export function registerComponents(entries: Record<string, AppRegistryEntry>): void {
   if (!_registry) _registry = {};
-  Object.assign(_registry, entries);
+  for (const [key, entry] of Object.entries(entries)) {
+    _registry[key] = resolveEntry(entry);
+  }
 }
 
-export { CORE_REGISTRY, initCoreRegistry } from './coreRegistry';
+// --- Core apps registry ---
+
+export const CORE_REGISTRY: Record<string, AppRegistryEntry> = {};
+
+export function initCoreRegistry(): void {
+  const entries: Record<string, AppRegistryEntry> = {
+    files: {
+      component: FilesAppLazy as AppComponent,
+      appName: 'Files',
+      isLazy: true,
+    },
+    settings: {
+      component: SettingsAppLazy as AppComponent,
+      MenuBarComponent: SettingsMenuBarLazy as MenuBarComponent,
+      appName: 'Settings',
+      isLazy: true,
+    },
+    pdf: {
+      component: PdfAppLazy as AppComponent,
+      MenuBarComponent: PdfMenuBarLazy as MenuBarComponent,
+      appName: 'PDF',
+      isLazy: true,
+    },
+    'image-viewer': {
+      component: ImageViewerAppLazy as AppComponent,
+      MenuBarComponent: ImageViewerMenuBarLazy as MenuBarComponent,
+      appName: 'Image Viewer',
+      isLazy: true,
+    },
+    uploader: {
+      component: UploaderAppLazy as AppComponent,
+      appName: 'Uploader',
+      isLazy: true,
+    },
+    createItem: {
+      component: CreateItemAppLazy as AppComponent,
+      appName: 'Create Item',
+      isLazy: true,
+    },
+    'device-info': {
+      component: DeviceInfoAppLazy as AppComponent,
+      appName: 'Device Info',
+      isLazy: true,
+    },
+    menuedit: {
+      component: MenuEditAppLazy as AppComponent,
+      MenuBarComponent: MenuEditMenuBarLazy as MenuBarComponent,
+      appName: 'Menu Editor',
+      isLazy: true,
+    },
+    notepad: {
+      component: NotesAppLazy as AppComponent,
+      MenuBarComponent: NotesMenuBarLazy as MenuBarComponent,
+      appName: 'Notepad',
+      isLazy: true,
+    },
+    calendar: {
+      component: CalendarAppLazy as AppComponent,
+      appName: 'Calendar',
+      isLazy: true,
+    },
+    terminal: {
+      component: TerminalAppLazy as AppComponent,
+      MenuBarComponent: TerminalMenuBarLazy as MenuBarComponent,
+      appName: 'Terminal',
+      isLazy: true,
+    },
+    'code-server': {
+      component: CodeServerAppLazy as AppComponent,
+      appName: 'VS Code',
+      isLazy: true,
+    },
+    storybook: {
+      component: StorybookAppLazy as AppComponent,
+      appName: 'Storybook',
+      isLazy: true,
+    },
+  };
+
+  Object.assign(CORE_REGISTRY, entries);
+  registerComponents(entries);
+}

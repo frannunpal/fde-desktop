@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import '../../../test/__mocks__/jsdom-setup';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { CustomAppOffline } from './CustomAppOffline';
+import { renderWithMantine } from '../../../test/Utils/renderWithMantine';
+
+describe('CustomAppOffline', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should render the offline icon', () => {
+    render(renderWithMantine({ children: <CustomAppOffline appId="test-app" /> }));
+    expect(screen.getByText('Development Server Offline')).toBeInTheDocument();
+  });
+
+  it('should display the app name in the message', () => {
+    render(renderWithMantine({ children: <CustomAppOffline appId="my-awesome-app" /> }));
+    expect(screen.getByText(/my-awesome-app/)).toBeInTheDocument();
+  });
+
+  it('should have a button to open Welcome App', () => {
+    render(renderWithMantine({ children: <CustomAppOffline appId="test-app" /> }));
+    expect(screen.getByRole('button', { name: /open welcome app/i })).toBeInTheDocument();
+  });
+
+  it('should have a link to GitHub issues', () => {
+    render(renderWithMantine({ children: <CustomAppOffline appId="test-app" /> }));
+    const link = screen.getByRole('link', { name: /file an issue on github/i });
+    expect(link).toHaveAttribute(
+      'href',
+      'https://github.com/frannunpal/frannunpal.github.io/issues',
+    );
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('should call __FDE_API__.openApp when button is clicked', async () => {
+    const mockOpenApp = vi.fn();
+    (window as unknown as { __FDE_API__: { openApp: typeof mockOpenApp } }).__FDE_API__ = {
+      openApp: mockOpenApp,
+    };
+
+    render(renderWithMantine({ children: <CustomAppOffline appId="test-app" /> }));
+    const button = screen.getByRole('button', { name: /open welcome app/i });
+
+    button.click();
+
+    expect(mockOpenApp).toHaveBeenCalledWith('welcome');
+
+    delete (window as unknown as { __FDE_API__: unknown }).__FDE_API__;
+  });
+});

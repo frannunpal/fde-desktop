@@ -26,7 +26,11 @@
       "@shared/*": ["../../src/Shared/*"]
     }
   },
-  "include": ["src/**/*"],
+  "include": [
+    "src/**/*",
+    "../../src/Infrastructure/Adapters/JsDosAdapter.test.ts",
+    "../../src/Infrastructure/Adapters/JsDosAdapter.ts"
+  ],
   "exclude": [
     "tests/**",
     "node_modules/**",

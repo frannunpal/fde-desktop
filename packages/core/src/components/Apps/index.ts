@@ -11,8 +11,12 @@ export { default as DeviceInfoApp } from './DeviceInfoApp/DeviceInfoApp';
 export { SETTINGS_SECTIONS } from './SettingsApp/sections/sectionRegistry';
 export type { SettingsSection } from './SettingsApp/sections/sectionRegistry';
 
+export { default as TerminalApp } from './TerminalApp/TerminalApp';
+export { default as CodeServerApp } from './CodeServerApp/CodeServerApp';
+
 // MenuBars
 export { NotesMenuBar } from './NotesApp/NotesMenuBar';
+export { TerminalMenuBar } from './TerminalApp/TerminalMenuBar';
 export { MenuEditMenuBar } from './MenuEditApp/MenuEditMenuBar';
 export { SettingsMenuBar } from './SettingsApp/SettingsMenuBar';
 export { PdfMenuBar } from './PdfApp/PdfMenuBar';

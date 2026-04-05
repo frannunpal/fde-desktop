@@ -74,7 +74,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
       try {
         (instance as { unmount: () => void }).unmount();
       } catch {
-        // Ignore unmount errors
+        // Ignore cleanup errors
       }
     }
   }, [appState?.instance]);
@@ -82,6 +82,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
   const loadApp = useCallback(async () => {
     if (!mountedRef.current) return;
 
+    // Prevent double-load in StrictMode
     if (loadAttemptRef.current) {
       return;
     }
@@ -92,6 +93,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
       setAppLoading(appId);
       setLoadError(null);
 
+      // Invalidate cache before fetching
       clearManifestCache();
 
       const manifest = await fetchAppManifest(true);
@@ -125,10 +127,16 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
         throw new Error(`Container #app-container-${appId} not found`);
       }
 
+      // Dynamic import — always fetches a fresh module (cache-busted URL),
+      // avoids the browser module-registry deduplication issue with <script type="module">
+      await import(/* @vite-ignore */ `/dist-apps/${appMeta.entry}?t=${Date.now()}`);
+
       clearProgressInterval();
 
+      // Set loaded - the app will call registerAppInstance when ready
       setAppLoaded(appId);
 
+      // Wait for app to call appReady or timeout
       await new Promise<void>(resolve => {
         clearReadyTimeout();
 
@@ -141,16 +149,19 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
           readyTimeoutRef.current = setTimeout(checkReady, 500);
         };
 
+        // Initial check
         const currentState = useCustomAppStore.getState().mountedApps[appId];
         if (currentState?.isReady) {
           resolve();
           return;
         }
 
+        // Start waiting with timeout
         readyTimeoutRef.current = setTimeout(() => {
           console.warn(`[${appId}] App did not call appReady() within ${READY_TIMEOUT}ms`);
           notify('Warning', `App ${appId} took too long to initialize`, { fcIcon: 'FcInfo' });
           setTimedOut(true);
+          // Force ready state on timeout
           useCustomAppStore.getState().setAppReady(appId);
           resolve();
         }, READY_TIMEOUT);
@@ -158,6 +169,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
         checkReady();
       });
 
+      // Always set UI state, even if component unmounted (StrictMode)
       setProgress(p => ({ ...p, state: 'ready', progress: 100 }));
       setLoaded(true);
 
@@ -169,7 +181,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
     } catch (err) {
       clearProgressInterval();
       clearReadyTimeout();
-      loadAttemptRef.current = false;
+      loadAttemptRef.current = false; // Reset on error to allow retry
 
       const message = err instanceof Error ? err.message : 'Unknown error';
       setProgress(p => ({
@@ -196,7 +208,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
   const handleReload = useCallback(
     (reloadedAppId: string) => {
       if (reloadedAppId === appId) {
-        loadAttemptRef.current = false;
+        loadAttemptRef.current = false; // Reset to allow reload
         cleanupApp();
         clearApp(appId);
         setLoaded(false);
@@ -213,6 +225,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
   });
 
   useEffect(() => {
+    // StrictMode double-mount protection
     if (loadAttemptRef.current) {
       return;
     }
@@ -227,6 +240,11 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
     };
   }, [loadApp, reloadKey, clearProgressInterval, clearReadyTimeout]);
 
+  // Note: We don't cleanup the app state on unmount because:
+  // 1. React StrictMode unmounts/remounts components during development
+  // 2. The app state (isReady, instance) should persist across remounts
+  // 3. Real cleanup happens when the window is closed
+
   if (!runtimeIsDocker) {
     return <CustomAppNotSupported appId={appId} />;
   }
@@ -238,6 +256,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
   const hasError = progress.state === 'error';
   const isFullyReady = loaded && appState?.isReady && !timedOut;
   const isTimeoutReady = progress.state === 'ready' && loaded && timedOut;
+  // Timed out but app never registered an instance — show error instead of blank screen
   const isTimeoutWithNoMount = isTimeoutReady && !appState?.instance;
   const showLoading = hasError || isTimeoutWithNoMount || !(isFullyReady || isTimeoutReady);
 

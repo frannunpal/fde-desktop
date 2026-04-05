@@ -12,7 +12,7 @@ vi.mock('../Window/helperRegistry', async importOriginal => {
   const original = await importOriginal<typeof import('../Window/helperRegistry')>();
   return {
     ...original,
-    initCoreRegistry: vi.fn().mockResolvedValue(undefined),
+    initCoreRegistry: vi.fn(),
     initRegistry: vi.fn(),
     registerComponents: vi.fn(),
   };

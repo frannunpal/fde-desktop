@@ -106,6 +106,10 @@ export const createAppNameMock = (customNames?: Record<string, string>) => {
 
 export const mockUseNotifications = () => ({
   notify: vi.fn(),
+  notifications: [] as unknown[],
   dismiss: vi.fn(),
-  notifications: [],
+  addNotification: vi.fn(),
+  removeNotification: vi.fn(),
 });
+
+export const createOpenAppMock = () => vi.fn();

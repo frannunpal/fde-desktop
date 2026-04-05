@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import type { CustomThemeColors } from '../../interfaces/ISettingsState';
 import type {
   FdeTheme,
@@ -85,6 +85,11 @@ export function ThemeProvider({
       },
     };
   }, [mode, theme]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('color-scheme', mode);
+    document.documentElement.setAttribute('data-mantine-color-scheme', mode);
+  }, [mode]);
 
   const value = useMemo(
     (): IThemeProvider => ({

@@ -1,15 +1,36 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
 import type { IFileSystem } from '../../interfaces/IFileSystem';
 import type { PartialFdeTheme, ThemeMode } from '../../interfaces/IThemeProvider';
 import type { AppRegistryEntry } from '../Window/helperRegistry';
-import { initCoreRegistry, initRegistry, registerComponents } from '../Window/helperRegistry';
+import { initCoreRegistry, registerComponents } from '../Window/helperRegistry';
 import { ThemeProvider } from '../Theme/ThemeProvider';
 import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from '../FdeProvider/FdeContext';
+import { WindowButtonRegistryProvider } from '../../hooks/useWindowButtonRegistry';
 import Desktop from '../Desktop/Desktop';
 import Taskbar from '../Taskbar/Taskbar';
+import Window from '../Window/Window';
+import DesktopIcon from '../DesktopIcon/DesktopIcon';
+import CreateItemContextMenu from '../ContextMenu/CreateItemContextMenu';
+import PortraitWarning from '../Shared/PortraitWarning/PortraitWarning';
+import { useDesktopStore } from '../../stores/desktopStore';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { useOpenApp } from '../../hooks/useOpenApp';
+import { useDeviceDetection } from '../../hooks/useDeviceDetection';
+import { useNotifications } from '../../hooks/useNotifications';
+import { useResolvedUrl } from '../../hooks/useResolvedUrl';
+import { useSystemTheme } from '../../hooks/useSystemTheme';
+import { useAppUpdate } from '../../hooks/useAppUpdate';
+import { useApplyFont } from '../../hooks/useApplyFont';
+import { useLanguageSync } from '../../hooks/useLanguageSync';
+import { useCustomAppLifecycle } from '../../hooks/useCustomAppHMR';
+import { getAppIdForMime } from '../../utils/getAppIdForMime';
+import { migrateStorage } from '../../infrastructure/Migration/migrateStorage';
+import { prefetchApps } from '../../infrastructure/prefetchApps';
+import { initializeFdeApi, isFdeApiInitialized } from '../../infrastructure/adapters/FdeApiAdapter';
 
 export interface FdeDesktopProps {
   children?: React.ReactNode;
@@ -20,6 +41,185 @@ export interface FdeDesktopProps {
   initialMode?: ThemeMode;
   customApps?: Record<string, AppRegistryEntry>;
   onError?: (error: Error) => void;
+  /** URL or import of the default wallpaper image */
+  defaultWallpaper?: string;
+  /** App ID to open on startup */
+  initialApp?: string;
+  /** Loaders to prefetch in the background after startup */
+  prefetchLoaders?: Array<{ id: string; loader: () => Promise<unknown> }>;
+}
+
+// Module-level flag to prevent double-initialization in React StrictMode
+let seedStarted = false;
+
+function FdeDesktopContent({
+  defaultWallpaper,
+  initialApp,
+  prefetchLoaders,
+}: {
+  defaultWallpaper?: string;
+  initialApp?: string;
+  prefetchLoaders?: Array<{ id: string; loader: () => Promise<unknown> }>;
+}): React.ReactElement | null {
+  const wallpaper = useSettingsStore(state => state.wallpaper);
+  const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
+  const windows = useDesktopStore(state => state.windows);
+  const icons = useDesktopStore(state => state.icons);
+  const initFs = useDesktopStore(state => state.initFs);
+  const isFsReady = useDesktopStore(state => state.isFsReady);
+  const fsNodes = useDesktopStore(state => state.fsNodes);
+  const openContextMenu = useDesktopStore(state => state.openContextMenu);
+  const filesCurrentFolderId = useDesktopStore(state => state.filesCurrentFolderId);
+  const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
+  const openApp = useOpenApp();
+  const { shouldShowWarning } = useDeviceDetection();
+  const { notify } = useNotifications();
+  const [userDismissed, setUserDismissed] = useState(false);
+
+  useSystemTheme();
+  useAppUpdate();
+  useApplyFont();
+  useLanguageSync();
+  useCustomAppLifecycle();
+
+  useEffect(() => {
+    if (!isFdeApiInitialized()) {
+      initializeFdeApi();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isFsReady) return;
+    const loader = document.getElementById('initial-loader');
+    if (loader) {
+      loader.classList.add('hidden');
+      setTimeout(() => loader.remove(), 200);
+    }
+  }, [isFsReady]);
+
+  useEffect(() => {
+    if (!prefetchLoaders?.length) return;
+    const timer = setTimeout(() => {
+      prefetchApps(prefetchLoaders);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [prefetchLoaders]);
+
+  useEffect(() => {
+    if (seedStarted) return;
+    seedStarted = true;
+
+    migrateStorage().finally(() => {
+      initFs();
+      if (initialApp) {
+        openApp(initialApp);
+      }
+    });
+  }, [initFs, openApp, initialApp]);
+
+  const handleDesktopContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      openContextMenu(e.clientX, e.clientY, 'desktop');
+    },
+    [openContextMenu],
+  );
+
+  const handleIconContextMenu = useCallback(
+    (e: React.MouseEvent, nodeId: string) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openContextMenu(e.clientX, e.clientY, 'desktop', nodeId);
+    },
+    [openContextMenu],
+  );
+
+  const handleOpenApp = useCallback(
+    (appId: string, nodeId?: string) => {
+      let contentData: Record<string, unknown> | undefined;
+
+      if (nodeId) {
+        const node = fsNodes.find(n => n.id === nodeId);
+
+        if (node?.type === 'folder') {
+          contentData = { initialFolderId: nodeId };
+        } else if (node?.type === 'file') {
+          const result = getAppIdForMime(node);
+
+          if (!result) {
+            notify(
+              'Unsupported file type',
+              'The type of file you are trying to open is not supported currently',
+              { fcIcon: 'FcDeleteRow' },
+            );
+            return;
+          }
+
+          if (result.appId !== appId) {
+            notify('File type mismatch', `Opening "${node.name}" as ${result.appId} instead of ${appId}`, {
+              fcIcon: 'FcDeleteRow',
+            });
+          }
+
+          openApp(result.appId, { contentData: result.contentData });
+          return;
+        }
+      }
+
+      openApp(appId, { contentData });
+    },
+    [openApp, fsNodes, notify],
+  );
+
+  const buildFilesPath = (): string => {
+    const crumbs: string[] = ['/home'];
+    let id: string | null = filesCurrentFolderId;
+    const trail: string[] = [];
+    while (id !== null) {
+      const node = fsNodes.find(n => n.id === id);
+      if (!node) break;
+      trail.unshift(node.name);
+      id = node.parentId;
+    }
+    return [...crumbs, ...trail].join('/');
+  };
+
+  if (!isFsReady) {
+    return null;
+  }
+
+  return (
+    <>
+      {shouldShowWarning && !userDismissed && (
+        <PortraitWarning onDismiss={() => setUserDismissed(true)} />
+      )}
+      <Desktop
+        wallpaper={resolvedWallpaper ?? defaultWallpaper}
+        onContextMenu={handleDesktopContextMenu}
+      >
+        {icons.map(icon => (
+          <DesktopIcon
+            key={icon.id}
+            icon={icon}
+            onDoubleClick={handleOpenApp}
+            onContextMenu={handleIconContextMenu}
+          />
+        ))}
+        <AnimatePresence>
+          {windows.map(win => (
+            <Window key={win.id} window={win} />
+          ))}
+        </AnimatePresence>
+      </Desktop>
+      <Taskbar />
+      <CreateItemContextMenu owner="desktop" parentId={desktopFolderId} currentPath="/home" />
+      <CreateItemContextMenu
+        owner="files"
+        parentId={filesCurrentFolderId}
+        currentPath={buildFilesPath()}
+      />
+    </>
+  );
 }
 
 function FdeDesktopInner({
@@ -28,12 +228,18 @@ function FdeDesktopInner({
   error,
   setMode,
   toggleTheme,
+  defaultWallpaper,
+  initialApp,
+  prefetchLoaders,
 }: {
   children?: React.ReactNode;
   isReady: boolean;
   error: Error | null;
   setMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
+  defaultWallpaper?: string;
+  initialApp?: string;
+  prefetchLoaders?: Array<{ id: string; loader: () => Promise<unknown> }>;
 }): React.ReactElement {
   const themeValue = useTheme();
 
@@ -50,15 +256,23 @@ function FdeDesktopInner({
   );
 
   if (children) {
-    return <FdeContext.Provider value={contextValue}>{children}</FdeContext.Provider>;
+    return (
+      <WindowButtonRegistryProvider>
+        <FdeContext.Provider value={contextValue}>{children}</FdeContext.Provider>
+      </WindowButtonRegistryProvider>
+    );
   }
 
   return (
-    <FdeContext.Provider value={contextValue}>
-      <Desktop>
-        <Taskbar />
-      </Desktop>
-    </FdeContext.Provider>
+    <WindowButtonRegistryProvider>
+      <FdeContext.Provider value={contextValue}>
+        <FdeDesktopContent
+          defaultWallpaper={defaultWallpaper}
+          initialApp={initialApp}
+          prefetchLoaders={prefetchLoaders}
+        />
+      </FdeContext.Provider>
+    </WindowButtonRegistryProvider>
   );
 }
 
@@ -71,6 +285,9 @@ export function FdeDesktop({
   initialMode = 'light',
   customApps,
   onError,
+  defaultWallpaper,
+  initialApp,
+  prefetchLoaders,
 }: FdeDesktopProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -81,8 +298,7 @@ export function FdeDesktop({
 
     const init = async (): Promise<void> => {
       try {
-        await initCoreRegistry();
-        initRegistry({});
+        initCoreRegistry();
         if (customApps) {
           registerComponents(customApps);
         }
@@ -143,6 +359,9 @@ export function FdeDesktop({
           error={error}
           setMode={setMode}
           toggleTheme={toggleTheme}
+          defaultWallpaper={defaultWallpaper}
+          initialApp={initialApp}
+          prefetchLoaders={prefetchLoaders}
         >
           {children}
         </FdeDesktopInner>

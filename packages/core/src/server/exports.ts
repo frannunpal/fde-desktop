@@ -1,3 +1,5 @@
+export { createFdeServer, autoStartServer } from './index';
+export type { FdeServerOptions } from './index';
 export * from './routes/pty';
 export * from './routes/hmr';
 export * from './routes/fs';
