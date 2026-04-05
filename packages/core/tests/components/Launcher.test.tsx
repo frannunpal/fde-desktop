@@ -7,7 +7,7 @@ import { resetDesktopStore } from '../../src/test/Utils/resetDesktopStore';
 import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMantine';
 import { createAppNameMock } from '../../src/test/__mocks__/hooks.mock';
 
-vi.mock('framer-motion', () => import('@/Shared/Testing/__mocks__/framer-motion.mock'));
+vi.mock('framer-motion', () => import('../../src/test/__mocks__/framer-motion.mock'));
 vi.mock('../../src/hooks/useAppName', () => ({
   useAppName: createAppNameMock(),
 }));

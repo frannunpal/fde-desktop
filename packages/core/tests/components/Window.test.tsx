@@ -8,17 +8,12 @@ import { makeWindowInput } from '../../src/test/Utils/makeWindowInput';
 import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMantine';
 import { resetDesktopStore } from '../../src/test/Utils/resetDesktopStore';
 
-vi.mock('react-rnd', () => import('@/Shared/Testing/__mocks__/react-rnd.mock'));
-vi.mock('framer-motion', () => import('@/Shared/Testing/__mocks__/framer-motion.mock'));
+vi.mock('react-rnd', () => import('../../src/test/__mocks__/react-rnd.mock'));
+vi.mock('framer-motion', () => import('../../src/test/__mocks__/framer-motion.mock'));
 vi.mock('../../src/hooks/useWindowButtonRegistry', () => ({
   useWindowButtonRegistry: () => ({ getRect: () => undefined }),
 }));
-vi.mock('../../src/hooks/useDynamicIcon', () => ({
-  useFcIconElement: (name: string) => (name ? <svg data-testid="fc-icon" /> : null),
-}));
-vi.mock('../../src/hooks/useDynamicIcon', () => ({
-  useFiIconElement: (name: string) => (name ? <svg data-testid={`icon-${name}`} /> : null),
-}));
+vi.mock('../../src/hooks/useDynamicIcon', () => import('../../src/test/__mocks__/hooks.mock'));
 vi.mock('../../src/hooks/useAppName', () => ({
   useAppName: () => 'Notepad',
 }));

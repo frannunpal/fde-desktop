@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { FC } from 'react';
-import { makeWindow } from '../../../test/Utils/makeWindow';
-import AppWithPickerOpen from '../../../test/Utils/AppWithPickerOpen';
+import { makeWindow, AppWithPickerOpen } from '../../../test/Storybook';
 import type { FolderNode } from '@fde-desktop/fde-core';
 import type { FileNode } from '@fde-desktop/fde-core';
 import { VscIcon, DirtyIndicator } from '@fde-desktop/fde-core';

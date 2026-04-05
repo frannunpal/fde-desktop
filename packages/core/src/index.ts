@@ -1,5 +1,6 @@
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
+import './styles/variables.css';
 
 // Apps
 
@@ -78,3 +79,9 @@ export * from './infrastructure';
 
 // i18n
 export { default as i18n } from './i18n/index';
+
+// Server utilities (for Docker deployment)
+export * from './server/exports';
+
+// Test utilities
+export * from './test/Storybook';

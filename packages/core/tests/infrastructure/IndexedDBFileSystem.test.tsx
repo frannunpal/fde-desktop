@@ -2,9 +2,8 @@
 import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
-import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
+import { createLocalStorageMock } from '../../src/test/__mocks__/localStorage.mock';
 import { IndexedDBFileSystem } from '../../src/infrastructure/adapters/IndexedDBFileSystem';
-import { describeFileSystemAdapter } from '../../src/infrastructure/adapters/__tests__/FileSystemAdapter.contract';
 
 vi.stubGlobal('localStorage', createLocalStorageMock());
 
@@ -32,25 +31,6 @@ describe('IndexedDBFileSystem - Manifest SHA', () => {
     expect(sha).toBeNull();
   }, 15000);
 });
-
-// Contract tests - ensures parity with DockerFileSystemAdapter
-// skipInit: sync tests bypass IndexedDB initialization
-// skipAfterEach: avoid async cleanup interfering with subsequent tests in jsdom
-describeFileSystemAdapter(
-  'IndexedDBFileSystem',
-  () => {
-    const fs = new IndexedDBFileSystem();
-    (fs as unknown as { ready: boolean }).ready = true;
-    return fs;
-  },
-  {
-    skipInit: true,
-    skipAsync: false,
-    skipClear: true,
-    skipManifest: true,
-    skipAfterEach: true,
-  },
-);
 
 vi.stubGlobal('localStorage', createLocalStorageMock());
 

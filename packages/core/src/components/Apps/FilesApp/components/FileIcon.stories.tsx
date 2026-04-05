@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import FileIcon from '@fde-desktop/fde-core';
+import { FileIcon } from '@fde-desktop/fde-core';
 import type { FolderNode } from '@fde-desktop/fde-core';
 
 const meta: Meta<typeof FileIcon> = {

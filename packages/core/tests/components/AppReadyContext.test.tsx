@@ -3,7 +3,7 @@ import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { AppReadyProvider } from '../../src/components/Window/AppReadyContext';
-import { useAppReady } from './useAppReady';
+import { useAppReady } from '../../src/components/Window/useAppReady';
 
 // Helper component that calls notifyReady on button click
 const TestConsumer = ({ onNotify }: { onNotify?: () => void }) => {

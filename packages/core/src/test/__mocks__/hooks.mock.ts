@@ -29,7 +29,7 @@ export const useFcIcon = vi.fn((name: string) => createMockIcon(name));
 export const useFiIcon = vi.fn((name: string) => createMockIcon(name));
 
 export const useDynamicIconElement = vi.fn(
-  (name: string, library: string, props?: IconBaseProps): ReactElement | null => {
+  (name: string, _library: string, props?: IconBaseProps): ReactElement | null => {
     return createElement('svg', {
       'data-testid': `icon-${name}`,
       width: props?.size,
@@ -75,3 +75,31 @@ export const useFiIconElement = vi.fn(
     });
   },
 );
+
+const DEFAULT_APP_NAMES: Record<string, string> = {
+  notepad: 'Notepad',
+  uploader: 'Uploader',
+  files: 'Files',
+  settings: 'Settings',
+  pdf: 'PDF Viewer',
+  calendar: 'Calendar',
+  storybook: 'Storybook',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  'image-viewer': 'Image Viewer',
+  'dos-emulator': 'DOS Emulator',
+  doom: 'DOOM',
+  terminal: 'Terminal',
+  'device-info': 'Device Info',
+  menuedit: 'MenuEdit',
+  welcome: 'Welcome',
+  'code-server': 'VS Code',
+};
+
+export const createAppNameMock = (customNames?: Record<string, string>) => {
+  const names = customNames ? { ...DEFAULT_APP_NAMES, ...customNames } : DEFAULT_APP_NAMES;
+  return (appId: string | undefined) => {
+    if (!appId) return '';
+    return names[appId] ?? appId;
+  };
+};

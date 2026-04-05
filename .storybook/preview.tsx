@@ -4,10 +4,10 @@ import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import { useEffect, useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import i18n from '../src/Infrastructure/i18n';
-import { useSettingsStore } from '../src/Presentation/Store/settingsStore';
-import { useDesktopStore } from '../src/Presentation/Store/desktopStore';
+import i18n from '../packages/core/src/i18n';
+import { useSettingsStore, useDesktopStore } from '@fde-desktop/fde-core';
 import { MINIMAL_VIEWPORTS } from 'storybook/viewport';
+import '@presentation/Components/Window/AppRegistry';
 
 const customViewports = {
   responsive: {

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import CreateItemApp from './CreateItemApp';
-import { createMockWindowEntity } from '../../../test/Utils/makeWindowEntity';
+import { makeWindow } from '../../../test/Storybook';
+
+const createMockWindowEntity = makeWindow;
 
 const meta: Meta<typeof CreateItemApp> = {
   title: 'Shared/CreateItemApp',
