@@ -23,7 +23,6 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// @ts-expect-error - ResizeObserver mock
 global.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}

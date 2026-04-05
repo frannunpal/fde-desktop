@@ -5,11 +5,12 @@ import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMan
 import TaskbarContextMenu from '../../src/components/TaskbarContextMenu/TaskbarContextMenu';
 
 const mockOpenApp = vi.fn();
-vi.mock('@/Presentation/Hooks/useOpenApp', () => ({
+const mockOpenWindow = vi.fn();
+
+vi.mock('../../src/hooks/useOpenApp', () => ({
   useOpenApp: () => mockOpenApp,
 }));
 
-const mockOpenWindow = vi.fn();
 vi.mock('../../src/stores/desktopStore', () => ({
   useDesktopStore: (
     selector: (state: { openWindow: typeof mockOpenWindow }) => typeof mockOpenWindow,
@@ -33,6 +34,8 @@ const baseProps = {
 describe('TaskbarContextMenu', () => {
   beforeEach(() => {
     vi.stubGlobal('innerHeight', 800);
+    mockOpenApp.mockClear();
+    mockOpenWindow.mockClear();
   });
 
   afterEach(() => {
@@ -242,7 +245,6 @@ describe('TaskbarContextMenu', () => {
   it('should call openApp with settings when Settings is clicked in panel menu', async () => {
     // Act
     render(<TaskbarContextMenu {...baseProps} panelMenuOpened={true} />, { wrapper });
-    mockOpenApp.mockClear();
     await act(async () => {
       fireEvent.click(screen.getByText('apps:names.settings'));
     });
@@ -279,7 +281,6 @@ describe('TaskbarContextMenu', () => {
     });
 
     it('should open MenuEdit window when Edit Launcher is clicked', () => {
-      mockOpenWindow.mockClear();
       render(<TaskbarContextMenu {...baseProps} launcherMenuOpened={true} />, { wrapper });
 
       fireEvent.click(screen.getByText('contextMenu:launcher.editLauncher'));
@@ -294,7 +295,6 @@ describe('TaskbarContextMenu', () => {
 
     it('should call onClose and openApp when Settings is clicked', () => {
       const handleClose = vi.fn();
-      mockOpenApp.mockClear();
       render(
         <TaskbarContextMenu {...baseProps} launcherMenuOpened={true} onClose={handleClose} />,
         { wrapper },

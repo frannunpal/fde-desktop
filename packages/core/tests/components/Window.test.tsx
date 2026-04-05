@@ -7,6 +7,7 @@ import { makeWindow } from '../../src/test/Utils/makeWindow';
 import { makeWindowInput } from '../../src/test/Utils/makeWindowInput';
 import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMantine';
 import { resetDesktopStore } from '../../src/test/Utils/resetDesktopStore';
+import { initCoreRegistry } from '../../src/components/Window/helperRegistry';
 
 vi.mock('react-rnd', () => import('../../src/test/__mocks__/react-rnd.mock'));
 vi.mock('framer-motion', () => import('../../src/test/__mocks__/framer-motion.mock'));
@@ -28,6 +29,7 @@ describe('Window component', () => {
   beforeEach(() => {
     vi.spyOn(global, 'fetch').mockResolvedValue(new Response('', { status: 200 }));
     resetDesktopStore(useDesktopStore, localStorageMock);
+    initCoreRegistry();
     useCloseModalStore.getState().closeModal();
     useCloseModalStore.setState({
       isOpen: false,
@@ -43,8 +45,11 @@ describe('Window component', () => {
   });
 
   it('should render the emoji icon in the titlebar when icon is provided', async () => {
-    render(<Window window={makeWindow({ icon: '📝' })} />, { wrapper });
-    expect(await screen.findByText('📝')).toBeInTheDocument();
+    const { container } = render(<Window window={makeWindow({ icon: '📝' })} />, { wrapper });
+    await waitFor(() => {
+      const emojiSpan = container.querySelector('span[aria-hidden="true"]');
+      expect(emojiSpan).toHaveTextContent('📝');
+    });
   });
 
   it('should render minimize, maximize and close buttons', async () => {
@@ -273,13 +278,13 @@ describe('Window component', () => {
     expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
   });
 
-  it('should render menu bar for apps with a registered menu builder', () => {
-    // Act — settings has SettingsMenuBar registered in AppRegistry (synchronous)
+  it('should render menu bar for apps with a registered menu builder', async () => {
+    // Act — settings has SettingsMenuBar registered in AppRegistry (lazy loaded)
     render(<Window window={makeWindow({ content: 'settings' })} />, { wrapper });
 
-    // Assert — SettingsApp menu bar includes a 'File' menu
-    expect(screen.getByRole('menubar')).toBeInTheDocument();
-    expect(screen.getByText('common:menu.file')).toBeInTheDocument();
+    // Assert — SettingsApp menu bar includes a 'File' menu (wait for lazy load)
+    expect(await screen.findByRole('menubar')).toBeInTheDocument();
+    expect(await screen.findByText('common:menu.file')).toBeInTheDocument();
   });
 });
 

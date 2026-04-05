@@ -2,37 +2,30 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useResolvedUrl } from '../../src';
-import * as desktopStore from '../../src';
-import * as getRuntime from '../../src';
 import { resetBaseUrlCache, setTestBaseUrl } from '../../src';
+import * as getRuntime from '../../src/utils/getRuntime';
+import * as desktopStore from '../../src/stores/desktopStore';
 
-vi.mock('@/Presentation/Store/desktopStore', () => ({
+vi.mock('../../src/stores/desktopStore', () => ({
   fileSystem: {
     toBlobUrl: vi.fn(),
   },
 }));
 
-vi.mock('@/Shared/Utils/getRuntime', () => ({
-  isDocker: vi.fn(),
-}));
-
 describe('useResolvedUrl', () => {
-  const mockCreateObjectURL = vi.fn();
+  const mockCreateObjectURL = vi.fn().mockReturnValue('blob:http://localhost/mock-url');
   const mockRevokeObjectURL = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('URL', {
-      createObjectURL: mockCreateObjectURL,
-      revokeObjectURL: mockRevokeObjectURL,
-    });
-    vi.mocked(getRuntime.isDocker).mockReturnValue(false);
+    globalThis.URL.createObjectURL = mockCreateObjectURL;
+    globalThis.URL.revokeObjectURL = mockRevokeObjectURL;
+    vi.spyOn(getRuntime, 'isDocker').mockReturnValue(false);
     resetBaseUrlCache();
     setTestBaseUrl(null);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     setTestBaseUrl(null);
   });
 
@@ -100,7 +93,7 @@ describe('useResolvedUrl', () => {
 
   describe('Docker mode', () => {
     beforeEach(() => {
-      vi.mocked(getRuntime.isDocker).mockReturnValue(true);
+      vi.spyOn(getRuntime, 'isDocker').mockReturnValue(true);
     });
 
     it('resolves /api/fs URL to blob URL in Docker mode', async () => {
@@ -133,7 +126,7 @@ describe('useResolvedUrl', () => {
 
   describe('non-Docker mode', () => {
     it('returns /api/fs URL as-is when not in Docker mode', () => {
-      vi.mocked(getRuntime.isDocker).mockReturnValue(false);
+      vi.spyOn(getRuntime, 'isDocker').mockReturnValue(false);
 
       const { result } = renderHook(() =>
         useResolvedUrl('/api/fs?action=file&path=/Desktop/image.png'),

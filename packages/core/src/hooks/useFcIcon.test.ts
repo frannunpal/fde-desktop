@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import '@/Shared/Testing/__mocks__/jsdom-setup';
+import '../test/__mocks__/jsdom-setup';
 import { describe, it, expect } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { useFcIcon } from './useDynamicIcon';

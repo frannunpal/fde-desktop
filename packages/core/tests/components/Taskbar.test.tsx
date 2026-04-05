@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { setupDesktopTest } from '../../src/test/Utils/setupDesktopTest';
 import { resetDesktopStore } from '../../src/test/Utils/resetDesktopStore';
 import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMantine';
@@ -168,15 +168,17 @@ describe('Taskbar component', () => {
     expect(document.body.querySelector('.mantine-Notification-root')).toBeInTheDocument();
   });
 
-  it('should auto-open the panel and show Hide label when notifications are present on mount', () => {
+  it('should auto-open the panel and show Hide label when notifications are present on mount', async () => {
     // Arrange
     useDesktopStore.setState({ notifications: [makeNotification({ title: 'Test notification' })] });
 
     // Act
     render(<Taskbar />, { wrapper });
 
-    // Assert — panel auto-opens because notifications.length > 0
-    expect(screen.getByLabelText('notifications:taskbar.hideNotifications')).toBeInTheDocument();
+    // Assert — wait for the effect to fire (setTimeout 0 in Taskbar component)
+    await waitFor(() => {
+      expect(screen.getByLabelText('notifications:taskbar.hideNotifications')).toBeInTheDocument();
+    });
   });
 
   it('should call the notification onClose and remove it when closed', () => {

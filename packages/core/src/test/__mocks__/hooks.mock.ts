@@ -30,6 +30,7 @@ export const useFiIcon = vi.fn((name: string) => createMockIcon(name));
 
 export const useDynamicIconElement = vi.fn(
   (name: string, _library: string, props?: IconBaseProps): ReactElement | null => {
+    if (!name) return null;
     return createElement('svg', {
       'data-testid': `icon-${name}`,
       width: props?.size,
@@ -42,6 +43,7 @@ export const useDynamicIconElement = vi.fn(
 
 export const useVscIconElement = vi.fn(
   (name: string, props?: IconBaseProps): ReactElement | null => {
+    if (!name) return null;
     return createElement('svg', {
       'data-testid': `icon-${name}`,
       width: props?.size,
@@ -54,6 +56,7 @@ export const useVscIconElement = vi.fn(
 
 export const useFcIconElement = vi.fn(
   (name: string, props?: IconBaseProps): ReactElement | null => {
+    if (!name) return null;
     return createElement('svg', {
       'data-testid': `icon-${name}`,
       width: props?.size,
@@ -66,6 +69,7 @@ export const useFcIconElement = vi.fn(
 
 export const useFiIconElement = vi.fn(
   (name: string, props?: IconBaseProps): ReactElement | null => {
+    if (!name) return null;
     return createElement('svg', {
       'data-testid': `icon-${name}`,
       width: props?.size,

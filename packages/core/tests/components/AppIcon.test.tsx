@@ -1,18 +1,13 @@
 // @vitest-environment jsdom
+import '../../src/test/__mocks__/jsdom-setup';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 vi.mock('../../src/hooks/useDynamicIcon', () => ({
   useFcIconElement: (name: string, props?: { size?: number }) =>
     name ? <svg data-testid="fc-icon" {...props} /> : null,
-}));
-
-vi.mock('../../src/hooks/useDynamicIcon', () => ({
   useFiIconElement: (name: string, props?: { size?: number; color?: string }) =>
     name ? <svg data-testid="fi-icon" {...props} /> : null,
-}));
-
-vi.mock('../../src/hooks/useDynamicIcon', () => ({
   useVscIconElement: (name: string, props?: { size?: number }) =>
     name ? <svg data-testid="vsc-icon" {...props} /> : null,
 }));

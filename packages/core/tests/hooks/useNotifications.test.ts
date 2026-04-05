@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import '../../src/test/__mocks__/jsdom-setup';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useNotifications } from '../../src';
 
-vi.mock('@/Presentation/Store/desktopStore', () => ({
-  useDesktopStore: vi.fn(selector => {
+const addNotificationSpy = vi.fn();
+const removeNotificationSpy = vi.fn();
+
+vi.mock('../../src/stores/desktopStore', () => ({
+  useDesktopStore: vi.fn((selector: (state: unknown) => unknown) => {
     const state = {
       notifications: [] as Array<{ id: string; title: string; message: string }>,
-      addNotification: vi.fn(item => {
+      addNotification: addNotificationSpy.mockImplementation((item: { id: string }) => {
         state.notifications.push(item);
+        return item.id;
       }),
-      removeNotification: vi.fn(id => {
+      removeNotification: removeNotificationSpy.mockImplementation((id: string) => {
         state.notifications = state.notifications.filter(n => n.id !== id);
       }),
     };
@@ -19,6 +24,10 @@ vi.mock('@/Presentation/Store/desktopStore', () => ({
 }));
 
 describe('useNotifications', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('should return notifications array', () => {
     const { result } = renderHook(() => useNotifications());
     expect(result.current.notifications).toEqual([]);
@@ -41,7 +50,7 @@ describe('useNotifications', () => {
       result.current.notify('Test Title', 'Test message');
     });
 
-    expect(result.current.addNotification).toHaveBeenCalled();
+    expect(addNotificationSpy).toHaveBeenCalled();
   });
 
   it('should call removeNotification when dismiss is called', () => {
@@ -56,6 +65,6 @@ describe('useNotifications', () => {
       result.current.dismiss(notificationId);
     });
 
-    expect(result.current.removeNotification).toHaveBeenCalled();
+    expect(removeNotificationSpy).toHaveBeenCalled();
   });
 });

@@ -3,22 +3,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const mockFetch = vi.fn();
 (global as unknown as { fetch: typeof mockFetch }).fetch = mockFetch;
 
-describe('DockerFileSystemAdapter - Contract Tests', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-    mockFetch.mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve([]),
-    });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  // Contract tests temporarily disabled - missing FileSystemAdapter.contract.ts
-});
-
 describe('DockerFileSystemAdapter', () => {
   beforeEach(() => {
     vi.resetAllMocks();
