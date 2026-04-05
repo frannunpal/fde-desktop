@@ -4,11 +4,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 
-vi.mock('@presentation/Hooks/useFiIcon', () => ({
-  useFiIconElement: (name: string, props?: { size?: number; color?: string }) =>
-    name ? <svg data-testid={`fi-icon-${name}`} {...props} /> : null,
-}));
-
 const { default: GithubApp } = await import('./GithubApp');
 
 const GITHUB_URL = 'https://github.com/frannunpal';
@@ -18,13 +13,6 @@ describe('GithubApp', () => {
     render(<GithubApp />, { wrapper });
 
     expect(screen.getByRole('button', { name: /open frannunpal profile/i })).toBeInTheDocument();
-  });
-
-  it('should render the GitHub icon', () => {
-    render(<GithubApp />, { wrapper });
-
-    const icons = screen.getAllByTestId('fi-icon-FiGithub');
-    expect(icons.length).toBeGreaterThanOrEqual(1);
   });
 
   it('should open GitHub in a new tab when button is clicked', () => {
@@ -45,5 +33,11 @@ describe('GithubApp', () => {
     expect(
       screen.getByText(/github blocks embedding in iframes for security reasons/i),
     ).toBeInTheDocument();
+  });
+
+  it('should render the title', () => {
+    render(<GithubApp />, { wrapper });
+
+    expect(screen.getByText('GitHub')).toBeInTheDocument();
   });
 });

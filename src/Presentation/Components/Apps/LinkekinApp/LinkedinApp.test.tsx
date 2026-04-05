@@ -4,11 +4,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
 
-vi.mock('@presentation/Hooks/useFiIcon', () => ({
-  useFiIconElement: (name: string, props?: { size?: number; color?: string }) =>
-    name ? <svg data-testid={`fi-icon-${name}`} {...props} /> : null,
-}));
-
 const { default: LinkedinApp } = await import('./LinkedinApp');
 
 const LINKEDIN_URL = 'https://www.linkedin.com/in/francisco-n%C3%BA%C3%B1ez-palomares-74a484171/';
@@ -20,13 +15,6 @@ describe('LinkedinApp', () => {
     expect(
       screen.getByRole('button', { name: /open francisco núñez profile/i }),
     ).toBeInTheDocument();
-  });
-
-  it('should render the LinkedIn icon', () => {
-    render(<LinkedinApp />, { wrapper });
-
-    const icons = screen.getAllByTestId('fi-icon-FiLinkedin');
-    expect(icons.length).toBeGreaterThanOrEqual(1);
   });
 
   it('should open LinkedIn in a new tab when button is clicked', () => {
@@ -47,5 +35,11 @@ describe('LinkedinApp', () => {
     expect(
       screen.getByText(/linkedin blocks embedding in iframes for security reasons/i),
     ).toBeInTheDocument();
+  });
+
+  it('should render the title', () => {
+    render(<LinkedinApp />, { wrapper });
+
+    expect(screen.getByText('LinkedIn')).toBeInTheDocument();
   });
 });
