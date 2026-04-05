@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 // Reset module state between tests by re-importing each time
 // We use vi.isolateModules to get a fresh module with reset module-level state
 
-describe.skip('customApps', () => {
+describe('customApps', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.restoreAllMocks();

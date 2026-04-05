@@ -17,7 +17,7 @@ const localStorageMock = setupDesktopTest();
 const { useDesktopStore } = await import('../../src/stores/desktopStore');
 const { default: Launcher } = await import('../../src/components/Launcher/Launcher');
 
-describe.skip('Launcher component', () => {
+describe('Launcher component', () => {
   beforeEach(() => {
     resetDesktopStore(useDesktopStore, localStorageMock);
   });

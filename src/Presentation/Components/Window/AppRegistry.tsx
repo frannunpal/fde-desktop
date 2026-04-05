@@ -1,5 +1,4 @@
 import type { AppRegistryEntry, AppComponent, MenuBarComponent } from '@fde-desktop/fde-core';
-import { registerComponents, CORE_REGISTRY } from '@fde-desktop/fde-core';
 
 import {
   WelcomeApp,
@@ -11,7 +10,7 @@ import {
   DosEmulatorApp,
 } from './lazyApps';
 
-const userApps: Record<string, AppRegistryEntry> = {
+export const userApps: Record<string, AppRegistryEntry> = {
   welcome: {
     component: WelcomeApp as unknown as AppComponent,
     appName: 'Welcome',
@@ -48,9 +47,4 @@ const userApps: Record<string, AppRegistryEntry> = {
   },
 };
 
-registerComponents(userApps);
-
-const registry: Record<string, AppRegistryEntry> = { ...CORE_REGISTRY, ...userApps };
-
-export { registry, userApps };
 export type { AppRegistryEntry, AppComponent };

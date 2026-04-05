@@ -19,7 +19,7 @@ vi.mock('../../src/hooks/useDynamicIcon', () => ({
 
 const { default: AppIcon } = await import('../../src/components/Shared/AppIcon');
 
-describe.skip('AppIcon', () => {
+describe('AppIcon', () => {
   describe('with iconUrl', () => {
     it('renders image when iconUrl is provided', () => {
       const { container } = render(<AppIcon iconUrl="https://example.com/icon.png" />);

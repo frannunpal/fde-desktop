@@ -51,6 +51,7 @@ The use cases were intentionally removed as they added unnecessary indirection. 
 The adapters that connect the real world with our logic:
 
 **Adapters:**
+
 - **WindowManagerAdapter.ts**: Implements `IWindowManager`. Manages the entire window lifecycle (open, close, minimize, maximize, focus, move, resize). Also handles the z-index strategy with alwaysOnTop.
 - **IndexedDBFileSystem.ts**: Implements `IFileSystem`. Persists the file system and file blobs to IndexedDB. Supports seeding from a manifest, SHA-256 hash-based blob deduplication, and automatic migration from legacy localStorage data.
 - **IndexedDBBlobStore.ts**: Low-level blob storage module. Handles raw `save()`, `load()`, `remove()`, `toBlobUrl()` operations on a dedicated IndexedDB database (`fde-desktop-blobs`). Files stored here are referenced via the `idb://` URL scheme.
@@ -61,9 +62,11 @@ The adapters that connect the real world with our logic:
 - **i18n.ts**: Internationalization configuration using react-i18next. Supports English and Spanish with automatic language detection.
 
 **Loaders:**
+
 - **jsDosLoader.ts**: Loads DOS game bundles for the DOS emulator app.
 
 **Migration:**
+
 - **migrateStorage.ts**: Handles migration of storage data between versions (e.g., localStorage to IndexedDB).
 
 ### Server Layer (`src/Server/`)
@@ -71,9 +74,11 @@ The adapters that connect the real world with our logic:
 Bun server for Docker mode. Handles API requests and WebSocket connections for file system operations, terminal PTY, and hot module replacement.
 
 **Entry Point:**
+
 - **index.ts**: Main server using `Bun.serve()`. Routes requests to appropriate handlers.
 
 **Routes:**
+
 - **fs.ts**: REST API for file system operations (`GET/POST/DELETE /api/fs/*`). Binds `WORKSPACE_PATH` for Docker workspace.
 - **fsWatcher.ts**: File watcher for custom app HMR. Monitors `apps/` directory for changes.
 - **pty.ts**: WebSocket handler for terminal PTY. Provides shell access in Docker mode.
@@ -82,13 +87,13 @@ Bun server for Docker mode. Handles API requests and WebSocket connections for f
 
 **API Endpoints:**
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/fs/*` | GET/POST/DELETE | File system operations |
-| `/api/runtime` | GET | Runtime info (docker, workspace, version) |
-| `/api/shell` | GET | Available shells |
-| `/api/pty` | WebSocket | Terminal PTY |
-| `/api/hmr` | WebSocket | Hot reload for custom apps |
+| Endpoint       | Method          | Description                               |
+| -------------- | --------------- | ----------------------------------------- |
+| `/api/fs/*`    | GET/POST/DELETE | File system operations                    |
+| `/api/runtime` | GET             | Runtime info (docker, workspace, version) |
+| `/api/shell`   | GET             | Available shells                          |
+| `/api/pty`     | WebSocket       | Terminal PTY                              |
+| `/api/hmr`     | WebSocket       | Hot reload for custom apps                |
 
 ### Presentation Layer (`src/Presentation/`)
 
@@ -159,12 +164,59 @@ interface WindowContentProps {
 }
 ```
 
-### AppRegistry
+### AppRegistration System
 
-All app registration lives in one place (`Window/AppRegistry.tsx`):
+Apps are managed through a three-tier registry system:
+
+**1. Core Apps (`packages/core/src/components/Window/coreRegistry.ts`)**
+
+Bundled with the library and loaded asynchronously:
+
+- Files, Settings, PDF Viewer, Image Viewer
+- Uploader, Create Item, Notes/Notepad, Calendar
+- Menu Editor, Device Info
+
+**2. User Apps (`src/Presentation/Components/Window/AppRegistry.tsx`)**
+
+Application-specific apps defined in `src/`:
+
+- Welcome, Terminal, CodeServer
+- LinkedIn, GitHub, DosEmulator
+
+**3. Custom Apps (Docker runtime)**
+
+Dynamic apps loaded from `/dist-apps/apps-manifest.json` with hot-reload support.
+
+**Architecture:**
+
+```
+FdeDesktop.mount()
+  └── initCoreRegistry()     // Load core apps asynchronously
+      └── registerComponents(customApps)  // Merge user apps
+          └── Desktop + Taskbar render with merged registry
+```
+
+**Key Files:**
+
+- `coreRegistry.ts`: Core app definitions with lazy imports
+- `helperRegistry.ts`: Registry utility functions (`getAppComponent`, `getMenuBarComponent`, etc.)
+- `AppRegistry.tsx`: User app definitions exported as `userApps`
+
+**Registration in App:**
 
 ```tsx
-const registry: Record<string, AppRegistryEntry> = {
+import { FdeDesktop } from '@fde-desktop/fde-core';
+import { userApps } from './AppRegistry';
+
+function App() {
+  return <FdeDesktop customApps={userApps}>{/* Desktop content */}</FdeDesktop>;
+}
+```
+
+All app registration follows a consistent pattern:
+
+```tsx
+const userApps: Record<string, AppRegistryEntry> = {
   'image-viewer': {
     component: ImageViewerApp,
     MenuBarComponent: ImageViewerMenuBar, // React component (recommended)
@@ -565,7 +617,7 @@ The package splits apps into two categories:
 
 | Category       | Apps                                                                                 | Availability                             |
 | -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------- |
-| **CORE_APPS**  | Files, Settings, Notepad, ImageViewer, PDF, Uploader, MenuEdit, DeviceInfo, Calendar | Exported in `@fde-desktop/fde-core`       |
+| **CORE_APPS**  | Files, Settings, Notepad, ImageViewer, PDF, Uploader, MenuEdit, DeviceInfo, Calendar | Exported in `@fde-desktop/fde-core`      |
 | **EXTRA_APPS** | Welcome, Storybook, Linkedin, Github, Terminal, CodeServer, DosEmulator, Doom        | Host app only (depends on static assets) |
 
 ```typescript

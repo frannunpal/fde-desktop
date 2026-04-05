@@ -10,7 +10,7 @@ vi.mock('../../src/hooks/useDynamicIcon', () => ({
 
 const { default: AppMenuBar } = await import('../../src/components/AppMenuBar/AppMenuBar');
 
-describe.skip('AppMenuBar', () => {
+describe('AppMenuBar', () => {
   describe('given an empty elements array', () => {
     it('should render the menubar container', () => {
       // Arrange

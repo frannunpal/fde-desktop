@@ -30,7 +30,7 @@ const baseProps = {
   onClose: vi.fn(),
 };
 
-describe.skip('TaskbarContextMenu', () => {
+describe('TaskbarContextMenu', () => {
   beforeEach(() => {
     vi.stubGlobal('innerHeight', 800);
   });

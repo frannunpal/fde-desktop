@@ -14,7 +14,7 @@ import {
   DEFAULT_WINDOW_DIMENSIONS,
 } from '../../src/constants/coreApps';
 
-describe.skip('coreApps exports', () => {
+describe('coreApps exports', () => {
   describe('individual app exports', () => {
     it('should export FilesApp with correct id', () => {
       expect(FilesApp.id).toBe('files');

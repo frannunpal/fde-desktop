@@ -20,7 +20,7 @@ vi.mock('../../src/components/Shared/AppIcon', () => ({
   },
 }));
 
-describe.skip('CollapsibleSection', () => {
+describe('CollapsibleSection', () => {
   it('should render with title', () => {
     render(
       <CollapsibleSection title="Test Section" expanded={false} onToggle={() => {}}>

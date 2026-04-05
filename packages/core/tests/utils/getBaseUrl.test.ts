@@ -6,7 +6,7 @@ import {
   setTestBaseUrl,
 } from '../../src/utils/getBaseUrl';
 
-describe.skip('getBaseUrl', () => {
+describe('getBaseUrl', () => {
   const originalQuerySelector = document.querySelector;
 
   beforeEach(() => {
@@ -79,7 +79,7 @@ describe.skip('getBaseUrl', () => {
   });
 });
 
-describe.skip('resolveUrl', () => {
+describe('resolveUrl', () => {
   beforeEach(() => {
     resetBaseUrlCache();
     setTestBaseUrl(null);

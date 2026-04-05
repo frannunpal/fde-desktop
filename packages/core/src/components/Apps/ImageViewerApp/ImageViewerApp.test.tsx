@@ -37,7 +37,7 @@ const mockDesktopStore = {
   fsNodes: [folderDesktop, filePhoto],
 };
 
-vi.mock('@presentation/Store/desktopStore', () => ({
+vi.mock('../../../stores/desktopStore', () => ({
   useDesktopStore: (selector: (s: typeof mockDesktopStore) => unknown) =>
     selector(mockDesktopStore),
 }));
@@ -79,7 +79,7 @@ const mockStoreActions = {
   }),
 };
 
-vi.mock('@presentation/Components/Apps/ImageViewerApp/imageViewerStore', () => ({
+vi.mock('./imageViewerStore', () => ({
   useImageViewerStore: (selector: (s: typeof mockStoreActions) => unknown) =>
     selector(mockStoreActions),
   useDisplayZoom: (id: string) => {
@@ -90,7 +90,7 @@ vi.mock('@presentation/Components/Apps/ImageViewerApp/imageViewerStore', () => (
   useFitToWindow: (id: string) => mockImageViewerState[id]?.fitToWindow ?? true,
 }));
 
-vi.mock('@presentation/Components/Apps/ImageViewerApp/useImageViewerMenuBar', () => ({
+vi.mock('./useImageViewerMenuBar', () => ({
   useImageViewerMenuBarElements: vi.fn(() => [
     { type: 'menu', label: 'File', items: [] },
     { type: 'switch', label: 'Fit to window', checked: true, onChange: vi.fn() },
@@ -124,7 +124,7 @@ const renderImageViewer = (contentData: Record<string, unknown> = {}) => {
   return { win, notifyReady };
 };
 
-describe.skip('ImageViewerApp', () => {
+describe('ImageViewerApp', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Object.keys(mockImageViewerState).forEach(key => delete mockImageViewerState[key]);

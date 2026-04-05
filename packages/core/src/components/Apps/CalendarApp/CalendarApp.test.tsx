@@ -10,7 +10,7 @@ vi.mock('@mantine/dates', () => ({
 
 const { default: CalendarApp } = await import('./CalendarApp');
 
-describe.skip('CalendarApp', () => {
+describe('CalendarApp', () => {
   it('should render the calendar', () => {
     // Act
     render(<CalendarApp />, { wrapper });

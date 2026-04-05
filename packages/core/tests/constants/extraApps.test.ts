@@ -12,7 +12,7 @@ import {
   EXTRA_APP_IDS,
 } from '../../src/constants/extraApps';
 
-describe.skip('extraApps exports', () => {
+describe('extraApps exports', () => {
   describe('individual app exports', () => {
     it('should export WelcomeApp with correct id', () => {
       expect(WelcomeApp.id).toBe('welcome');

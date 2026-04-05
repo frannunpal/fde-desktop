@@ -10,7 +10,7 @@ vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 
-describe.skip('useAppName', () => {
+describe('useAppName', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

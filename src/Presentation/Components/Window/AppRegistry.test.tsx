@@ -12,16 +12,6 @@ describe('AppRegistry', () => {
     expect(userApps.github).toBeDefined();
   });
 
-  it('should export registry with merged CORE_REGISTRY and userApps', async () => {
-    const { registry } = await import('./AppRegistry');
-    expect(registry).toBeDefined();
-    // User apps
-    expect(registry.welcome).toBeDefined();
-    expect(registry.terminal).toBeDefined();
-    expect(registry.linkedin).toBeDefined();
-    expect(registry.github).toBeDefined();
-  });
-
   it('should have correct app names for user apps', async () => {
     const { userApps } = await import('./AppRegistry');
     expect(userApps.welcome?.appName).toBe('Welcome');
@@ -33,5 +23,12 @@ describe('AppRegistry', () => {
   it('should mark terminal as lazy', async () => {
     const { userApps } = await import('./AppRegistry');
     expect(userApps.terminal?.isLazy).toBe(true);
+  });
+
+  it('should export userApps types', async () => {
+    const userApps = (await import('./AppRegistry')).userApps;
+    // Verify the structure matches AppRegistryEntry
+    expect(userApps.welcome).toHaveProperty('component');
+    expect(userApps.welcome).toHaveProperty('appName');
   });
 });

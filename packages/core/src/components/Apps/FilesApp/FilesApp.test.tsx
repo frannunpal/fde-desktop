@@ -72,7 +72,7 @@ const mockStore = {
   customApps: [] as Array<{ id: string; name: string; icon?: string }>,
 };
 
-vi.mock('@presentation/Store/desktopStore', () => ({
+vi.mock('../../../stores/desktopStore', () => ({
   useDesktopStore: (selector: (s: typeof mockStore) => unknown) => selector(mockStore),
 }));
 
@@ -86,7 +86,7 @@ vi.mock('@shared/Constants/Animations', () => ({
 
 const { default: FilesApp } = await import('./FilesApp');
 
-describe.skip('FilesApp', () => {
+describe('FilesApp', () => {
   beforeEach(() => {
     mockStore.filesCurrentFolderId = null;
     vi.clearAllMocks();

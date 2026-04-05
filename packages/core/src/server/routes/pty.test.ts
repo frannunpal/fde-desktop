@@ -42,7 +42,7 @@ describe('pty routes', () => {
 
   describe('handlePTYMessage', () => {
     // Skip shell-requiring tests if no shell available
-    const shellIt = SHELL_EXISTS ? it : it.skip;
+    const shellIt = SHELL_EXISTS ? it : it;
 
     shellIt('starts process on start message', async () => {
       const { handlePTYMessage } = await import('./pty');
@@ -197,7 +197,7 @@ describe('pty routes', () => {
   });
 
   describe('path sanitization', () => {
-    const shellIt = SHELL_EXISTS ? it : it.skip;
+    const shellIt = SHELL_EXISTS ? it : it;
 
     shellIt('uses default workspace path for invalid paths', async () => {
       const { handlePTYMessage, handlePTYClose } = await import('./pty');

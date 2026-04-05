@@ -24,51 +24,88 @@ import '@mantine/dates/styles.css';
 // Or import from the package if bundled
 ```
 
-### 3. Basic Usage
+### 3. Basic Usage with FdeDesktop
+
+The simplest way to use the library is with the `FdeDesktop` component:
 
 ```tsx
-import {
-  CORE_APPS,
-  useDesktopStore,
-  useOpenApp,
-  createWindow,
-  createDesktopIcon,
-} from '@fde-desktop/fde-core';
+import { FdeDesktop, type AppRegistryEntry } from '@fde-desktop/fde-core';
+
+// Define your custom apps
+const myApps: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    component: MyCustomApp,
+    appName: 'My App',
+  },
+};
 
 function App() {
-  const { windows, openWindow } = useDesktopStore();
-  const openApp = useOpenApp();
-
-  return (
-    <div className="desktop">
-      {/* Your desktop UI */}
-      {CORE_APPS.map(app => (
-        <button key={app.id} onClick={() => openApp(app)}>
-          {app.icon} {app.name}
-        </button>
-      ))}
-    </div>
-  );
+  return <FdeDesktop customApps={myApps}>{/* Your desktop content */}</FdeDesktop>;
 }
 ```
 
+### Core Apps vs Custom Apps
+
+**Core Apps** come bundled with the library and are loaded automatically:
+
+- Files, Settings, PDF Viewer, Image Viewer
+- Uploader, Create Item, Notes, Calendar
+- Menu Editor, Device Info
+
+**Custom Apps** are apps you define and pass to `FdeDesktop`:
+
+```tsx
+import type { AppRegistryEntry, MenuBarComponent } from '@fde-desktop/fde-core';
+
+const MyCustomApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  return <div>My App Content</div>;
+};
+
+const MyCustomMenuBar: MenuBarComponent = ({ windowId }) => {
+  return <div>My Menu Bar</div>;
+};
+
+const userApps: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    component: MyCustomApp,
+    appName: 'My App',
+    // Optional menu bar
+    MenuBarComponent: MyCustomMenuBar,
+    // Optional lazy loading
+    isLazy: false,
+  },
+};
+```
+
+### Initialization Order
+
+When you use `FdeDesktop`, it handles initialization automatically:
+
+1. **Mount**: `FdeDesktop` mounts
+2. **Core Apps**: `initCoreRegistry()` loads core apps asynchronously
+3. **User Apps**: `registerComponents(customApps)` merges your apps
+4. **Render**: Desktop renders with merged app registry
+
 ## Core Concepts
 
-### Apps
+### App Registry
 
-The package exports `CORE_APPS` - an array of desktop applications:
+Apps are managed through a registry system:
 
 ```typescript
-import { CORE_APPS, FilesApp, SettingsApp } from '@fde-desktop/fde-core';
+import { getAppComponent, getMenuBarComponent, isLazyApp, getAppName } from '@fde-desktop/fde-core';
 
-// Use individual apps
-console.log(FilesApp.id); // 'files'
-console.log(FilesApp.name); // 'FilesApp'
+// Get app component by ID
+const AppComponent = getAppComponent('files');
 
-// Or use the array
-CORE_APPS.forEach(app => {
-  console.log(app.id, app.name);
-});
+// Get menu bar component (optional)
+const MenuBar = getMenuBarComponent('files');
+
+// Check if app is lazy-loaded
+const lazy = isLazyApp('notepad');
+
+// Get display name
+const name = getAppName('files'); // 'Files'
 ```
 
 ### Stores (Zustand)
@@ -125,21 +162,24 @@ await fs.initialize();
 const dockerFs = new DockerFileSystemAdapter();
 ```
 
-### Creating Apps
+### Creating Window Components
 
-Define your own apps:
+Define window content components:
 
 ```typescript
-import type { AppEntry } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 
-const MyCustomApp: AppEntry = {
-  id: 'my-app',
-  name: 'My App',
-  icon: '🚀',
-  defaultWidth: 800,
-  defaultHeight: 600,
-  minWidth: 400,
-  minHeight: 300,
+const MyWindow: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  // window.id - unique window ID
+  // window.title - window title
+  // window.contentData - custom data passed when opening
+
+  useEffect(() => {
+    // Call notifyReady when component is ready
+    notifyReady?.({ customData: 'value' });
+  }, []);
+
+  return <div>My Window Content</div>;
 };
 ```
 
@@ -149,30 +189,31 @@ All types are exported:
 
 ```typescript
 import type {
-  AppEntry,
+  AppRegistryEntry,
+  AppComponent,
   WindowEntity,
   WindowInput,
-  FSNode,
-  DesktopIconInput,
+  FileNode,
+  FolderNode,
   IFileSystem,
-  AppRegistration,
 } from '@fde-desktop/fde-core';
 ```
 
 ## UI Components
 
-The package does not include UI components directly, as they depend on static assets. If you want similar components:
+The package exports ready-to-use components:
 
-1. Create your own `DesktopArea` component using `useDesktopStore`
-2. Create `Window` component using window management hooks
-3. Create `Taskbar` and `Launcher` components
-
-Refer to the source code at:
-
-- `src/Presentation/Components/DesktopArea/`
-- `src/Presentation/Components/Window/`
-- `src/Presentation/Components/Taskbar/`
-- `src/Presentation/Components/Launcher/`
+```typescript
+import {
+  Desktop,
+  DesktopIcon,
+  Window,
+  Taskbar,
+  Launcher,
+  ContextMenu,
+  CreateItemContextMenu,
+} from '@fde-desktop/fde-core';
+```
 
 ## Hooks
 
@@ -180,15 +221,14 @@ Available hooks:
 
 ```typescript
 import {
-  useOpenApp, // Open an app by AppEntry
-  useFdeApi, // Access FDE API (Docker)
+  useOpenApp, // Open an app by ID
   useNotifications, // Show notifications
   useSystemTheme, // Get system theme
   useClock, // Timer/clock
   useContextMenu, // Context menu management
   useDeviceDetection, // Device info
   useDownload, // File download
-  useCustomAppHMR, // Hot module replacement (dev)
+  useCustomAppLifecycle, // Custom app lifecycle
 } from '@fde-desktop/fde-core';
 ```
 
@@ -223,7 +263,7 @@ Predefined constants:
 ```typescript
 import {
   DEFAULT_WINDOW_DIMENSIONS,
-  DEFAULT_THEME_COLORS,
+  DEFAULT_FDE_THEME,
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
   TASKBAR_HEIGHT,
@@ -271,7 +311,11 @@ import {
 For Docker-based deployments:
 
 ```typescript
-import { DockerFileSystemAdapter, FdeApiAdapter, useCustomAppHMR } from '@fde-desktop/fde-core';
+import {
+  DockerFileSystemAdapter,
+  FdeApiAdapter,
+  useCustomAppLifecycle,
+} from '@fde-desktop/fde-core';
 
 // Initialize FDE API
 const api = FdeApiAdapter;
@@ -279,8 +323,8 @@ const api = FdeApiAdapter;
 // File system
 const dockerFs = new DockerFileSystemAdapter();
 
-// Hot reloading for custom apps
-useCustomAppHMR();
+// Custom app lifecycle management
+useCustomAppLifecycle();
 ```
 
 ## License

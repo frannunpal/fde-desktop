@@ -10,7 +10,7 @@ import 'fake-indexeddb/auto';
 const { resetDockerWorkspaceMock } = vi.hoisted(() => ({
   resetDockerWorkspaceMock: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@shared/Utils/resetDockerWorkspace', () => ({
+vi.mock('../../../../utils/resetDockerWorkspace', () => ({
   resetDockerWorkspace: resetDockerWorkspaceMock,
 }));
 vi.stubGlobal('localStorage', createLocalStorageMock());
@@ -22,7 +22,7 @@ vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
 
-describe.skip('ResetSettings', () => {
+describe('ResetSettings', () => {
   const originalLocation = window.location;
   let reloadMock: ReturnType<typeof vi.fn>;
 

@@ -34,7 +34,7 @@ describe('useNotifications', () => {
     expect(typeof result.current.dismiss).toBe('function');
   });
 
-  it.skip('should call addNotification when notify is called', () => {
+  it('should call addNotification when notify is called', () => {
     const { result } = renderHook(() => useNotifications());
 
     act(() => {
@@ -44,7 +44,7 @@ describe('useNotifications', () => {
     expect(result.current.addNotification).toHaveBeenCalled();
   });
 
-  it.skip('should call removeNotification when dismiss is called', () => {
+  it('should call removeNotification when dismiss is called', () => {
     const { result } = renderHook(() => useNotifications());
 
     let notificationId: string = '';

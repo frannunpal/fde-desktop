@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { AppLoading } from '../../src/components/Shared/AppLoading';
 import { renderWithMantine } from '../../src/test/Utils/renderWithMantine';
 
-describe.skip('AppLoading', () => {
+describe('AppLoading', () => {
   it('should render loader and default message', () => {
     render(<AppLoading />, { wrapper: renderWithMantine });
     expect(screen.getByText('Loading...')).toBeInTheDocument();

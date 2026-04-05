@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { LanguageFlag } from '../../src/components/Shared/LanguageFlag/LanguageFlag';
 
-describe.skip('LanguageFlag', () => {
+describe('LanguageFlag', () => {
   it('renders UK flag for English', () => {
     render(<LanguageFlag lang="en" />);
     const flag = screen.getByTestId('flag-en');

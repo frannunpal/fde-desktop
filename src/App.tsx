@@ -1,6 +1,5 @@
 import { useEffect, useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { MantineProvider } from '@mantine/core';
 import {
   useDesktopStore,
   useSettingsStore,
@@ -10,29 +9,28 @@ import {
   DesktopIcon,
   Window,
   Taskbar,
-  useSystemTheme,
   useOpenApp,
   useDeviceDetection,
   useNotifications,
   useResolvedUrl,
-  WindowButtonRegistryProvider,
   getAppIdForMime,
-  type FileNode,
+  migrateStorage,
+  CreateItemContextMenu,
+  useAppUpdate,
+  useApplyFont,
+  useLanguageSync,
+  prefetchApps,
+  useCustomAppLifecycle,
+  FdeDesktop,
+  useSystemTheme,
 } from '@fde-desktop/fde-core';
-import { migrateStorage } from '@fde-desktop/fde-core';
-import { CreateItemContextMenu } from '@fde-desktop/fde-core';
+import { userApps } from '@presentation/Components/Window/AppRegistry';
 import PortraitWarning from '@presentation/Components/PortraitWarning/PortraitWarning';
-import { useAppUpdate } from '@fde-desktop/fde-core';
-import { useApplyFont } from '@fde-desktop/fde-core';
-import { useLanguageSync } from '@fde-desktop/fde-core';
-import { prefetchApps } from '@fde-desktop/fde-core';
-import { useCustomAppLifecycle } from '@fde-desktop/fde-core';
 import defaultWallpaper from '/Images/wallpaper.jpg';
 
 let seedStarted = false;
 
-function App() {
-  const theme = useSettingsStore(state => state.theme);
+function AppContent() {
   const wallpaper = useSettingsStore(state => state.wallpaper);
   const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
   const windows = useDesktopStore(state => state.windows);
@@ -48,7 +46,12 @@ function App() {
   const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
 
-  // Initialize FdeApi before any app can use it
+  useSystemTheme();
+  useAppUpdate();
+  useApplyFont();
+  useLanguageSync();
+  useCustomAppLifecycle();
+
   useEffect(() => {
     if (!isFdeApiInitialized()) {
       console.log('[App] Initializing FdeApi...');
@@ -56,7 +59,6 @@ function App() {
     }
   }, []);
 
-  // Hide initial loader once filesystem is ready
   useEffect(() => {
     if (!isFsReady) return;
     const loader = document.getElementById('initial-loader');
@@ -83,13 +85,6 @@ function App() {
     [openContextMenu],
   );
 
-  useSystemTheme();
-  useAppUpdate();
-  useApplyFont();
-  useLanguageSync();
-  useCustomAppLifecycle();
-
-  // Prefetch lazy-loaded apps after initial load
   useEffect(() => {
     const timer = setTimeout(() => {
       prefetchApps([
@@ -119,7 +114,6 @@ function App() {
     if (seedStarted) return;
     seedStarted = true;
 
-    // Run storage migration, then initialize filesystem
     migrateStorage().finally(() => {
       initFs();
       openApp('welcome');
@@ -136,7 +130,7 @@ function App() {
         if (node?.type === 'folder') {
           contentData = { initialFolderId: nodeId };
         } else if (node?.type === 'file') {
-          const result = getAppIdForMime(node as FileNode);
+          const result = getAppIdForMime(node);
 
           if (!result) {
             console.warn(
@@ -185,44 +179,49 @@ function App() {
     return [...crumbs, ...trail].join('/');
   };
 
-  // CSS loader is visible while filesystem initializes
   if (!isFsReady) {
     return null;
   }
 
   return (
-    <WindowButtonRegistryProvider>
-      <MantineProvider forceColorScheme={theme.mode}>
-        {shouldShowWarning && !userDismissed && (
-          <PortraitWarning onDismiss={() => setUserDismissed(true)} />
-        )}
-        <Desktop
-          wallpaper={resolvedWallpaper ?? defaultWallpaper}
-          onContextMenu={handleDesktopContextMenu}
-        >
-          {icons.map(icon => (
-            <DesktopIcon
-              key={icon.id}
-              icon={icon}
-              onDoubleClick={handleOpenApp}
-              onContextMenu={handleIconContextMenu}
-            />
+    <>
+      {shouldShowWarning && !userDismissed && (
+        <PortraitWarning onDismiss={() => setUserDismissed(true)} />
+      )}
+      <Desktop
+        wallpaper={resolvedWallpaper ?? defaultWallpaper}
+        onContextMenu={handleDesktopContextMenu}
+      >
+        {icons.map(icon => (
+          <DesktopIcon
+            key={icon.id}
+            icon={icon}
+            onDoubleClick={handleOpenApp}
+            onContextMenu={handleIconContextMenu}
+          />
+        ))}
+        <AnimatePresence>
+          {windows.map(win => (
+            <Window key={win.id} window={win} />
           ))}
-          <AnimatePresence>
-            {windows.map(win => (
-              <Window key={win.id} window={win} />
-            ))}
-          </AnimatePresence>
-        </Desktop>
-        <Taskbar />
-        <CreateItemContextMenu owner="desktop" parentId={desktopFolderId} currentPath="/home" />
-        <CreateItemContextMenu
-          owner="files"
-          parentId={filesCurrentFolderId}
-          currentPath={buildFilesPath()}
-        />
-      </MantineProvider>
-    </WindowButtonRegistryProvider>
+        </AnimatePresence>
+      </Desktop>
+      <Taskbar />
+      <CreateItemContextMenu owner="desktop" parentId={desktopFolderId} currentPath="/home" />
+      <CreateItemContextMenu
+        owner="files"
+        parentId={filesCurrentFolderId}
+        currentPath={buildFilesPath()}
+      />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <FdeDesktop customApps={userApps}>
+      <AppContent />
+    </FdeDesktop>
   );
 }
 

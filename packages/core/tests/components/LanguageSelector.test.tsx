@@ -9,7 +9,7 @@ setupDesktopTest();
 const { useSettingsStore } = await import('../../src/stores/settingsStore');
 const { default: LanguageSelector } = await import('../../src/components/Taskbar/LanguageSelector');
 
-describe.skip('LanguageSelector', () => {
+describe('LanguageSelector', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

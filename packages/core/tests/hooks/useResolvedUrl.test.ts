@@ -16,7 +16,7 @@ vi.mock('@/Shared/Utils/getRuntime', () => ({
   isDocker: vi.fn(),
 }));
 
-describe.skip('useResolvedUrl', () => {
+describe('useResolvedUrl', () => {
   const mockCreateObjectURL = vi.fn();
   const mockRevokeObjectURL = vi.fn();
 

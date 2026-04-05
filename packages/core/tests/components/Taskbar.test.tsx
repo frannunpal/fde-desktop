@@ -34,7 +34,7 @@ const makeNotification = (overrides: Partial<NotificationItem> = {}): Notificati
   ...overrides,
 });
 
-describe.skip('Taskbar component', () => {
+describe('Taskbar component', () => {
   beforeEach(() => {
     resetDesktopStore(useDesktopStore, localStorageMock);
     useSettingsStore.getState().setThemeMode('light');

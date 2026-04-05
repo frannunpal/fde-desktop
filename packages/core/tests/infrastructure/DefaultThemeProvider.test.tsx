@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { DefaultThemeProvider } from '../../src/infrastructure/adapters/DefaultThemeProvider';
 import { DEFAULT_FDE_THEME } from '../../src/index';
 
-describe.skip('DefaultThemeProvider', () => {
+describe('DefaultThemeProvider', () => {
   let provider: DefaultThemeProvider;
 
   beforeEach(() => {
