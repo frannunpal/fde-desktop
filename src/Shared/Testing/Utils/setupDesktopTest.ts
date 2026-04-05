@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { createLocalStorageMock } from '../__mocks__/localStorage.mock';
+import { createLocalStorageMock } from '@/Shared/Testing/__mocks__/localStorage.mock';
 import { resetDesktopStore } from './resetDesktopStore';
 
 /**

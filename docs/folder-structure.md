@@ -4,98 +4,225 @@ Here's the complete breakdown of how the project is organized. You should be abl
 
 ## Overview
 
+This project has a **dual nature**: a reusable NPM package (`packages/core/`) and an example application (`src/`) that consumes it.
+
 ```
-src/
-├── Domain/                # Pure entities (no dependencies)
-├── Infrastructure/        # External adapters
-├── Presentation/          # UI layer (React)
-│   ├── Components/        # React components
-│   ├── Hooks/            # Custom hooks
-│   ├── Store/            # Zustand store
-│   └── Utils/            # Presentation utilities
-├── Server/               # Bun server (Docker mode)
-│   ├── index.ts          # Server entry point
-│   └── routes/           # API routes (fs, pty, hmr, codeServer)
-├── Shared/                # Shared code
-│   ├── Constants/         # Global constants
-│   ├── Hooks/            # Shared hooks (useCustomAppHMR, useMenuBarUtils)
-│   ├── Interfaces/        # TypeScript contracts
-│   ├── Styles/           # Global CSS
-│   ├── Testing/          # Test utilities
-│   ├── Types/            # Utility types
-│   └── Utils/            # Utility functions
-├── packages/              # NPM packages
-│   └── core/             # @fde-desktop/fde-core
-├── App.tsx                # Root component
-├── main.tsx               # React entry point
-└── index.css              # Global styles
+fran-desktop/
+├── packages/
+│   └── core/                # @fde-desktop/fde-core (npm package)
+│       ├── src/             # Library source code
+│       └── package.json
+│
+├── src/                     # Example app (consumer of @fde-desktop/fde-core)
+│   ├── App.tsx              # Uses <FdeDesktop customApps={userApps} />
+│   ├── main.tsx             # React entry point
+│   ├── Presentation/        # Custom apps (WelcomeApp, etc.)
+│   ├── Infrastructure/      # Example-specific adapters
+│   └── Shared/              # Test utilities
+│
+├── docs/                    # Documentation
+├── tests/                   # E2E and visual tests
+└── docker/                  # Docker configuration
 ```
 
 ## Packages Directory (`packages/`)
 
 The `packages/` directory contains NPM packages that can be published and used independently.
 
+### `packages/core/` — @fde-desktop/fde-core
+
+The main npm package with reusable desktop environment functionality:
+
 ```
-packages/
-└── core/                    # @fde-desktop/fde-core
-    ├── package.json          # Package definition
-    ├── bun.lock              # Lock file
-    ├── tsconfig.json         # TypeScript config
-    ├── vite.config.ts        # Build config (library mode)
-    ├── vitest.config.ts       # Test config
-    ├── .npmignore            # Files to exclude from npm
-    ├── README.md             # Package documentation
-    ├── src/
-    │   ├── apps/             # Exports CORE_APPS
-    │   │   └── index.ts
-    │   ├── components/       # (future) UI components
-    │   ├── constants/        # Shared constants
-    │   │   └── index.ts
-    │   ├── domain/           # Domain entities
-    │   │   └── index.ts
-    │   ├── hooks/            # Exported hooks
-    │   │   └── index.ts
-    │   ├── i18n/             # i18n setup
-    │   │   └── index.ts
-    │   ├── infrastructure/   # Adapters
-    │   │   └── index.ts
-    │   ├── interfaces/       # TypeScript interfaces
-    │   │   └── index.ts
-    │   ├── stores/           # Zustand stores
-    │   │   └── index.ts
-    │   ├── types/            # Shared types
-    │   │   └── index.ts
-    │   ├── utils/            # Utility functions
-    │   │   └── index.ts
-    │   └── index.ts          # Main entry point
-    └── tests/
-        ├── apps.test.ts      # CORE_APPS/EXTRA_APPS tests
-        ├── build.test.ts     # Build output verification
-        └── exports.test.ts   # All exports verification
+packages/core/
+├── package.json             # Package definition
+├── tsup.config.ts           # Build config (library mode)
+├── vitest.config.ts         # Test config
+├── LICENSE
+├── README.md
+├── src/
+│   ├── index.ts             # Main entry point (exports everything)
+│   │
+│   ├── apps/                # Core app exports
+│   │   └── index.ts          # FilesApp, SettingsApp, etc.
+│   │
+│   ├── components/          # UI components
+│   │   ├── FdeDesktop/      # Main wrapper component
+│   │   ├── Desktop/         # Desktop area
+│   │   ├── DesktopIcon/     # Desktop icons
+│   │   ├── Window/          # Window component + registry helpers
+│   │   ├── Taskbar/         # Taskbar with clock
+│   │   ├── Launcher/        # App launcher
+│   │   ├── AppMenuBar/      # Menu bar for apps
+│   │   ├── ContextMenu/     # Right-click menus
+│   │   ├── TaskbarContextMenu/
+│   │   ├── Theme/           # Theme provider
+│   │   ├── FdeProvider/     # Context provider
+│   │   ├── Apps/            # Core apps (Files, Settings, etc.)
+│   │   └── Shared/          # Shared UI components
+│   │
+│   ├── domain/              # Domain entities (pure business logic)
+│   │   ├── entities/
+│   │   │   ├── Window.ts
+│   │   │   ├── DesktopIcon.ts
+│   │   │   ├── FileSystem.ts
+│   │   │   └── LauncherFolder.ts
+│   │   └── index.ts
+│   │
+│   ├── infrastructure/      # External adapters
+│   │   ├── adapters/
+│   │   │   ├── IndexedDBFileSystem.ts
+│   │   │   ├── DockerFileSystemAdapter.ts
+│   │   │   ├── FdeApiAdapter.ts
+│   │   │   ├── WindowManagerAdapter.ts
+│   │   │   └── DefaultThemeProvider.ts
+│   │   ├── Migration/
+│   │   ├── Loaders/
+│   │   └── index.ts
+│   │
+│   ├── stores/              # Zustand stores
+│   │   ├── desktopStore.ts
+│   │   ├── settingsStore.ts
+│   │   ├── customAppStore.ts
+│   │   ├── closeModalStore.ts
+│   │   ├── AppTempMemory.ts
+│   │   ├── factories/
+│   │   └── index.ts
+│   │
+│   ├── hooks/               # 30+ React hooks
+│   │   ├── useOpenApp.ts
+│   │   ├── useNotifications.ts
+│   │   ├── useSystemTheme.ts
+│   │   ├── useClock.ts
+│   │   ├── useDownload.ts
+│   │   └── ... (30+ more)
+│   │
+│   ├── constants/           # App definitions + constants
+│   │   ├── coreApps.ts      # CORE_APPS
+│   │   ├── extraApps.ts     # EXTRA_APPS (reference)
+│   │   ├── apps.ts          # Combined APPS
+│   │   ├── layout.ts
+│   │   ├── themeColors.ts
+│   │   └── ...
+│   │
+│   ├── interfaces/          # TypeScript interfaces
+│   │   ├── IAppEntry.ts
+│   │   ├── IFileSystem.ts
+│   │   ├── IWindowManager.ts
+│   │   └── ...
+│   │
+│   ├── types/               # TypeScript types
+│   │   ├── WindowTypes.ts
+│   │   ├── FileSystemTypes.ts
+│   │   └── ...
+│   │
+│   ├── utils/               # Utility functions
+│   │   ├── getRuntime.ts
+│   │   ├── uuid.ts
+│   │   ├── formatBytes.ts
+│   │   └── ...
+│   │
+│   ├── i18n/                # Internationalization
+│   │   └── index.ts
+│   │
+│   ├── test/                # Test utilities
+│   │   ├── __mocks__/
+│   │   ├── Utils/
+│   │   └── Types/
+│   │
+│   ├── server/              # Bun server (for Docker)
+│   │   ├── index.ts
+│   │   ├── routes/
+│   │   └── ...
+│   │
+│   └── styles/              # Global CSS
+│       └── variables.css
+│
+└── tests/                   # Package tests
+    ├── apps.test.ts
+    ├── build.test.ts
+    └── exports.test.ts
 ```
 
-### Package Structure
+### What's Exported from `@fde-desktop/fde-core`
 
-| Path                 | Description                                    |
-| -------------------- | ---------------------------------------------- |
-| `src/apps/`          | Exports `CORE_APPS` and individual app entries |
-| `src/constants/`     | `DEFAULT_WINDOW_DIMENSIONS`, theme colors, etc |
-| `src/domain/`        | Entity factories: `createWindow`, etc.         |
-| `src/hooks/`         | Re-exported hooks from main project            |
-| `src/infrastructure/ | Adapters: `IndexedDBFileSystem`, etc.          |
-| `src/interfaces/`    | TypeScript interfaces: `IFileSystem`, etc.     |
-| `src/stores/`        | Zustand stores: `useDesktopStore`, etc.        |
-| `src/types/`         | Shared TypeScript types                        |
-| `src/utils/`         | Utility functions: `uuid`, `formatBytes`, etc. |
+| Category           | Exports                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Components**     | `FdeDesktop`, `Desktop`, `Window`, `Taskbar`, `Launcher`, `AppMenuBar`, `ContextMenu`, `DesktopIcon`, etc.                      |
+| **Apps**           | `FilesApp`, `SettingsApp`, `NotesApp`, `ImageViewerApp`, `PdfApp`, `UploaderApp`, `CalendarApp`, `TerminalApp`, `CodeServerApp` |
+| **Stores**         | `useDesktopStore`, `useSettingsStore`, `useCustomAppStore`, `useAppTempMemoryStore`                                             |
+| **Hooks**          | `useOpenApp`, `useNotifications`, `useSystemTheme`, `useClock`, `useDownload`, `useIsDirty`, etc.                               |
+| **Domain**         | `createWindow`, `createDesktopIcon`, `createLauncherFolder`                                                                     |
+| **Infrastructure** | `IndexedDBFileSystem`, `DockerFileSystemAdapter`, `FdeApiAdapter`                                                               |
+| **Types**          | `AppEntry`, `WindowEntity`, `FileNode`, `FolderNode`, `IFileSystem`, etc.                                                       |
 
-### CORE_APPS vs EXTRA_APPS
+## Example App (`src/`)
 
-The package exports `CORE_APPS` (reusable apps) while `EXTRA_APPS` remain in the host app:
+The `src/` directory is a **demonstration application** that shows how to use `@fde-desktop/fde-core`:
 
-- **CORE_APPS**: Files, Settings, Notepad, ImageViewer, PDF, Uploader, MenuEdit, DeviceInfo, Calendar
-- **EXTRA_APPS**: Welcome, Storybook, Linkedin, Github, Terminal, CodeServer, DosEmulator, Doom
+```
+src/
+├── App.tsx                  # Entry: <FdeDesktop customApps={userApps} />
+├── main.tsx                 # React entry point
+├── global.d.ts              # Global type declarations
+├── index.css                # Global styles
+│
+├── Presentation/            # React components (example-specific)
+│   ├── Components/
+│   │   ├── Apps/            # Custom apps for the example
+│   │   │   ├── WelcomeApp/  # Personal portfolio app
+│   │   │   ├── LinkekinApp/ # LinkedIn link app
+│   │   │   ├── GithubApp/   # GitHub link app
+│   │   │   └── DosEmulatorApp/ # DOS emulator
+│   │   └── Window/
+│   │       └── AppRegistry.tsx  # userApps definition
+│   └── Hooks/               # Example-specific hooks
+│       └── useJsDos.ts      # DOS emulator hook
+│
+├── Infrastructure/          # Example-specific adapters
+│   ├── Adapters/
+│   │   └── JsDosAdapter.ts  # DOS emulator adapter
+│   └── i18n.ts              # i18n setup
+│
+├── Shared/                  # Shared utilities (example-specific)
+│   ├── Constants/
+│   │   └── profileData.ts   # Profile data for WelcomeApp
+│   ├── Types/
+│   ├── Testing/             # Test utilities
+│   └── Locales/             # Translation files
+│
+└── setupTestsJsdom.ts       # Test setup
+```
 
-See [npm-package.md](./npm-package.md) for usage details.
+### Example App vs Core Library
+
+| Aspect           | `packages/core/`                  | `src/`                                   |
+| ---------------- | --------------------------------- | ---------------------------------------- |
+| **Purpose**      | Reusable library                  | Example app                              |
+| **Exports**      | Everything via `index.ts`         | Consumes library                         |
+| **Apps**         | Core apps (Files, Settings, etc.) | Custom apps (WelcomeApp, LinkedIn, etc.) |
+| **Adapters**     | IndexedDB, Docker, FDE API        | js-dos (DOS emulator)                    |
+| **Distribution** | npm package                       | Source only                              |
+
+### How the Example Uses the Core
+
+```tsx
+// src/App.tsx
+import { FdeDesktop } from '@fde-desktop/fde-core';
+import { userApps } from '@presentation/Components/Window/AppRegistry';
+import defaultWallpaper from '/Images/wallpaper.jpg';
+
+function App() {
+  return (
+    <FdeDesktop
+      customApps={userApps}
+      defaultWallpaper={defaultWallpaper}
+      initialApp="welcome"
+      prefetchLoaders={[{ id: 'dos-emulator', loader: () => import('./DosEmulatorApp') }]}
+    />
+  );
+}
+```
 
 ## Server Layer (`src/Server/`)
 
@@ -116,13 +243,13 @@ Server/
 
 **API Endpoints:**
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/fs/*` | GET/POST/DELETE | File system operations |
-| `/api/runtime` | GET | Runtime info (docker, workspace, version) |
-| `/api/shell` | GET | Available shells |
-| `/api/pty` | WebSocket | Terminal PTY |
-| `/api/hmr` | WebSocket | Hot reload for custom apps |
+| Endpoint       | Method          | Description                               |
+| -------------- | --------------- | ----------------------------------------- |
+| `/api/fs/*`    | GET/POST/DELETE | File system operations                    |
+| `/api/runtime` | GET             | Runtime info (docker, workspace, version) |
+| `/api/shell`   | GET             | Available shells                          |
+| `/api/pty`     | WebSocket       | Terminal PTY                              |
+| `/api/hmr`     | WebSocket       | Hot reload for custom apps                |
 
 ---
 
@@ -354,38 +481,38 @@ Shared/
 
 ## Where to Find Common Things
 
-| What you're looking for       | Where it is                                                          |
-| ----------------------------- | -------------------------------------------------------------------- |
-| How to register a new app     | `src/Shared/Constants/apps.ts`                                       |
-| Custom apps (Docker)          | `src/Shared/Constants/customApps.ts`                                 |
-| Profile data (for Welcome)    | `src/Shared/Constants/profileData.ts`                                |
-| Menu bar builders             | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
-| App registry                  | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
-| The main store                | `src/Presentation/Store/desktopStore.ts`                             |
-| Settings store                | `src/Presentation/Store/settingsStore.ts`                            |
-| Custom apps store             | `src/Presentation/Store/customAppStore.ts`                           |
-| Temp memory store             | `src/Presentation/Store/AppTempMemory.ts`                             |
-| i18n configuration            | `src/Infrastructure/Adapters/i18n.ts`                                |
-| Translation files             | `src/Shared/Locales/`                                                |
-| Server entry point            | `src/Server/index.ts`                                                 |
-| Server API routes             | `src/Server/routes/`                                                 |
-| FDE API adapter               | `src/Infrastructure/Adapters/FdeApiAdapter.ts`                       |
-| Storage migration             | `src/Infrastructure/Migration/migrateStorage.ts`                      |
-| Window component              | `src/Presentation/Components/Window/Window.tsx`                      |
-| Custom app loader            | `src/Presentation/Components/Shared/CustomAppLoader/`                |
-| Hook for opening apps         | `src/Presentation/Hooks/useOpenApp.ts`                               |
-| Hook for tracking changes     | `src/Presentation/Hooks/useIsDirty.ts`                               |
-| Hook for FDE API              | `src/Presentation/Hooks/useFdeApi.ts`                                 |
-| Hook for custom app HMR       | `src/Shared/Hooks/useCustomAppHMR.ts`                                |
-| File picker modal             | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx`  |
-| Theme (colors)                | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                 |
-| File system (default)         | `src/Infrastructure/Adapters/IndexedDBFileSystem.ts`                  |
-| Blob store                    | `src/Infrastructure/Adapters/IndexedDBBlobStore.ts`                  |
-| File system (legacy)          | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`               |
-| Window types                  | `src/Shared/Interfaces/WindowEntity.ts`                              |
-| FDE API types                 | `src/Shared/Types/FdeApi.ts`                                          |
-| Font constants                | `src/Shared/Constants/Fonts.ts`                                       |
-| Global styles                 | `src/index.css` and `src/Shared/Styles/variables.css`                |
+| What you're looking for    | Where it is                                                          |
+| -------------------------- | -------------------------------------------------------------------- |
+| How to register a new app  | `src/Shared/Constants/apps.ts`                                       |
+| Custom apps (Docker)       | `src/Shared/Constants/customApps.ts`                                 |
+| Profile data (for Welcome) | `src/Shared/Constants/profileData.ts`                                |
+| Menu bar builders          | `src/Presentation/Components/Apps/*/build*MenuBar.tsx`               |
+| App registry               | `src/Presentation/Components/Window/AppRegistry.tsx`                 |
+| The main store             | `src/Presentation/Store/desktopStore.ts`                             |
+| Settings store             | `src/Presentation/Store/settingsStore.ts`                            |
+| Custom apps store          | `src/Presentation/Store/customAppStore.ts`                           |
+| Temp memory store          | `src/Presentation/Store/AppTempMemory.ts`                            |
+| i18n configuration         | `src/Infrastructure/Adapters/i18n.ts`                                |
+| Translation files          | `src/Shared/Locales/`                                                |
+| Server entry point         | `src/Server/index.ts`                                                |
+| Server API routes          | `src/Server/routes/`                                                 |
+| FDE API adapter            | `src/Infrastructure/Adapters/FdeApiAdapter.ts`                       |
+| Storage migration          | `src/Infrastructure/Migration/migrateStorage.ts`                     |
+| Window component           | `src/Presentation/Components/Window/Window.tsx`                      |
+| Custom app loader          | `src/Presentation/Components/Shared/CustomAppLoader/`                |
+| Hook for opening apps      | `src/Presentation/Hooks/useOpenApp.ts`                               |
+| Hook for tracking changes  | `src/Presentation/Hooks/useIsDirty.ts`                               |
+| Hook for FDE API           | `src/Presentation/Hooks/useFdeApi.ts`                                |
+| Hook for custom app HMR    | `src/Shared/Hooks/useCustomAppHMR.ts`                                |
+| File picker modal          | `src/Presentation/Components/Shared/FilePickerApp/FilePickerApp.tsx` |
+| Theme (colors)             | `src/Infrastructure/Adapters/DefaultThemeProvider.ts`                |
+| File system (default)      | `src/Infrastructure/Adapters/IndexedDBFileSystem.ts`                 |
+| Blob store                 | `src/Infrastructure/Adapters/IndexedDBBlobStore.ts`                  |
+| File system (legacy)       | `src/Infrastructure/Adapters/LocalStorageFileSystem.ts`              |
+| Window types               | `src/Shared/Interfaces/WindowEntity.ts`                              |
+| FDE API types              | `src/Shared/Types/FdeApi.ts`                                         |
+| Font constants             | `src/Shared/Constants/Fonts.ts`                                      |
+| Global styles              | `src/index.css` and `src/Shared/Styles/variables.css`                |
 
 ## Important Root Files
 
@@ -401,4 +528,7 @@ Shared/
 ## Next Step
 
 Now that you know where everything is, check out [hooks.md](./hooks.md) to see all available hooks and what each one does.
+
+```
+
 ```

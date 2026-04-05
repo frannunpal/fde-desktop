@@ -21,7 +21,7 @@ npm install @fde-desktop/fde-core react react-dom zustand @mantine/core @mantine
 ```tsx
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
-// Or import from the package if bundled
+// Styles are bundled in the package
 ```
 
 ### 3. Basic Usage with FdeDesktop
@@ -30,32 +30,57 @@ The simplest way to use the library is with the `FdeDesktop` component:
 
 ```tsx
 import { FdeDesktop, type AppRegistryEntry } from '@fde-desktop/fde-core';
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
 
-// Define your custom apps
+// Define your custom apps (optional)
 const myApps: Record<string, AppRegistryEntry> = {
   'my-app': {
-    component: MyCustomApp,
+    loader: () => import('./MyApp'),
     appName: 'My App',
   },
 };
 
 function App() {
-  return <FdeDesktop customApps={myApps}>{/* Your desktop content */}</FdeDesktop>;
+  return <FdeDesktop customApps={myApps}>{/* Optional: custom desktop content */}</FdeDesktop>;
 }
+
+export default App;
 ```
 
-### Core Apps vs Custom Apps
+Core apps (Files, Settings, Notepad, Image Viewer, PDF Viewer, Uploader, etc.) are loaded automatically. Your custom apps are merged with the core registry.
+
+### Initialization Order
+
+When you use `FdeDesktop`, it handles initialization automatically:
+
+1. **Mount**: `FdeDesktop` mounts
+2. **Core Apps**: Core app components are available immediately
+3. **User Apps**: `registerComponents(customApps)` merges your apps
+4. **Render**: Desktop renders with merged app registry
+
+## Core Apps vs Custom Apps
 
 **Core Apps** come bundled with the library and are loaded automatically:
 
-- Files, Settings, PDF Viewer, Image Viewer
-- Uploader, Create Item, Notes, Calendar
-- Menu Editor, Device Info
+| App ID         | Name         | Description            |
+| -------------- | ------------ | ---------------------- |
+| `files`        | Files        | File browser           |
+| `settings`     | Settings     | System settings        |
+| `notepad`      | Notepad      | Text editor (Tiptap)   |
+| `image-viewer` | Image Viewer | Image viewer           |
+| `pdf`          | PDF Viewer   | PDF viewer             |
+| `uploader`     | Uploader     | File uploader          |
+| `device-info`  | Device Info  | System information     |
+| `calendar`     | Calendar     | Calendar widget        |
+| `menuedit`     | MenuEdit     | Launcher folder editor |
+| `terminal`     | Terminal     | Terminal emulator      |
+| `code-server`  | VS Code      | VS Code in browser     |
 
 **Custom Apps** are apps you define and pass to `FdeDesktop`:
 
 ```tsx
-import type { AppRegistryEntry, MenuBarComponent } from '@fde-desktop/fde-core';
+import type { AppRegistryEntry, WindowContentProps } from '@fde-desktop/fde-core';
 
 const MyCustomApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   return <div>My App Content</div>;
@@ -67,24 +92,12 @@ const MyCustomMenuBar: MenuBarComponent = ({ windowId }) => {
 
 const userApps: Record<string, AppRegistryEntry> = {
   'my-app': {
-    component: MyCustomApp,
+    loader: () => import('./MyApp'),
     appName: 'My App',
-    // Optional menu bar
-    MenuBarComponent: MyCustomMenuBar,
-    // Optional lazy loading
-    isLazy: false,
+    isLazy: false, // optional, defaults to false
   },
 };
 ```
-
-### Initialization Order
-
-When you use `FdeDesktop`, it handles initialization automatically:
-
-1. **Mount**: `FdeDesktop` mounts
-2. **Core Apps**: `initCoreRegistry()` loads core apps asynchronously
-3. **User Apps**: `registerComponents(customApps)` merges your apps
-4. **Render**: Desktop renders with merged app registry
 
 ## Core Concepts
 
@@ -97,9 +110,6 @@ import { getAppComponent, getMenuBarComponent, isLazyApp, getAppName } from '@fd
 
 // Get app component by ID
 const AppComponent = getAppComponent('files');
-
-// Get menu bar component (optional)
-const MenuBar = getMenuBarComponent('files');
 
 // Check if app is lazy-loaded
 const lazy = isLazyApp('notepad');
@@ -119,10 +129,10 @@ import { useDesktopStore, useSettingsStore, useCustomAppStore } from '@fde-deskt
 const { windows, openWindow, closeWindow, icons, fsNodes } = useDesktopStore();
 
 // Settings
-const { wallpaper, theme, language } = useSettingsStore();
+const { wallpaper, theme, language, setThemeMode } = useSettingsStore();
 
 // Custom apps (Docker)
-const { customApps, registerApp } = useCustomAppStore();
+const { customApps, loadCustomApps } = useCustomAppStore();
 ```
 
 ### Runtime Detection
@@ -205,6 +215,7 @@ The package exports ready-to-use components:
 
 ```typescript
 import {
+  FdeDesktop,
   Desktop,
   DesktopIcon,
   Window,
@@ -212,7 +223,89 @@ import {
   Launcher,
   ContextMenu,
   CreateItemContextMenu,
+  AppMenuBar,
+  ThemeProvider,
 } from '@fde-desktop/fde-core';
+```
+
+### FdeDesktop
+
+The main wrapper component that handles initialization:
+
+```tsx
+import { FdeDesktop } from '@fde-desktop/fde-core';
+
+function App() {
+  return (
+    <FdeDesktop
+      customApps={userApps} // Optional: custom apps
+      defaultWallpaper={wallpaperUrl} // Optional: default wallpaper
+      initialApp="welcome" // Optional: app to open on start
+      prefetchLoaders={[
+        // Optional: preload lazy apps
+        { id: 'dos-emulator', loader: () => import('./DosEmulatorApp') },
+      ]}
+    >
+      {/* Optional: custom desktop content */}
+    </FdeDesktop>
+  );
+}
+```
+
+### Desktop & DesktopIcon
+
+```tsx
+import { Desktop, DesktopIcon, useDesktopStore } from '@fde-desktop/fde-core';
+
+function MyDesktop() {
+  const icons = useDesktopStore(s => s.icons);
+  const openApp = useOpenApp();
+
+  return (
+    <Desktop>
+      {icons.map(icon => (
+        <DesktopIcon key={icon.id} icon={icon} onDoubleClick={() => openApp(icon.appId)} />
+      ))}
+    </Desktop>
+  );
+}
+```
+
+### Window
+
+```tsx
+import { Window, useDesktopStore } from '@fde-desktop/fde-core';
+import type { WindowEntity } from '@fde-desktop/fde-core';
+
+function WindowManager() {
+  const windows = useDesktopStore(s => s.windows);
+
+  return (
+    <>
+      {windows.map(win => (
+        <Window key={win.id} window={win}>
+          {/* App content is rendered by registry lookup */}
+        </Window>
+      ))}
+    </>
+  );
+}
+```
+
+### Taskbar & Launcher
+
+```tsx
+import { Taskbar, Launcher } from '@fde-desktop/fde-core';
+
+function MyUI() {
+  return (
+    <>
+      <Desktop>{/* windows and icons */}</Desktop>
+      <Taskbar />
+      <Launcher />
+    </>
+  );
+}
 ```
 
 ## Hooks
@@ -228,7 +321,10 @@ import {
   useContextMenu, // Context menu management
   useDeviceDetection, // Device info
   useDownload, // File download
-  useCustomAppLifecycle, // Custom app lifecycle
+  useCustomAppHMR, // Custom app lifecycle
+  useIsDirty, // Dirty state tracking
+  useCloseInterceptor, // Window close interception
+  useResolvedUrl, // Resolve idb:// URLs
 } from '@fde-desktop/fde-core';
 ```
 
@@ -303,6 +399,11 @@ import {
   buildBreadcrumbs, // Build breadcrumb path
   isNewerVersion, // Compare version strings
   clearBrowserData, // Clear browser storage
+  waitForContainer, // Poll for DOM element by ID
+  getBaseUrl,
+  resolveUrl, // Base URL for API calls
+  hashBlob, // SHA-256 hash a Blob
+  getFourRandomColors, // Generate 4 random hex colors
 } from '@fde-desktop/fde-core';
 ```
 
@@ -311,21 +412,29 @@ import {
 For Docker-based deployments:
 
 ```typescript
-import {
-  DockerFileSystemAdapter,
-  FdeApiAdapter,
-  useCustomAppLifecycle,
-} from '@fde-desktop/fde-core';
+import { DockerFileSystemAdapter, FdeApiAdapter, initializeFdeApi } from '@fde-desktop/fde-core';
 
 // Initialize FDE API
-const api = FdeApiAdapter;
+initializeFdeApi();
 
 // File system
 const dockerFs = new DockerFileSystemAdapter();
 
-// Custom app lifecycle management
-useCustomAppLifecycle();
+// Custom app lifecycle
+useCustomAppHMR();
 ```
+
+## Example App
+
+The `src/` directory in the main repository contains a complete example showing:
+
+- How to use `FdeDesktop` with custom apps
+- Custom app registration via `AppRegistry`
+- Welcome app (personal portfolio)
+- External link apps (LinkedIn, GitHub)
+- DOS emulator app
+
+See the [main repository](https://github.com/frannunpal/fde-desktop) for source code.
 
 ## License
 

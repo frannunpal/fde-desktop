@@ -1,14 +1,14 @@
 // Re-exports de utilidades existentes
-export { makeWindow } from '../Utils/makeWindow';
-export { default as AppWithPickerOpen } from '../Utils/AppWithPickerOpen';
-export { createMockFileNode, createMockFolderNode } from '../Utils/testFactories';
+export { makeWindow } from '@/Shared/Testing/Utils/makeWindow';
+export { default as AppWithPickerOpen } from '@/Shared/Testing/Utils/AppWithPickerOpen';
+export { createMockFileNode, createMockFolderNode } from '@/Shared/Testing/Utils/testFactories';
 
 // Tipos
 export type { FSNode } from '@/Shared/Types/FileSystemTypes';
 export type { WindowEntity } from '@fde-desktop/fde-core';
 
 // Factories genéricas de FSNodes
-import { createMockFileNode, createMockFolderNode } from '../Utils/testFactories';
+import { createMockFileNode, createMockFolderNode } from '@/Shared/Testing/Utils/testFactories';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 
 /**

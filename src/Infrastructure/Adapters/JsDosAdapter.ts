@@ -1,6 +1,6 @@
-import type { DosEmulatorState } from '../../../packages/core/src/interfaces/IDosEmulator';
+import type { DosEmulatorState } from '@/Shared/Interfaces/IDosEmulator';
 import type { DosPlayer } from '@/types/js-dos';
-import { ensureJsDosLoaded } from '../../../packages/core/src/infrastructure/Loaders/jsDosLoader';
+import { ensureJsDosLoaded } from '@infrastructure/Loaders/jsDosLoader';
 
 export interface JsDosAdapterCallbacks {
   onStateChange: (state: Partial<DosEmulatorState>) => void;

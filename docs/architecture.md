@@ -15,6 +15,90 @@ Before diving into the details, here's what it's built with:
 | **Mantine v9**    | Pretty Components Without a Designer. Upgraded from v8 for latest features |
 | **Framer Motion** | Animations that don't kill performance                                     |
 
+## Project Structure Overview
+
+This project has a **dual nature**: a reusable NPM package and an example application that consumes it.
+
+```
+fran-desktop/
+├── packages/
+│   └── core/                 # @fde-desktop/fde-core (npm package)
+│       ├── src/
+│       │   ├── components/   # UI components (Window, Desktop, Taskbar, etc.)
+│       │   ├── apps/         # Core app exports (Files, Settings, etc.)
+│       │   ├── domain/        # Entity factories (createWindow, etc.)
+│       │   ├── infrastructure/ # Adapters (IndexedDB, Docker, etc.)
+│       │   ├── stores/        # Zustand stores
+│       │   ├── hooks/         # React hooks
+│       │   ├── constants/     # App definitions, theme, layout
+│       │   ├── types/         # TypeScript types
+│       │   ├── interfaces/     # TypeScript interfaces
+│       │   ├── i18n/          # Internationalization
+│       │   ├── utils/         # Utility functions
+│       │   └── index.ts       # Public API
+│       └── package.json
+│
+└── src/                      # Example app (consumer of @fde-desktop/fde-core)
+    ├── App.tsx               # Uses <FdeDesktop customApps={userApps} />
+    ├── main.tsx              # React entry point
+    ├── Presentation/
+    │   └── Components/
+    │       ├── Apps/
+    │       │   ├── WelcomeApp/   # Personal portfolio app
+    │       │   ├── LinkedinApp/  # LinkedIn link app
+    │       │   ├── GithubApp/    # GitHub link app
+    │       │   └── DosEmulatorApp/ # DOS game emulator
+    │       └── Window/
+    │           └── AppRegistry.tsx  # userApps definition
+    ├── Infrastructure/
+    │   └── Adapters/
+    │       └── JsDosAdapter.ts  # DOS emulator adapter
+    └── Shared/
+        └── Testing/          # Test utilities
+```
+
+### `packages/core/` — The Library
+
+The `packages/core/` directory contains `@fde-desktop/fde-core`, a standalone npm package. It exports:
+
+- **UI Components**: `FdeDesktop`, `Desktop`, `Window`, `Taskbar`, `Launcher`, `AppMenuBar`, `ContextMenu`, etc.
+- **Core Apps**: Files, Settings, Notepad, Image Viewer, PDF Viewer, Calendar, Terminal, VS Code
+- **Stores**: Zustand stores for desktop, settings, custom apps
+- **Hooks**: 30+ hooks for app management, notifications, icons, file system
+- **Domain Entities**: Factories for creating windows, icons, folders
+- **Infrastructure**: IndexedDB file system, Docker adapter, FDE API adapter
+- **Types & Utils**: Full TypeScript support and utility functions
+
+### `src/` — The Example App
+
+The `src/` directory is **not** part of the npm package. It's a demonstration application that shows how to use `@fde-desktop/fde-core`:
+
+- **WelcomeApp**: Personal portfolio (the "home" app)
+- **LinkedinApp**, **GithubApp**: External link apps
+- **DosEmulatorApp**: DOS game emulator using js-dos
+- **AppRegistry**: Shows how to register custom apps
+
+The example app connects to the core library via `App.tsx`:
+
+```tsx
+// src/App.tsx
+import { FdeDesktop } from '@fde-desktop/fde-core';
+import { userApps } from '@presentation/Components/Window/AppRegistry';
+
+function App() {
+  return (
+    <FdeDesktop customApps={userApps} defaultWallpaper={defaultWallpaper} initialApp="welcome" />
+  );
+}
+```
+
+### How They Connect
+
+1. `packages/core/` exports everything via `src/index.ts`
+2. `src/App.tsx` imports `FdeDesktop` and passes custom apps
+3. Core apps (Files, Settings, etc.) are loaded automatically by `FdeDesktop`
+4. Custom apps (Welcome, LinkedIn, GitHub) are registered via `customApps` prop
+
 ## Hexagonal Architecture (Ports & Adapters)
 
 The project uses a simplified hexagonal architecture, balancing clean separation with practical simplicity:
@@ -595,21 +679,35 @@ packages/
 └── core/                    # @fde-desktop/fde-core
     ├── package.json         # Package definition
     ├── src/
-    │   ├── apps/            # CORE_APPS exports
-    │   ├── components/      # (future) UI components
-    │   ├── constants/       # Shared constants
-    │   ├── domain/          # Domain entities
-    │   ├── hooks/           # Exported hooks
-    │   ├── i18n/            # i18n setup
-    │   ├── infrastructure/  # Adapters
-    │   ├── interfaces/      # TypeScript interfaces
-    │   ├── stores/          # Zustand stores
-    │   ├── types/           # Shared types
-    │   ├── utils/           # Utility functions
-    │   └── index.ts         # Public API
-    ├── tests/               # Package tests
-    └── vite.config.ts       # Build config
+    │   ├── apps/            # Core app exports (Files, Settings, etc.)
+    │   ├── components/       # UI components (FdeDesktop, Window, Taskbar, etc.)
+    │   ├── constants/        # App definitions, theme, layout constants
+    │   ├── domain/           # Domain entities (createWindow, etc.)
+    │   ├── hooks/            # 30+ React hooks
+    │   ├── i18n/             # Internationalization setup
+    │   ├── infrastructure/   # Adapters (IndexedDB, Docker, etc.)
+    │   ├── interfaces/       # TypeScript interfaces
+    │   ├── stores/           # Zustand stores
+    │   ├── types/            # TypeScript types
+    │   ├── utils/            # Utility functions
+    │   ├── test/             # Test utilities
+    │   ├── server/           # Bun server (for Docker)
+    │   └── index.ts          # Public API
+    ├── tests/                # Package tests
+    └── tsup.config.ts        # Build config
 ```
+
+### What's Exported
+
+| Category           | Exports                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Components**     | `FdeDesktop`, `Desktop`, `Window`, `Taskbar`, `Launcher`, `AppMenuBar`, `ContextMenu`, `DesktopIcon`, etc.                      |
+| **Apps**           | `FilesApp`, `SettingsApp`, `NotesApp`, `ImageViewerApp`, `PdfApp`, `UploaderApp`, `CalendarApp`, `TerminalApp`, `CodeServerApp` |
+| **Stores**         | `useDesktopStore`, `useSettingsStore`, `useCustomAppStore`, `useAppTempMemoryStore`                                             |
+| **Hooks**          | `useOpenApp`, `useNotifications`, `useSystemTheme`, `useClock`, `useDownload`, `useIsDirty`, etc.                               |
+| **Domain**         | `createWindow`, `createDesktopIcon`, `createLauncherFolder`, `createFile`, `createFolder`                                       |
+| **Infrastructure** | `IndexedDBFileSystem`, `DockerFileSystemAdapter`, `FdeApiAdapter`, `WindowManagerAdapter`                                       |
+| **Types**          | `AppEntry`, `WindowEntity`, `FileNode`, `FolderNode`, `IFileSystem`, etc.                                                       |
 
 ### CORE_APPS vs EXTRA_APPS
 

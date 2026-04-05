@@ -14,7 +14,11 @@ export interface FdeServerOptions {
   isDev?: boolean;
 }
 
-async function handleAPIRequest(req: Request, isDocker: boolean, workspacePath: string): Promise<Response> {
+async function handleAPIRequest(
+  req: Request,
+  isDocker: boolean,
+  workspacePath: string,
+): Promise<Response> {
   const url = new URL(req.url);
 
   if (url.pathname.startsWith('/api/fs')) {

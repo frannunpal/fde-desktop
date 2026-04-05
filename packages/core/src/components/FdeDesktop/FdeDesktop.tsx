@@ -156,9 +156,13 @@ function FdeDesktopContent({
           }
 
           if (result.appId !== appId) {
-            notify('File type mismatch', `Opening "${node.name}" as ${result.appId} instead of ${appId}`, {
-              fcIcon: 'FcDeleteRow',
-            });
+            notify(
+              'File type mismatch',
+              `Opening "${node.name}" as ${result.appId} instead of ${appId}`,
+              {
+                fcIcon: 'FcDeleteRow',
+              },
+            );
           }
 
           openApp(result.appId, { contentData: result.contentData });

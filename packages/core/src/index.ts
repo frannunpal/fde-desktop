@@ -84,4 +84,3 @@ export { default as i18n } from './i18n/index';
 // Note: server exports are available via direct import from './server/exports'
 // but not re-exported here to avoid bundling bun-pty in browser contexts
 // export * from './server/exports';
-

@@ -4,7 +4,7 @@ import type {
   TestDesktopState,
   CreateTestFileStateOptions,
   CreateTestFolderStateOptions,
-} from '../Types/testTypes';
+} from '@/Shared/Testing/Types/testTypes';
 import { createTestIcon, createMockFolderNode } from './testFactories';
 
 // Re-export factories for convenience
