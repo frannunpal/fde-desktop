@@ -1,6 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
-import type { ReactNode } from 'react';
-import { Window, WindowButtonRegistryProvider, useDesktopStore } from '../index';
 import type { WindowEntity, FileNode, FolderNode } from '../index';
 
 export const TEST_TIMESTAMPS = {
@@ -27,23 +24,6 @@ export const makeWindow = (overrides: Partial<WindowEntity> = {}): WindowEntity 
     zIndex: 1,
     ...overrides,
   };
-};
-
-export interface AppWithPickerOpenProps {
-  win: WindowEntity;
-  fsNodes?: Array<FileNode | FolderNode>;
-  children?: ReactNode;
-}
-
-export const AppWithPickerOpen = ({ win, fsNodes = [], children }: AppWithPickerOpenProps) => {
-  useDesktopStore.setState({ windows: [win], fsNodes });
-  return (
-    <WindowButtonRegistryProvider>
-      <div style={{ position: 'relative', width: win.width, height: win.height }}>
-        {children ?? <Window window={win} />}
-      </div>
-    </WindowButtonRegistryProvider>
-  );
 };
 
 export const createBasicFsNodes = (): Array<FileNode | FolderNode> => [
@@ -182,8 +162,3 @@ export const createFullFsNodes = (): Array<FileNode | FolderNode> => [
     ...TEST_TIMESTAMPS,
   },
 ];
-
-// Re-export from Utils for backward compatibility
-export { createMockWindowEntity } from './Utils/makeWindowEntity';
-export { makeWindowInput } from './Utils/makeWindowInput';
-export { createLocalStorageMock } from './__mocks__/localStorage.mock';
