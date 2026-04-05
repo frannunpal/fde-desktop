@@ -170,7 +170,7 @@ RUN echo ">>> [build] Building apps..." && \
 # Build server bundle (JavaScript, not source code)
 # This allows production to run without exposing src/Server/
 RUN echo ">>> [build] Bundling server..." && \
-    bun build ./src/Server/index.ts --outdir ./dist-server --target=bun
+    bun build ./packages/core/src/server/index.ts --outdir ./dist-server --target=bun
 
 # ============================================
 # Stage 6: Production - Hybrid (Supervisord)
