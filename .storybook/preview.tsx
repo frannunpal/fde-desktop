@@ -42,8 +42,7 @@ const customViewports = {
   },
 };
 
-// eslint-disable-next-line react-refresh/only-export-components
-const StorybookReset = ({ children }: { children: React.ReactNode }) => {
+function StorybookReset({ children }: { children: React.ReactNode }) {
   const hasReset = useRef(false);
 
   if (!hasReset.current) {
@@ -52,7 +51,7 @@ const StorybookReset = ({ children }: { children: React.ReactNode }) => {
   }
 
   return <>{children}</>;
-};
+}
 
 const preview: Preview = {
   globalTypes: {

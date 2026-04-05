@@ -30,7 +30,6 @@ export const WindowButtonRegistryProvider: FC<{ children: ReactNode }> = ({ chil
   );
 };
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useWindowButtonRegistry = (): RegistryContextValue => {
   const ctx = useContext(RegistryContext);
   if (!ctx)

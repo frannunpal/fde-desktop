@@ -84,8 +84,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 vi.mock('i18next', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mockI18n: any = {
+  const mockI18n = {
     t: (key: string) => key,
     use: () => mockI18n,
     init: () => mockI18n,

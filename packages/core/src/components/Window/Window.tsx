@@ -146,8 +146,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
 
   useEffect(() => {
     controls.start('visible');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [controls]);
 
   useEffect(() => {
     if (prevStateRef.current === 'minimized' && win.state !== 'minimized') {

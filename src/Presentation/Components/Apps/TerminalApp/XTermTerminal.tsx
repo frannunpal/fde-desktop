@@ -42,6 +42,7 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
   const connectingRef = useRef(false);
   const shellRef = useRef(shell);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const initializedRef = useRef(false);
 
   const [status, setStatus] = useState<ConnectionStatus>('idle');
   const [canReconnect, setCanReconnect] = useState(false);
@@ -196,16 +197,10 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
     };
   }, [updateStatus]);
 
-  const reconnect = useCallback(() => {
-    console.log('[XTermTerminal] Reconnect triggered');
-    retryCountRef.current = 0;
-    setCanReconnect(false);
-    disconnect();
-    setTimeout(() => connect(), 100);
-  }, [disconnect, connect]);
-
   // Initialize terminal and connect once on mount
   useEffect(() => {
+    if (initializedRef.current) return undefined;
+    initializedRef.current = true;
     mountedRef.current = true;
 
     if (!containerRef.current) return undefined;
@@ -326,7 +321,15 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
       fitAddonRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Only on mount
+  }, []);
+
+  const reconnect = useCallback(() => {
+    console.log('[XTermTerminal] Reconnect triggered');
+    retryCountRef.current = 0;
+    setCanReconnect(false);
+    disconnect();
+    setTimeout(() => connect(), 100);
+  }, [disconnect, connect]);
 
   // Update scrollback
   useEffect(() => {

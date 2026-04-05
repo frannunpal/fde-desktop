@@ -22,8 +22,7 @@ const AppWithPickerOpen = ({ win, fsNodes = [], children }: AppWithPickerOpenPro
     return () => {
       useDesktopStore.setState({ windows: [], fsNodes: [] });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [win.id]);
+  }, [win, fsNodes]);
 
   return (
     <WindowButtonRegistryProvider>

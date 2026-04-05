@@ -502,7 +502,8 @@ async function buildNewApp(appId: string): Promise<void> {
 }
 
 async function watch(): Promise<void> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // chokidar is an optional runtime dependency with dynamic import
+  // biome-ignore lint/suspicious/noExplicitAny: Required for optional chokidar import
   let chokidar: any;
   try {
     // @ts-expect-error - chokidar is an optional runtime dep, no type declarations needed

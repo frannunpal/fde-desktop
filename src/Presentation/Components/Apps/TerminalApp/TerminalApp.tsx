@@ -32,12 +32,14 @@ const TerminalApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
 
   const terminalActionsRef = useRef<TerminalActions | null>(null);
   const hasNotifiedRef = useRef(false);
+  const hasFetchedShellRef = useRef(false);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('idle');
   const [shellInfo, setShellInfo] = useState<ShellInfo | null>(null);
 
   // Fetch shell info on mount (docker only)
   useEffect(() => {
-    if (runtime !== 'docker') return;
+    if (runtime !== 'docker' || hasFetchedShellRef.current) return;
+    hasFetchedShellRef.current = true;
 
     const fetchShellInfo = async () => {
       try {
@@ -60,8 +62,7 @@ const TerminalApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     };
 
     fetchShellInfo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runtime]); // Only once on mount
+  }, [runtime, storedShell, setShell, windowId]);
 
   useEffect(() => {
     reset(windowId);
