@@ -22,6 +22,7 @@ export {
   isLazyApp,
   getAppName,
   registerComponents,
+  CORE_REGISTRY,
 } from './Window/helperRegistry';
 export type { AppComponent, AppRegistryEntry } from './Window/helperRegistry';
 

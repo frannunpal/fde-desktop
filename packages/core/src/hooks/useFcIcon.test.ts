@@ -2,7 +2,7 @@
 import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { useFcIcon } from './useFcIcon';
+import { useFcIcon } from './useDynamicIcon';
 
 describe('useFcIcon', () => {
   it('should return null initially', () => {

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
 import type { IFileSystem } from '../../interfaces/IFileSystem';
 import type { PartialFdeTheme, ThemeMode } from '../../interfaces/IThemeProvider';
+import type { AppRegistryEntry } from '../Window/helperRegistry';
+import { initCoreRegistry, initRegistry, registerComponents } from '../Window/helperRegistry';
 import { ThemeProvider } from '../Theme/ThemeProvider';
 import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
@@ -16,6 +18,7 @@ export interface FdeDesktopProps {
   mantineTheme?: MantineThemeOverride;
   fileSystem?: IFileSystem;
   initialMode?: ThemeMode;
+  customApps?: Record<string, AppRegistryEntry>;
   onError?: (error: Error) => void;
 }
 
@@ -66,6 +69,7 @@ export function FdeDesktop({
   mantineTheme,
   fileSystem,
   initialMode = 'light',
+  customApps,
   onError,
 }: FdeDesktopProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
@@ -75,7 +79,17 @@ export function FdeDesktop({
   useEffect(() => {
     let mounted = true;
 
-    const initFs = async (): Promise<void> => {
+    const init = async (): Promise<void> => {
+      try {
+        await initCoreRegistry();
+        initRegistry({});
+        if (customApps) {
+          registerComponents(customApps);
+        }
+      } catch (err) {
+        console.error('[FdeDesktop] Failed to initialize core registry:', err);
+      }
+
       if (!fileSystem) {
         if (mounted) setIsReady(true);
         return;
@@ -95,12 +109,12 @@ export function FdeDesktop({
       }
     };
 
-    initFs();
+    init();
 
     return () => {
       mounted = false;
     };
-  }, [fileSystem, onError]);
+  }, [fileSystem, customApps, onError]);
 
   const toggleTheme = useCallback((): void => {
     setMode(current => (current === 'light' ? 'dark' : 'light'));

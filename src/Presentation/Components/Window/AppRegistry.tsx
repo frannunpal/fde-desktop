@@ -1,128 +1,56 @@
-import type { MenuBarComponent } from '@fde-desktop/fde-core';
+import type { AppRegistryEntry, AppComponent, MenuBarComponent } from '@fde-desktop/fde-core';
+import { registerComponents, CORE_REGISTRY } from '@fde-desktop/fde-core';
+
 import {
-  initRegistry,
-  type AppRegistryEntry,
-  type AppComponent,
-  FilesApp,
-  SettingsApp,
-  PdfApp,
-  ImageViewerApp,
-  UploaderApp,
-  CreateItemApp,
-  DeviceInfoApp,
-  MenuEditApp,
-  NotesApp,
-} from '@fde-desktop/fde-core';
-import {
-  CalendarApp,
-  StorybookApp,
+  WelcomeApp,
+  TerminalApp,
+  TerminalMenuBar,
+  CodeServerApp,
   LinkedinApp,
   GithubApp,
   DosEmulatorApp,
-  NotesMenuBar,
-  MenuEditMenuBar,
-  TerminalApp,
-  TerminalMenuBar,
-  SettingsMenuBar,
-  PdfMenuBar,
-  ImageViewerMenuBar,
 } from './lazyApps';
 
-import WelcomeApp from '@presentation/Components/Apps/WelcomeApp/WelcomeApp';
-import CodeServerApp from '@presentation/Components/Apps/CodeServerApp/CodeServerApp';
-
-const registry: Record<string, AppRegistryEntry> = {
+const userApps: Record<string, AppRegistryEntry> = {
   welcome: {
-    component: WelcomeApp,
+    component: WelcomeApp as unknown as AppComponent,
     appName: 'Welcome',
   },
-  calendar: {
-    component: CalendarApp as AppComponent,
-    isLazy: true,
-    appName: 'Calendar',
-  },
-  files: {
-    component: FilesApp,
-    appName: 'Files',
-  },
-  pdf: {
-    component: PdfApp,
-    MenuBarComponent: PdfMenuBar,
-    appName: 'PDF',
-  },
-  storybook: {
-    component: StorybookApp as AppComponent,
-    isLazy: true,
-    appName: 'Storybook',
-  },
-  'image-viewer': {
-    component: ImageViewerApp,
-    MenuBarComponent: ImageViewerMenuBar,
-    appName: 'Image Viewer',
-  },
-  notepad: {
-    component: NotesApp as AppComponent,
-    MenuBarComponent: NotesMenuBar as MenuBarComponent,
-    isLazy: true,
-    appName: 'Notepad',
-  },
-  createItem: {
-    component: CreateItemApp,
-    appName: 'Create Item',
-  },
   terminal: {
-    component: TerminalApp as AppComponent,
+    component: TerminalApp as unknown as AppComponent,
     MenuBarComponent: TerminalMenuBar as MenuBarComponent,
     isLazy: true,
     appName: 'Terminal',
   },
   'code-server': {
-    component: CodeServerApp,
+    component: CodeServerApp as unknown as AppComponent,
     appName: 'VS Code',
   },
-  settings: {
-    component: SettingsApp,
-    MenuBarComponent: SettingsMenuBar,
-    appName: 'Settings',
-  },
   linkedin: {
-    component: LinkedinApp as AppComponent,
+    component: LinkedinApp as unknown as AppComponent,
     isLazy: true,
     appName: 'LinkedIn',
   },
   github: {
-    component: GithubApp as AppComponent,
+    component: GithubApp as unknown as AppComponent,
     isLazy: true,
     appName: 'GitHub',
   },
   'dos-emulator': {
-    component: DosEmulatorApp as AppComponent,
+    component: DosEmulatorApp as unknown as AppComponent,
     isLazy: true,
     appName: 'DOS Emulator',
   },
   doom: {
-    component: DosEmulatorApp as AppComponent,
+    component: DosEmulatorApp as unknown as AppComponent,
     isLazy: true,
     appName: 'DOOM',
   },
-  uploader: {
-    component: UploaderApp,
-    appName: 'Uploader',
-  },
-  'device-info': {
-    component: DeviceInfoApp as AppComponent,
-    isLazy: true,
-    appName: 'Device Info',
-  },
-  menuedit: {
-    component: MenuEditApp as AppComponent,
-    MenuBarComponent: MenuEditMenuBar as MenuBarComponent,
-    isLazy: true,
-    appName: 'Menu Editor',
-  },
 };
 
-initRegistry(registry);
+registerComponents(userApps);
 
-export { registry };
+const registry: Record<string, AppRegistryEntry> = { ...CORE_REGISTRY, ...userApps };
+
+export { registry, userApps };
 export type { AppRegistryEntry, AppComponent };

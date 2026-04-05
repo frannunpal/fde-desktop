@@ -80,8 +80,10 @@ export * from './infrastructure';
 // i18n
 export { default as i18n } from './i18n/index';
 
-// Server utilities (for Docker deployment)
-export * from './server/exports';
+// Server utilities (for Docker deployment) - exclude bun-pty dependencies
+// Note: server exports are available via direct import from './server/exports'
+// but not re-exported here to avoid bundling bun-pty in browser contexts
+// export * from './server/exports';
 
 // Test utilities
 export * from './test/Storybook';

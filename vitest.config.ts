@@ -12,7 +12,14 @@ export default defineConfig({
     globals: true,
     isolate: true,
     setupFiles: ['src/Shared/Testing/__mocks__/jsdom-setup.tsx'],
-    exclude: ['**/node_modules/**', '**/dist/**', '**/tests/**', '**/src/Server/**', 'docker/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/tests/**',
+      '**/src/Server/**',
+      'docker/**',
+      'packages/core/src/server/**',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

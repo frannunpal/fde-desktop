@@ -44,3 +44,5 @@ export function registerComponents(entries: Record<string, AppRegistryEntry>): v
   if (!_registry) _registry = {};
   Object.assign(_registry, entries);
 }
+
+export { CORE_REGISTRY, initCoreRegistry } from './coreRegistry';
