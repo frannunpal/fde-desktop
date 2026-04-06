@@ -95,7 +95,7 @@ test.describe('Docker: File Icons', () => {
     const folderName = 'icon-folder-2';
 
     // Open context menu on desktop
-    const desktop = page.locator('[data-testid="desktop-area"]');
+    const desktop = page.locator('[data-testid="desktop"]');
     await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 

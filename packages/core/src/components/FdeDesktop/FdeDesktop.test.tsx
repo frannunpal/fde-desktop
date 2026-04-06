@@ -19,7 +19,7 @@ vi.mock('../Window/helperRegistry', async importOriginal => {
 });
 
 vi.mock('../Desktop/Desktop', () => ({
-  default: () => <div data-testid="desktop" />,
+  default: () => <div data-testid="desktop-area" />,
 }));
 
 vi.mock('../Taskbar', () => ({

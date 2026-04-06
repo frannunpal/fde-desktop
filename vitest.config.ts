@@ -16,7 +16,6 @@ export default defineConfig({
       '**/node_modules/**',
       '**/dist/**',
       '**/tests/**',
-      '**/src/Server/**',
       'docker/**',
       'packages/core/src/server/**',
     ],

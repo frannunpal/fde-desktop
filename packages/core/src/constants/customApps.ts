@@ -14,6 +14,7 @@ export interface CustomAppManifest {
     minHeight?: number | false;
     canMaximize?: boolean;
     alwaysOnTop?: boolean;
+    singleWindow?: boolean;
   };
 }
 

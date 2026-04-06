@@ -12,7 +12,6 @@ export const FilesApp: AppEntry = {
   name: 'FilesApp',
   icon: '📁',
   fcIcon: 'FcOpenedFolder',
-  multipleWindow: true,
   hasContextMenu: true,
   ...DEFAULT_WINDOW_DIMENSIONS,
 };
@@ -22,6 +21,7 @@ export const SettingsApp: AppEntry = {
   name: 'Settings',
   icon: '⚙️',
   fcIcon: 'FcSettings',
+  singleWindow: true,
   ...DEFAULT_WINDOW_DIMENSIONS,
 };
 
@@ -68,6 +68,7 @@ export const MenuEditApp: AppEntry = {
   name: 'MenuEdit',
   icon: '📁',
   fcIcon: 'FcFolder',
+  singleWindow: true,
   ...DEFAULT_WINDOW_DIMENSIONS,
 };
 
@@ -82,6 +83,7 @@ export const DeviceInfoApp: AppEntry = {
   minHeight: 350,
   canMaximize: false,
   alwaysOnTop: true,
+  singleWindow: true,
 };
 
 export const CalendarApp: AppEntry = {
@@ -94,6 +96,7 @@ export const CalendarApp: AppEntry = {
   minWidth: false,
   minHeight: false,
   canMaximize: false,
+  singleWindow: true,
 };
 
 export const CORE_APPS: AppEntry[] = [

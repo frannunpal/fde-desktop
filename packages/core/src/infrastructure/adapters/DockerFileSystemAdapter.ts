@@ -131,9 +131,13 @@ export class DockerFileSystemAdapter implements IFileSystem {
     this.nodes.set(id, fileWithId);
     this.pathToId.set(filePath, id);
 
-    this.writeFileToServer(filePath, content).catch(error => {
-      console.warn(`[DockerFS] Failed to create file on server:`, error);
-    });
+    try {
+      await this.writeFileToServer(filePath, content);
+    } catch (error) {
+      this.nodes.delete(id);
+      this.pathToId.delete(filePath);
+      throw error;
+    }
 
     return fileWithId;
   }
@@ -146,6 +150,7 @@ export class DockerFileSystemAdapter implements IFileSystem {
   ): Promise<FolderNode> {
     const id = generateUUID();
     const parentPath = parentId ? this.getPathFromId(parentId) : '/';
+    const folderPath = parentPath ? `${parentPath}/${name}`.replace('//', '/') : `/${name}`;
 
     const options: CreateFolderOptions = {};
     if (iconName) options.iconName = iconName;
@@ -155,13 +160,15 @@ export class DockerFileSystemAdapter implements IFileSystem {
     const folderWithId: FolderNode = { ...folder, id };
 
     this.nodes.set(id, folderWithId);
-    if (parentPath) {
-      this.pathToId.set(`${parentPath}/${name}`.replace('//', '/'), id);
-    }
+    this.pathToId.set(folderPath, id);
 
-    this.createDirOnServer(parentPath ? `${parentPath}/${name}` : `/${name}`).catch(error => {
-      console.warn(`[DockerFS] Failed to create folder on server:`, error);
-    });
+    try {
+      await this.createDirOnServer(folderPath, options);
+    } catch (error) {
+      this.nodes.delete(id);
+      this.pathToId.delete(folderPath);
+      throw error;
+    }
 
     return folderWithId;
   }
@@ -384,26 +391,27 @@ export class DockerFileSystemAdapter implements IFileSystem {
   }
 
   private async writeFileToServer(path: string, content: string): Promise<void> {
-    try {
-      await fetch(`${apiBaseUrl}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path, content }),
-      });
-    } catch (error) {
-      console.warn(`[DockerFS] Failed to write file ${path}:`, error);
+    const response = await fetch(`${apiBaseUrl}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, content }),
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to write file ${path}: HTTP ${response.status}`);
     }
   }
 
-  private async createDirOnServer(path: string): Promise<void> {
-    try {
-      await fetch(`${apiBaseUrl}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path }),
-      });
-    } catch (error) {
-      console.warn(`[DockerFS] Failed to create directory ${path}:`, error);
+  private async createDirOnServer(
+    path: string,
+    options?: { iconName?: string; iconColor?: string },
+  ): Promise<void> {
+    const response = await fetch(`${apiBaseUrl}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, ...options }),
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to create directory ${path}: HTTP ${response.status}`);
     }
   }
 

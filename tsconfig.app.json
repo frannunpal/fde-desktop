@@ -38,5 +38,5 @@
     }
   },
   "include": ["src"],
-  "exclude": ["src/Server/**/*"]
+  "exclude": ["packages/core/src/server/**/*"]
 }

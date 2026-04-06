@@ -111,7 +111,7 @@ Infrastructure (adapters: react-rnd, IndexedDB)
 Presentation (React components + Zustand stores)
 ```
 
-### Domain Layer (`src/Domain/`)
+### Domain Layer (`packages/core/src/domain/`)
 
 Pure business entities live here. No external dependencies, no React, nothing. Just plain TypeScript factories:
 
@@ -120,7 +120,7 @@ Pure business entities live here. No external dependencies, no React, nothing. J
 - **DesktopIcon.ts**: Factory for desktop icons
 - **LauncherFolder.ts**: Factory for creating launcher folder entities (predefined and custom folders that organize apps in the Launcher)
 
-### Application Layer (`src/Application/`)
+### Application Layer (interfaces in `packages/core/src/interfaces/`)
 
 Contains the interface contracts (ports) that adapters implement:
 
@@ -130,7 +130,7 @@ Contains the interface contracts (ports) that adapters implement:
 
 The use cases were intentionally removed as they added unnecessary indirection. The stores call adapters directly, keeping the architecture simple and practical.
 
-### Infrastructure Layer (`src/Infrastructure/`)
+### Infrastructure Layer (`packages/core/src/infrastructure/`)
 
 The adapters that connect the real world with our logic:
 
@@ -153,7 +153,7 @@ The adapters that connect the real world with our logic:
 
 - **migrateStorage.ts**: Handles migration of storage data between versions (e.g., localStorage to IndexedDB).
 
-### Server Layer (`src/Server/`)
+### Server Layer (`packages/core/src/server/`)
 
 Bun server for Docker mode. Handles API requests and WebSocket connections for file system operations, terminal PTY, and hot module replacement.
 
@@ -179,7 +179,7 @@ Bun server for Docker mode. Handles API requests and WebSocket connections for f
 | `/api/pty`     | WebSocket       | Terminal PTY                              |
 | `/api/hmr`     | WebSocket       | Hot reload for custom apps                |
 
-### Presentation Layer (`src/Presentation/`)
+### Presentation Layer (`packages/core/src/components/`)
 
 This is where all the React stuff lives:
 
@@ -188,7 +188,8 @@ This is where all the React stuff lives:
   - **TaskbarContextMenu/**: Right-click menu for taskbar items (window controls: minimize, maximize, restore, exit)
   - **Launcher/**: Start menu / app launcher with settings sections and collapsible folders
   - **Window/**: Draggable, resizable window component using react-rnd
-    - **AppRegistry.tsx**: Central registry that maps app IDs to components and menu bar builders
+    - **helperRegistry.ts**: Core app registry — `initCoreRegistry()` registers all built-in apps
+    - **lazyApps.ts**: Lazy imports for all core app components
     - **AppReadyContext.tsx**: React context for app-window communication
     - **useAppReady.ts**: Hook to access notifyReady and getContentData from context
   - **DesktopIcon/**: Icons on the desktop that open apps
@@ -218,7 +219,7 @@ This is where all the React stuff lives:
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts, customAppStore.ts)
 - **Utils/**: Presentation utilities
 
-### Shared Layer (`src/Shared/`)
+### Shared Layer (`packages/core/src/` — interfaces, types, constants, utils)
 
 Code shared across all layers:
 
@@ -252,20 +253,19 @@ interface WindowContentProps {
 
 Apps are managed through a three-tier registry system:
 
-**1. Core Apps (`packages/core/src/components/Window/coreRegistry.ts`)**
+**1. Core Apps (`packages/core/src/components/Window/helperRegistry.ts` — `initCoreRegistry()`)**
 
 Bundled with the library and loaded asynchronously:
 
 - Files, Settings, PDF Viewer, Image Viewer
 - Uploader, Create Item, Notes/Notepad, Calendar
-- Menu Editor, Device Info
+- Menu Editor, Device Info, Terminal, Code Server, Storybook
 
 **2. User Apps (`src/Presentation/Components/Window/AppRegistry.tsx`)**
 
-Application-specific apps defined in `src/`:
+Application-specific apps defined in the example app:
 
-- Welcome, Terminal, CodeServer
-- LinkedIn, GitHub, DosEmulator
+- Welcome, LinkedIn, GitHub, DosEmulator, DOOM
 
 **3. Custom Apps (Docker runtime)**
 
@@ -282,9 +282,9 @@ FdeDesktop.mount()
 
 **Key Files:**
 
-- `coreRegistry.ts`: Core app definitions with lazy imports
-- `helperRegistry.ts`: Registry utility functions (`getAppComponent`, `getMenuBarComponent`, etc.)
-- `AppRegistry.tsx`: User app definitions exported as `userApps`
+- `packages/core/src/components/Window/helperRegistry.ts`: Core registry — `initCoreRegistry()`, `registerComponents()`, `getAppComponent()`, etc.
+- `packages/core/src/components/Window/lazyApps.ts`: Lazy imports for all core app components
+- `src/Presentation/Components/Window/AppRegistry.tsx`: Example app's `userApps` definition
 
 **Registration in App:**
 
@@ -365,14 +365,14 @@ This decoupling means:
 
 1. User **double clicks** on a desktop icon
 2. The `DesktopIcon` component calls `useOpenApp()` with the app ID
-3. `useOpenApp` looks up the app in the `APPS` registry (in `src/Shared/Constants/apps.ts`)
+3. `useOpenApp` looks up the app in the `APPS` registry (in `packages/core/src/constants/apps.ts`)
 4. Generates a random position for the window
 5. Calls `openWindow()` on the store (`desktopStore.ts`)
 6. The store delegates to `WindowManagerAdapter` (in Application layer)
 7. `WindowManagerAdapter` creates the `Window` entity with its unique z-index
 8. Adds it to the windows array in the store
 9. The `Window` component:
-   - Looks up the app component in `AppRegistry`
+   - Looks up the app component via `getAppComponent()` in `helperRegistry`
    - Creates `AppReadyProvider` context
    - Renders the app with `WindowContentProps`
    - Computes the menu bar from the builder (if present)
@@ -381,7 +381,7 @@ This decoupling means:
 
 The project uses multiple Zustand stores with persist middleware. Desktop state and settings are saved to localStorage, while the file system (nodes and blobs) is stored in IndexedDB. When you close the tab and come back, everything is where you left it.
 
-### desktopStore (`src/Presentation/Store/desktopStore.ts`)
+### desktopStore (`packages/core/src/stores/desktopStore.ts`)
 
 Main store for desktop state:
 
@@ -393,7 +393,7 @@ Main store for desktop state:
 - **contextMenu**: Context menu state (position, items, target)
 - **notifications**: System notifications
 
-### settingsStore (`src/Presentation/Store/settingsStore.ts`)
+### settingsStore (`packages/core/src/stores/settingsStore.ts`)
 
 User preferences and theme settings:
 
@@ -406,14 +406,14 @@ User preferences and theme settings:
 - **customThemeColors**: Custom color overrides for taskbar, window, accent
 - **language**: Current UI language ('en' | 'es')
 
-### closeModalStore (`src/Presentation/Store/closeModalStore.ts`)
+### closeModalStore (`packages/core/src/stores/closeModalStore.ts`)
 
 Handles close confirmation dialogs:
 
 - **isModalOpen**: Whether a close confirmation modal is displayed
 - **setIsModalOpen**: Toggle modal visibility
 
-### customAppStore (`src/Presentation/Store/customAppStore.ts`)
+### customAppStore (`packages/core/src/stores/customAppStore.ts`)
 
 Manages custom (dynamic) apps in Docker mode:
 
@@ -426,7 +426,7 @@ Manages custom (dynamic) apps in Docker mode:
 
 Used by `CustomAppLoader` and `useCustomAppHMR` to manage dynamic apps.
 
-### AppTempMemory (`src/Presentation/Store/AppTempMemory.ts`)
+### AppTempMemory (`packages/core/src/stores/AppTempMemory.ts`)
 
 Temporary snapshots for `useIsDirty` hook:
 
@@ -525,7 +525,7 @@ const useMyStore = createWindowStateStore<MyState>(defaultState);
 // - actions.reset(id)
 ```
 
-Location: `src/Presentation/Store/factories/createWindowStateStore.ts`
+Location: `packages/core/src/stores/factories/createWindowStateStore.ts`
 
 For dirty-state-only tracking, use `createDirtyStateStore()` which includes optimization to skip updates when value hasn't changed.
 
@@ -533,28 +533,21 @@ For dirty-state-only tracking, use `createDirtyStateStore()` which includes opti
 
 Large apps are lazy-loaded to reduce initial bundle size:
 
-**Lazy-loaded apps:**
+All core apps use `React.lazy()` — they're defined in `packages/core/src/components/Window/lazyApps.ts` and registered with `isLazy: true`:
 
-- `notepad` (NotesApp with TipTap editor)
-- `menuedit` (MenuEditApp with drag-drop)
-- `calendar` (CalendarApp)
-- `dos-emulator` / `doom` (DosEmulatorApp)
-- `device-info` (DeviceInfoApp)
-- `storybook` (StorybookApp)
-- `linkedin` / `github` (ExternalLinkApp)
+- `notepad`, `menuedit`, `calendar`, `device-info`, `storybook`
+- `terminal`, `code-server`
+- `files`, `settings`, `pdf`, `image-viewer`, `uploader`
 
-**Synchronously loaded apps:**
+Example app lazy apps (in `src/Presentation/Components/Window/AppRegistry.tsx`):
 
-- `welcome` (WelcomeApp - default home)
-- `files` (FilesApp - file manager)
-- `settings` (SettingsApp)
-- `pdf` (PdfApp)
-- `image-viewer` (ImageViewerApp)
-- `uploader` (UploaderApp)
+- `linkedin`, `github`, `dos-emulator`, `doom`
+- `welcome` uses a `loader` (React.lazy internally)
 
 ```typescript
-// AppRegistry.tsx uses React.lazy() for lazy apps
-const NotesApp = lazy(() => import('@presentation/Components/Apps/NotesApp/NotesApp'));
+// lazyApps.ts
+export const FilesAppLazy = lazy(() => import('../Apps/FilesApp/FilesApp'));
+export const NotesAppLazy = lazy(() => import('../Apps/NotesApp/NotesApp'));
 ```
 
 **Loading component:** `AppLoading` displays a spinner while lazy apps load.
@@ -928,7 +921,7 @@ Both development and production use the **same architecture** with nginx + super
 
 | Aspect       | Development                    | Production                       |
 | ------------ | ------------------------------ | -------------------------------- |
-| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| API Server   | `packages/core/src/server/index.ts` (source) | `dist-server/index.js` (bundled) |
 | Vite process | Yes (HMR)                      | No                               |
 | Source code  | Bind mounted                   | Not included                     |
 | nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
@@ -1031,7 +1024,7 @@ In Docker mode, supervisord manages all processes:
 │  │                                                              │
 │  └── [vite] (Dev only) - HMR                                    │
 │                                                                  │
-│  Dev:  source code mounted, api from src/Server/                 │
+│  Dev:  source code mounted, api from packages/core/src/server/                 │
 │  Prod: bundled server (dist-server/), static files in image     │
 └─────────────────────────────────────────────────────────────────┘
 ```

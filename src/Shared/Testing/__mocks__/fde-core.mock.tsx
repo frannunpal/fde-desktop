@@ -108,7 +108,7 @@ vi.mock('@fde-desktop/fde-core', () => {
     resetFileSystem: vi.fn(),
     resolveFileUrl: vi.fn((url: string) => url),
     Desktop: ({ children, onContextMenu }: DesktopProps) => (
-      <div data-testid="desktop" onContextMenu={onContextMenu}>
+      <div data-testid="desktop-area" onContextMenu={onContextMenu}>
         {children}
       </div>
     ),

@@ -349,10 +349,10 @@ git checkout src/main.tsx
 
 ```bash
 # Test getRuntime
-bun run test:unit src/Shared/Utils/getRuntime.test.ts
+bun run test:unit packages/core/tests/utils/getRuntime.test.ts
 
 # Test DockerFileSystemAdapter
-bun run test:unit src/Infrastructure/Adapters/DockerFileSystemAdapter.test.ts
+bun run test:unit packages/core/src/infrastructure/adapters/DockerFileSystemAdapter.test.ts
 
 # All tests
 bun run test:unit

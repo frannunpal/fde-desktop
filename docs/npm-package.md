@@ -172,26 +172,121 @@ await fs.initialize();
 const dockerFs = new DockerFileSystemAdapter();
 ```
 
-### Creating Window Components
+### Creating a Custom App (Step by Step)
 
-Define window content components:
+#### Step 1: Create the component
 
-```typescript
+Every app receives `WindowContentProps` — a `window` entity and a `notifyReady` callback:
+
+```tsx
+// MyApp.tsx
+import { type FC, useEffect } from 'react';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
 
-const MyWindow: FC<WindowContentProps> = ({ window, notifyReady }) => {
-  // window.id - unique window ID
-  // window.title - window title
-  // window.contentData - custom data passed when opening
+const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
+  // Read data passed when opening the app
+  const { filePath } = (win?.contentData ?? {}) as { filePath?: string };
 
   useEffect(() => {
-    // Call notifyReady when component is ready
-    notifyReady?.({ customData: 'value' });
-  }, []);
+    // Call notifyReady to signal the window the app is ready.
+    // You can also pass data back (e.g. actions for the menu bar).
+    notifyReady?.({});
+  }, [win, notifyReady]);
 
-  return <div>My Window Content</div>;
+  return (
+    <div>
+      <h1>My App</h1>
+      {filePath && <p>Opening: {filePath}</p>}
+    </div>
+  );
+};
+
+export default MyApp;
+```
+
+#### Step 2: Register the app
+
+Pass it to `FdeDesktop` via `customApps`:
+
+```tsx
+// App.tsx
+import { FdeDesktop, type AppRegistryEntry } from '@fde-desktop/fde-core';
+
+const myApps: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    loader: () => import('./MyApp'),  // React.lazy under the hood
+    appName: 'My App',
+    isLazy: true,
+    // Window size and icon (optional):
+    defaultWidth: 800,
+    defaultHeight: 600,
+    minWidth: 640,
+    minHeight: 480,
+    fcIcon: 'FcFolder',   // react-icons/fc name
+  },
+};
+
+function App() {
+  return <FdeDesktop customApps={myApps} />;
+}
+```
+
+#### Step 3: Open the app
+
+```tsx
+import { useOpenApp } from '@fde-desktop/fde-core';
+
+function MyButton() {
+  const openApp = useOpenApp();
+
+  return (
+    <button onClick={() => openApp('my-app', { contentData: { filePath: '/docs/readme.md' } })}>
+      Open My App
+    </button>
+  );
+}
+```
+
+#### Step 4: Add a menu bar (optional)
+
+Menu bars are React components rendered above the window content:
+
+```tsx
+// MyAppMenuBar.tsx
+import { type FC, memo } from 'react';
+import { AppMenuBar, useDesktopStore } from '@fde-desktop/fde-core';
+import type { MenuBarComponentProps, AppMenuElement } from '@fde-desktop/fde-core';
+
+export const MyAppMenuBar: FC<MenuBarComponentProps> = memo(({ windowId, onExit }) => {
+  const elements: AppMenuElement[] = [
+    {
+      type: 'menu',
+      label: 'File',
+      items: [
+        { type: 'item', label: 'Exit', icon: 'FcLeave', onClick: onExit },
+      ],
+    },
+  ];
+
+  return <AppMenuBar elements={elements} />;
+});
+MyAppMenuBar.displayName = 'MyAppMenuBar';
+```
+
+Register it alongside the component:
+
+```tsx
+const myApps: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    loader: () => import('./MyApp'),
+    menuBarLoader: () => import('./MyAppMenuBar').then(m => ({ default: m.MyAppMenuBar })),
+    appName: 'My App',
+    isLazy: true,
+  },
 };
 ```
+
+For reactive menu bars (sliders, switches, zoom controls), see [how-to-create-an-app.md](./how-to-create-an-app.md#pattern-1-menubarcomponent-recommended).
 
 ### Types
 

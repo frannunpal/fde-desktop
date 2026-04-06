@@ -192,7 +192,6 @@ export function createFdeServer(options: FdeServerOptions = {}): void {
 }
 
 export function autoStartServer(options?: FdeServerOptions): void {
-  // Never run in browser
   if (typeof window !== 'undefined') return;
 
   const isDocker = process.env.IN_DOCKER === 'true';
@@ -201,4 +200,8 @@ export function autoStartServer(options?: FdeServerOptions): void {
   if (!isDocker && !isElectron) return;
 
   createFdeServer(options);
+}
+
+if (import.meta.main) {
+  createFdeServer();
 }

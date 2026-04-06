@@ -59,7 +59,7 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
 
 const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const { t } = useTranslation('notifications');
-  const taskbarTheme = useSettingsStore(state => state.theme.taskbar);
+  const taskbarBackground = useSettingsStore(state => state.theme.colors.taskbar);
   const themeMode = useSettingsStore(state => state.theme.mode);
   const toggleTheme = useSettingsStore(state => state.toggleTheme);
   const launcherIcon = useSettingsStore(state => state.launcherIcon);
@@ -114,7 +114,7 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
     <>
       <div
         className={classes.root}
-        style={{ background: taskbarTheme.background }}
+        style={{ background: taskbarBackground }}
         role="toolbar"
         aria-label="Taskbar"
         onContextMenu={openPanelMenu}

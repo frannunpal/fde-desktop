@@ -55,3 +55,17 @@ export interface CreateTestFolderStateOptions {
   /** Position on desktop */
   position?: { x: number; y: number };
 }
+
+/**
+ * Options for creating test folder state
+ */
+export interface CreateTestFolderStateOptions {
+  /** Folder node to create state for */
+  folder: import('@fde-desktop/fde-core').FolderNode;
+  /** App ID to open the folder with */
+  appId: string;
+  /** Icon ID (defaults to `icon-${folder.id}`) */
+  iconId?: string;
+  /** Position on desktop */
+  position?: { x: number; y: number };
+}

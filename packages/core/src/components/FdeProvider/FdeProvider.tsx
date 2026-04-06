@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
 import type { IFileSystem } from '../../interfaces/IFileSystem';
 import type { PartialFdeTheme, ThemeMode } from '../../interfaces/IThemeProvider';
@@ -6,6 +6,7 @@ import { ThemeProvider } from '../Theme/ThemeProvider';
 import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from './FdeContext';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 export interface FdeProviderProps {
   children: React.ReactNode;
@@ -22,17 +23,15 @@ function FdeProviderInner({
   fileSystem,
   isReady,
   error,
-  setMode,
-  toggleTheme,
 }: {
   children: React.ReactNode;
   fileSystem: IFileSystem;
   isReady: boolean;
   error: Error | null;
-  setMode: (mode: ThemeMode) => void;
-  toggleTheme: () => void;
 }): React.ReactElement {
   const themeValue = useTheme();
+  const setThemeMode = useSettingsStore(state => state.setThemeMode);
+  const toggleTheme = useSettingsStore(state => state.toggleTheme);
 
   const contextValue = useMemo(
     () => ({
@@ -40,10 +39,10 @@ function FdeProviderInner({
       isReady,
       error,
       theme: themeValue,
-      setThemeMode: setMode,
+      setThemeMode,
       toggleTheme,
     }),
-    [fileSystem, isReady, error, themeValue, setMode, toggleTheme],
+    [fileSystem, isReady, error, themeValue, setThemeMode, toggleTheme],
   );
 
   return <FdeContext.Provider value={contextValue}>{children}</FdeContext.Provider>;
@@ -52,7 +51,7 @@ function FdeProviderInner({
 export function FdeProvider({
   children,
   fileSystem,
-  initialMode = 'light',
+  initialMode,
   theme,
   mantineTheme,
   fallback = null,
@@ -60,7 +59,18 @@ export function FdeProvider({
 }: FdeProviderProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const [mode, setMode] = useState<ThemeMode>(initialMode);
+  // Subscribe directly to store so MantineProvider and ThemeProvider always reflect current mode
+  const mode = useSettingsStore(state => state.theme.mode);
+  const setThemeModeStore = useSettingsStore(state => state.setThemeMode);
+
+  // Apply initialMode prop on first render if provided
+  useEffect(() => {
+    if (initialMode) {
+      setThemeModeStore(initialMode);
+    }
+    // Only run on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -87,10 +97,6 @@ export function FdeProvider({
     };
   }, [fileSystem, onError]);
 
-  const toggleTheme = useCallback((): void => {
-    setMode(current => (current === 'light' ? 'dark' : 'light'));
-  }, []);
-
   const mergedMantineTheme = useMemo(() => {
     return createTheme({
       ...DEFAULT_MANTINE_THEME,
@@ -107,14 +113,12 @@ export function FdeProvider({
   }
 
   return (
-    <MantineProvider theme={mergedMantineTheme}>
-      <ThemeProvider initialMode={mode} theme={theme}>
+    <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
+      <ThemeProvider mode={mode} theme={theme}>
         <FdeProviderInner
           fileSystem={fileSystem}
           isReady={isReady}
           error={error}
-          setMode={setMode}
-          toggleTheme={toggleTheme}
         >
           {children}
         </FdeProviderInner>

@@ -11,7 +11,7 @@ import type {
 const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['en', 'es'];
 const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
-const persistedMode = (() => {
+export const getPersistedThemeMode = (): ThemeMode | null => {
   try {
     const newKey = localStorage.getItem('fde-desktop:settings');
     const legacyKey = localStorage.getItem('fran-desktop:settings');
@@ -20,7 +20,9 @@ const persistedMode = (() => {
   } catch {
     return null;
   }
-})();
+};
+
+const persistedMode = getPersistedThemeMode();
 
 const detectBrowserLanguage = (): SupportedLanguage => {
   if (typeof navigator === 'undefined' || !navigator.language) {

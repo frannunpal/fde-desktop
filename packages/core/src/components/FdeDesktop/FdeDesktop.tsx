@@ -230,8 +230,6 @@ function FdeDesktopInner({
   children,
   isReady,
   error,
-  setMode,
-  toggleTheme,
   defaultWallpaper,
   initialApp,
   prefetchLoaders,
@@ -239,13 +237,13 @@ function FdeDesktopInner({
   children?: React.ReactNode;
   isReady: boolean;
   error: Error | null;
-  setMode: (mode: ThemeMode) => void;
-  toggleTheme: () => void;
   defaultWallpaper?: string;
   initialApp?: string;
   prefetchLoaders?: Array<{ id: string; loader: () => Promise<unknown> }>;
 }): React.ReactElement {
   const themeValue = useTheme();
+  const setThemeMode = useSettingsStore(state => state.setThemeMode);
+  const toggleTheme = useSettingsStore(state => state.toggleTheme);
 
   const contextValue = useMemo(
     () => ({
@@ -253,10 +251,10 @@ function FdeDesktopInner({
       isReady,
       error,
       theme: themeValue,
-      setThemeMode: setMode,
+      setThemeMode,
       toggleTheme,
     }),
-    [isReady, error, themeValue, setMode, toggleTheme],
+    [isReady, error, themeValue, setThemeMode, toggleTheme],
   );
 
   if (children) {
@@ -286,7 +284,7 @@ export function FdeDesktop({
   theme,
   mantineTheme,
   fileSystem,
-  initialMode = 'light',
+  initialMode,
   customApps,
   onError,
   defaultWallpaper,
@@ -295,7 +293,11 @@ export function FdeDesktop({
 }: FdeDesktopProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const [mode, setMode] = useState<ThemeMode>(initialMode);
+  // Subscribe to settingsStore for mode so toggles from Taskbar propagate immediately
+  const storeMode = useSettingsStore(state => state.theme.mode);
+  // initialMode prop overrides store only on first render; after that store is authoritative
+  const [modeOverride] = useState<ThemeMode | undefined>(initialMode);
+  const mode: ThemeMode = modeOverride ?? storeMode;
 
   useEffect(() => {
     let mounted = true;
@@ -336,10 +338,6 @@ export function FdeDesktop({
     };
   }, [fileSystem, customApps, onError]);
 
-  const toggleTheme = useCallback((): void => {
-    setMode(current => (current === 'light' ? 'dark' : 'light'));
-  }, []);
-
   const mergedMantineTheme = useMemo(() => {
     return createTheme({
       ...DEFAULT_MANTINE_THEME,
@@ -356,13 +354,11 @@ export function FdeDesktop({
   }
 
   return (
-    <MantineProvider theme={mergedMantineTheme}>
-      <ThemeProvider initialMode={mode} theme={theme}>
+    <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
+      <ThemeProvider mode={mode} theme={theme}>
         <FdeDesktopInner
           isReady={isReady}
           error={error}
-          setMode={setMode}
-          toggleTheme={toggleTheme}
           defaultWallpaper={defaultWallpaper}
           initialApp={initialApp}
           prefetchLoaders={prefetchLoaders}

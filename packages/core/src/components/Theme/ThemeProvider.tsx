@@ -12,16 +12,26 @@ import { DEFAULT_FDE_THEME } from './defaultTheme';
 export interface ThemeProviderProps {
   children: React.ReactNode;
   initialMode?: ThemeMode;
+  /** External mode override - when provided, syncs internal state with this value */
+  mode?: ThemeMode;
   theme?: PartialFdeTheme;
 }
 
 export function ThemeProvider({
   children,
   initialMode = 'light',
+  mode: externalMode,
   theme,
 }: ThemeProviderProps): React.ReactElement {
-  const [mode, setMode] = useState<ThemeMode>(initialMode);
+  const [mode, setMode] = useState<ThemeMode>(externalMode ?? initialMode);
   const customColorsRef = useRef<CustomThemeColors | null>(null);
+
+  // Sync with external mode when it changes (e.g., from settingsStore)
+  useEffect(() => {
+    if (externalMode !== undefined && externalMode !== mode) {
+      setMode(externalMode);
+    }
+  }, [externalMode, mode]);
 
   const toggle = useCallback((): void => {
     setMode(current => (current === 'light' ? 'dark' : 'light'));

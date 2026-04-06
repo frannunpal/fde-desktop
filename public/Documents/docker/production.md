@@ -32,7 +32,7 @@ Production uses the **same architecture as development** (nginx + supervisord + 
 │      └── Rebuilds user apps when ./apps/* changes               │
 │                                                                 │
 │  NO source code in container                                    │
-│  Server: bun build ./src/Server/index.ts --outdir dist-server │
+│  Server: bun build ./packages/core/src/server/index.ts --outdir dist-server │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -41,7 +41,7 @@ Production uses the **same architecture as development** (nginx + supervisord + 
 | Aspect       | Development                    | Production                       |
 | ------------ | ------------------------------ | -------------------------------- |
 | nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
-| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| API Server   | `packages/core/src/server/index.ts` (source) | `dist-server/index.js` (bundled) |
 | Vite process | Yes                            | No                               |
 | Source code  | Bind mounted                   | Not included                     |
 | Storybook    | Not included                   | Included                         |
@@ -133,7 +133,7 @@ server {
 
 ```bash
 # Built during docker build:
-bun build ./src/Server/index.ts --outdir ./dist-server --target=bun
+bun build ./packages/core/src/server/index.ts --outdir ./dist-server --target=bun
 
 # Run in production:
 bun run /app/dist-server/index.js
@@ -314,7 +314,7 @@ Production image does NOT include source code:
 ```dockerfile
 # Build stage - compiles everything
 RUN bun run build
-RUN bun build ./src/Server/index.ts --outdir ./dist-server --target=bun
+RUN bun build ./packages/core/src/server/index.ts --outdir ./dist-server --target=bun
 
 # Production stage - copies only artifacts
 COPY --from=build /app/dist /usr/share/nginx/html

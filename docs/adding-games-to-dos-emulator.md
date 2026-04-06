@@ -78,9 +78,10 @@ registerAppFileHandler({
 
 ### Step 5: Add a Desktop Icon (Optional)
 
-To add a desktop icon for quick access, edit `src/Shared/Constants/apps.ts`:
+To add a desktop icon for quick access, add the app entry to `packages/core/src/constants/extraApps.ts` (for bundled apps) or directly in `src/Presentation/Components/Window/AppRegistry.tsx` (for example app):
 
 ```typescript
+// In extraApps.ts or AppRegistry.tsx
 {
   id: 'your-game',
   name: 'Your Game',
@@ -145,29 +146,15 @@ Let's add "SimCity 2000" as an example:
    }
    ```
 
-3. **Add desktop icon** (optional):
-
-   ```typescript
-   // src/Shared/Constants/apps.ts
-   {
-     id: 'simcity2000',
-     name: 'SimCity 2000',
-     icon: '🏙️',
-     fcIcon: 'FcCity',
-     autoLoad: { url: `${import.meta.env.BASE_URL}Games/simcity2000.jsdos`, name: 'SimCity 2000' },
-   },
-   ```
-
-4. **Register in AppRegistry** (if adding desktop icon):
+3. **Register in AppRegistry** (if adding a desktop icon with auto-load):
 
    ```typescript
    // src/Presentation/Components/Window/AppRegistry.tsx
-   import DosEmulatorApp from '@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp';
-
-   // Add to registry:
    'simcity2000': {
-     component: DosEmulatorApp,
-     // No buildMenuBar needed - DOS emulator uses inline controls
+     loader: () => import('@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp'),
+     isLazy: true,
+     appName: 'SimCity 2000',
+     // autoLoad is passed via contentData when opening the app, or via AppEntry in extraApps.ts
    },
    ```
 

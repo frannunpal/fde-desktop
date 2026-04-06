@@ -2,43 +2,111 @@
 
 Want to add your own application to the desktop? Great, it's easier than you think. This document walks you through creating a new app step by step.
 
-## The Complete Flow
+## Two Contexts
 
-Creating an app has four steps:
+There are two ways to create apps, depending on where you're working:
 
-1. **Register the app** in `src/Shared/Constants/apps.ts`
-2. **Create the component** in `src/Presentation/Components/Apps/` using `WindowContentProps`
-3. **Register in AppRegistry** to connect your component and menu bar
-4. **(Optional but recommended) Add tests and stories**
+| Context | When to use |
+| ------- | ----------- |
+| **External project** (npm package consumer) | You installed `@fde-desktop/fde-core` in your own project |
+| **Monorepo contributor** (working inside this repo) | You're adding an app to the `src/` example app |
 
-Let's see each in detail.
+The component API is identical in both cases — the only difference is **where you register the app** and **what you import**.
 
-## Step 1: Register the App
+## External Project (npm package consumer)
 
-Open `src/Shared/Constants/apps.ts` and add your app to the `APPS` array. Each entry looks like this:
+If you installed `@fde-desktop/fde-core` in your own project, here's the complete flow:
 
-```typescript
-{
-  id: 'my-app',              // Unique ID
-  name: 'My App',           // Display name
-  icon: '🎮',               // Emoji icon (used as fallback)
-  fcIcon: 'FcGamepad',      // react-icons/fc icon name
-  defaultWidth: 800,        // Default window width (uses DEFAULT_WINDOW_DIMENSIONS)
-  defaultHeight: 600,       // Default window height
-  minWidth: 640,            // Minimum width
-  minHeight: 480,           // Minimum height
-  canMaximize: true,        // Whether it can be maximized (defaults to true)
-  hasContextMenu: false,    // Whether desktop icon has context menu (for Files app)
+### 1. Create your app component
+
+```tsx
+// src/MyApp.tsx
+import { type FC, useEffect } from 'react';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+
+const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
+  useEffect(() => {
+    notifyReady?.({});
+  }, [win, notifyReady]);
+
+  return (
+    <div>
+      <h1>Hello from My App!</h1>
+    </div>
+  );
+};
+
+export default MyApp;
+```
+
+### 2. Register and use it with FdeDesktop
+
+```tsx
+// src/App.tsx
+import { FdeDesktop, type AppRegistryEntry } from '@fde-desktop/fde-core';
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+
+const myApps: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    loader: () => import('./MyApp'),  // lazy-loaded
+    appName: 'My App',
+    isLazy: true,
+    // Optional window metadata:
+    defaultWidth: 800,
+    defaultHeight: 600,
+    fcIcon: 'FcFolder',    // react-icons/fc icon name
+  },
+};
+
+function App() {
+  return (
+    <FdeDesktop
+      customApps={myApps}
+      initialApp="my-app"       // open on start (optional)
+    />
+  );
 }
 ```
 
-Most apps use `DEFAULT_WINDOW_DIMENSIONS` which provides sensible defaults (800x600, min 640x480).
+That's it. Core apps (Files, Settings, Notepad, etc.) load automatically. Your app is merged into the registry.
 
-### Where to Find Icons
+### 3. Make it openable from code
 
-The `fcIcon` icons come from `react-icons/fc`. You have hundreds of them. Find one you like at [react-icons](https://react-icons.github.io/react-icons/icons/fc/).
+```tsx
+import { useOpenApp } from '@fde-desktop/fde-core';
 
-## Step 2: Create the Component
+function SomeButton() {
+  const openApp = useOpenApp();
+  return (
+    <button onClick={() => openApp('my-app', { contentData: { value: 42 } })}>
+      Open My App
+    </button>
+  );
+}
+```
+
+See [npm-package.md](./npm-package.md) for the full API reference.
+
+---
+
+## Monorepo Contributor (example app in `src/`)
+
+The steps below are for adding an app to the `src/` example app inside this repository.
+
+### The Complete Flow
+
+Creating an app has three steps:
+
+1. **Create the component** in `src/Presentation/Components/Apps/` using `WindowContentProps`
+2. **Register in AppRegistry** to connect your component and menu bar
+3. **(Optional but recommended) Add tests and stories**
+
+Let's see each in detail.
+
+> **Note on app metadata**: Window dimensions, icons, and display names can be set directly in the `AppRegistryEntry` object in `AppRegistry.tsx`. No separate metadata file is needed for example-app apps.
+
+## Step 1: Create the Component
 
 Create a new folder in `src/Presentation/Components/Apps/`. For example, for an app called "MyApp":
 
@@ -56,7 +124,7 @@ src/Presentation/Components/Apps/MyApp/
 ```tsx
 // src/Presentation/Components/Apps/MyApp/MyApp.tsx
 import { type FC, useEffect, useState } from 'react';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 import classes from './MyApp.module.css';
 
 const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
@@ -106,7 +174,7 @@ const MyApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
 };
 ```
 
-## Step 3: Register in AppRegistry
+## Step 2: Register in AppRegistry
 
 After creating your component, register it in `src/Presentation/Components/Window/AppRegistry.tsx`:
 
@@ -157,7 +225,7 @@ const registry: Record<string, AppRegistryEntry> = {
 
 If your app needs a menu bar, see the next section.
 
-## Step 4: (Optional) Tests
+## Step 3: (Optional) Tests
 
 If you want your app to have tests, here's a template:
 

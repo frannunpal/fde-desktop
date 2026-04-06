@@ -33,6 +33,18 @@ export interface AppRegistryEntry {
   MenuBarComponent?: MenuBarComponent;
   isLazy?: boolean;
   appName?: string;
+  // Window behavior props (same as AppEntry)
+  singleWindow?: boolean;
+  defaultWidth?: number;
+  defaultHeight?: number;
+  minWidth?: number | false;
+  minHeight?: number | false;
+  canMaximize?: boolean;
+  alwaysOnTop?: boolean;
+  icon?: string;
+  fcIcon?: string;
+  iconUrl?: string;
+  iconColor?: string;
 }
 
 // --- Runtime registry ---
@@ -85,6 +97,10 @@ export function isLazyApp(content: string): boolean {
 
 export function getAppName(content: string): string | undefined {
   return _registry?.[content]?.appName;
+}
+
+export function getRegistryEntry(content: string): AppRegistryEntry | undefined {
+  return _registry?.[content];
 }
 
 export function registerComponents(entries: Record<string, AppRegistryEntry>): void {

@@ -22,7 +22,7 @@ Development uses the **same architecture as production** (nginx + supervisord + 
 │  │   └── /api/* → proxy to localhost:3001                      │
 │  │                                                              │
 │  ├── api (port 3001)                                           │
-│  │   └── bun run /app/src/Server/index.ts (source code!)      │
+│  │   └── bun run /app/packages/core/src/server/index.ts (source code!)      │
 │  │                                                              │
 │  ├── watcher                                                   │
 │  │   └── Rebuilds apps when ./apps/* changes                    │
@@ -40,7 +40,7 @@ Development uses the **same architecture as production** (nginx + supervisord + 
 | Aspect       | Development                    | Production                       |
 | ------------ | ------------------------------ | -------------------------------- |
 | nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
-| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| API Server   | `packages/core/src/server/index.ts` (source) | `dist-server/index.js` (bundled) |
 | Vite process | Yes                            | No                               |
 | Source code  | Bind mounted                   | Not included                     |
 | Storybook    | Not included                   | Included                         |
@@ -162,7 +162,7 @@ window.__FDE_API__?.showNotification({
 docker compose exec dev bun run test
 
 # Specific test file
-docker compose exec dev bun run test:unit src/Shared/Utils/getRuntime.test.ts
+docker compose exec dev bun run test:unit packages/core/tests/utils/getRuntime.test.ts
 
 # Watch mode
 docker compose exec dev bun run test --watch

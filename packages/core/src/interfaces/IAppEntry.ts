@@ -13,5 +13,5 @@ export interface AppEntry {
   alwaysOnTop?: boolean;
   autoLoad?: { url: string; name?: string };
   hasContextMenu?: boolean;
-  multipleWindow?: boolean;
+  singleWindow?: boolean;
 }

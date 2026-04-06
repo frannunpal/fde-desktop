@@ -168,7 +168,7 @@ RUN echo ">>> [build] Building apps..." && \
     VERBOSE=true bun run docker/apps-builder.ts
 
 # Build server bundle (JavaScript, not source code)
-# This allows production to run without exposing src/Server/
+# This allows production to run without exposing packages/core/src/server/
 RUN echo ">>> [build] Bundling server..." && \
     bun build ./packages/core/src/server/index.ts --outdir ./dist-server --target=bun
 
@@ -208,7 +208,7 @@ RUN mkdir -p /tmp/vite-prewarm && \
     rm -rf /tmp/vite-prewarm
 
 # Copy server bundle (compiled JavaScript, not source)
-# This prevents exposing src/Server in production
+# This prevents exposing packages/core/src/server in production
 COPY --from=build --chown=bun:bun /app/dist-server/ /app/dist-server/
 
 # Copy apps source for apps watcher (user-developed apps)

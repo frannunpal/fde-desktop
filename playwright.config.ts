@@ -36,6 +36,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent tests
       },
     },
     {
@@ -47,6 +48,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent tests
       },
     },
     {
@@ -58,6 +60,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent tests
       },
     },
     {
@@ -65,25 +68,16 @@ export default defineConfig({
       testMatch: '**/*.visual.spec.ts',
       testDir: './tests/visual',
       fullyParallel: true,
-      workers: 4,
+      workers: 2,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent visual snapshots
         launchOptions: {
           args: ['--font-render-hinting=none', '--disable-lcd-text'],
         },
-      },
-    },
-    {
-      name: 'chromium-docker',
-      testMatch: '**/*.docker.spec.ts',
-      testDir: './tests/docker',
-      timeout: 120000,
-      fullyParallel: true,
-      workers: 4,
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
+        video: 'retain-on-failure',
+        trace: 'retain-on-failure',
       },
     },
   ],
