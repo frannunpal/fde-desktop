@@ -27,7 +27,8 @@ type FsManifestWithSha = {
 
 export const fetchFsManifest = async (): Promise<FsManifestWithSha | null> => {
   const response = await fetch(resolveUrl('fs-manifest.json'));
-  return response.ok ? ((await response.json()) as FsManifestWithSha) : null;
+  const isJson = response.headers.get('content-type')?.includes('application/json');
+  return response.ok && isJson ? ((await response.json()) as FsManifestWithSha) : null;
 };
 import {
   ICON_COLUMN_WIDTH,
