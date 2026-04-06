@@ -14,7 +14,7 @@ const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 export const getPersistedThemeMode = (): ThemeMode | null => {
   try {
     const newKey = localStorage.getItem('fde-desktop:settings');
-    const legacyKey = localStorage.getItem('fde-desktop:settings');
+    const legacyKey = localStorage.getItem('fran-desktop:settings');
     const stored = newKey ?? legacyKey;
     return (JSON.parse(stored ?? '{}')?.state?.theme?.mode ?? null) as ThemeMode | null;
   } catch {
@@ -38,7 +38,7 @@ const detectBrowserLanguage = (): SupportedLanguage => {
 const persistedLanguage = (() => {
   try {
     const newKey = localStorage.getItem('fde-desktop:settings');
-    const legacyKey = localStorage.getItem('fde-desktop:settings');
+    const legacyKey = localStorage.getItem('fran-desktop:settings');
     const storedState = JSON.parse(newKey ?? legacyKey ?? '{}')?.state?.language;
     if (storedState && SUPPORTED_LANGUAGES.includes(storedState)) {
       return storedState as SupportedLanguage;
