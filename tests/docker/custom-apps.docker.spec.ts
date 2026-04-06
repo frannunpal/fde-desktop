@@ -28,8 +28,9 @@ async function typeCommand(page: Page, command: string): Promise<void> {
 }
 
 function stripAnsi(str: string): string {
-  // eslint-disable-next-line no-control-regex
-  return str.replace(/\x1b\[[0-9;]*m/g, '').replace(/\x1b\][^\x07]*\x07/g, '');
+  const ansiColorPattern = new RegExp('\x1b' + '\\[[0-9;]*m', 'g');
+  const ansiOscPattern = new RegExp('\x1b' + '\\][^\x07]*\x07', 'g');
+  return str.replace(ansiColorPattern, '').replace(ansiOscPattern, '');
 }
 
 async function waitForOutput(page: Page, text: string, timeout = 90000): Promise<void> {

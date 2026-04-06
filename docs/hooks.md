@@ -20,7 +20,7 @@ openApp('notepad', { contentData: { initialText: 'Hello!' } });
 
 Looks up the app in the `APPS` registry, generates a random position for the window, and calls `openWindow` on the store.
 
-**Location**: `src/Presentation/Hooks/useOpenApp.ts`
+**Location**: `packages/core/src/hooks/useOpenApp.ts`
 
 ---
 
@@ -34,7 +34,7 @@ const time = useClock(); // "14:35"
 
 Useful for showing the clock in the taskbar.
 
-**Location**: `src/Presentation/Hooks/useClock.ts`
+**Location**: `packages/core/src/hooks/useClock.ts`
 
 ---
 
@@ -48,7 +48,7 @@ const { theme, toggleTheme, setThemeMode } = useSystemTheme();
 
 Listens to the browser's `prefers-color-scheme` event. If the user manually changes the theme, it saves that preference and stops following the system.
 
-**Location**: `src/Presentation/Hooks/useSystemTheme.ts`
+**Location**: `packages/core/src/hooks/useSystemTheme.ts`
 
 ---
 
@@ -68,7 +68,7 @@ dismiss(id);
 
 Notifications appear somewhere in the UI and can be closed manually or automatically.
 
-**Location**: `src/Presentation/Hooks/useNotifications.ts`
+**Location**: `packages/core/src/hooks/useNotifications.ts`
 
 ---
 
@@ -81,7 +81,7 @@ const IconComponent = useFcIcon('FcHome');
 // Returns the component, use it like: <IconComponent size={24} />
 ```
 
-**Location**: `src/Presentation/Hooks/useFcIcon.ts`
+**Location**: `packages/core/src/hooks/useFcIcon.ts`
 
 ---
 
@@ -110,7 +110,7 @@ const handleRightClick = (e: MouseEvent) => {
 };
 ```
 
-**Location**: `src/Presentation/Hooks/useContextMenu.ts`
+**Location**: `packages/core/src/hooks/useContextMenu.ts`
 
 ---
 
@@ -122,7 +122,7 @@ Checks for app updates by comparing the current version with the one stored in l
 useAppUpdate(); // Used in the root component, doesn't return anything useful
 ```
 
-**Location**: `src/Presentation/Hooks/useAppUpdate.ts`
+**Location**: `packages/core/src/hooks/useAppUpdate.ts`
 
 ---
 
@@ -142,7 +142,7 @@ const text = await download('https://example.com/file.txt');
 
 Useful for downloading version.json or other resources with progress tracking.
 
-**Location**: `src/Presentation/Hooks/useDownload.ts`
+**Location**: `packages/core/src/hooks/useDownload.ts`
 
 ---
 
@@ -159,7 +159,7 @@ import { FONT_STACKS, GOOGLE_FONTS_HREF } from '@/Shared/Constants/Fonts';
 
 Used in the root component to apply user-selected fonts globally.
 
-**Location**: `src/Presentation/Hooks/useApplyFont.ts`
+**Location**: `packages/core/src/hooks/useApplyFont.ts`
 
 ---
 
@@ -177,7 +177,7 @@ useLanguageSync(); // No return value, applies side effects
 2. Syncs i18next's language with the store
 3. Saves language to localStorage (`fde-desktop:language`) for persistence
 
-**Location**: `src/Presentation/Hooks/useLanguageSync.ts`
+**Location**: `packages/core/src/hooks/useLanguageSync.ts`
 
 ---
 
@@ -194,7 +194,7 @@ const appName = useAppName(undefined); // Returns empty string
 
 The hook maps app IDs to translation keys internally and handles unknown IDs gracefully.
 
-**Location**: `src/Presentation/Hooks/useAppName.ts`
+**Location**: `packages/core/src/hooks/useAppName.ts`
 
 ---
 
@@ -216,7 +216,7 @@ const { isDirty, takeSnapshot, reset } = useIsDirty({
 - **takeSnapshot()**: Save current state as the clean baseline
 - **reset()**: Clear dirty flag without changing the snapshot
 
-**Location**: `src/Presentation/Hooks/useIsDirty.ts`
+**Location**: `packages/core/src/hooks/useIsDirty.ts`
 
 ---
 
@@ -234,7 +234,7 @@ const iconElement = useFiIconElement('FiHome', { size: 24 });
 
 Also exports `useFcIcon`, `useFcIconElement`, `useVscIcon`, `useVscIconElement` from the same module.
 
-**Location**: `src/Presentation/Hooks/useDynamicIcon.ts` (re-exported from `useFcIcon.ts`)
+**Location**: `packages/core/src/hooks/useDynamicIcon.ts` (re-exported from `useFcIcon.ts`)
 
 ---
 
@@ -249,7 +249,7 @@ It's a Context Provider that stores the position of taskbar buttons. This enable
 </WindowButtonRegistryProvider>
 ```
 
-**Location**: `src/Presentation/Hooks/useWindowButtonRegistry.tsx`
+**Location**: `packages/core/src/hooks/useWindowButtonRegistry.tsx`
 
 ---
 
@@ -268,7 +268,7 @@ Handles blob URL lifecycle automatically — creates the blob URL on mount and r
 
 Used by `ImageViewerApp`, `PdfApp`, and any component that displays files stored in IndexedDB.
 
-**Location**: `src/Presentation/Hooks/useResolvedUrl.ts`
+**Location**: `packages/core/src/hooks/useResolvedUrl.ts`
 
 ---
 
@@ -284,7 +284,7 @@ const iconElement = useVscIconElement('VscFile', { size: 24 });
 // Returns the already rendered element
 ```
 
-**Location**: `src/Presentation/Hooks/useDynamicIcon.ts` (re-exported from `useFcIcon.ts`)
+**Location**: `packages/core/src/hooks/useDynamicIcon.ts` (re-exported from `useFcIcon.ts`)
 
 ---
 
@@ -302,7 +302,7 @@ const folderName = useFolderName(folder);
 
 Uses i18n to translate predefined folder names while preserving custom folder names as-is. The hook checks `folder.isPredefined` and looks up the translation key from `FOLDER_ID_TO_TRANSLATION_KEY`.
 
-**Location**: `src/Presentation/Hooks/useFolderName.ts`
+**Location**: `packages/core/src/hooks/useFolderName.ts`
 
 ---
 
@@ -321,7 +321,7 @@ const { menuRef, menuHeight } = useTaskbarHeight(opened);
 
 Uses `useLayoutEffect` to measure after the menu renders. Useful for positioning context menus dynamically based on their content.
 
-**Location**: `src/Presentation/Hooks/useTaskbarHeight.ts`
+**Location**: `packages/core/src/hooks/useTaskbarHeight.ts`
 
 ---
 
@@ -338,7 +338,7 @@ const filteredFolders = useSearchFilter(folders, searchQuery, folder => folder.n
 - Case-insensitive matching
 - Memoized for performance
 
-**Location**: `src/Presentation/Hooks/useSearchFilter.ts`
+**Location**: `packages/core/src/hooks/useSearchFilter.ts`
 
 ---
 
@@ -366,7 +366,7 @@ collapseAll();
 
 Returns a Set of expanded item IDs and functions to manipulate it. Used by the Launcher to manage folder expansion state.
 
-**Location**: `src/Presentation/Hooks/useCollapsible.ts`
+**Location**: `packages/core/src/hooks/useCollapsible.ts`
 
 ---
 
@@ -407,7 +407,7 @@ const { activeItem, overTarget } = useDragDropState();
 
 - `snapCenterToCursor`: Centers the drag overlay on the cursor position for better UX
 
-**Location**: `src/Presentation/Hooks/useDragDrop/`
+**Location**: `packages/core/src/hooks/useDragDrop/`
 
 ---
 
@@ -426,7 +426,7 @@ if (api) {
 
 Returns `null` if the API hasn't been initialized (non-Docker environments).
 
-**Location**: `src/Presentation/Hooks/useFdeApi.ts`
+**Location**: `packages/core/src/hooks/useFdeApi.ts`
 
 ---
 
@@ -440,7 +440,7 @@ const { dosInstance, createDos } = useJsDos();
 
 Used by `DosEmulatorApp` to manage DOS games.
 
-**Location**: `src/Presentation/Hooks/useJsDos.ts`
+**Location**: `packages/core/src/hooks/useJsDos.ts`
 
 ---
 
@@ -459,7 +459,7 @@ if (shouldShowWarning) {
 
 Used for responsive layouts and mobile warnings.
 
-**Location**: `src/Presentation/Hooks/useDeviceDetection.ts`
+**Location**: `packages/core/src/hooks/useDeviceDetection.ts`
 
 ---
 
@@ -473,7 +473,7 @@ const { defaultWidth, defaultHeight, minWidth, minHeight } = useAdaptiveDimensio
 
 Used by windows to get appropriate sizes for different devices.
 
-**Location**: `src/Presentation/Hooks/useAdaptiveDimensions.ts`
+**Location**: `packages/core/src/hooks/useAdaptiveDimensions.ts`
 
 ---
 
@@ -485,7 +485,7 @@ Manages the taskbar button right-click context menu (minimize, maximize, restore
 const { opened, position, open, close } = useTaskbarContextMenu();
 ```
 
-**Location**: `src/Presentation/Hooks/useTaskbarContextMenu.ts`
+**Location**: `packages/core/src/hooks/useTaskbarContextMenu.ts`
 
 ---
 
@@ -499,7 +499,7 @@ const { downloadedFonts, downloadFont, isDownloading } = useFontDownload();
 
 Used by Settings app to download custom fonts.
 
-**Location**: `src/Presentation/Hooks/useFontDownload.ts`
+**Location**: `packages/core/src/hooks/useFontDownload.ts`
 
 ---
 
@@ -513,7 +513,7 @@ const duration = useAnimationDuration(); // Returns milliseconds
 
 Respects `prefers-reduced-motion` media query.
 
-**Location**: `src/Presentation/Hooks/useAnimationDuration.ts`
+**Location**: `packages/core/src/hooks/useAnimationDuration.ts`
 
 ---
 
@@ -529,7 +529,7 @@ useCustomAppHMR();
 
 Used internally by `CustomAppLoader` to handle custom app hot reloading.
 
-**Location**: `src/Shared/Hooks/useCustomAppHMR.ts`
+**Location**: `packages/core/src/hooks/useCustomAppHMR.ts`
 
 ---
 
@@ -543,7 +543,7 @@ const { buildMenuStructure, handleMenuAction } = useMenuBarUtils();
 
 Used by apps with complex menu structures.
 
-**Location**: `src/Shared/Hooks/useMenuBarUtils.ts`
+**Location**: `packages/core/src/hooks/useMenuBarUtils.ts`
 
 ---
 
@@ -557,7 +557,7 @@ const duration = useAnimationDuration(); // Returns milliseconds
 
 Respects `prefers-reduced-motion` media query.
 
-**Location**: `src/Presentation/Hooks/useAnimationDuration.ts`
+**Location**: `packages/core/src/hooks/useAnimationDuration.ts`
 
 ---
 
@@ -599,7 +599,7 @@ function MyComponent() {
 
 If you need to create a new hook:
 
-1. Create the file in `src/Presentation/Hooks/myNewHook.ts`
+1. Create the file in `packages/core/src/hooks/myNewHook.ts`
 2. Follow project conventions:
    - Name with `use` prefix (required in React)
    - Export the function directly
@@ -607,7 +607,7 @@ If you need to create a new hook:
 3. Document what it does in a comment (even if brief)
 
 ```typescript
-// src/Presentation/Hooks/useMyNewHook.ts
+// packages/core/src/hooks/useMyNewHook.ts
 import { useState, useCallback } from 'react';
 
 export function useMyNewHook() {
@@ -642,7 +642,7 @@ const {
 } = useSettingsStore();
 ```
 
-**Location**: `src/Presentation/Store/settingsStore.ts`
+**Location**: `packages/core/src/stores/settingsStore.ts`
 
 ### useAppTempMemoryStore
 
@@ -661,7 +661,7 @@ const snapshot = getSnapshot('my-app');
 clearSnapshot('my-app');
 ```
 
-**Location**: `src/Presentation/Store/AppTempMemory.ts`
+**Location**: `packages/core/src/stores/AppTempMemory.ts`
 
 ### useDesktopStore
 
@@ -671,7 +671,7 @@ Main store for desktop state: windows, icons, file system, clipboard, context me
 const { windows, openWindow, closeWindow, fsNodes, createFile } = useDesktopStore();
 ```
 
-**Location**: `src/Presentation/Store/desktopStore.ts`
+**Location**: `packages/core/src/stores/desktopStore.ts`
 
 ---
 

@@ -202,6 +202,7 @@ export default defineConfig({
       '@infrastructure': resolve(__dirname, 'src/Infrastructure'),
       '@presentation': resolve(__dirname, 'src/Presentation'),
       '@shared': resolve(__dirname, 'src/Shared'),
+      '@fde-desktop/fde-core': resolve(__dirname, 'packages/core/src/index.ts'),
     },
   },
 });

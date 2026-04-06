@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(ts|tsx)'],
+  stories: ['../src/**/*.stories.@(ts|tsx)', '../packages/core/**/*.stories.@(ts|tsx)'],
   addons: [],
   framework: {
     name: '@storybook/react-vite',
@@ -23,6 +23,7 @@ const config: StorybookConfig = {
       '@infrastructure': resolve(__dirname, '../src/Infrastructure'),
       '@presentation': resolve(__dirname, '../src/Presentation'),
       '@shared': resolve(__dirname, '../src/Shared'),
+      '@fde-desktop/fde-core': resolve(__dirname, '../packages/core/src/index.ts'),
     };
     // When building for GitHub Pages, storybook lives at /fde-desktop/storybook/
     if (process.env.NODE_ENV === 'production') {

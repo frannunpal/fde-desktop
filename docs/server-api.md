@@ -177,7 +177,7 @@ ws.onmessage = (event) => {
 
 ## Server Implementation
 
-Located in `src/Server/`:
+Located in `packages/core/src/server/`:
 
 ```
 Server/
@@ -208,7 +208,7 @@ Server/
 The frontend detects Docker mode via `window.__FDE_IN_DOCKER__`:
 
 ```typescript
-// src/Shared/Utils/getRuntime.ts
+// packages/core/src/utils/getRuntime.ts
 export function getRuntime(): 'browser' | 'docker' | 'electron' {
   if (typeof window === 'undefined') return 'browser';
   if ((window as any).__FDE_IN_DOCKER__ === true) return 'docker';

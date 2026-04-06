@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { JsDosAdapter } from './JsDosAdapter';
-import type { DosPlayer } from '@/types/js-dos';
+import type { DosPlayer } from '@/Shared/Types/js-dos';
 
-vi.mock('@infrastructure/Loaders/jsDosLoader', () => ({
+vi.mock('@/Infrastructure/Loaders/jsDosLoader', () => ({
   ensureJsDosLoaded: vi.fn().mockResolvedValue(undefined),
 }));
 

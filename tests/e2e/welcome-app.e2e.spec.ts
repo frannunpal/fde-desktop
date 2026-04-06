@@ -13,7 +13,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should open Welcome app from desktop icon', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
@@ -21,7 +22,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should display correct profile information', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
@@ -32,7 +34,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should have working LinkedIn link', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
@@ -44,7 +47,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should have working GitHub link', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
@@ -56,7 +60,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should display skills section', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
@@ -68,7 +73,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should display experience section', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
@@ -80,7 +86,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should display tech stack', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');
@@ -92,7 +99,8 @@ test.describe('Welcome App E2E Tests', () => {
   });
 
   test('should display languages section', async ({ page }) => {
-    const welcomeIcon = page.locator('[aria-label="Welcome"]');
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
     await welcomeIcon.dblclick();
 
     const welcomeWindow = page.locator('[data-testid="window-welcome"]');

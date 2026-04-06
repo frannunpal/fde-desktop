@@ -4,10 +4,17 @@ export default defineConfig({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
   dts: true,
-  splitting: false,
+  splitting: true,
   sourcemap: false,
   clean: true,
-  external: ['react', 'react-dom', 'react/jsx-runtime'],
+  external: ['react', 'react-dom', 'react/jsx-runtime', 'vitest'],
+  noExternal: ['@mantine/core', '@mantine/hooks', '@mantine/dates'],
   minify: false,
   treeshake: true,
+  esbuildOptions(options) {
+    options.loader = {
+      ...options.loader,
+      '.css': 'css',
+    };
+  },
 });

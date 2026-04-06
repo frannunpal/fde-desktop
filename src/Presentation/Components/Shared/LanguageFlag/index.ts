@@ -1,2 +1,1 @@
-export { LanguageFlag } from './LanguageFlag';
-export { default } from './LanguageFlag';
+export { LanguageFlag as default, LanguageFlag } from '@fde-desktop/fde-core';

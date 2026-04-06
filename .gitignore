@@ -63,3 +63,7 @@ dist-apps/
 .env.local
 .env.*.local
 .npmrc
+
+.turbo
+packages/*/dist/
+.opencode

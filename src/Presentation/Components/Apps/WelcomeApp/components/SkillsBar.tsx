@@ -26,8 +26,7 @@ const SkillsBar: FC<SkillsBarProps> = ({ skills, title }) => {
           <motion.div
             key={skill.name}
             initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
+            animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.1 }}
             className={classes.skillItem}
           >

@@ -1,5 +1,5 @@
 import type { DosEmulatorState } from '@/Shared/Interfaces/IDosEmulator';
-import type { DosPlayer } from '@/types/js-dos';
+import type { DosPlayer } from '@/Shared/Types/js-dos';
 import { ensureJsDosLoaded } from '@infrastructure/Loaders/jsDosLoader';
 
 export interface JsDosAdapterCallbacks {

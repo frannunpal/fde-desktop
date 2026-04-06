@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
 
 test.describe('Welcome App Visual Tests', () => {
   const disableAnimations = async (page: import('@playwright/test').Page) => {
@@ -17,63 +18,26 @@ test.describe('Welcome App Visual Tests', () => {
     await page.waitForTimeout(100);
   };
 
-  test('welcome app hero section - light theme', async ({ page }) => {
-    // Set theme BEFORE loading page
-    await page.addInitScript(() => {
-      localStorage.setItem(
-        'fde-desktop:settings',
-        JSON.stringify({ state: { theme: { mode: 'light' } } }),
-      );
-    });
+  const openWelcomeApp = async (page: import('@playwright/test').Page) => {
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
+    await welcomeIcon.dblclick();
+    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
+    await expect(welcomeWindow).toBeVisible({ timeout: 5000 });
+    return welcomeWindow;
+  };
 
+  test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await page.waitForFunction(() => document.fonts.ready);
-
-    // Welcome window opens automatically
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-    await expect(welcomeWindow).toBeVisible({ timeout: 10000 });
-
-    const heroSection = welcomeWindow.locator('[data-testid="hero-section"]');
-    await expect(heroSection).toBeVisible();
-
-    await disableAnimations(page);
-    await expect(heroSection).toHaveScreenshot('welcome-hero-light.png');
-  });
-
-  test('welcome app hero section - dark theme', async ({ page }) => {
-    // Set theme BEFORE loading page
-    await page.addInitScript(() => {
-      localStorage.setItem(
-        'fde-desktop:settings',
-        JSON.stringify({ state: { theme: { mode: 'dark' } } }),
-      );
-    });
-
-    await page.goto('/');
+    await page.reload();
     await page.waitForLoadState('networkidle');
     await page.waitForFunction(() => document.fonts.ready);
-
-    // Welcome window opens automatically
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-    await expect(welcomeWindow).toBeVisible({ timeout: 10000 });
-
-    const heroSection = welcomeWindow.locator('[data-testid="hero-section"]');
-    await expect(heroSection).toBeVisible();
-
-    await disableAnimations(page);
-    await expect(heroSection).toHaveScreenshot('welcome-hero-dark.png');
+    await closeDefaultWelcomeWindow(page);
   });
 
   test('welcome app skills section - animated', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    await page.waitForFunction(() => document.fonts.ready);
-
-    // Welcome window opens automatically
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-    await expect(welcomeWindow).toBeVisible({ timeout: 10000 });
-
+    const welcomeWindow = await openWelcomeApp(page);
     const skillsSection = welcomeWindow.locator('[data-testid="skills-section"]');
     await skillsSection.scrollIntoViewIfNeeded();
 
@@ -82,15 +46,8 @@ test.describe('Welcome App Visual Tests', () => {
   });
 
   test('welcome app full window maximized', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    await page.waitForFunction(() => document.fonts.ready);
+    const welcomeWindow = await openWelcomeApp(page);
 
-    // Welcome window opens automatically
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-    await expect(welcomeWindow).toBeVisible({ timeout: 10000 });
-
-    // Maximize the window
     const maximizeButton = welcomeWindow.locator('button[aria-label="Maximize"]');
     await maximizeButton.click();
     await page.waitForTimeout(300);

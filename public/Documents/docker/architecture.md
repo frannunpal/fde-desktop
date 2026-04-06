@@ -165,7 +165,7 @@ command=nginx -g "daemon off;"
 priority=10
 
 [program:api]
-command=bun run /app/src/Server/index.ts
+command=bun run /app/packages/core/src/server/index.ts
 environment=PORT="3001",IN_DOCKER="true",NODE_ENV="development"
 priority=20
 
@@ -201,7 +201,7 @@ priority=30
 **Key differences:**
 | Aspect | Development | Production |
 | -------------- | ---------------------------- | ----------------------------- |
-| API command | `bun run src/Server/index.ts`| `bun run dist-server/index.js`|
+| API command | `bun run packages/core/src/server/index.ts`| `bun run dist-server/index.js`|
 | Vite process | Yes (HMR) | No |
 | Source code | Bind mounted | Not included |
 
@@ -232,7 +232,7 @@ This ensures consistency and reproducibility.
 │  │   └── /api/* → proxy to localhost:3001                      │
 │  │                                                              │
 │  ├── api (port 3001)                                            │
-│  │   └── bun run /app/src/Server/index.ts                       │
+│  │   └── bun run /app/packages/core/src/server/index.ts                       │
 │  │                                                              │
 │  ├── watcher                                                    │
 │  │   └── Rebuilds apps when ./apps/* changes                    │
@@ -277,7 +277,7 @@ This ensures consistency and reproducibility.
 │      └── Rebuilds apps when ./apps/* changes                    │
 │                                                                 │
 │  NO source code in image (only dist/ and dist-server/)         │
-│  Server bundled with: bun build ./src/Server/index.ts          │
+│  Server bundled with: bun build ./packages/core/src/server/index.ts          │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -285,7 +285,7 @@ This ensures consistency and reproducibility.
 
 | Aspect       | Development                    | Production                       |
 | ------------ | ------------------------------ | -------------------------------- |
-| API Server   | `src/Server/index.ts` (source) | `dist-server/index.js` (bundled) |
+| API Server   | `packages/core/src/server/index.ts` (source) | `dist-server/index.js` (bundled) |
 | Vite process | Yes                            | No                               |
 | Source code  | Bind mounted                   | Not included in image            |
 | Storybook    | Not included                   | Included                         |
@@ -314,7 +314,7 @@ Development also sets `window.__IS_DEV__ = true`.
 ### Detection API
 
 ```typescript
-// src/Shared/Utils/getRuntime.ts
+// packages/core/src/utils/getRuntime.ts
 type Runtime = 'browser' | 'docker' | 'electron';
 
 export function getRuntime(): Runtime {

@@ -11,6 +11,6 @@ export {
   CORE_APPS,
   CORE_APP_IDS,
   DEFAULT_WINDOW_DIMENSIONS,
-} from '@shared/Constants/coreApps';
+} from '../constants/coreApps';
 
-export type { AppEntry } from '@shared/Interfaces/IAppEntry';
+export type { AppEntry } from '../interfaces/IAppEntry';

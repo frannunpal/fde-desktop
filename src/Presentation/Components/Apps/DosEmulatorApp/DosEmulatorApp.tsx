@@ -1,12 +1,12 @@
 import { type FC, useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Slider } from '@mantine/core';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import type { FileNode } from '@fde-desktop/fde-core';
 import { useJsDos } from '@presentation/Hooks/useJsDos';
-import { useFiIconElement } from '@presentation/Hooks/useFiIcon';
-import { FilePickerModal } from '@presentation/Components/Shared/FilePickerApp/FilePickerApp';
-import AppEmptyState from '@presentation/Components/Shared/AppEmptyState/AppEmptyState';
+import { useFiIconElement } from '@fde-desktop/fde-core';
+import { FilePickerModal } from '@fde-desktop/fde-core';
+import { AppEmptyState } from '@fde-desktop/fde-core';
 import { DOS_BUNDLE_MIME_TYPES, DOS_BUNDLE_EXTENSIONS } from '@/Shared/Interfaces/IDosEmulator';
 import classes from './DosEmulatorApp.module.css';
 

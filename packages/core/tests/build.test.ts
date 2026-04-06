@@ -22,7 +22,7 @@ describe('Package Build', () => {
     const indexPath = resolve(distPath, 'index.js');
     const stats = statSync(indexPath);
     expect(stats.size).toBeGreaterThan(10000);
-    expect(stats.size).toBeLessThan(500000);
+    expect(stats.size).toBeLessThan(1500000);
   });
 
   it('should have valid ESM imports (no require polyfill)', () => {

@@ -118,7 +118,7 @@ export async function rightClickOnFilesContentAndPaste(page: Page): Promise<void
 
 export async function openContextMenuOnDesktop(page: Page): Promise<void> {
   await closeAllWelcomeWindows(page);
-  const desktop = page.locator('[data-testid="desktop-area"]');
+  const desktop = page.locator('[data-testid="desktop"]');
   await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
   await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 }

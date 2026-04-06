@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createMockWindowEntity } from './makeWindowEntity';
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
+import type { WindowEntity } from '@fde-desktop/fde-core';
 
 describe('createMockWindowEntity', () => {
   describe('default values', () => {

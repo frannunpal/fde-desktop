@@ -1,5 +1,5 @@
-import type { FileNode } from '@/Shared/Interfaces/FileNode';
-import type { FolderNode } from '@/Shared/Interfaces/FolderNode';
+import type { FileNode } from '@fde-desktop/fde-core';
+import type { FolderNode } from '@fde-desktop/fde-core';
 
 export type FileSystemNodeType = 'file' | 'folder';
 

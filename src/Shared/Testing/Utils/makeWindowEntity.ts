@@ -1,4 +1,4 @@
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
+import type { WindowEntity } from '@fde-desktop/fde-core';
 
 export const createMockWindowEntity = (overrides: Partial<WindowEntity> = {}): WindowEntity => ({
   id: 'test-window',

@@ -7,6 +7,7 @@ FROM oven/bun:1.3 AS deps
 
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY packages ./packages
 
 # Skip puppeteer browser download - not needed in Docker (uses Playwright's Chrome for prerender)
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -108,6 +109,8 @@ ENV NODE_ENV=development
 ENV APPS_PATH=/app/apps
 ENV APPS_DIST=/app/dist-apps
 ENV WORKSPACE_PATH=/app/workspace
+ENV TURBO_TELEMETRY_DISABLED=1
+ENV DO_NOT_TRACK=1
 
 CMD ["/entrypoint.sh"]
 
@@ -148,6 +151,7 @@ COPY src src
 COPY public public
 COPY apps apps
 COPY docs docs
+COPY packages packages
 COPY scripts/prerender.ts scripts/prerender.ts
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json ./
 COPY docker/apps-builder.ts docker/
@@ -164,9 +168,9 @@ RUN echo ">>> [build] Building apps..." && \
     VERBOSE=true bun run docker/apps-builder.ts
 
 # Build server bundle (JavaScript, not source code)
-# This allows production to run without exposing src/Server/
+# This allows production to run without exposing packages/core/src/server/
 RUN echo ">>> [build] Bundling server..." && \
-    bun build ./src/Server/index.ts --outdir ./dist-server --target=bun
+    bun build ./packages/core/src/server/index.ts --outdir ./dist-server --target=bun
 
 # ============================================
 # Stage 6: Production - Hybrid (Supervisord)
@@ -204,7 +208,7 @@ RUN mkdir -p /tmp/vite-prewarm && \
     rm -rf /tmp/vite-prewarm
 
 # Copy server bundle (compiled JavaScript, not source)
-# This prevents exposing src/Server in production
+# This prevents exposing packages/core/src/server in production
 COPY --from=build --chown=bun:bun /app/dist-server/ /app/dist-server/
 
 # Copy apps source for apps watcher (user-developed apps)

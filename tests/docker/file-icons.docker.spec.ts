@@ -95,7 +95,7 @@ test.describe('Docker: File Icons', () => {
     const folderName = 'icon-folder-2';
 
     // Open context menu on desktop
-    const desktop = page.locator('[data-testid="desktop-area"]');
+    const desktop = page.locator('[data-testid="desktop"]');
     await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 
@@ -142,19 +142,25 @@ test.describe('Docker: File Icons', () => {
   // FILE ICON PRESERVATION
   // ═══════════════════════════════════════════════════════════════════════
 
-  test('file created via context menu appears with correct icon', async ({ page }) => {
+  test('file created via API appears on desktop with correct icon', async ({ page }) => {
     const fileName = 'icon-file-1.txt';
 
-    // Create file via API (simpler and more reliable)
-    await createFileViaAPI(page, fileName, 'test content');
+    // Create file via API
+    const created = await createFileViaAPI(page, fileName, 'test content');
+    expect(created).toBe(true);
+
+    // Reload to ensure file appears
     await reloadAndWait(page);
 
-    // Verify file exists via API
-    const response = await page.request.get(
-      'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
-    );
-    const files = await response.json();
-    expect(files.some((f: { name: string }) => f.name === fileName)).toBe(true);
+    // Wait for file button to be visible (more reliable than waitForDesktopIconByName)
+    const fileButton = page.locator(`[role="button"][aria-label="${fileName}"]`);
+    await fileButton.waitFor({ state: 'visible', timeout: 10000 });
+
+    // Additional wait for img to render inside button
+    await page.waitForTimeout(500);
+
+    // Verify file exists on desktop
+    await expect(fileButton).toBeVisible();
   });
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -163,13 +169,19 @@ test.describe('Docker: File Icons', () => {
 
   test('different file types show different icons', async ({ page }) => {
     const fileName = 'icon-file-2.md';
-    await createFileViaAPI(page, fileName, '# Markdown File');
+    const created = await createFileViaAPI(page, fileName, '# Markdown File');
+    expect(created).toBe(true);
+
     await reloadAndWait(page);
 
-    const response = await page.request.get(
-      'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
-    );
-    const files = await response.json();
-    expect(files.some((f: { name: string }) => f.name === fileName)).toBe(true);
+    // Wait for file button to be visible
+    const fileButton = page.locator(`[role="button"][aria-label="${fileName}"]`);
+    await fileButton.waitFor({ state: 'visible', timeout: 10000 });
+
+    // Additional wait for rendering
+    await page.waitForTimeout(500);
+
+    // Verify file exists on desktop
+    await expect(fileButton).toBeVisible();
   });
 });

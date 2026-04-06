@@ -1,5 +1,8 @@
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+import './styles/variables.css';
+
 // Apps
-export * from './apps';
 
 // Components
 export * from './components';
@@ -13,8 +16,54 @@ export * from './hooks';
 // Types
 export * from './types';
 
-// Interfaces
-export * from './interfaces';
+// Interfaces (excluding types duplicated in components)
+export {
+  // Keep all except AppComponent which is also in components
+  type AppEntry,
+  type WindowContentProps,
+  type MenuBarBuilder,
+  type MenuBarComponentProps,
+  type MenuBarComponent,
+  type AppRegistration,
+  type WindowEntity,
+  type AppMenuElement,
+  type MenuItem,
+  type FileSystemNode,
+  type FileNode,
+  type FolderNode,
+  type IFileSystem,
+  type FsManifest,
+  type FsManifestFile,
+  type DesktopIconEntity,
+  type MenuPosition,
+  type CreateFolderOptions,
+  type DesktopState,
+  type NotificationItem,
+  type ClipboardState,
+  type ClipboardAction,
+  type DesktopSortMode,
+  type CustomAppState,
+  type MountedAppState,
+  type ISettingsState,
+  type CustomThemeColors,
+  type SupportedLanguage,
+  type IWindowManager,
+  type ThemeMode,
+  type Theme,
+  type WindowTheme,
+  type TaskbarTheme,
+  type DesktopTheme,
+  type FdeTheme,
+  type PartialFdeTheme,
+  type IThemeProvider,
+  type WindowProps,
+  type DesktopIconProps,
+  type DesktopContextMenuProps,
+  type LauncherProps,
+  type DesktopAreaProps,
+  type TaskbarContextMenuProps,
+  type FileIconProps,
+} from './interfaces';
 
 // Utils
 export * from './utils';
@@ -30,3 +79,8 @@ export * from './infrastructure';
 
 // i18n
 export { default as i18n } from './i18n/index';
+
+// Server utilities (for Docker deployment) - exclude bun-pty dependencies
+// Note: server exports are available via direct import from './server/exports'
+// but not re-exported here to avoid bundling bun-pty in browser contexts
+// export * from './server/exports';

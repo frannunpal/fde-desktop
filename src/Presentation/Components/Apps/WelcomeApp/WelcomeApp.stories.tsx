@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import WelcomeApp from './WelcomeApp';
-import Window from '../../Window/Window';
-import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
+import { Window } from '@fde-desktop/fde-core';
+import { WindowButtonRegistryProvider } from '@fde-desktop/fde-core';
+import { useDesktopStore } from '@fde-desktop/fde-core';
 import { useEffect } from 'react';
 import { makeWindow } from '@/Shared/Testing/Storybook';
 

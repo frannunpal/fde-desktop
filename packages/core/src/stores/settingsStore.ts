@@ -1,0 +1,104 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { DefaultThemeProvider } from '../infrastructure/adapters/DefaultThemeProvider';
+import type {
+  ISettingsState,
+  CustomThemeColors,
+  ThemeMode,
+  SupportedLanguage,
+} from '../interfaces';
+
+const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['en', 'es'];
+const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
+
+export const getPersistedThemeMode = (): ThemeMode | null => {
+  try {
+    const newKey = localStorage.getItem('fde-desktop:settings');
+    const legacyKey = localStorage.getItem('fran-desktop:settings');
+    const stored = newKey ?? legacyKey;
+    return (JSON.parse(stored ?? '{}')?.state?.theme?.mode ?? null) as ThemeMode | null;
+  } catch {
+    return null;
+  }
+};
+
+const persistedMode = getPersistedThemeMode();
+
+const detectBrowserLanguage = (): SupportedLanguage => {
+  if (typeof navigator === 'undefined' || !navigator.language) {
+    return DEFAULT_LANGUAGE;
+  }
+  const browserLang = navigator.language.split('-')[0];
+  if (SUPPORTED_LANGUAGES.includes(browserLang as SupportedLanguage)) {
+    return browserLang as SupportedLanguage;
+  }
+  return DEFAULT_LANGUAGE;
+};
+
+const persistedLanguage = (() => {
+  try {
+    const newKey = localStorage.getItem('fde-desktop:settings');
+    const legacyKey = localStorage.getItem('fran-desktop:settings');
+    const storedState = JSON.parse(newKey ?? legacyKey ?? '{}')?.state?.language;
+    if (storedState && SUPPORTED_LANGUAGES.includes(storedState)) {
+      return storedState as SupportedLanguage;
+    }
+    return detectBrowserLanguage();
+  } catch {
+    return detectBrowserLanguage();
+  }
+})();
+
+const themeProvider = new DefaultThemeProvider(persistedMode ?? 'light');
+
+export const useSettingsStore = create<ISettingsState>()(
+  persist(
+    set => ({
+      wallpaper: null as string | null,
+      wallpaperModule: 'default',
+      launcherIcon: 'FcElectronics',
+      font: 'system-ui',
+      downloadedFonts: [] as string[],
+      fontSize: 14,
+      animationDuration: 0.3,
+      theme: themeProvider.getTheme(),
+      themeSetManually: persistedMode !== null,
+      customThemeColors: null as CustomThemeColors | null,
+      language: persistedLanguage,
+
+      setWallpaper: url => set({ wallpaper: url }),
+      setWallpaperModule: module => set({ wallpaperModule: module }),
+      setLauncherIcon: icon => set({ launcherIcon: icon }),
+      setFont: font => set({ font }),
+      markFontDownloaded: fontName =>
+        set(state => ({
+          downloadedFonts: state.downloadedFonts.includes(fontName)
+            ? state.downloadedFonts
+            : [...state.downloadedFonts, fontName],
+        })),
+      setFontSize: size => set({ fontSize: size }),
+      setAnimationDuration: duration => set({ animationDuration: duration }),
+      setThemeMode: mode => {
+        themeProvider.setMode(mode);
+        set({ theme: themeProvider.getTheme(), themeSetManually: true });
+      },
+      toggleTheme: () => {
+        themeProvider.toggle();
+        set({ theme: themeProvider.getTheme(), themeSetManually: true });
+      },
+      setThemeAutomatic: () => set({ themeSetManually: false }),
+      applySystemTheme: mode => {
+        themeProvider.setMode(mode);
+        set({ theme: themeProvider.getTheme() });
+      },
+      setCustomThemeColors: colors => {
+        set({ customThemeColors: colors });
+      },
+      setLanguage: lang => set({ language: lang }),
+    }),
+    {
+      name: 'fde-desktop:settings',
+      storage: createJSONStorage(() => localStorage),
+    },
+  ),
+);

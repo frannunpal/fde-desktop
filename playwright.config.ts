@@ -3,7 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   testIgnore: [],
-
   expect: {
     toHaveScreenshot: {
       maxDiffPixelRatio: 0.05,
@@ -32,49 +31,53 @@ export default defineConfig({
       name: 'chromium-e2e',
       testMatch: '**/*.e2e.spec.ts',
       testDir: './tests/e2e',
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent tests
       },
     },
     {
       name: 'chromium-accessibility',
       testMatch: '**/*.a11y.spec.ts',
       testDir: './tests/accessibility',
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent tests
       },
     },
     {
       name: 'chromium-integration',
       testMatch: '**/*.integration.spec.ts',
       testDir: './tests/integration',
+      fullyParallel: true,
+      workers: 4,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent tests
       },
     },
     {
       name: 'chromium-visual',
       testMatch: '**/*.visual.spec.ts',
       testDir: './tests/visual',
+      fullyParallel: true,
+      workers: 2,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
+        colorScheme: 'light', // Force light mode for consistent visual snapshots
         launchOptions: {
           args: ['--font-render-hinting=none', '--disable-lcd-text'],
         },
-      },
-    },
-    {
-      name: 'chromium-docker',
-      testMatch: '**/*.docker.spec.ts',
-      testDir: './tests/docker',
-      timeout: 120000,
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
+        video: 'retain-on-failure',
+        trace: 'retain-on-failure',
       },
     },
   ],
@@ -83,6 +86,5 @@ export default defineConfig({
     command: 'bun run dev',
     url: 'http://localhost:5173',
     reuseExistingServer: true,
-    timeout: 120000,
   },
 });

@@ -245,8 +245,8 @@ Production needs a separate API server or must be built differently:
 ```dockerfile
 FROM oven/bun:1.2 AS production
 COPY --from=build /app/dist /app/dist
-COPY --from=build /app/src/Server /app/Server
-CMD ["bun", "run", "/app/Server/index.ts"]
+COPY --from=build /app/packages/core/src/server /app/server
+CMD ["bun", "run", "/app/server/index.ts"]
 ```
 
 **Option B: Deploy API server separately**

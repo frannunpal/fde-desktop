@@ -1,4 +1,4 @@
-import { getBaseUrl } from '@/Shared/Utils/getBaseUrl';
+import { getBaseUrl } from '@fde-desktop/fde-core';
 
 let loaded = false;
 let loading = false;
@@ -43,7 +43,7 @@ async function loadJsDos(): Promise<void> {
     // Then load js-dos.js
     await loadScript(`${baseUrl}js-dos/js-dos.js`);
 
-    if (typeof window.Dos === 'undefined') {
+    if (typeof (window as unknown as Record<string, unknown>).Dos === 'undefined') {
       throw new Error('js-dos loaded but window.Dos is not available');
     }
 

@@ -1,8 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
-import Window from '@presentation/Components/Window/Window';
-import { WindowButtonRegistryProvider } from '@presentation/Hooks/useWindowButtonRegistry';
-import { useDesktopStore } from '@presentation/Store/desktopStore';
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
+import { Window } from '@fde-desktop/fde-core';
+import { WindowButtonRegistryProvider } from '@fde-desktop/fde-core';
+import { useDesktopStore } from '@fde-desktop/fde-core';
+import type { WindowEntity } from '@fde-desktop/fde-core';
 import type { FSNode } from '@/Shared/Types/FileSystemTypes';
 
 export interface AppWithPickerOpenProps {
@@ -22,8 +22,7 @@ const AppWithPickerOpen = ({ win, fsNodes = [], children }: AppWithPickerOpenPro
     return () => {
       useDesktopStore.setState({ windows: [], fsNodes: [] });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [win.id]);
+  }, [win, fsNodes]);
 
   return (
     <WindowButtonRegistryProvider>

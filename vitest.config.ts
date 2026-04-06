@@ -12,7 +12,13 @@ export default defineConfig({
     globals: true,
     isolate: true,
     setupFiles: ['src/Shared/Testing/__mocks__/jsdom-setup.tsx'],
-    exclude: ['**/node_modules/**', '**/dist/**', '**/tests/**', '**/src/Server/**', 'docker/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/tests/**',
+      'docker/**',
+      'packages/core/src/server/**',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
@@ -33,6 +39,9 @@ export default defineConfig({
       '@infrastructure': resolve(__dirname, 'src/Infrastructure'),
       '@presentation': resolve(__dirname, 'src/Presentation'),
       '@shared': resolve(__dirname, 'src/Shared'),
+      '@fde-desktop/fde-core': resolve(__dirname, 'packages/core/src/index.ts'),
+      // Core aliases for internal imports
+      '@core': resolve(__dirname, 'packages/core/src'),
     },
   },
 });

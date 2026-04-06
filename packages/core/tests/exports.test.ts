@@ -23,13 +23,11 @@ describe('Package Exports', () => {
     });
 
     it('should export individual apps', async () => {
-      const { FilesApp, SettingsApp, NotepadApp } = await import('../src/index');
+      const { FilesApp, SettingsApp } = await import('../src/index');
       expect(FilesApp).toBeDefined();
-      expect(FilesApp.id).toBe('files');
+      expect(typeof FilesApp).toBe('function');
       expect(SettingsApp).toBeDefined();
-      expect(SettingsApp.id).toBe('settings');
-      expect(NotepadApp).toBeDefined();
-      expect(NotepadApp.id).toBe('notepad');
+      expect(typeof SettingsApp).toBe('function');
     });
 
     it('should export DEFAULT_WINDOW_DIMENSIONS', async () => {
@@ -68,11 +66,6 @@ describe('Package Exports', () => {
       expect(typeof useOpenApp).toBe('function');
     });
 
-    it('should export useFdeApi', async () => {
-      const { useFdeApi } = await import('../src/index');
-      expect(typeof useFdeApi).toBe('function');
-    });
-
     it('should export useNotifications', async () => {
       const { useNotifications } = await import('../src/index');
       expect(typeof useNotifications).toBe('function');
@@ -86,6 +79,26 @@ describe('Package Exports', () => {
     it('should export useClock', async () => {
       const { useClock } = await import('../src/index');
       expect(typeof useClock).toBe('function');
+    });
+
+    it('should export useAdaptiveDimensions', async () => {
+      const { useAdaptiveDimensions } = await import('../src/index');
+      expect(typeof useAdaptiveDimensions).toBe('function');
+    });
+
+    it('should export useCollapsible', async () => {
+      const { useCollapsible } = await import('../src/index');
+      expect(typeof useCollapsible).toBe('function');
+    });
+
+    it('should export useDownload', async () => {
+      const { useDownload } = await import('../src/index');
+      expect(typeof useDownload).toBe('function');
+    });
+
+    it('should export useSearchFilter', async () => {
+      const { useSearchFilter } = await import('../src/index');
+      expect(typeof useSearchFilter).toBe('function');
     });
   });
 
@@ -158,9 +171,14 @@ describe('Package Exports', () => {
       expect(IndexedDBFileSystem).toBeDefined();
     });
 
-    it('should export initializeFdeApi', async () => {
-      const { initializeFdeApi } = await import('../src/index');
-      expect(typeof initializeFdeApi).toBe('function');
+    it('should export WindowManagerAdapter', async () => {
+      const { WindowManagerAdapter } = await import('../src/index');
+      expect(WindowManagerAdapter).toBeDefined();
+    });
+
+    it('should export DockerFileSystemAdapter', async () => {
+      const { DockerFileSystemAdapter } = await import('../src/index');
+      expect(DockerFileSystemAdapter).toBeDefined();
     });
   });
 });

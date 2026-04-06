@@ -1,10 +1,10 @@
 import type { UseBoundStore, StoreApi } from 'zustand';
-import type { DesktopState } from '@/Shared/Interfaces/IDesktopState';
+import type { DesktopState } from '@fde-desktop/fde-core';
 import type {
   TestDesktopState,
   CreateTestFileStateOptions,
   CreateTestFolderStateOptions,
-} from '../Types/testTypes';
+} from '@/Shared/Testing/Types/testTypes';
 import { createTestIcon, createMockFolderNode } from './testFactories';
 
 // Re-export factories for convenience

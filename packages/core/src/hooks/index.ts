@@ -1,28 +1,61 @@
-export { useOpenApp } from '@presentation/Hooks/useOpenApp';
-export { useFdeApi } from '@presentation/Hooks/useFdeApi';
-export { useNotifications } from '@presentation/Hooks/useNotifications';
-export { useSystemTheme } from '@presentation/Hooks/useSystemTheme';
-export { useAnimationDuration } from '@presentation/Hooks/useAnimationDuration';
-export { useAppName } from '@presentation/Hooks/useAppName';
-export { useClock } from '@presentation/Hooks/useClock';
-export { useCollapsible } from '@presentation/Hooks/useCollapsible';
-export { useContextMenu } from '@presentation/Hooks/useContextMenu';
-export { useDeviceDetection } from '@presentation/Hooks/useDeviceDetection';
-export { useDownload } from '@presentation/Hooks/useDownload';
-export { useFcIcon } from '@presentation/Hooks/useFcIcon';
-export { useFiIcon } from '@presentation/Hooks/useFiIcon';
-export { useFolderName } from '@presentation/Hooks/useFolderName';
-export { useIsDirty } from '@presentation/Hooks/useIsDirty';
-export { useJsDos } from '@presentation/Hooks/useJsDos';
-export { useLanguageSync } from '@presentation/Hooks/useLanguageSync';
-export { useResolvedUrl } from '@presentation/Hooks/useResolvedUrl';
-export { useSearchFilter } from '@presentation/Hooks/useSearchFilter';
-export { useTaskbarHeight } from '@presentation/Hooks/useTaskbarHeight';
-export { useTaskbarContextMenu } from '@presentation/Hooks/useTaskbarContextMenu';
-export { useVscIcon } from '@presentation/Hooks/useVscIcon';
-export { useWindowButtonRegistry } from '@presentation/Hooks/useWindowButtonRegistry';
-export { useApplyFont } from '@presentation/Hooks/useApplyFont';
-export { useFontDownload } from '@presentation/Hooks/useFontDownload';
-export { useDynamicIcon } from '@presentation/Hooks/useDynamicIcon';
-export { useAdaptiveDimensions } from '@presentation/Hooks/useAdaptiveDimensions';
-export { useCustomAppHMR } from '@shared/Hooks/useCustomAppHMR';
+export { useClock } from './useClock';
+export { useAdaptiveDimensions } from './useAdaptiveDimensions';
+export type { AdaptiveDimensions } from './useAdaptiveDimensions';
+export { useNotifications } from './useNotifications';
+export { useSystemTheme } from './useSystemTheme';
+export { useAnimationDuration } from './useAnimationDuration';
+export { useOpenApp } from './useOpenApp';
+export { useFdeApi } from './useFdeApi';
+export { useCollapsible } from './useCollapsible';
+export { useDownload } from './useDownload';
+export type { DownloadStatus, DownloadState, UseDownloadReturn } from './useDownload';
+export { useTaskbarHeight } from './useTaskbarHeight';
+export { useResolvedUrl } from './useResolvedUrl';
+export { useSearchFilter } from './useSearchFilter';
+export { useDeviceDetection } from './useDeviceDetection';
+export type { DeviceInfo } from './useDeviceDetection';
+export {
+  useDynamicIcon,
+  useDynamicIconElement,
+  useFiIcon,
+  useFcIcon,
+  useVscIcon,
+  useFiIconElement,
+  useFcIconElement,
+  useVscIconElement,
+} from './useDynamicIcon';
+export { WindowButtonRegistryProvider, useWindowButtonRegistry } from './useWindowButtonRegistry';
+export {
+  useCloseInterceptor,
+  registerCloseInterceptor,
+  unregisterCloseInterceptor,
+  getCloseInterceptor,
+} from './useCloseInterceptor';
+export type { UseCloseInterceptorOptions } from './useCloseInterceptor';
+export { useAppName } from './useAppName';
+export { useTaskbarContextMenu } from './useTaskbarContextMenu';
+export type { TaskbarMenuType } from './useTaskbarContextMenu';
+export { useFolderName } from './useFolderName';
+export { useIsDirty } from './useIsDirty';
+export type { UseIsDirtyOptions } from './useIsDirty';
+export { useFontDownload } from './useFontDownload';
+export type { FontDownloadProgress } from './useFontDownload';
+export {
+  useCustomAppHMR,
+  useCustomAppLifecycle,
+  resetHMRState,
+  checkHMREndpointExists,
+} from './useCustomAppHMR';
+export { appendDirtyIndicator } from './useMenuBarUtils';
+export { injectFontLink } from './injectFontLink';
+export { useApplyFont } from './useApplyFont';
+export { useAppUpdate } from './useAppUpdate';
+export { useContextMenu } from './useContextMenu';
+export {
+  DragDropProvider,
+  useDroppableArea,
+  useDraggableItem,
+  useDragDropState,
+} from './useDragDrop';
+export type { DropTargetType } from './useDragDrop/types';
+export { useLanguageSync } from './useLanguageSync';

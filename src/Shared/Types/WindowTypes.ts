@@ -1,4 +1,4 @@
-import type { WindowEntity } from '@/Shared/Interfaces/WindowEntity';
+import type { WindowEntity } from '@fde-desktop/fde-core';
 
 export type WindowState = 'normal' | 'minimized' | 'maximized';
 

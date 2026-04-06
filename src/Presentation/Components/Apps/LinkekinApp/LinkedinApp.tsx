@@ -1,6 +1,6 @@
 import type { FC } from 'react';
-import type { WindowContentProps } from '@/Shared/Interfaces/IWindowContentProps';
-import ExternalLinkApp from '@presentation/Components/Shared/ExternalLinkApp/ExternalLinkApp';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { ExternalLinkApp } from '@fde-desktop/fde-core';
 
 const LINKEDIN_CONFIG = {
   icon: 'FiLinkedin',

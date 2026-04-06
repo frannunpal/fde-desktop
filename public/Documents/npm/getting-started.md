@@ -9,188 +9,139 @@ This guide walks you through building a desktop environment from scratch using `
 - TypeScript (recommended)
 - Vite (recommended bundler)
 
-## 1. Create a new project
+## Quick Start
+
+### 1. Create a new project
 
 ```bash
 npm create vite@latest my-desktop -- --template react-ts
 cd my-desktop
 ```
 
-## 2. Install dependencies
+### 2. Install dependencies
 
 ```bash
 npm install @fde-desktop/fde-core
 npm install @mantine/core @mantine/hooks @mantine/dates
 npm install framer-motion react-rnd react-i18next i18next
-npm install zustand react-icons
+npm install zustand react-icons dayjs
 ```
 
-The package includes these as bundled dependencies. You only need to install them explicitly if you want to use them directly in your own code.
-
-## 3. Set up Mantine
-
-Wrap your app with the Mantine provider. The package uses Mantine v8 for its built-in apps.
+### 3. Import styles
 
 ```tsx
 // src/main.tsx
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <MantineProvider>
-      <App />
-    </MantineProvider>
+    <App />
   </React.StrictMode>,
 );
 ```
 
-## 4. Initialize the file system
+### 4. Use FdeDesktop
 
-The desktop needs a file system. For browser environments, use `IndexedDBFileSystem`. It must be initialized before rendering:
+The simplest way to get started is with the `FdeDesktop` component. Core apps (Files, Settings, Notepad, etc.) are included automatically:
 
 ```tsx
 // src/App.tsx
-import { useEffect, useState } from 'react';
-import { fileSystem } from '@fde-desktop/fde-core';
+import { FdeDesktop } from '@fde-desktop/fde-core';
+import defaultWallpaper from './assets/wallpaper.jpg';
 
 function App() {
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    fileSystem.initialize().then(() => setReady(true));
-  }, []);
-
-  if (!ready) return <div>Loading...</div>;
-
-  return <Desktop />;
+  return <FdeDesktop defaultWallpaper={defaultWallpaper} />;
 }
+
+export default App;
 ```
 
-`fileSystem` is the singleton `IndexedDBFileSystem` instance exported from the package. It stores files in IndexedDB under the `fde-desktop-fs` database.
+That's it! You now have a working desktop environment with:
 
-## 5. Build the Desktop component
+- Desktop icons (drag-and-drop supported)
+- Window management (open, close, minimize, maximize)
+- Taskbar with clock
+- App launcher (start menu)
+- Built-in apps: Files, Settings, Notepad, Image Viewer, PDF Viewer, Calendar, etc.
 
-Use the `useDesktopStore` and `useOpenApp` hooks to drive the UI:
+## Adding Custom Apps
+
+To add your own apps, use the `customApps` prop:
 
 ```tsx
-// src/Desktop.tsx
-import { useDesktopStore, useOpenApp, CORE_APPS } from '@fde-desktop/fde-core';
+// src/App.tsx
+import { FdeDesktop, type AppRegistryEntry } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
 
-export function Desktop() {
-  const windows = useDesktopStore(s => s.windows);
-  const icons = useDesktopStore(s => s.icons);
-  const openApp = useOpenApp();
-
+// Your custom app component
+const MyCustomApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
-      {/* Desktop icons */}
-      {icons.map(icon => (
-        <div
-          key={icon.id}
-          style={{ position: 'absolute', left: icon.x, top: icon.y, cursor: 'pointer' }}
-          onDoubleClick={() => openApp(icon.appId)}
-        >
-          {icon.name}
-        </div>
-      ))}
-
-      {/* Open windows — build your own Window component */}
-      {windows.map(win => (
-        <YourWindowComponent key={win.id} window={win} />
-      ))}
-
-      {/* Taskbar or launcher */}
-      <div style={{ position: 'absolute', bottom: 0, width: '100%' }}>
-        {CORE_APPS.map(app => (
-          <button key={app.id} onClick={() => openApp(app.id)}>
-            {app.name}
-          </button>
-        ))}
-      </div>
+    <div style={{ padding: 20 }}>
+      <h1>My Custom App</h1>
+      <p>This is a custom app in window {window?.id}</p>
     </div>
   );
-}
-```
-
-## 6. Render windows with core apps
-
-Core apps are React components exported from the package. Render them inside your own window container:
-
-```tsx
-// src/YourWindowComponent.tsx
-import type { WindowEntity } from '@fde-desktop/fde-core';
-import { useDesktopStore } from '@fde-desktop/fde-core';
-import {
-  FilesApp,
-  SettingsApp,
-  NotepadApp,
-  ImageViewerApp,
-  PdfApp,
-} from '@fde-desktop/fde-core';
-
-// Map app IDs to components
-const APP_COMPONENTS: Record<string, React.ComponentType<any>> = {
-  files: FilesApp,
-  settings: SettingsApp,
-  notepad: NotepadApp,
-  'image-viewer': ImageViewerApp,
-  pdf: PdfApp,
 };
 
-interface Props {
-  window: WindowEntity;
-}
+// Register your apps
+const userApps: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    loader: () => import('./MyApp'),
+    appName: 'My App',
+  },
+};
 
-export function YourWindowComponent({ window: win }: Props) {
-  const { closeWindow } = useDesktopStore();
-  const AppComponent = APP_COMPONENTS[win.content];
-
-  if (!AppComponent) return null;
-
+function App() {
   return (
-    <div
-      style={{
-        position: 'absolute',
-        left: win.x,
-        top: win.y,
-        width: win.width,
-        height: win.height,
-        background: 'white',
-        border: '1px solid #ccc',
-        borderRadius: 4,
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', padding: 4 }}>
-        <span>{win.title}</span>
-        <button onClick={() => closeWindow(win.id)}>×</button>
-      </div>
-      <div style={{ height: 'calc(100% - 32px)', overflow: 'auto' }}>
-        <AppComponent window={win} notifyReady={() => {}} />
-      </div>
-    </div>
+    <FdeDesktop
+      customApps={userApps}
+      initialApp="my-app" // Optional: open on start
+    />
   );
 }
+
+export default App;
 ```
 
-### WindowContentProps
+### Lazy-Loaded Apps
 
-All core app components expect `WindowContentProps`:
+For code-splitting, use the `loader` function:
 
-```typescript
-interface WindowContentProps {
-  window?: WindowEntity;     // The window entity (metadata + contentData)
-  notifyReady?: (contentData?: Record<string, unknown>) => void;
-}
+```tsx
+const userApps: Record<string, AppRegistryEntry> = {
+  'heavy-app': {
+    loader: () => import('./HeavyApp'),
+    appName: 'Heavy App',
+    isLazy: true, // Indicates lazy loading
+  },
+};
 ```
 
-Pass a no-op `notifyReady` if you don't need app-to-window communication.
+### App with Menu Bar
 
-## 7. Open apps programmatically
+```tsx
+import type { MenuBarComponent } from '@fde-desktop/fde-core';
+
+const MyAppMenuBar: MenuBarComponent = ({ windowId }) => {
+  const { menus } = useAppBarMenus(windowId);
+
+  return <div>{/* Menu bar UI */}</div>;
+};
+
+const userApps: Record<string, AppRegistryEntry> = {
+  'my-app': {
+    loader: () => import('./MyApp'),
+    appName: 'My App',
+    MenuBarComponent: MyMenuBar, // Optional
+  },
+};
+```
+
+## Opening Apps Programmatically
 
 ```tsx
 import { useOpenApp } from '@fde-desktop/fde-core';
@@ -199,73 +150,70 @@ function MyLauncher() {
   const openApp = useOpenApp();
 
   return (
+    <button onClick={() => openApp('files')}>
+      Open Files
+    </button>
+    <button onClick={() => openApp('notepad', {
+      contentData: { initialContent: '# Hello\n\nStart writing...' }
+    })}>
+      Open Notepad with content
+    </button>
+  );
+}
+```
+
+## Managing Desktop State
+
+```tsx
+import { useDesktopStore } from '@fde-desktop/fde-core';
+
+function MyComponent() {
+  const windows = useDesktopStore(s => s.windows);
+  const icons = useDesktopStore(s => s.icons);
+  const closeWindow = useDesktopStore(s => s.closeWindow);
+  const openWindow = useDesktopStore(s => s.openWindow);
+
+  return (
     <div>
-      <button onClick={() => openApp('files')}>Files</button>
-      <button onClick={() => openApp('notepad', { contentData: { initialContent: '# Hello' } })}>
-        Notepad
+      <p>Open windows: {windows.length}</p>
+      <p>Desktop icons: {icons.length}</p>
+    </div>
+  );
+}
+```
+
+## Settings and Themes
+
+```tsx
+import { useSettingsStore } from '@fde-desktop/fde-core';
+
+function ThemeToggle() {
+  const { theme, toggleTheme, wallpaper, setWallpaper } = useSettingsStore();
+
+  return (
+    <div>
+      <button onClick={toggleTheme}>
+        Switch to {theme.mode === 'light' ? 'dark' : 'light'} mode
       </button>
     </div>
   );
 }
 ```
 
-## 8. Add desktop icons
-
-Use `useDesktopStore` to register icons on the desktop:
-
-```tsx
-import { useDesktopStore, createDesktopIcon, CORE_APPS } from '@fde-desktop/fde-core';
-
-function useInitDesktop() {
-  const { icons, mergeDesktopApps } = useDesktopStore();
-
-  useEffect(() => {
-    if (icons.length === 0) {
-      // Seed desktop with core app icons
-      const initialIcons = CORE_APPS.map((app, i) =>
-        createDesktopIcon({
-          appId: app.id,
-          x: 20,
-          y: 20 + i * 100,
-          name: app.name,
-          fcIcon: app.fcIcon,
-        }),
-      );
-      mergeDesktopApps(initialIcons);
-    }
-  }, []);
-}
-```
-
-## 9. Settings and themes
-
-```tsx
-import { useSettingsStore } from '@fde-desktop/fde-core';
-
-function ThemeToggle() {
-  const { theme, toggleTheme } = useSettingsStore();
-
-  return (
-    <button onClick={toggleTheme}>
-      Switch to {theme.mode === 'light' ? 'dark' : 'light'} mode
-    </button>
-  );
-}
-```
-
-## 10. Notifications
+## Notifications
 
 ```tsx
 import { useNotifications } from '@fde-desktop/fde-core';
 
-function MyApp() {
+function MyComponent() {
   const { showNotification } = useNotifications();
 
   const handleClick = () => {
     showNotification({
-      title: 'Done',
+      title: 'Success',
       message: 'Operation completed!',
       type: 'success',
+      fcIcon: 'FcCheckmark',
     });
   };
 
@@ -273,7 +221,7 @@ function MyApp() {
 }
 ```
 
-## 11. Runtime detection
+## Runtime Detection
 
 ```tsx
 import { getRuntime, isDocker, isBrowser } from '@fde-desktop/fde-core';
@@ -281,7 +229,7 @@ import { getRuntime, isDocker, isBrowser } from '@fde-desktop/fde-core';
 const runtime = getRuntime(); // 'browser' | 'docker' | 'electron'
 
 if (isDocker()) {
-  // Use DockerFileSystemAdapter for API-based FS
+  // Use DockerFileSystemAdapter for API-based file system
 }
 
 if (isBrowser()) {
@@ -289,92 +237,102 @@ if (isBrowser()) {
 }
 ```
 
-## 12. i18n (optional)
+## File System
 
-The package ships a pre-configured i18next instance supporting English and Spanish:
+The desktop uses a virtual file system persisted in IndexedDB:
 
 ```tsx
-import { i18n } from '@fde-desktop/fde-core';
-import { I18nextProvider } from 'react-i18next';
+import { fileSystem } from '@fde-desktop/fde-core';
 
-function App() {
+// Initialize on app start
+await fileSystem.initialize();
+
+// Create a folder
+const folder = await fileSystem.createFolder('Documents', null);
+
+// Create a file
+const file = await fileSystem.createFile('notes.txt', 'Hello!', folder.id);
+
+// List all nodes
+const nodes = await fileSystem.getAllNodes();
+```
+
+## i18n (Internationalization)
+
+The package includes i18n support for English and Spanish:
+
+```tsx
+import { FdeDesktop } from '@fde-desktop/fde-core';
+
+// i18n is configured automatically in FdeDesktop
+// Change language via settings store
+import { useSettingsStore } from '@fde-desktop/fde-core';
+
+function LanguageSwitcher() {
+  const { language, setLanguage } = useSettingsStore();
+
   return (
-    <I18nextProvider i18n={i18n}>
-      <Desktop />
-    </I18nextProvider>
+    <select value={language} onChange={e => setLanguage(e.target.value)}>
+      <option value="en">English</option>
+      <option value="es">Español</option>
+    </select>
   );
 }
 ```
 
-The `useSettingsStore` exposes `language` and `setLanguage` to switch languages at runtime. Use `useLanguageSync` from the package to keep the i18n instance in sync with the store.
-
-## Complete minimal example
-
-```tsx
-// src/main.tsx
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { MantineProvider } from '@mantine/core';
-import { I18nextProvider } from 'react-i18next';
-import { i18n, fileSystem } from '@fde-desktop/fde-core';
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
-import App from './App';
-
-fileSystem.initialize().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-      <MantineProvider>
-        <I18nextProvider i18n={i18n}>
-          <App />
-        </I18nextProvider>
-      </MantineProvider>
-    </React.StrictMode>,
-  );
-});
-```
+## Complete Example
 
 ```tsx
 // src/App.tsx
-import { useDesktopStore, useOpenApp, CORE_APPS, FilesApp, SettingsApp } from '@fde-desktop/fde-core';
-import type { WindowEntity } from '@fde-desktop/fde-core';
+import { FdeDesktop, type AppRegistryEntry } from '@fde-desktop/fde-core';
+import type { WindowContentProps } from '@fde-desktop/fde-core';
+import wallpaper from './assets/wallpaper.jpg';
 
-const APPS: Record<string, React.ComponentType<any>> = {
-  files: FilesApp,
-  settings: SettingsApp,
+// Custom app
+const WelcomeApp: FC<WindowContentProps> = ({ window }) => {
+  return (
+    <div style={{ padding: 20 }}>
+      <h1>Welcome to My Desktop!</h1>
+      <p>This app is running in window {window?.id}</p>
+    </div>
+  );
 };
 
-function Window({ win }: { win: WindowEntity }) {
-  const close = useDesktopStore(s => s.closeWindow);
-  const Comp = APPS[win.content];
-  if (!Comp) return null;
-  return (
-    <div style={{ position: 'absolute', left: win.x, top: win.y, width: win.width, height: win.height, background: 'white', border: '1px solid #999' }}>
-      <div><span>{win.title}</span><button onClick={() => close(win.id)}>×</button></div>
-      <Comp window={win} notifyReady={() => {}} />
-    </div>
-  );
+// Custom apps registry
+const userApps: Record<string, AppRegistryEntry> = {
+  welcome: {
+    loader: () => import('./WelcomeApp'),
+    appName: 'Welcome',
+  },
+  'my-tool': {
+    loader: () => import('./MyToolApp'),
+    appName: 'My Tool',
+    isLazy: true,
+  },
+};
+
+function App() {
+  return <FdeDesktop customApps={userApps} defaultWallpaper={wallpaper} initialApp="welcome" />;
 }
 
-export default function App() {
-  const windows = useDesktopStore(s => s.windows);
-  const openApp = useOpenApp();
-  return (
-    <div style={{ width: '100vw', height: '100vh', background: '#1a1a2e', position: 'relative' }}>
-      {windows.map(w => <Window key={w.id} win={w} />)}
-      <div style={{ position: 'absolute', bottom: 0, display: 'flex', gap: 8, padding: 8 }}>
-        {CORE_APPS.map(app => (
-          <button key={app.id} onClick={() => openApp(app.id)}>{app.name}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
+export default App;
 ```
 
-## Next steps
+## Next Steps
 
 - [API Reference](./api-reference.md) — all exported symbols
 - [architecture.md](../architecture.md) — how the main app is structured
 - [how-to-create-an-app.md](../how-to-create-an-app.md) — adding built-in apps
 - [custom-apps.md](../custom-apps.md) — standalone apps via `window.__FDE_API__`
+
+## Example App
+
+The main repository (`src/` directory) contains a complete example application. It demonstrates:
+
+- Using `FdeDesktop` with custom apps
+- Welcome app (personal portfolio)
+- External link apps (LinkedIn, GitHub)
+- DOS game emulator
+- All core features
+
+See [github.com/frannunpal/fde-desktop](https://github.com/frannunpal/fde-desktop) for source code.

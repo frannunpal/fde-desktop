@@ -3,17 +3,21 @@ import { resolve } from 'path';
 
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.ts'],
-    environment: 'node',
+    environment: 'jsdom',
+    environmentOptions: {
+      jsdom: {
+        url: 'http://localhost/',
+      },
+    },
+    globals: true,
+    isolate: true,
+    setupFiles: ['./src/test/setup.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/*.skip.*', 'src/server/**'],
   },
   resolve: {
     alias: {
-      '@': resolve(__dirname, '../../src'),
-      '@domain': resolve(__dirname, '../../src/Domain'),
-      '@application': resolve(__dirname, '../../src/Application'),
-      '@infrastructure': resolve(__dirname, '../../src/Infrastructure'),
-      '@presentation': resolve(__dirname, '../../src/Presentation'),
-      '@shared': resolve(__dirname, '../../src/Shared'),
+      '@fde-desktop/fde-core': resolve(__dirname, './src/index.ts'),
     },
   },
 });

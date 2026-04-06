@@ -572,7 +572,7 @@ window.__FDE_API__?.getWindows();
 ### Check loaded apps manifest
 
 ```typescript
-import { fetchAppManifest } from '@shared/Constants/customApps';
+import { fetchAppManifest } from '@fde-desktop/fde-core';
 
 const manifest = await fetchAppManifest();
 console.log(manifest);
@@ -581,7 +581,7 @@ console.log(manifest);
 ### Force reload apps cache
 
 ```typescript
-import { clearManifestCache, fetchAppManifest } from '@shared/Constants/customApps';
+import { clearManifestCache, fetchAppManifest } from '@fde-desktop/fde-core';
 
 clearManifestCache();
 await fetchAppManifest();

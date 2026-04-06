@@ -1,50 +1,6 @@
-export {
-  CORE_APPS,
-  CORE_APP_IDS,
-  DEFAULT_WINDOW_DIMENSIONS,
-  FilesApp,
-  SettingsApp,
-  NotepadApp,
-  ImageViewerApp,
-  PdfApp,
-  UploaderApp,
-  MenuEditApp,
-  DeviceInfoApp,
-  CalendarApp,
-} from '@shared/Constants/coreApps';
-export {
-  EXTRA_APPS,
-  EXTRA_APP_IDS,
-  WelcomeApp,
-  StorybookApp,
-  LinkedinApp,
-  GithubApp,
-  TerminalApp,
-  CodeServerApp,
-  DosEmulatorApp,
-  DoomApp,
-} from '@shared/Constants/extraApps';
-export {
-  APPS,
-  DESKTOP_APPS_ORDER,
-  registerCustomApps,
-  registerDesktopApps,
-} from '@shared/Constants/apps';
-export { APP_IDS } from '@shared/Constants/appIds';
-export { DEFAULT_LAUNCHER_FOLDERS, CUSTOM_APPS_FOLDER_ID } from '@shared/Constants/launcherFolders';
-export {
-  ICON_COLUMN_WIDTH,
-  ICON_ROW_HEIGHT,
-  ICON_MARGIN,
-  DEFAULT_VIEWPORT_WIDTH,
-  DEFAULT_VIEWPORT_HEIGHT,
-  TASKBAR_HEIGHT,
-} from '@shared/Constants/layout';
-export { DEFAULT_THEME_COLORS } from '@shared/Constants/themeColors';
-export { BREAKPOINTS } from '@shared/Constants/breakpoints';
-export { AVAILABLE_FONTS, FONT_STACKS, GOOGLE_FONTS_HREF } from '@shared/Constants/Fonts';
-export { PRESET_COLORS } from '@shared/Constants/Colors';
-export { PRESET_ICONS } from '@shared/Constants/Icons';
+export { CORE_APPS, CORE_APP_IDS, DEFAULT_WINDOW_DIMENSIONS } from './coreApps';
+export type { AppEntry } from '../interfaces/IAppEntry';
+
 export {
   ANIMATION_DURATION,
   createEaseIn,
@@ -64,4 +20,58 @@ export {
   maximizeTransition,
   randomWindowPosition,
   centerWindowPosition,
-} from '@shared/Constants/Animations';
+} from './Animations';
+
+export {
+  ICON_COLUMN_WIDTH,
+  ICON_ROW_HEIGHT,
+  ICON_MARGIN,
+  DEFAULT_VIEWPORT_WIDTH,
+  DEFAULT_VIEWPORT_HEIGHT,
+  TASKBAR_HEIGHT,
+} from './layout';
+
+export { BREAKPOINTS } from './breakpoints';
+export type { Breakpoint } from './breakpoints';
+
+export { APP_IDS, APP_ID_TO_TRANSLATION_KEY, DESKTOP_APPS } from './appIds';
+export type { AppId } from './appIds';
+
+export { EXTRA_APPS, EXTRA_APP_IDS } from './extraApps';
+
+export { AVAILABLE_FONTS, FONT_STACKS, GOOGLE_FONTS_HREF } from './Fonts';
+
+export { PRESET_COLORS } from './Colors';
+
+export { DEFAULT_THEME_COLORS } from './Theme';
+
+export { PRESET_ICONS } from './Icons';
+
+export {
+  CUSTOM_APPS_FOLDER_ID,
+  DEFAULT_LAUNCHER_FOLDERS,
+  PREDEFINED_LAUNCHER_FOLDERS,
+} from './launcherFolders';
+
+export {
+  fetchAppManifest,
+  getCachedManifest,
+  clearManifestCache,
+  updateManifestCache,
+  removeFromManifestCache,
+  getCustomApps,
+  getCustomAppById,
+  isCustomApp,
+  convertToAppEntry,
+  mergeAppsWithCustomApps,
+  syncWithServer,
+} from './customApps';
+export type { CustomAppManifest, AppsManifest } from './customApps';
+
+export { APPS, DESKTOP_APPS_ORDER, registerCustomApps, registerDesktopApps } from './apps';
+
+export { GITHUB_RELEASES_REPO, GITHUB_LATEST_RELEASE_URL } from './electron';
+
+export { PROFILE } from './profileData';
+
+export { APP_VERSION, getVersionString, getEnvironment, getReleaseType } from './version';

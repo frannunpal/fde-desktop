@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { APP_ID_TO_TRANSLATION_KEY } from '@shared/Constants/appIds';
+import { APP_ID_TO_TRANSLATION_KEY } from '@fde-desktop/fde-core';
 
 /**
  * Mock for useNotifications hook.
