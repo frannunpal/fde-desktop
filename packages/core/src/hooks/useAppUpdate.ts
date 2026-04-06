@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useDesktopStore } from '../stores/desktopStore';
+import { useDesktopStore, fetchFsManifest } from '../stores/desktopStore';
 import { useNotifications } from './useNotifications';
 import { isElectron } from '../utils/getRuntime';
 import { isNewerVersion } from '../utils/isNewerVersion';
@@ -71,7 +71,8 @@ const checkWebUpdate = async (
 
     if (storedVersion?.sha === fetched.sha) return;
 
-    const manifest = await fetch(resolveUrl('fs-manifest.json')).then(r => r.json());
+    const manifest = await fetchFsManifest();
+    if (!manifest) return;
 
     mergeSeed(manifest);
     mergeDesktopApps(DESKTOP_APPS_ORDER);

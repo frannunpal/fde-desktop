@@ -18,6 +18,17 @@ import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '../constant
 import { getAppIdForMime } from '../utils/getAppIdForMime';
 import { useCustomAppStore } from './customAppStore';
 import { resolveUrl } from '../utils/getBaseUrl';
+
+type FsManifestWithSha = {
+  folders: string[];
+  files: { name: string; folder: string; mimeType: string; url: string }[];
+  sha?: string;
+};
+
+export const fetchFsManifest = async (): Promise<FsManifestWithSha | null> => {
+  const response = await fetch(resolveUrl('fs-manifest.json'));
+  return response.ok ? ((await response.json()) as FsManifestWithSha) : null;
+};
 import {
   ICON_COLUMN_WIDTH,
   ICON_ROW_HEIGHT,
@@ -222,26 +233,21 @@ export const useDesktopStore = create<DesktopState>()(
             await fileSystem.initialize();
           }
 
-          type FsManifestWithSha = {
-            folders: string[];
-            files: { name: string; folder: string; mimeType: string; url: string }[];
-            sha?: string;
-          };
+          const manifest = await fetchFsManifest();
 
-          const manifest = (await fetch(resolveUrl('fs-manifest.json')).then(r =>
-            r.json(),
-          )) as FsManifestWithSha;
-          const currentSha = manifest.sha ?? null;
-          const savedSha = await fileSystem.getManifestSha();
+          if (manifest) {
+            const currentSha = manifest.sha ?? null;
+            const savedSha = await fileSystem.getManifestSha();
 
-          if (fileSystem.isEmpty()) {
-            await fileSystem.seed(manifest);
-            if (currentSha) {
+            if (fileSystem.isEmpty()) {
+              await fileSystem.seed(manifest);
+              if (currentSha) {
+                await fileSystem.saveManifestSha(currentSha);
+              }
+            } else if (savedSha !== currentSha && currentSha !== null) {
+              await fileSystem.mergeSeed(manifest);
               await fileSystem.saveManifestSha(currentSha);
             }
-          } else if (savedSha !== currentSha && currentSha !== null) {
-            await fileSystem.mergeSeed(manifest);
-            await fileSystem.saveManifestSha(currentSha);
           }
 
           set({
