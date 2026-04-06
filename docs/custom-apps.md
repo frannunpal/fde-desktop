@@ -61,7 +61,7 @@ apps/
   "id": "my-app",
   "name": "My App",
   "version": "1.0.0",
-  "description": "A standalone app for fran-desktop",
+  "description": "A standalone app for fde-desktop",
   "icon": "📦",
   "author": "Your Name",
   "window": {

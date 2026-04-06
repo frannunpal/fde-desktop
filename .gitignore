@@ -39,7 +39,7 @@ public/Documents/*.md
 # Electron.js release
 release
 electron/dist
-electron/fran-desktop
+electron/fde-desktop
 dist-electron
 
 # Playwright
