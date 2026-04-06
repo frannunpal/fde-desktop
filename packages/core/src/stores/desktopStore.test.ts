@@ -11,6 +11,10 @@ import { fetchFsManifest } from './desktopStore';
 
 // ---
 
+const mockFetch = (response: Partial<Response>) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response));
+};
+
 describe('fetchFsManifest', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -23,25 +27,27 @@ describe('fetchFsManifest', () => {
       files: [{ name: 'readme.md', folder: 'Documents', mimeType: 'text/markdown', url: 'Documents/readme.md' }],
       sha: 'abc123',
     };
-    global.fetch = vi.fn().mockResolvedValueOnce({
+    mockFetch({
       ok: true,
+      headers: { get: (h: string) => (h === 'content-type' ? 'application/json' : null) } as unknown as Headers,
       json: async () => manifest,
-    } as Response);
+    });
 
     // Act
     const result = await fetchFsManifest();
 
     // Assert
     expect(result).toEqual(manifest);
-    expect(global.fetch).toHaveBeenCalledWith('http://localhost/fs-manifest.json');
+    expect(fetch).toHaveBeenCalledWith('http://localhost/fs-manifest.json');
   });
 
   it('should return null when response is not ok (404)', async () => {
     // Arrange
-    global.fetch = vi.fn().mockResolvedValueOnce({
+    mockFetch({
       ok: false,
       status: 404,
-    } as Response);
+      headers: { get: () => null } as unknown as Headers,
+    });
 
     // Act
     const result = await fetchFsManifest();
@@ -52,10 +58,26 @@ describe('fetchFsManifest', () => {
 
   it('should return null when response is not ok (500)', async () => {
     // Arrange
-    global.fetch = vi.fn().mockResolvedValueOnce({
+    mockFetch({
       ok: false,
       status: 500,
-    } as Response);
+      headers: { get: () => null } as unknown as Headers,
+    });
+
+    // Act
+    const result = await fetchFsManifest();
+
+    // Assert
+    expect(result).toBeNull();
+  });
+
+  it('should return null when response is ok but content-type is HTML (SPA fallback)', async () => {
+    // Arrange — Vite returns index.html with 200 for unknown routes
+    mockFetch({
+      ok: true,
+      status: 200,
+      headers: { get: (h: string) => (h === 'content-type' ? 'text/html; charset=utf-8' : null) } as unknown as Headers,
+    });
 
     // Act
     const result = await fetchFsManifest();
@@ -66,14 +88,12 @@ describe('fetchFsManifest', () => {
 
   it('should return manifest without sha field', async () => {
     // Arrange
-    const manifest = {
-      folders: ['Desktop'],
-      files: [],
-    };
-    global.fetch = vi.fn().mockResolvedValueOnce({
+    const manifest = { folders: ['Desktop'], files: [] };
+    mockFetch({
       ok: true,
+      headers: { get: (h: string) => (h === 'content-type' ? 'application/json' : null) } as unknown as Headers,
       json: async () => manifest,
-    } as Response);
+    });
 
     // Act
     const result = await fetchFsManifest();
@@ -85,7 +105,7 @@ describe('fetchFsManifest', () => {
 
   it('should propagate fetch errors', async () => {
     // Arrange
-    global.fetch = vi.fn().mockRejectedValueOnce(new Error('Network error'));
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Network error')));
 
     // Act & Assert
     await expect(fetchFsManifest()).rejects.toThrow('Network error');
