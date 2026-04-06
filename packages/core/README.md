@@ -520,4 +520,4 @@ if (isElectron()) {
 
 ## License
 
-MIT
+Apache-2.0
