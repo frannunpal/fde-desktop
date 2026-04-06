@@ -20,12 +20,13 @@ yarn add @fde-desktop/fde-core
 bun add @fde-desktop/fde-core
 ```
 
-You also need to import Mantine styles in your entry point:
+You also need to import the package styles in your entry point:
 
 ```tsx
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
+import '@fde-desktop/fde-core/dist/index.css';
 ```
+
+This single import includes all required styles (Mantine, component styles, etc.).
 
 ## Peer Dependencies
 
@@ -38,8 +39,7 @@ The simplest way is to use the `FdeDesktop` component:
 
 ```tsx
 import { FdeDesktop, type AppRegistryEntry } from '@fde-desktop/fde-core';
-import '@mantine/core/styles.css';
-import '@mantine/dates/styles.css';
+import '@fde-desktop/fde-core/dist/index.css';
 
 // Define your custom apps (optional)
 const myApps: Record<string, AppRegistryEntry> = {
