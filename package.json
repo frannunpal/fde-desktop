@@ -1,7 +1,7 @@
 {
   "name": "@frannunpal/fde-desktop",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.4.3",
   "packageManager": "bun@1.3.11",
   "workspaces": [
     "packages/*"
@@ -56,7 +56,7 @@
     "dev": "bun run copy-docs && vite",
     "dev:api": "IN_DOCKER=true WORKSPACE_PATH=/app/workspace bun run packages/core/src/server/index.ts",
     "copy-docs": "mkdir -p public/Documents && cp docs/*.md public/Documents/ 2>/dev/null; for d in docs/*/; do subdir=\"public/Documents/$(basename $d)\"; mkdir -p \"$subdir\" && cp \"$d\"*.md \"$subdir/\" 2>/dev/null; done; true",
-    "build": "bun run --cwd packages/core build && tsc -b && vite build",
+    "build": "bun run copy-docs && bun run --cwd packages/core build && tsc -b && vite build",
     "build:prod": "bun run build && bun run prerender",
     "prerender": "bun scripts/prerender.ts",
     "typecheck": "bun run --cwd packages/core typecheck && tsc -b",
