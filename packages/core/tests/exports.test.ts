@@ -15,13 +15,6 @@ describe('Package Exports', () => {
       expect(Array.isArray(CORE_APP_IDS)).toBe(true);
     });
 
-    it('should export EXTRA_APPS', async () => {
-      const { EXTRA_APPS } = await import('../src/index');
-      expect(EXTRA_APPS).toBeDefined();
-      expect(Array.isArray(EXTRA_APPS)).toBe(true);
-      expect(EXTRA_APPS).toHaveLength(8);
-    });
-
     it('should export individual apps', async () => {
       const { FilesApp, SettingsApp } = await import('../src/index');
       expect(FilesApp).toBeDefined();

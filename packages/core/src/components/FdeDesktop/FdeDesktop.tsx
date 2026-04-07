@@ -6,6 +6,8 @@ import type { IFileSystem } from '../../interfaces/IFileSystem';
 import type { PartialFdeTheme, ThemeMode } from '../../interfaces/IThemeProvider';
 import type { AppRegistryEntry } from '../Window/helperRegistry';
 import { initCoreRegistry, registerComponents } from '../Window/helperRegistry';
+import type { AppEntry } from '../../constants/apps';
+import { registerCustomApps } from '../../constants/apps';
 import { ThemeProvider } from '../Theme/ThemeProvider';
 import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
@@ -50,6 +52,8 @@ export interface FdeDesktopProps {
   fileSystem?: IFileSystem;
   initialMode?: ThemeMode;
   customApps?: Record<string, AppRegistryEntry>;
+  /** App manifests (name, icon, dimensions) to show in the Launcher */
+  appEntries?: AppEntry[];
   onError?: (error: Error) => void;
   /** URL or import of the default wallpaper image */
   defaultWallpaper?: string;
@@ -298,6 +302,7 @@ export function FdeDesktop({
   fileSystem,
   initialMode,
   customApps,
+  appEntries,
   onError,
   defaultWallpaper,
   initialApp,
@@ -318,6 +323,9 @@ export function FdeDesktop({
     const init = async (): Promise<void> => {
       try {
         initCoreRegistry();
+        if (appEntries) {
+          registerCustomApps(appEntries);
+        }
         if (customApps) {
           registerComponents(customApps);
         }
@@ -349,7 +357,7 @@ export function FdeDesktop({
     return () => {
       mounted = false;
     };
-  }, [fileSystem, customApps, onError]);
+  }, [fileSystem, appEntries, customApps, onError]);
 
   const mergedMantineTheme = useMemo(() => {
     return createTheme({

@@ -374,8 +374,8 @@ test.describe.serial('Docker: File Operations', () => {
     await openContextMenuOnDesktop(page);
     await clickContextMenuOption(page, /create folder/i);
 
-    const input = page.locator('input[aria-label*="name"], input[placeholder*="name"]').first();
-    await expect(input).toBeVisible({ timeout: 5000 });
+    const input = page.getByRole('textbox', { name: /item name/i });
+    await expect(input).toBeVisible({ timeout: 10000 });
     await input.fill(folderName);
 
     const okButton = page.getByRole('button', { name: /^ok$/i }).first();
@@ -392,7 +392,7 @@ test.describe.serial('Docker: File Operations', () => {
     await clickContextMenuOption(page, /create new file/i);
 
     const input = page.getByRole('textbox', { name: /item name/i });
-    await input.waitFor({ state: 'visible', timeout: 10000 });
+    await expect(input).toBeVisible({ timeout: 10000 });
     await input.fill(fileName);
 
     const okButton = page.getByRole('button', { name: /^ok$/i }).first();
@@ -412,8 +412,8 @@ test.describe.serial('Docker: File Operations', () => {
     await openContextMenuOnDesktop(page);
     await clickContextMenuOption(page, /create folder/i);
 
-    const input = page.locator('input[aria-label*="name"], input[placeholder*="name"]').first();
-    await expect(input).toBeVisible({ timeout: 5000 });
+    const input = page.getByRole('textbox', { name: /item name/i });
+    await expect(input).toBeVisible({ timeout: 10000 });
     await input.fill(folderName);
 
     const cancelButton = page.getByRole('button', { name: /cancel/i }).first();

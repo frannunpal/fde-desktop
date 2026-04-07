@@ -36,12 +36,3 @@ export const ImageViewerMenuBarLazy = lazy(() =>
   })),
 ) as MenuBarComponent;
 
-export const TerminalAppLazy = lazy(() => import('../Apps/TerminalApp/TerminalApp'));
-
-export const TerminalMenuBarLazy = lazy(() =>
-  import('../Apps/TerminalApp/TerminalMenuBar').then(m => ({ default: m.TerminalMenuBar })),
-) as MenuBarComponent;
-
-export const CodeServerAppLazy = lazy(() => import('../Apps/CodeServerApp/CodeServerApp'));
-
-export const StorybookAppLazy = lazy(() => import('../Apps/StorybookApp/StorybookApp'));

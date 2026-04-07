@@ -37,7 +37,6 @@ export type { Breakpoint } from './breakpoints';
 export { APP_IDS, APP_ID_TO_TRANSLATION_KEY, DESKTOP_APPS } from './appIds';
 export type { AppId } from './appIds';
 
-export { EXTRA_APPS, EXTRA_APP_IDS } from './extraApps';
 
 export { AVAILABLE_FONTS, FONT_STACKS, GOOGLE_FONTS_HREF } from './Fonts';
 
