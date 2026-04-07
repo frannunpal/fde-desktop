@@ -5,6 +5,7 @@ import type { FileNode } from '../../../interfaces/FileNode';
 import { useOpenApp } from '../../../hooks/useOpenApp';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { getAppIdForMime } from '../../../utils/getAppIdForMime';
+import { buildBreadcrumbs } from '../../../utils/buildBreadcrumbs';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import FolderTree from './components/FolderTree';
 import FileList from './components/FileList';
@@ -38,19 +39,6 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
     currentFolderId === null
       ? fsNodes.filter(n => n.parentId === null)
       : fsNodes.filter(n => n.parentId === currentFolderId);
-
-  const buildBreadcrumbs = (): Array<{ id: string | null; name: string }> => {
-    const crumbs: Array<{ id: string | null; name: string }> = [{ id: null, name: 'Home' }];
-    let id: string | null = currentFolderId;
-    const trail: typeof crumbs = [];
-    while (id !== null) {
-      const node = fsNodes.find(n => n.id === id);
-      if (!node) break;
-      trail.unshift({ id: node.id, name: node.name });
-      id = node.parentId;
-    }
-    return [...crumbs, ...trail];
-  };
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -95,7 +83,7 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
     [openApp, notify],
   );
 
-  const crumbs = buildBreadcrumbs();
+  const crumbs = buildBreadcrumbs(currentFolderId, fsNodes);
 
   return (
     <div className={classes.root} onContextMenu={handleContextMenu}>

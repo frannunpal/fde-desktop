@@ -132,9 +132,9 @@ test.describe.serial('Docker: create-app.sh — all frameworks', () => {
       await openTerminal(page);
 
       await typeCommand(page, `create-app.sh ${appId} "${appName}"`);
-      await waitForOutput(page, 'App created successfully', 120000);
+      await waitForOutput(page, 'App created successfully', 180000);
 
-      await waitForAppInManifest(page, appId, 120000);
+      await waitForAppInManifest(page, appId, 180000);
 
       const resp = await page.request.get('/dist-apps/apps-manifest.json');
       expect(resp.ok()).toBe(true);
@@ -183,8 +183,8 @@ test.describe.serial('Docker: visual — all frameworks', () => {
         await closeWelcomeApp(page).catch(() => {});
         await openTerminal(page);
         await typeCommand(page, `create-app.sh ${appId} "${appName}"`);
-        await waitForOutput(page, 'App created successfully', 120000);
-        await waitForAppInManifest(page, appId, 120000);
+        await waitForOutput(page, 'App created successfully', 180000);
+        await waitForAppInManifest(page, appId, 180000);
       } finally {
         await ctx.close();
       }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { IFileSystem } from '../../interfaces/IFileSystem';
 import type { PartialFdeTheme, ThemeMode } from '../../interfaces/IThemeProvider';
 import { ThemeProvider } from '../Theme/ThemeProvider';
@@ -7,6 +8,15 @@ import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from './FdeContext';
 import { useSettingsStore } from '../../stores/settingsStore';
+
+const defaultQueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: Infinity,
+      gcTime: Infinity,
+    },
+  },
+});
 
 export interface FdeProviderProps {
   children: React.ReactNode;
@@ -16,6 +26,7 @@ export interface FdeProviderProps {
   mantineTheme?: MantineThemeOverride;
   fallback?: React.ReactNode;
   onError?: (error: Error) => void;
+  queryClient?: QueryClient;
 }
 
 function FdeProviderInner({
@@ -56,6 +67,7 @@ export function FdeProvider({
   mantineTheme,
   fallback = null,
   onError,
+  queryClient = defaultQueryClient,
 }: FdeProviderProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -113,16 +125,14 @@ export function FdeProvider({
   }
 
   return (
-    <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
-      <ThemeProvider mode={mode} theme={theme}>
-        <FdeProviderInner
-          fileSystem={fileSystem}
-          isReady={isReady}
-          error={error}
-        >
-          {children}
-        </FdeProviderInner>
-      </ThemeProvider>
-    </MantineProvider>
+    <QueryClientProvider client={queryClient}>
+      <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
+        <ThemeProvider mode={mode} theme={theme}>
+          <FdeProviderInner fileSystem={fileSystem} isReady={isReady} error={error}>
+            {children}
+          </FdeProviderInner>
+        </ThemeProvider>
+      </MantineProvider>
+    </QueryClientProvider>
   );
 }

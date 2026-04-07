@@ -2,8 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DockerFileSystemAdapter, setApiBaseUrl } from './DockerFileSystemAdapter';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let mockFetch: any;
+let mockFetch: ReturnType<typeof vi.fn<typeof fetch>>;
 let originalFetch: typeof fetch;
 
 function createMockResponse(data: unknown, ok = true, status = 200): Response {

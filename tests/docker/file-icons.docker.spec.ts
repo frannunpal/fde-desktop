@@ -1,16 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { closeWelcomeApp, openContextMenuOnDesktop } from '../helpers/docker-helpers';
 
 test.describe('Docker: File Icons', () => {
-  async function closeWelcomeApp(page: import('@playwright/test').Page) {
-    const welcomeWindow = page.locator('[data-testid="window-welcome"]');
-    const isWelcomeVisible = await welcomeWindow.isVisible().catch(() => false);
-    if (isWelcomeVisible) {
-      const closeButton = welcomeWindow.locator('[aria-label="Close"]').first();
-      await closeButton.click().catch(() => {});
-      await page.waitForTimeout(300);
-    }
-  }
-
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -94,18 +85,15 @@ test.describe('Docker: File Icons', () => {
   test('folder created via context menu appears on desktop', async ({ page }) => {
     const folderName = 'icon-folder-2';
 
-    // Open context menu on desktop
-    const desktop = page.locator('[data-testid="desktop"]');
-    await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
+    await openContextMenuOnDesktop(page);
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 
     // Click "Create Folder"
     const createFolderOption = page.getByRole('menuitem', { name: /create folder/i }).first();
     await createFolderOption.click();
 
-    // Wait for input to be ready (more reliable than waiting for window container)
     const input = page.getByRole('textbox', { name: /item name/i });
-    await input.waitFor({ state: 'visible', timeout: 10000 });
+    await expect(input).toBeVisible({ timeout: 10000 });
     await input.fill(folderName);
 
     // Click OK

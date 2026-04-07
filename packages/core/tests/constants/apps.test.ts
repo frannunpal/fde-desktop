@@ -1,27 +1,30 @@
 import { describe, it, expect } from 'vitest';
-import { APPS, CORE_APPS, EXTRA_APPS, CORE_APP_IDS, EXTRA_APP_IDS } from '../../src/constants/apps';
+import { APPS, CORE_APPS, CORE_APP_IDS } from '../../src/constants/apps';
 
 describe('APPS constant', () => {
-  it('should contain all required apps', () => {
+  it('should contain all core apps', () => {
     const ids = APPS.map(a => a.id);
     expect(ids).toContain('notepad');
-    expect(ids).toContain('terminal');
-    expect(ids).toContain('code-server');
     expect(ids).toContain('files');
     expect(ids).toContain('settings');
     expect(ids).toContain('calendar');
     expect(ids).toContain('pdf');
-    expect(ids).toContain('storybook');
     expect(ids).toContain('image-viewer');
-    expect(ids).toContain('linkedin');
-    expect(ids).toContain('github');
-    expect(ids).toContain('doom');
-    expect(ids).toContain('dos-emulator');
     expect(ids).toContain('uploader');
     expect(ids).toContain('device-info');
-    expect(ids).toContain('welcome');
     expect(ids).toContain('menuedit');
-    expect(ids).toHaveLength(17);
+  });
+
+  it('should NOT contain extra apps (consumer-specific)', () => {
+    const ids = APPS.map(a => a.id);
+    expect(ids).not.toContain('terminal');
+    expect(ids).not.toContain('code-server');
+    expect(ids).not.toContain('storybook');
+    expect(ids).not.toContain('welcome');
+    expect(ids).not.toContain('linkedin');
+    expect(ids).not.toContain('github');
+    expect(ids).not.toContain('doom');
+    expect(ids).not.toContain('dos-emulator');
   });
 
   it('should have unique ids', () => {
@@ -87,44 +90,12 @@ describe('CORE_APPS', () => {
   });
 });
 
-describe('EXTRA_APPS', () => {
-  it('should contain repo-specific apps', () => {
-    const ids = EXTRA_APPS.map(a => a.id);
-    expect(ids).toContain('welcome');
-    expect(ids).toContain('storybook');
-    expect(ids).toContain('linkedin');
-    expect(ids).toContain('github');
-    expect(ids).toContain('terminal');
-    expect(ids).toContain('code-server');
-    expect(ids).toContain('dos-emulator');
-    expect(ids).toContain('doom');
+describe('APPS equals CORE_APPS', () => {
+  it('APPS should equal CORE_APPS since there are no built-in extra apps', () => {
+    expect(APPS.map(a => a.id).sort()).toEqual(CORE_APPS.map(a => a.id).sort());
   });
 
-  it('should have exactly 8 extra apps', () => {
-    expect(EXTRA_APPS).toHaveLength(8);
-  });
-
-  it('EXTRA_APP_IDS should match EXTRA_APPS ids', () => {
-    const extraAppIds = EXTRA_APPS.map(a => a.id);
-    expect(EXTRA_APP_IDS).toEqual(extraAppIds);
-  });
-});
-
-describe('APPS split', () => {
-  it('APPS should be combination of CORE_APPS and EXTRA_APPS', () => {
-    const coreIds = CORE_APPS.map(a => a.id);
-    const extraIds = EXTRA_APPS.map(a => a.id);
-    const allIds = APPS.map(a => a.id);
-
-    expect([...coreIds, ...extraIds].sort()).toEqual(allIds.sort());
-  });
-
-  it('CORE_APPS and EXTRA_APPS should have no overlapping ids', () => {
-    const coreIds = new Set(CORE_APPS.map(a => a.id));
-    const extraIds = EXTRA_APPS.map(a => a.id);
-
-    for (const id of extraIds) {
-      expect(coreIds.has(id)).toBe(false);
-    }
+  it('APPS should have exactly 9 apps by default', () => {
+    expect(APPS).toHaveLength(9);
   });
 });

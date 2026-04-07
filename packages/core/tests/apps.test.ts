@@ -45,59 +45,19 @@ describe('Core Apps', () => {
   });
 });
 
-describe('Extra Apps', () => {
-  it('should have 8 extra apps', async () => {
-    const { EXTRA_APPS } = await import('../src/index');
-    expect(EXTRA_APPS).toHaveLength(8);
+describe('APPS constant', () => {
+  it('should equal CORE_APPS by default (no built-in extra apps)', async () => {
+    const { CORE_APPS, APPS } = await import('../src/index');
+    expect(APPS.length).toBe(CORE_APPS.length);
   });
 
-  it('should have correct extra app IDs', async () => {
-    const { EXTRA_APP_IDS } = await import('../src/index');
-
-    const expectedIds = [
-      'welcome',
-      'storybook',
-      'linkedin',
-      'github',
-      'terminal',
-      'code-server',
-      'dos-emulator',
-      'doom',
-    ];
-
-    expect(EXTRA_APP_IDS.sort()).toEqual(expectedIds.sort());
-  });
-
-  it('should have all required properties for each app', async () => {
-    const { EXTRA_APPS } = await import('../src/index');
-
-    for (const app of EXTRA_APPS) {
-      expect(app.id).toBeDefined();
-      expect(app.name).toBeDefined();
-      expect(app.icon).toBeDefined();
-    }
-  });
-});
-
-describe('Apps Split', () => {
-  it('CORE_APPS and EXTRA_APPS should not overlap', async () => {
-    const { CORE_APP_IDS, EXTRA_APP_IDS } = await import('../src/index');
-
-    const coreSet = new Set(CORE_APP_IDS);
-    const extraSet = new Set(EXTRA_APP_IDS);
-
-    for (const id of coreSet) {
-      expect(extraSet.has(id)).toBe(false);
-    }
-
-    for (const id of extraSet) {
-      expect(coreSet.has(id)).toBe(false);
-    }
-  });
-
-  it('combined apps count should equal total', async () => {
-    const { CORE_APPS, EXTRA_APPS, APPS } = await import('../src/index');
-
-    expect(CORE_APPS.length + EXTRA_APPS.length).toBe(APPS.length);
+  it('should not contain consumer-specific app IDs by default', async () => {
+    const { APPS } = await import('../src/index');
+    const ids = APPS.map(a => a.id);
+    expect(ids).not.toContain('terminal');
+    expect(ids).not.toContain('code-server');
+    expect(ids).not.toContain('storybook');
+    expect(ids).not.toContain('welcome');
+    expect(ids).not.toContain('doom');
   });
 });

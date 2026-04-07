@@ -547,20 +547,6 @@ Used by apps with complex menu structures.
 
 ---
 
-### Related Stores
-
-Returns animation duration based on user preferences (for reduced motion support).
-
-```typescript
-const duration = useAnimationDuration(); // Returns milliseconds
-```
-
-Respects `prefers-reduced-motion` media query.
-
-**Location**: `packages/core/src/hooks/useAnimationDuration.ts`
-
----
-
 ## notifyReady (Not a Hook, But Important)
 
 While not a hook, `notifyReady` is a callback passed to app components via `WindowContentProps`. Use it to communicate from your app to the window/menu bar:

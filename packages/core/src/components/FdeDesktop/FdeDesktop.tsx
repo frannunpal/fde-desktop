@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { IFileSystem } from '../../interfaces/IFileSystem';
 import type { PartialFdeTheme, ThemeMode } from '../../interfaces/IThemeProvider';
 import type { AppRegistryEntry } from '../Window/helperRegistry';
 import { initCoreRegistry, registerComponents } from '../Window/helperRegistry';
+import type { AppEntry } from '../../constants/apps';
+import { registerCustomApps } from '../../constants/apps';
 import { ThemeProvider } from '../Theme/ThemeProvider';
 import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
@@ -32,6 +35,15 @@ import { migrateStorage } from '../../infrastructure/Migration/migrateStorage';
 import { prefetchApps } from '../../infrastructure/prefetchApps';
 import { initializeFdeApi, isFdeApiInitialized } from '../../infrastructure/adapters/FdeApiAdapter';
 
+const defaultQueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: Infinity,
+      gcTime: Infinity,
+    },
+  },
+});
+
 export interface FdeDesktopProps {
   children?: React.ReactNode;
   fallback?: React.ReactNode;
@@ -40,6 +52,8 @@ export interface FdeDesktopProps {
   fileSystem?: IFileSystem;
   initialMode?: ThemeMode;
   customApps?: Record<string, AppRegistryEntry>;
+  /** App manifests (name, icon, dimensions) to show in the Launcher */
+  appEntries?: AppEntry[];
   onError?: (error: Error) => void;
   /** URL or import of the default wallpaper image */
   defaultWallpaper?: string;
@@ -47,6 +61,8 @@ export interface FdeDesktopProps {
   initialApp?: string;
   /** Loaders to prefetch in the background after startup */
   prefetchLoaders?: Array<{ id: string; loader: () => Promise<unknown> }>;
+  /** Custom QueryClient instance (uses default if not provided) */
+  queryClient?: QueryClient;
 }
 
 // Module-level flag to prevent double-initialization in React StrictMode
@@ -286,10 +302,12 @@ export function FdeDesktop({
   fileSystem,
   initialMode,
   customApps,
+  appEntries,
   onError,
   defaultWallpaper,
   initialApp,
   prefetchLoaders,
+  queryClient = defaultQueryClient,
 }: FdeDesktopProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -305,8 +323,35 @@ export function FdeDesktop({
     const init = async (): Promise<void> => {
       try {
         initCoreRegistry();
+        if (appEntries) {
+          registerCustomApps(appEntries);
+        }
         if (customApps) {
-          registerComponents(customApps);
+          // Merge metadata from appEntries into customApps registry
+          const enhancedApps: Record<string, AppRegistryEntry> = { ...customApps };
+          if (appEntries) {
+            for (const entry of appEntries) {
+              const registryEntry = enhancedApps[entry.id];
+              if (registryEntry) {
+                enhancedApps[entry.id] = {
+                  ...registryEntry,
+                  appName: registryEntry.appName ?? entry.name,
+                  singleWindow: registryEntry.singleWindow ?? entry.singleWindow,
+                  defaultWidth: registryEntry.defaultWidth ?? entry.defaultWidth,
+                  defaultHeight: registryEntry.defaultHeight ?? entry.defaultHeight,
+                  minWidth: registryEntry.minWidth ?? entry.minWidth,
+                  minHeight: registryEntry.minHeight ?? entry.minHeight,
+                  canMaximize: registryEntry.canMaximize ?? entry.canMaximize,
+                  alwaysOnTop: registryEntry.alwaysOnTop ?? entry.alwaysOnTop,
+                  icon: registryEntry.icon ?? entry.icon,
+                  fcIcon: registryEntry.fcIcon ?? entry.fcIcon,
+                  iconUrl: registryEntry.iconUrl ?? entry.iconUrl,
+                  iconColor: registryEntry.iconColor ?? entry.iconColor,
+                };
+              }
+            }
+          }
+          registerComponents(enhancedApps);
         }
       } catch (err) {
         console.error('[FdeDesktop] Failed to initialize core registry:', err);
@@ -336,7 +381,7 @@ export function FdeDesktop({
     return () => {
       mounted = false;
     };
-  }, [fileSystem, customApps, onError]);
+  }, [fileSystem, appEntries, customApps, onError]);
 
   const mergedMantineTheme = useMemo(() => {
     return createTheme({
@@ -354,18 +399,20 @@ export function FdeDesktop({
   }
 
   return (
-    <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
-      <ThemeProvider mode={mode} theme={theme}>
-        <FdeDesktopInner
-          isReady={isReady}
-          error={error}
-          defaultWallpaper={defaultWallpaper}
-          initialApp={initialApp}
-          prefetchLoaders={prefetchLoaders}
-        >
-          {children}
-        </FdeDesktopInner>
-      </ThemeProvider>
-    </MantineProvider>
+    <QueryClientProvider client={queryClient}>
+      <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
+        <ThemeProvider mode={mode} theme={theme}>
+          <FdeDesktopInner
+            isReady={isReady}
+            error={error}
+            defaultWallpaper={defaultWallpaper}
+            initialApp={initialApp}
+            prefetchLoaders={prefetchLoaders}
+          >
+            {children}
+          </FdeDesktopInner>
+        </ThemeProvider>
+      </MantineProvider>
+    </QueryClientProvider>
   );
 }

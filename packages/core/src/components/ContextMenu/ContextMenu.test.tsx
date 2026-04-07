@@ -19,7 +19,6 @@ describe('ContextMenu component', () => {
 
     // Assert
     expect(screen.getByText('Open Notepad')).toBeInTheDocument();
-    expect(screen.getByText('Open Terminal')).toBeInTheDocument();
     expect(screen.getByText('Open FilesApp')).toBeInTheDocument();
     expect(screen.getByText('Open PDF Viewer')).toBeInTheDocument();
     expect(screen.getByText('Open Calendar')).toBeInTheDocument();
@@ -36,18 +35,6 @@ describe('ContextMenu component', () => {
 
     // Assert
     expect(handleOpenApp).toHaveBeenCalledWith('notepad');
-  });
-
-  it('should call onOpenApp with terminal when Open Terminal is clicked', () => {
-    // Arrange
-    const handleOpenApp = vi.fn();
-
-    // Act
-    render(<ContextMenu {...defaultProps} onOpenApp={handleOpenApp} />, { wrapper });
-    fireEvent.click(screen.getByText('Open Terminal'));
-
-    // Assert
-    expect(handleOpenApp).toHaveBeenCalledWith('terminal');
   });
 
   it('should call onToggleTheme when Toggle Theme is clicked', () => {

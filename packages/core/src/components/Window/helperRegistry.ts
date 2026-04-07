@@ -17,10 +17,6 @@ import {
   SettingsMenuBarLazy,
   PdfMenuBarLazy,
   ImageViewerMenuBarLazy,
-  TerminalAppLazy,
-  TerminalMenuBarLazy,
-  CodeServerAppLazy,
-  StorybookAppLazy,
 } from './lazyApps';
 
 export type AppComponent = FC<WindowContentProps>;
@@ -169,22 +165,6 @@ export function initCoreRegistry(): void {
     calendar: {
       component: CalendarAppLazy as AppComponent,
       appName: 'Calendar',
-      isLazy: true,
-    },
-    terminal: {
-      component: TerminalAppLazy as AppComponent,
-      MenuBarComponent: TerminalMenuBarLazy as MenuBarComponent,
-      appName: 'Terminal',
-      isLazy: true,
-    },
-    'code-server': {
-      component: CodeServerAppLazy as AppComponent,
-      appName: 'VS Code',
-      isLazy: true,
-    },
-    storybook: {
-      component: StorybookAppLazy as AppComponent,
-      appName: 'Storybook',
       isLazy: true,
     },
   };

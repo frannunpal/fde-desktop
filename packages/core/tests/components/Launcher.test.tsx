@@ -67,7 +67,7 @@ describe('Launcher component', () => {
     fireEvent.click(screen.getByLabelText('Launcher'));
 
     const searchInput = screen.getByPlaceholderText('Search apps...');
-    fireEvent.change(searchInput, { target: { value: 'doom' } });
+    fireEvent.change(searchInput, { target: { value: 'notepad' } });
 
     const panel = screen.getByRole('menu', { name: 'App launcher' });
     expect(panel).toBeInTheDocument();
@@ -226,11 +226,11 @@ describe('Launcher component', () => {
       fireEvent.click(screen.getByLabelText('Launcher'));
 
       const searchInput = screen.getByPlaceholderText('Search apps...');
-      fireEvent.change(searchInput, { target: { value: 'doom' } });
+      fireEvent.change(searchInput, { target: { value: 'notepad' } });
 
-      // The Games folder should auto-expand because it contains doom
-      const gamesButton = screen.getByRole('button', { name: /games/i });
-      expect(gamesButton).toHaveAttribute('aria-expanded', 'true');
+      // The Office and media folder should auto-expand because it contains notepad
+      const officeButton = screen.getByRole('button', { name: /office/i });
+      expect(officeButton).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('should collapse all folders when panel closes', () => {
@@ -239,10 +239,10 @@ describe('Launcher component', () => {
 
       // Expand some folders via search
       const searchInput = screen.getByPlaceholderText('Search apps...');
-      fireEvent.change(searchInput, { target: { value: 'doom' } });
+      fireEvent.change(searchInput, { target: { value: 'notepad' } });
 
-      const gamesButton = screen.getByRole('button', { name: /games/i });
-      expect(gamesButton).toHaveAttribute('aria-expanded', 'true');
+      const officeButton = screen.getByRole('button', { name: /office/i });
+      expect(officeButton).toHaveAttribute('aria-expanded', 'true');
 
       // Close the panel
       fireEvent.mouseDown(document.body);
@@ -264,11 +264,11 @@ describe('Launcher component', () => {
       // First open
       fireEvent.click(screen.getByLabelText('Launcher'));
       const searchInput = screen.getByPlaceholderText('Search apps...');
-      fireEvent.change(searchInput, { target: { value: 'github' } });
+      fireEvent.change(searchInput, { target: { value: 'notepad' } });
 
-      // Social Links should be expanded because it contains github
-      const socialLinksButton = screen.getByRole('button', { name: /social/i });
-      expect(socialLinksButton).toHaveAttribute('aria-expanded', 'true');
+      // Office and media should be expanded because it contains notepad
+      const officeButton = screen.getByRole('button', { name: /office/i });
+      expect(officeButton).toHaveAttribute('aria-expanded', 'true');
 
       // Close
       fireEvent.mouseDown(document.body);

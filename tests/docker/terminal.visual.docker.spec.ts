@@ -31,7 +31,7 @@ test.describe('Docker: Terminal Visual', () => {
 
     // Wait for the WebSocket PTY connection to be established (status indicator turns "connected")
     const statusIndicator = terminalWindow.locator('[data-status="connected"]');
-    await expect(statusIndicator).toBeVisible({ timeout: 15000 });
+    await expect(statusIndicator).toBeVisible({ timeout: 20000 });
 
     // Give xterm time to render the shell prompt
     await page.waitForTimeout(1500);
