@@ -223,8 +223,6 @@ vi.mock('@fde-desktop/fde-core', () => {
     APPS: [],
     CORE_APPS: [],
     CORE_APP_IDS: [],
-    EXTRA_APPS: [],
-    EXTRA_APP_IDS: [],
     DEFAULT_WINDOW_DIMENSIONS: { width: 800, height: 600 },
     DESKTOP_APPS_ORDER: [],
     DESKTOP_APPS: [],

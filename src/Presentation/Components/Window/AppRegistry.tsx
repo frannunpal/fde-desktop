@@ -1,6 +1,7 @@
 import type { AppRegistryEntry, AppComponent, AppEntry } from '@fde-desktop/fde-core';
 
-// App manifests — define Launcher appearance (name, icon, dimensions)
+// App manifests — THE SINGLE SOURCE OF TRUTH for app metadata
+// Contains: name, icon, dimensions, singleWindow, autoLoad, etc.
 export const userAppEntries: AppEntry[] = [
   {
     id: 'welcome',
@@ -89,51 +90,40 @@ export const userAppEntries: AppEntry[] = [
   },
 ];
 
-// Component registry — define how each app is loaded
+// Component registry — only contains component loading info
+// Metadata (appName, singleWindow, dimensions) is derived from userAppEntries
 export const userApps: Record<string, AppRegistryEntry> = {
   welcome: {
     loader: () => import('@presentation/Components/Apps/WelcomeApp/WelcomeApp'),
     isLazy: true,
-    appName: 'Welcome',
-    singleWindow: true,
   },
   linkedin: {
     loader: () => import('@presentation/Components/Apps/LinkekinApp/LinkedinApp'),
     isLazy: true,
-    appName: 'LinkedIn',
-    singleWindow: true,
   },
   github: {
     loader: () => import('@presentation/Components/Apps/GithubApp/GithubApp'),
     isLazy: true,
-    appName: 'GitHub',
-    singleWindow: true,
   },
   terminal: {
     loader: () => import('@fde-desktop/fde-core').then(m => ({ default: m.TerminalApp })),
     isLazy: true,
-    appName: 'Terminal',
   },
   'code-server': {
     loader: () => import('@fde-desktop/fde-core').then(m => ({ default: m.CodeServerApp })),
     isLazy: true,
-    appName: 'VS Code',
   },
   storybook: {
     loader: () => import('@fde-desktop/fde-core').then(m => ({ default: m.StorybookApp })),
     isLazy: true,
-    appName: 'Storybook',
   },
   'dos-emulator': {
     loader: () => import('@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp'),
     isLazy: true,
-    appName: 'DOS Emulator',
   },
   doom: {
     loader: () => import('@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp'),
     isLazy: true,
-    appName: 'DOOM',
-    singleWindow: true,
   },
 };
 

@@ -12,25 +12,28 @@ describe('AppRegistry', () => {
   });
 
   it('should have correct app names for user apps', async () => {
-    const { userApps } = await import('./AppRegistry');
-    expect(userApps.welcome?.appName).toBe('Welcome');
-    expect(userApps.linkedin?.appName).toBe('LinkedIn');
-    expect(userApps.github?.appName).toBe('GitHub');
+    const { userAppEntries } = await import('./AppRegistry');
+    const find = (id: string) => userAppEntries.find(e => e.id === id);
+    expect(find('welcome')?.name).toBe('Welcome');
+    expect(find('linkedin')?.name).toBe('LinkedIn');
+    expect(find('github')?.name).toBe('GitHub');
   });
 
   it('should include terminal and code-server as consumer-provided apps', async () => {
-    const { userApps } = await import('./AppRegistry');
+    const { userApps, userAppEntries } = await import('./AppRegistry');
     expect(userApps.terminal).toBeDefined();
-    expect(userApps.terminal?.appName).toBe('Terminal');
     expect(userApps['code-server']).toBeDefined();
-    expect(userApps['code-server']?.appName).toBe('VS Code');
+    const find = (id: string) => userAppEntries.find(e => e.id === id);
+    expect(find('terminal')?.name).toBe('Terminal');
+    expect(find('code-server')?.name).toBe('VS Code');
   });
 
   it('should export userApps types', async () => {
-    const userApps = (await import('./AppRegistry')).userApps;
+    const { userApps, userAppEntries } = await import('./AppRegistry');
     const welcome = userApps.welcome;
-    expect(welcome).toHaveProperty('appName');
     expect(welcome?.component ?? welcome?.loader).toBeDefined();
+    const welcomeEntry = userAppEntries.find(e => e.id === 'welcome');
+    expect(welcomeEntry).toHaveProperty('name');
   });
 
   it('should export userAppEntries with manifests for all consumer apps', async () => {

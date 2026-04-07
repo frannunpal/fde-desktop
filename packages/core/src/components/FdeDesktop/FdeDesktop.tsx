@@ -327,7 +327,31 @@ export function FdeDesktop({
           registerCustomApps(appEntries);
         }
         if (customApps) {
-          registerComponents(customApps);
+          // Merge metadata from appEntries into customApps registry
+          const enhancedApps: Record<string, AppRegistryEntry> = { ...customApps };
+          if (appEntries) {
+            for (const entry of appEntries) {
+              const registryEntry = enhancedApps[entry.id];
+              if (registryEntry) {
+                enhancedApps[entry.id] = {
+                  ...registryEntry,
+                  appName: registryEntry.appName ?? entry.name,
+                  singleWindow: registryEntry.singleWindow ?? entry.singleWindow,
+                  defaultWidth: registryEntry.defaultWidth ?? entry.defaultWidth,
+                  defaultHeight: registryEntry.defaultHeight ?? entry.defaultHeight,
+                  minWidth: registryEntry.minWidth ?? entry.minWidth,
+                  minHeight: registryEntry.minHeight ?? entry.minHeight,
+                  canMaximize: registryEntry.canMaximize ?? entry.canMaximize,
+                  alwaysOnTop: registryEntry.alwaysOnTop ?? entry.alwaysOnTop,
+                  icon: registryEntry.icon ?? entry.icon,
+                  fcIcon: registryEntry.fcIcon ?? entry.fcIcon,
+                  iconUrl: registryEntry.iconUrl ?? entry.iconUrl,
+                  iconColor: registryEntry.iconColor ?? entry.iconColor,
+                };
+              }
+            }
+          }
+          registerComponents(enhancedApps);
         }
       } catch (err) {
         console.error('[FdeDesktop] Failed to initialize core registry:', err);
