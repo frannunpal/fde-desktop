@@ -49,7 +49,11 @@ const persistedLanguage = (() => {
   }
 })();
 
-const themeProvider = new DefaultThemeProvider(persistedMode ?? 'light');
+const systemMode: ThemeMode =
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+const themeProvider = new DefaultThemeProvider(persistedMode ?? systemMode);
 
 export const useSettingsStore = create<ISettingsState>()(
   persist(

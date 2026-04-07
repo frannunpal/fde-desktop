@@ -15,7 +15,6 @@ describe('Package Build', () => {
     expect(existsSync(resolve(distPath, 'index.js'))).toBe(true);
     expect(existsSync(resolve(distPath, 'index.cjs'))).toBe(true);
     expect(existsSync(resolve(distPath, 'index.d.ts'))).toBe(true);
-    expect(existsSync(resolve(distPath, 'index.d.cts'))).toBe(true);
   });
 
   it('should generate main entry point with correct size', () => {

@@ -1,4 +1,5 @@
 import { defineConfig } from 'tsup';
+import cssModulesPlugin from 'esbuild-css-modules-plugin';
 
 export default defineConfig({
   entry: ['src/index.ts'],
@@ -11,10 +12,5 @@ export default defineConfig({
   noExternal: ['@mantine/core', '@mantine/hooks', '@mantine/dates'],
   minify: false,
   treeshake: true,
-  esbuildOptions(options) {
-    options.loader = {
-      ...options.loader,
-      '.css': 'css',
-    };
-  },
+  esbuildPlugins: [cssModulesPlugin({ force: true })],
 });
