@@ -26,13 +26,7 @@ export default defineConfig({
       fileName: (format) => `index.${format === 'es' ? 'js' : 'cjs'}`,
     },
     rollupOptions: {
-      external: (id) => {
-        // Bundle Mantine (noExternal), externalize everything else
-        if (id.startsWith('@mantine/')) return false;
-        if (id === 'react' || id === 'react-dom' || id === 'react/jsx-runtime') return true;
-        // Externalize all other node_modules
-        return !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('\0');
-      },
+      external: ['react', 'react-dom', 'react/jsx-runtime', '@tanstack/react-query'],
       output: {
         preserveModules: false,
         assetFileNames: () => 'index.css',

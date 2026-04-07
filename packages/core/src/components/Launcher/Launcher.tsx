@@ -104,7 +104,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const openApp = useOpenApp();
-  const taskbarTheme = useSettingsStore(state => state.theme.taskbar);
+  const taskbarBackground = useSettingsStore(state => state.theme.colors.taskbar);
   const launcherFolders = useDesktopStore(state => state.launcherFolders);
   const customApps = useDesktopStore(state => state.customApps);
   const { panelVariants } = useAnimationDuration();
@@ -274,7 +274,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
         {open && (
           <motion.div
             className={classes.panel}
-            style={{ background: taskbarTheme.background }}
+            style={{ background: taskbarBackground }}
             role="menu"
             aria-label="App launcher"
             initial={panelVariants.initial}

@@ -76,9 +76,9 @@ const preview: Preview = {
       const colorScheme = (context.globals.colorScheme ?? 'dark') as 'light' | 'dark';
       const language = useSettingsStore(state => state.language);
 
-      useEffect(() => {
-        useSettingsStore.getState().setThemeMode(colorScheme);
-      }, [colorScheme]);
+      // Sync call: update store BEFORE children render so FdeProvider/FdeDesktop
+      // read the correct mode on their first render
+      useSettingsStore.getState().setThemeMode(colorScheme);
 
       useEffect(() => {
         if (language && i18n.language !== language) {
