@@ -38,8 +38,7 @@
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "@tanstack/react-query": "^5.0.0"
+    "react-dom": "^19.0.0"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -47,6 +46,7 @@
     "@mantine/core": "^9.0.0",
     "@mantine/dates": "^9.0.0",
     "@mantine/hooks": "^9.0.0",
+    "@tanstack/react-query": "^5.0.0",
     "@tiptap/core": "^3.20.1",
     "@tiptap/markdown": "^3.20.1",
     "@tiptap/pm": "^3.20.1",
@@ -67,7 +67,6 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
-    "@tanstack/react-query": "^5.0.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

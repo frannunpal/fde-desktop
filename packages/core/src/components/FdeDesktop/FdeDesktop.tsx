@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { IFileSystem } from '../../interfaces/IFileSystem';
 import type { PartialFdeTheme, ThemeMode } from '../../interfaces/IThemeProvider';
 import type { AppRegistryEntry } from '../Window/helperRegistry';
@@ -32,6 +33,15 @@ import { migrateStorage } from '../../infrastructure/Migration/migrateStorage';
 import { prefetchApps } from '../../infrastructure/prefetchApps';
 import { initializeFdeApi, isFdeApiInitialized } from '../../infrastructure/adapters/FdeApiAdapter';
 
+const defaultQueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: Infinity,
+      gcTime: Infinity,
+    },
+  },
+});
+
 export interface FdeDesktopProps {
   children?: React.ReactNode;
   fallback?: React.ReactNode;
@@ -47,6 +57,8 @@ export interface FdeDesktopProps {
   initialApp?: string;
   /** Loaders to prefetch in the background after startup */
   prefetchLoaders?: Array<{ id: string; loader: () => Promise<unknown> }>;
+  /** Custom QueryClient instance (uses default if not provided) */
+  queryClient?: QueryClient;
 }
 
 // Module-level flag to prevent double-initialization in React StrictMode
@@ -290,6 +302,7 @@ export function FdeDesktop({
   defaultWallpaper,
   initialApp,
   prefetchLoaders,
+  queryClient = defaultQueryClient,
 }: FdeDesktopProps): React.ReactElement {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -354,18 +367,20 @@ export function FdeDesktop({
   }
 
   return (
-    <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
-      <ThemeProvider mode={mode} theme={theme}>
-        <FdeDesktopInner
-          isReady={isReady}
-          error={error}
-          defaultWallpaper={defaultWallpaper}
-          initialApp={initialApp}
-          prefetchLoaders={prefetchLoaders}
-        >
-          {children}
-        </FdeDesktopInner>
-      </ThemeProvider>
-    </MantineProvider>
+    <QueryClientProvider client={queryClient}>
+      <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
+        <ThemeProvider mode={mode} theme={theme}>
+          <FdeDesktopInner
+            isReady={isReady}
+            error={error}
+            defaultWallpaper={defaultWallpaper}
+            initialApp={initialApp}
+            prefetchLoaders={prefetchLoaders}
+          >
+            {children}
+          </FdeDesktopInner>
+        </ThemeProvider>
+      </MantineProvider>
+    </QueryClientProvider>
   );
 }
