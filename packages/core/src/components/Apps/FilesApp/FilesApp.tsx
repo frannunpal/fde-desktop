@@ -92,7 +92,7 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
           {crumbs.map((crumb, i) => {
             const isLast = i === crumbs.length - 1;
             return isLast ? (
-              <Text key={crumb.id ?? 'root'} size="xs" fw={500}>
+              <Text key={crumb.id ?? 'root'} size="xs" fw={500} data-testid={`breadcrumb-${crumb.name}`}>
                 {crumb.name}
               </Text>
             ) : (
@@ -100,6 +100,7 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
                 key={crumb.id ?? 'root'}
                 size="xs"
                 onClick={() => setCurrentFolderId(crumb.id)}
+                data-testid={`breadcrumb-${crumb.name}`}
               >
                 {crumb.name}
               </Anchor>

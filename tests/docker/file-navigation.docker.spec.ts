@@ -79,7 +79,7 @@ test.describe('Docker: File Navigation', () => {
 
     await verifyBreadcrumbContains(page, 'nav-folder');
 
-    const breadcrumbNav = page.getByRole('button', { name: 'nav-folder' }).first();
+    const breadcrumbNav = page.locator('[class*="breadcrumbBar"]').getByText('nav-folder', { exact: true });
     await expect(breadcrumbNav).toBeVisible({ timeout: 5000 });
   });
 
@@ -109,7 +109,7 @@ test.describe('Docker: File Navigation', () => {
     await navigateToFolderInSidebar(page, 'nav-folder');
     await verifyBreadcrumbContains(page, 'nav-folder');
 
-    const homeBreadcrumb = page.getByRole('button', { name: 'Home' }).first();
-    await expect(homeBreadcrumb).toBeVisible({ timeout: 5000 });
+    const breadcrumbBar = page.locator('[class*="breadcrumbBar"]');
+    await expect(breadcrumbBar.getByText('Home', { exact: true })).toBeVisible({ timeout: 5000 });
   });
 });

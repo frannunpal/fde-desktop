@@ -58,8 +58,10 @@ export async function navigateToFolderInSidebar(page: Page, folderName: string):
 }
 
 export async function verifyBreadcrumbContains(page: Page, name: string): Promise<void> {
-  const breadcrumb = page.getByRole('button', { name }).first();
-  await expect(breadcrumb).toBeVisible({ timeout: 5000 });
+  // Breadcrumb bar contains the folder name either as a Text (last/active) or Anchor (ancestor)
+  const breadcrumbBar = page.locator('[class*="breadcrumbBar"]');
+  await expect(breadcrumbBar).toBeVisible({ timeout: 5000 });
+  await expect(breadcrumbBar.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 });
 }
 
 export async function doubleClickFolderInContent(page: Page, folderName: string): Promise<void> {
