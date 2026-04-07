@@ -207,9 +207,7 @@ jobs:
           echo "new_version=$new_version" >> $GITHUB_OUTPUT
 
       - name: Sync packages/core version
-        run: |
-          new_version=${{ steps.bump.outputs.new_version }}
-          sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$new_version\"/" packages/core/package.json
+        run: bun run sync-version
 
       - name: Commit and push version bump
         run: |

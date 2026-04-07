@@ -129,8 +129,25 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   ]);
 
   const filteredFolders = useMemo(() => {
+    const validFolders = launcherFolders
+      .map(folder => ({
+        ...folder,
+        appIds: folder.appIds.filter(appId => {
+          if (folder.id === CUSTOM_APPS_FOLDER_ID) return true;
+          const isInApps = allApps.some(a => a.id === appId);
+          const isInCustomApps = customApps.some(a => a.id === appId);
+          return isInApps || isInCustomApps;
+        }),
+      }))
+      .filter(folder => {
+        if (folder.id === CUSTOM_APPS_FOLDER_ID) {
+          return customApps.length > 0;
+        }
+        return folder.appIds.length > 0;
+      });
+
     if (!searchQuery.trim()) {
-      return [...launcherFolders].sort((a, b) => {
+      return [...validFolders].sort((a, b) => {
         if (a.isPredefined !== b.isPredefined) {
           return a.isPredefined ? -1 : 1;
         }
@@ -139,14 +156,14 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
     }
 
     const query = searchQuery.toLowerCase();
-    return launcherFolders
+    return validFolders
       .map(folder => ({
         ...folder,
         appIds: folder.appIds.filter(appId => {
-          const app = allApps.find(a => a.id === appId);
-          return app
-            ? app.id.toLowerCase().includes(query) || app.name.toLowerCase().includes(query)
-            : false;
+          const app = allApps.find(a => a.id === appId) ?? customApps.find(a => a.id === appId);
+          return (
+            app && (app.id.toLowerCase().includes(query) || app.name.toLowerCase().includes(query))
+          );
         }),
       }))
       .filter(folder => folder.appIds.length > 0)
@@ -156,7 +173,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
         }
         return a.name.localeCompare(b.name);
       });
-  }, [launcherFolders, searchQuery, allApps]);
+  }, [launcherFolders, searchQuery, allApps, customApps]);
 
   const filteredCustomApps = useMemo(() => {
     if (!searchQuery.trim()) return customApps;
