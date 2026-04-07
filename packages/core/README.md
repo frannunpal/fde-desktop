@@ -631,4 +631,4 @@ See the [main repository](https://github.com/frannunpal/fde-desktop) for the com
 
 ## License
 
-MIT
+Apache-2.0

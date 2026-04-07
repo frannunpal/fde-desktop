@@ -10,6 +10,7 @@
   "type": "module",
   "description": "FDE Desktop Environment",
   "author": "Francisco Núñez Palomares (frannunpal@gmail.com)",
+  "license": "Apache-2.0",
   "build": {
     "appId": "com.fde.desktop",
     "productName": "FDE Desktop Environment",
