@@ -43,7 +43,7 @@ async function loadJsDos(): Promise<void> {
     // Then load js-dos.js
     await loadScript(`${baseUrl}js-dos/js-dos.js`);
 
-    if (typeof window.Dos === 'undefined') {
+    if (typeof (window as Window & { Dos?: unknown }).Dos === 'undefined') {
       throw new Error('js-dos loaded but window.Dos is not available');
     }
 

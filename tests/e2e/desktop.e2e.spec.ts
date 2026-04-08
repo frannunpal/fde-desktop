@@ -55,8 +55,8 @@ test.describe('Desktop E2E Tests', () => {
 
     for (let i = 0; i < count; i++) {
       const iconBox = await icons.nth(i).boundingBox();
-      if (iconBox) {
-        expect(iconBox.y + iconBox.height).toBeLessThan(taskbarBox?.y);
+      if (iconBox && taskbarBox) {
+        expect(iconBox.y + iconBox.height).toBeLessThan(taskbarBox.y);
       }
     }
   });

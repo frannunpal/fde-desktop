@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Window,
-  CalendarApp,
   useDesktopStore,
   WindowButtonRegistryProvider,
 } from '@fde-desktop/fde-core';
+import CalendarAppComponent from '../Apps/CalendarApp/CalendarApp';
 import { useEffect } from 'react';
 import type { WindowEntity } from '@fde-desktop/fde-core';
 import { makeWindow } from '../../test/Storybook';
@@ -294,7 +294,7 @@ export const CalendarWindow: Story = {
   },
   render: args => (
     <Window {...args}>
-      <CalendarApp />
+      <CalendarAppComponent />
     </Window>
   ),
 };

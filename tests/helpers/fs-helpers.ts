@@ -36,7 +36,10 @@ export async function waitForImageLoad(
   timeout = 5000,
 ): Promise<void> {
   await imgLocator.waitFor({ state: 'visible', timeout });
-  await imgLocator.waitForFunction(el => (el as HTMLImageElement).complete, { timeout });
+  await imgLocator.evaluate(el => new Promise<void>(resolve => {
+    if ((el as HTMLImageElement).complete) { resolve(); return; }
+    el.addEventListener('load', () => resolve(), { once: true });
+  }));
 }
 
 export async function waitForFileSystem(page: Page, timeout = 15000): Promise<void> {

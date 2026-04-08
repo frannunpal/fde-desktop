@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import type { CustomAppManifest } from '../../Shared/Constants/customApps';
+import type { CustomAppManifest } from '../../constants/customApps';
 
 interface HMRClient {
   id: string;

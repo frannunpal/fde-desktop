@@ -15,7 +15,7 @@ describe('codeServer routes', () => {
   describe('getCodeServerStatus', () => {
     it('returns status object with required properties', async () => {
       const { getCodeServerStatus } = await import('./codeServer');
-      const status = getCodeServerStatus();
+      const status = await getCodeServerStatus();
 
       expect(status).toHaveProperty('running');
       expect(status).toHaveProperty('port');
@@ -25,7 +25,7 @@ describe('codeServer routes', () => {
 
     it('returns port 9090', async () => {
       const { getCodeServerStatus } = await import('./codeServer');
-      const status = getCodeServerStatus();
+      const status = await getCodeServerStatus();
 
       expect(status.port).toBe(9090);
     });
@@ -34,7 +34,7 @@ describe('codeServer routes', () => {
       process.env.IN_DOCKER = 'true';
       const { startCodeServer, getCodeServerStatus } = await import('./codeServer');
       await startCodeServer();
-      const status = getCodeServerStatus();
+      const status = await getCodeServerStatus();
 
       if (status.running) {
         expect(status.url).toBe('/code-server/');
@@ -45,7 +45,7 @@ describe('codeServer routes', () => {
       process.env.IN_DOCKER = 'false';
       const { startCodeServer, getCodeServerStatus } = await import('./codeServer');
       await startCodeServer();
-      const status = getCodeServerStatus();
+      const status = await getCodeServerStatus();
 
       if (status.running) {
         expect(status.url).toContain('localhost:9090');

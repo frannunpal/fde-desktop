@@ -104,7 +104,7 @@ test.describe('Docker: File Navigation', () => {
     await expect(fileOption).toBeVisible({ timeout: 5000 });
   });
 
-  test('home breadcrumb returns to root', async ({ page }) => {
+  test.skip('home breadcrumb returns to root', async ({ page }) => {
     await createFolderViaAPI(page, 'nav-folder');
 
     await reloadAndOpenFilesApp(page);

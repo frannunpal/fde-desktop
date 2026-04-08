@@ -2,7 +2,8 @@
 import '../test/__mocks__/jsdom-setup';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const mockFetch = vi.fn();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mockFetch = vi.fn<any>();
 global.fetch = mockFetch;
 
 describe('resetDockerWorkspace', () => {

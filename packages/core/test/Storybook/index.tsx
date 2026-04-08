@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Window } from '../../src/components/Window/Window';
+import Window from '../../src/components/Window/Window';
 import { WindowButtonRegistryProvider } from '../../src/hooks/useWindowButtonRegistry';
 import { useDesktopStore } from '../../src/stores/desktopStore';
 import type { WindowEntity } from '../../src/interfaces/WindowEntity';
