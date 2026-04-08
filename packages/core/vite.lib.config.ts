@@ -26,6 +26,7 @@ export default defineConfig({
         'src/**/*.stories.ts',
         'src/**/*.stories.tsx',
         'src/infrastructure/Loaders/jsDosLoader.ts',
+        'src/test/**/*',
       ],
       rollupTypes: true,
       tsconfigPath: './tsconfig.json',
