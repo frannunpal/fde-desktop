@@ -59,27 +59,14 @@ export { default as DynamicMenuBarRenderer } from './Window/DynamicMenuBarRender
 export { default as ContextMenu } from './ContextMenu/ContextMenu';
 export { default as CreateItemContextMenu } from './ContextMenu/CreateItemContextMenu';
 
-// Apps
+// Apps — only export types, menus, and non-lazy apps
+// Lazy-loaded apps are available via *Lazy exports above
 export {
-  FilesApp,
-  NotesApp,
-  ImageViewerApp,
-  PdfApp,
-  MenuEditApp,
-  UploaderApp,
   StorybookApp,
   TerminalApp,
   CodeServerApp,
-  SettingsApp,
-  DeviceInfoApp,
-  CalendarApp,
-  SETTINGS_SECTIONS,
-  NotesMenuBar,
   TerminalMenuBar,
-  MenuEditMenuBar,
-  SettingsMenuBar,
-  PdfMenuBar,
-  ImageViewerMenuBar,
+  SETTINGS_SECTIONS,
 } from './Apps';
 export type { SettingsSection } from './Apps';
 

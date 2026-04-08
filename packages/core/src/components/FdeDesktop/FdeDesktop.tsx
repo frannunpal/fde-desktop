@@ -34,6 +34,7 @@ import { getAppIdForMime } from '../../utils/getAppIdForMime';
 import { migrateStorage } from '../../infrastructure/Migration/migrateStorage';
 import { prefetchApps } from '../../infrastructure/prefetchApps';
 import { initializeFdeApi, isFdeApiInitialized } from '../../infrastructure/adapters/FdeApiAdapter';
+import { DEFAULT_WALLPAPER_URL } from '../../constants/wallpaper';
 
 const defaultQueryClient = new QueryClient({
   defaultOptions: {
@@ -78,7 +79,12 @@ function FdeDesktopContent({
   prefetchLoaders?: Array<{ id: string; loader: () => Promise<unknown> }>;
 }): React.ReactElement | null {
   const wallpaper = useSettingsStore(state => state.wallpaper);
+  const wallpaperModule = useSettingsStore(state => state.wallpaperModule);
   const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
+  const desktopWallpaper =
+    wallpaperModule === 'gradient'
+      ? (wallpaper ?? undefined)
+      : (resolvedWallpaper ?? defaultWallpaper ?? DEFAULT_WALLPAPER_URL);
   const windows = useDesktopStore(state => state.windows);
   const icons = useDesktopStore(state => state.icons);
   const initFs = useDesktopStore(state => state.initFs);
@@ -214,7 +220,8 @@ function FdeDesktopContent({
         <PortraitWarning onDismiss={() => setUserDismissed(true)} />
       )}
       <Desktop
-        wallpaper={resolvedWallpaper ?? defaultWallpaper}
+        wallpaper={desktopWallpaper}
+        wallpaperModule={wallpaperModule}
         onContextMenu={handleDesktopContextMenu}
       >
         {icons.map(icon => (

@@ -31,7 +31,7 @@ export default defineConfig({
     {
       name: 'docker-parallel',
       testMatch:
-        /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual)\.docker\.spec\.ts/,
+        /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual|wallpaper)\.docker\.spec\.ts/,
       fullyParallel: true,
       workers: 4,
       use: {

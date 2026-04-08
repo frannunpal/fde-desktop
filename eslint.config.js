@@ -59,6 +59,7 @@ export default defineConfig([
       '**/.storybook/**',
       '**/hooks/useDragDrop/**',
       '**/hooks/useWindowButtonRegistry.tsx',
+      '**/test/Storybook/**',
     ],
     rules: {
       'react-refresh/only-export-components': 'off',

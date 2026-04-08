@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { fileSystem } from '../stores/desktopStore';
 import { isDocker } from '../utils/getRuntime';
 import { getBaseUrl } from '../utils/getBaseUrl';
+import { isCSSGradient } from '../utils/gradient';
 
 export function useResolvedUrl(url: string | undefined): string | undefined {
   const needsBlobResolution = useMemo(
@@ -39,6 +40,8 @@ export function useResolvedUrl(url: string | undefined): string | undefined {
   }, [url, needsBlobResolution]);
 
   if (!url) return undefined;
+
+  if (isCSSGradient(url)) return url;
 
   if (isApiFsUrl && needsBlobResolution) {
     return blobUrl;

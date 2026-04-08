@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import type { AppEntry } from '../interfaces/IAppEntry';
 
 describe('APPS', () => {
@@ -13,7 +13,16 @@ describe('APPS', () => {
 
   it('should NOT include consumer-specific apps (terminal, doom, etc.)', async () => {
     const { APPS } = await import('./apps');
-    const consumerIds = ['terminal', 'code-server', 'storybook', 'welcome', 'linkedin', 'github', 'doom', 'dos-emulator'];
+    const consumerIds = [
+      'terminal',
+      'code-server',
+      'storybook',
+      'welcome',
+      'linkedin',
+      'github',
+      'doom',
+      'dos-emulator',
+    ];
     const appIds = APPS.map(a => a.id);
     for (const id of consumerIds) {
       expect(appIds).not.toContain(id);
@@ -32,7 +41,16 @@ describe('DESKTOP_APPS_ORDER', () => {
 
   it('should NOT contain consumer-specific app IDs', async () => {
     const { DESKTOP_APPS_ORDER } = await import('./apps');
-    const consumerIds = ['terminal', 'code-server', 'storybook', 'welcome', 'linkedin', 'github', 'doom', 'dos-emulator'];
+    const consumerIds = [
+      'terminal',
+      'code-server',
+      'storybook',
+      'welcome',
+      'linkedin',
+      'github',
+      'doom',
+      'dos-emulator',
+    ];
     for (const id of consumerIds) {
       expect(DESKTOP_APPS_ORDER).not.toContain(id);
     }

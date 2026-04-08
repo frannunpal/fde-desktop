@@ -6,6 +6,7 @@ import {
   openFilesApp,
   navigateToFolderInSidebar,
   verifyBreadcrumbContains,
+  verifyBreadcrumbExact,
   doubleClickFolderInContent,
 } from '../helpers/docker-helpers';
 
@@ -79,7 +80,9 @@ test.describe('Docker: File Navigation', () => {
 
     await verifyBreadcrumbContains(page, 'nav-folder');
 
-    const breadcrumbNav = page.locator('[class*="breadcrumbBar"]').getByText('nav-folder', { exact: true });
+    const breadcrumbNav = page
+      .locator('[class*="breadcrumbBar"]')
+      .getByText('nav-folder', { exact: true });
     await expect(breadcrumbNav).toBeVisible({ timeout: 5000 });
   });
 
@@ -107,9 +110,6 @@ test.describe('Docker: File Navigation', () => {
     await reloadAndOpenFilesApp(page);
 
     await navigateToFolderInSidebar(page, 'nav-folder');
-    await verifyBreadcrumbContains(page, 'nav-folder');
-
-    const breadcrumbBar = page.locator('[class*="breadcrumbBar"]');
-    await expect(breadcrumbBar.getByText('Home', { exact: true })).toBeVisible({ timeout: 5000 });
+    await verifyBreadcrumbExact(page, ['Home', 'nav-folder']);
   });
 });

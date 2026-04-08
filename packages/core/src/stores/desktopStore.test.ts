@@ -24,12 +24,21 @@ describe('fetchFsManifest', () => {
     // Arrange
     const manifest = {
       folders: ['Desktop', 'Documents'],
-      files: [{ name: 'readme.md', folder: 'Documents', mimeType: 'text/markdown', url: 'Documents/readme.md' }],
+      files: [
+        {
+          name: 'readme.md',
+          folder: 'Documents',
+          mimeType: 'text/markdown',
+          url: 'Documents/readme.md',
+        },
+      ],
       sha: 'abc123',
     };
     mockFetch({
       ok: true,
-      headers: { get: (h: string) => (h === 'content-type' ? 'application/json' : null) } as unknown as Headers,
+      headers: {
+        get: (h: string) => (h === 'content-type' ? 'application/json' : null),
+      } as unknown as Headers,
       json: async () => manifest,
     });
 
@@ -76,7 +85,9 @@ describe('fetchFsManifest', () => {
     mockFetch({
       ok: true,
       status: 200,
-      headers: { get: (h: string) => (h === 'content-type' ? 'text/html; charset=utf-8' : null) } as unknown as Headers,
+      headers: {
+        get: (h: string) => (h === 'content-type' ? 'text/html; charset=utf-8' : null),
+      } as unknown as Headers,
     });
 
     // Act
@@ -91,7 +102,9 @@ describe('fetchFsManifest', () => {
     const manifest = { folders: ['Desktop'], files: [] };
     mockFetch({
       ok: true,
-      headers: { get: (h: string) => (h === 'content-type' ? 'application/json' : null) } as unknown as Headers,
+      headers: {
+        get: (h: string) => (h === 'content-type' ? 'application/json' : null),
+      } as unknown as Headers,
       json: async () => manifest,
     });
 

@@ -106,10 +106,15 @@ wait_for_ready() {
 }
 
 FORCE_REBUILD="false"
+NO_CACHE="false"
 for arg in "$@"; do
     case $arg in
         --force-rebuild)
             FORCE_REBUILD="true"
+            shift
+            ;;
+        --no-cache)
+            NO_CACHE="true"
             shift
             ;;
     esac
@@ -127,7 +132,11 @@ fi
 
 if needs_rebuild; then
     log "Building Docker image with progress output..."
-    docker compose build prod --progress=plain
+    if [ "$NO_CACHE" = "true" ]; then
+        docker compose build prod --progress=plain --no-cache
+    else
+        docker compose build prod --progress=plain
+    fi
     save_hash
 else
     log "Using existing Docker image"

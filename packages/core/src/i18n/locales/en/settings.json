@@ -29,11 +29,22 @@
     "title": "Wallpaper",
     "wallpaperType": "Wallpaper Type",
     "staticImage": "Static Image",
+    "gradient": "Gradient",
+    "gradientType": "Gradient Type",
+    "gradientPreset": "Preset",
+    "gradientPosition": "Position {index}",
+    "addColor": "Add color",
+    "removeColor": "Remove",
+    "linear": "Linear",
+    "radial": "Radial",
+    "conic": "Conic",
+    "angle": "Angle",
     "chooseFromImages": "Choose from Images",
     "uploadFromDisk": "Upload from disk",
     "resetToDefault": "Reset to default",
     "orEnterUrl": "Or enter a URL",
-    "wallpaperPreview": "Wallpaper preview"
+    "wallpaperPreview": "Wallpaper preview",
+    "gradientPreview": "Gradient preview"
   },
   "appearance": {
     "title": "Appearance",
