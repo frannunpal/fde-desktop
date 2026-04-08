@@ -1,26 +1,20 @@
 // @vitest-environment jsdom
 import '../../test/__mocks__/jsdom-setup';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, act, waitFor } from '@testing-library/react';
-import { createRoot } from 'react-dom/client';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { ThemeProvider } from './ThemeProvider';
 import { useTheme } from './useTheme';
 import { getPersistedThemeMode } from '../../stores/settingsStore';
 
 // Helper component to capture theme state
-function ThemeCapture({
-  onThemeChange,
-}: {
-  onThemeChange: (mode: string) => void;
-}): null {
+function ThemeCapture({ onThemeChange }: { onThemeChange: (mode: string) => void }): null {
   const theme = useTheme();
   onThemeChange(theme.mode);
   return null;
 }
 
 describe('Theme Synchronization', () => {
-  const originalLocalStorage = window.localStorage;
   let localStorageStore: Record<string, string>;
 
   beforeEach(() => {
@@ -147,10 +141,11 @@ describe('Theme Synchronization', () => {
 
     it('should not update when mode prop stays the same', async () => {
       const themeRef = { current: '' as string };
-      const renderCount = { current: 0 };
+      const renderCountRef = { current: 0 };
 
       const TestComponent = ({ mode }: { mode: 'light' | 'dark' }) => {
-        renderCount.current++;
+        // eslint-disable-next-line react-hooks/immutability
+        renderCountRef.current++;
         return (
           <ThemeProvider mode={mode}>
             <ThemeCapture onThemeChange={m => (themeRef.current = m)} />
@@ -161,7 +156,7 @@ describe('Theme Synchronization', () => {
       const { rerender } = render(<TestComponent mode="dark" />);
 
       expect(themeRef.current).toBe('dark');
-      const firstRenderCount = renderCount.current;
+      const _firstRenderCount = renderCountRef.current;
 
       // Rerender with same mode
       rerender(<TestComponent mode="dark" />);

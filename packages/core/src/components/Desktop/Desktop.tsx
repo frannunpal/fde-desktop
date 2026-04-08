@@ -2,17 +2,22 @@ import { type FC, useEffect, useRef } from 'react';
 import { useDesktopStore } from '../../stores/desktopStore';
 import type { DesktopAreaProps } from '../../interfaces/IComponentProps';
 import { TASKBAR_HEIGHT } from '../../constants/layout';
+import { getWallpaperBackgroundStyle } from '../../utils/gradient';
 import classes from './Desktop.module.css';
-
-const DEFAULT_BACKGROUND =
-  'linear-gradient(90deg, rgba(42, 123, 155, 1) 0%, rgba(87, 199, 133, 1) 50%, rgba(237, 221, 83, 1) 100%)';
 
 export interface DesktopProps extends DesktopAreaProps {
   wallpaper?: string;
+  wallpaperModule?: string;
   backgroundColor?: string;
 }
 
-const Desktop: FC<DesktopProps> = ({ children, onContextMenu, wallpaper, backgroundColor }) => {
+const Desktop: FC<DesktopProps> = ({
+  children,
+  onContextMenu,
+  wallpaper,
+  wallpaperModule,
+  backgroundColor,
+}) => {
   const setViewportSize = useDesktopStore(state => state.setViewportSize);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -32,7 +37,7 @@ const Desktop: FC<DesktopProps> = ({ children, onContextMenu, wallpaper, backgro
     return () => observer.disconnect();
   }, [setViewportSize]);
 
-  const backgroundStyle = wallpaper ? `url(${wallpaper})` : DEFAULT_BACKGROUND;
+  const backgroundStyle = getWallpaperBackgroundStyle(wallpaper, wallpaperModule ?? 'default');
 
   return (
     <div

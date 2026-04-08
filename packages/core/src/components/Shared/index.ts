@@ -12,6 +12,7 @@ export { default as FilePickerApp } from './FilePickerApp/FilePickerApp';
 export { FilePickerModal } from './FilePickerApp/FilePickerApp';
 export { PickerModal as FolderPicker } from './FolderPicker';
 export { default as IconColorPicker } from './IconColorPicker/IconColorPicker';
+export { GradientPicker } from './GradientPicker';
 export { default as SettingsSection } from './SettingsSection/SettingsSection';
 export { default as ExternalLinkApp } from './ExternalLinkApp/ExternalLinkApp';
 export { default as LanguageFlag } from './LanguageFlag/LanguageFlag';

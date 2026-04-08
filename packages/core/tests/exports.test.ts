@@ -15,12 +15,12 @@ describe('Package Exports', () => {
       expect(Array.isArray(CORE_APP_IDS)).toBe(true);
     });
 
-    it('should export individual apps', async () => {
-      const { FilesApp, SettingsApp } = await import('../src/index');
-      expect(FilesApp).toBeDefined();
-      expect(typeof FilesApp).toBe('function');
-      expect(SettingsApp).toBeDefined();
-      expect(typeof SettingsApp).toBe('function');
+    it('should export individual lazy apps', async () => {
+      const { FilesAppLazy, SettingsAppLazy } = await import('../src/index');
+      expect(FilesAppLazy).toBeDefined();
+      expect(typeof FilesAppLazy).toBe('object');
+      expect(SettingsAppLazy).toBeDefined();
+      expect(typeof SettingsAppLazy).toBe('object');
     });
 
     it('should export DEFAULT_WINDOW_DIMENSIONS', async () => {

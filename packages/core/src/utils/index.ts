@@ -1,4 +1,21 @@
 export { getRuntime, isDocker, isBrowser, isElectron, isDev } from './getRuntime';
+export {
+  buildGradientCSS,
+  parseGradientCSS,
+  validateGradientConfig,
+  getWallpaperBackgroundStyle,
+  isCSSGradient,
+  type GradientType,
+  type GradientColor,
+  type GradientConfig,
+  type GradientPreset,
+} from './gradient';
+
+export {
+  GRADIENT_PRESETS,
+  getPresets,
+  SUNSET_CONFIG,
+} from '../components/Shared/GradientPicker/gradientPresets';
 export { generateUUID, uuidv4 } from './uuid';
 export { waitForContainer } from './waitForContainer';
 export { getBaseUrl, resolveUrl, setTestBaseUrl, resetBaseUrlCache } from './getBaseUrl';

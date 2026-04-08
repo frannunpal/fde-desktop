@@ -49,13 +49,22 @@ export const WithCustomWallpaper: Story = {
   ],
 };
 
-export const WallpaperModuleSelector: Story = {
+export const GradientModule: Story = {
   parameters: {
     docs: {
       description: {
         story:
-          'Shows the wallpaper module selector (currently only "Static Image" is available). Future modules like dynamic backgrounds or videos can be added here.',
+          'Gradient wallpaper module. Allows creating CSS gradients with up to 5 colors, angle control, and preset selections.',
       },
     },
   },
+  decorators: [
+    Story => {
+      useSettingsStore.setState({
+        wallpaperModule: 'gradient',
+        wallpaper: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      });
+      return <Story />;
+    },
+  ],
 };

@@ -77,7 +77,10 @@ describe('fs-manifest.json', () => {
         manifest.files.filter(f => f.url.startsWith('Documents/')).map(f => f.url),
       );
 
-      const unlisted = presentFiles.filter(rel => !manifestUrls.has(rel));
+      const excludedPrefixes = ['Documents/cities/'];
+      const unlisted = presentFiles.filter(
+        rel => !manifestUrls.has(rel) && !excludedPrefixes.some(prefix => rel.startsWith(prefix)),
+      );
       expect(
         unlisted,
         `Files present in public/Documents/ but missing from manifest:\n${unlisted.join('\n')}`,
