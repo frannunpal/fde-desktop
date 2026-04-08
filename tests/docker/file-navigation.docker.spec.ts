@@ -79,7 +79,9 @@ test.describe('Docker: File Navigation', () => {
 
     await verifyBreadcrumbContains(page, 'nav-folder');
 
-    const breadcrumbNav = page.locator('[class*="breadcrumbBar"]').getByText('nav-folder', { exact: true });
+    const breadcrumbNav = page
+      .locator('[class*="breadcrumbBar"]')
+      .getByText('nav-folder', { exact: true });
     await expect(breadcrumbNav).toBeVisible({ timeout: 5000 });
   });
 

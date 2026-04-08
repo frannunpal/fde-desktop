@@ -4,7 +4,11 @@ import { useTranslation } from 'react-i18next';
 const APP_VERSION = '0.4.0';
 const getVersionString = () => APP_VERSION;
 import AppIcon from '../../Shared/AppIcon';
-import { useSettingsStore } from '../../../stores/settingsStore';
+import {
+  useSettingsStore,
+  pauseSettingsPersist,
+  resumeSettingsPersist,
+} from '../../../stores/settingsStore';
 import { useDesktopStore } from '../../../stores/desktopStore';
 import { useCloseInterceptor } from '../../../hooks/useCloseInterceptor';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
@@ -41,6 +45,28 @@ interface SettingsSnapshot {
   animationDuration: number;
 }
 
+function buildSnapshot(
+  wallpaper: string | null,
+  wallpaperModule: string,
+  themeMode: 'light' | 'dark',
+  font: string,
+  fontSize: number,
+  launcherIcon: string,
+  customThemeColors: { taskbar: string; window: string; accent: string } | null,
+  animationDuration: number,
+): SettingsSnapshot {
+  return {
+    wallpaper,
+    wallpaperModule,
+    themeMode,
+    font,
+    fontSize,
+    launcherIcon,
+    customThemeColors,
+    animationDuration,
+  };
+}
+
 const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const { t } = useTranslation('settings');
   const [activeSectionId, setActiveSectionId] = useState<SectionId | null>(null);
@@ -70,17 +96,21 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const snapshotRef = useRef<SettingsSnapshot | null>(null);
 
   useEffect(() => {
+    pauseSettingsPersist();
+  }, []);
+
+  useEffect(() => {
     if (snapshotRef.current !== null) return;
-    snapshotRef.current = {
+    snapshotRef.current = buildSnapshot(
       wallpaper,
       wallpaperModule,
-      themeMode: theme.mode,
+      theme.mode,
       font,
       fontSize,
       launcherIcon,
       customThemeColors,
       animationDuration,
-    };
+    );
   }, [
     wallpaper,
     wallpaperModule,
@@ -95,16 +125,16 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   useEffect(() => {
     if (!snapshotRef.current) return;
 
-    const current: SettingsSnapshot = {
+    const current = buildSnapshot(
       wallpaper,
       wallpaperModule,
-      themeMode: theme.mode,
+      theme.mode,
       font,
       fontSize,
       launcherIcon,
       customThemeColors,
       animationDuration,
-    };
+    );
 
     const dirty = JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
     setIsDirty(dirty);
@@ -136,6 +166,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     }
     setThemeMode(snapshot.themeMode);
     setIsDirty(false);
+    resumeSettingsPersist();
   }, [
     setWallpaper,
     setWallpaperModule,
@@ -167,16 +198,17 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
 
   const isDirtyGetter = useCallback(() => {
     if (!snapshotRef.current) return false;
-    const current: SettingsSnapshot = {
-      wallpaper: useSettingsStore.getState().wallpaper,
-      wallpaperModule: useSettingsStore.getState().wallpaperModule,
-      themeMode: useSettingsStore.getState().theme.mode,
-      font: useSettingsStore.getState().font,
-      fontSize: useSettingsStore.getState().fontSize,
-      launcherIcon: useSettingsStore.getState().launcherIcon,
-      customThemeColors: useSettingsStore.getState().customThemeColors,
-      animationDuration: useSettingsStore.getState().animationDuration,
-    };
+    const s = useSettingsStore.getState();
+    const current = buildSnapshot(
+      s.wallpaper,
+      s.wallpaperModule,
+      s.theme.mode,
+      s.font,
+      s.fontSize,
+      s.launcherIcon,
+      s.customThemeColors,
+      s.animationDuration,
+    );
     return JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
   }, []);
 
@@ -184,7 +216,20 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     isDirtyGetter,
     windowId,
     onDiscard: revertToSnapshot,
-    onSave: () => {},
+    onSave: () => {
+      snapshotRef.current = buildSnapshot(
+        wallpaper,
+        wallpaperModule,
+        theme.mode,
+        font,
+        fontSize,
+        launcherIcon,
+        customThemeColors,
+        animationDuration,
+      );
+      setIsDirty(false);
+      resumeSettingsPersist();
+    },
   });
 
   const handleSelectSection = useCallback((id: SectionId) => {

@@ -1,5 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, spyOn } from 'bun:test';
-import { autoStartServer } from './index';
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { getWorkspacePath, setWorkspacePath } from './workspace';
 
 const originalEnvDocker = process.env.IN_DOCKER;

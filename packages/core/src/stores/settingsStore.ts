@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { DefaultThemeProvider } from '../infrastructure/adapters/DefaultThemeProvider';
+import { DEFAULT_GRADIENT_CSS } from '../constants/wallpaper';
 import type {
   ISettingsState,
   CustomThemeColors,
@@ -55,11 +56,33 @@ const systemMode: ThemeMode =
     : 'light';
 const themeProvider = new DefaultThemeProvider(persistedMode ?? systemMode);
 
+let settingsPersistPaused = false;
+
+const pausedAwareStorage = createJSONStorage(() => ({
+  getItem: (name: string) => localStorage.getItem(name),
+  setItem: (name: string, value: string) => {
+    if (settingsPersistPaused) return;
+    localStorage.setItem(name, value);
+  },
+  removeItem: (name: string) => {
+    localStorage.removeItem(name);
+  },
+}));
+
+export function pauseSettingsPersist(): void {
+  settingsPersistPaused = true;
+}
+
+export function resumeSettingsPersist(): void {
+  settingsPersistPaused = false;
+  useSettingsStore.setState({});
+}
+
 export const useSettingsStore = create<ISettingsState>()(
   persist(
     set => ({
-      wallpaper: null as string | null,
-      wallpaperModule: 'default',
+      wallpaper: DEFAULT_GRADIENT_CSS as string | null,
+      wallpaperModule: 'gradient',
       launcherIcon: 'FcElectronics',
       font: 'system-ui',
       downloadedFonts: [] as string[],
@@ -102,7 +125,7 @@ export const useSettingsStore = create<ISettingsState>()(
     }),
     {
       name: 'fde-desktop:settings',
-      storage: createJSONStorage(() => localStorage),
+      storage: pausedAwareStorage,
     },
   ),
 );

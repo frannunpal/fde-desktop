@@ -23,18 +23,17 @@ export function ThemeProvider({
   mode: externalMode,
   theme,
 }: ThemeProviderProps): React.ReactElement {
-  const [mode, setMode] = useState<ThemeMode>(externalMode ?? initialMode);
+  const [internalMode, setInternalMode] = useState<ThemeMode>(initialMode);
   const customColorsRef = useRef<CustomThemeColors | null>(null);
 
-  // Sync with external mode when it changes (e.g., from settingsStore)
-  useEffect(() => {
-    if (externalMode !== undefined && externalMode !== mode) {
-      setMode(externalMode);
-    }
-  }, [externalMode, mode]);
+  const mode = externalMode ?? internalMode;
 
   const toggle = useCallback((): void => {
-    setMode(current => (current === 'light' ? 'dark' : 'light'));
+    setInternalMode(current => (current === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const setMode = useCallback((newMode: ThemeMode): void => {
+    setInternalMode(newMode);
   }, []);
 
   const setCustomColors = useCallback((colors: CustomThemeColors | null): void => {

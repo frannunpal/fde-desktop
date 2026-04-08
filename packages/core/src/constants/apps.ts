@@ -31,12 +31,7 @@ export { CORE_APPS, CORE_APP_IDS } from './coreApps';
 
 export const APPS: AppEntry[] = [...CORE_APPS];
 
-export const DESKTOP_APPS_ORDER: string[] = [
-  'uploader',
-  'settings',
-  'notepad',
-  'files',
-];
+export const DESKTOP_APPS_ORDER: string[] = ['uploader', 'settings', 'notepad', 'files'];
 
 export function registerCustomApps(apps: AppEntry[]): void {
   for (const app of apps) {

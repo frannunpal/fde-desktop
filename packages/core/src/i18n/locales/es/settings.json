@@ -29,11 +29,22 @@
     "title": "Fondo de pantalla",
     "wallpaperType": "Tipo de fondo",
     "staticImage": "Imagen estática",
+    "gradient": "Degradado",
+    "gradientType": "Tipo de degradado",
+    "gradientPreset": "Preset",
+    "gradientPosition": "Posición {index}",
+    "addColor": "Añadir color",
+    "removeColor": "Quitar",
+    "linear": "Lineal",
+    "radial": "Radial",
+    "conic": "Cónico",
+    "angle": "Ángulo",
     "chooseFromImages": "Elegir de imágenes",
     "uploadFromDisk": "Subir desde disco",
     "resetToDefault": "Restablecer por defecto",
     "orEnterUrl": "O introduce una URL",
-    "wallpaperPreview": "Vista previa del fondo"
+    "wallpaperPreview": "Vista previa del fondo",
+    "gradientPreview": "Vista previa del degradado"
   },
   "appearance": {
     "title": "Apariencia",

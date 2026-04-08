@@ -41,7 +41,15 @@ export default defineConfig({
       external: id => externalRegex.test(id),
       output: {
         preserveModules: false,
-        assetFileNames: () => 'index.css',
+        assetFileNames: (assetInfo): string => {
+          if (assetInfo.name?.endsWith('.css')) {
+            return 'index.css';
+          }
+          if (/\.(jpg|png|svg|gif|webp)$/.test(assetInfo.name ?? '')) {
+            return 'assets/[name]-[hash][ext]';
+          }
+          return 'assets/[name]-[hash][ext]';
+        },
         globals: {
           react: 'React',
           'react-dom': 'ReactDOM',

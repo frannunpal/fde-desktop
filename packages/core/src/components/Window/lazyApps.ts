@@ -35,4 +35,3 @@ export const ImageViewerMenuBarLazy = lazy(() =>
     default: m.ImageViewerMenuBar,
   })),
 ) as MenuBarComponent;
-
