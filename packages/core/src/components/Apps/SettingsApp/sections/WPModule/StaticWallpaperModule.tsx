@@ -20,8 +20,10 @@ const StaticWallpaperModule: FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
 
+  // When in 'default' (static image) mode, always show an image
+  // If the wallpaper is a CSS gradient (from previous state), show the default wallpaper instead
   const isGradient = wallpaper !== null && isCSSGradient(wallpaper);
-  const imgSrc = resolvedWallpaper ?? DEFAULT_WALLPAPER_URL;
+  const imgSrc = isGradient ? DEFAULT_WALLPAPER_URL : (resolvedWallpaper ?? DEFAULT_WALLPAPER_URL);
 
   const handleFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -64,23 +66,11 @@ const StaticWallpaperModule: FC = () => {
 
   return (
     <>
-      {isGradient ? (
-        <div
-          style={{
-            width: '100%',
-            height: 180,
-            borderRadius: 8,
-            background: wallpaper,
-          }}
-          aria-label={t('wallpaper.wallpaperPreview')}
-        />
-      ) : (
-        <img
-          src={imgSrc}
-          alt={t('wallpaper.wallpaperPreview')}
-          style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 8 }}
-        />
-      )}
+      <img
+        src={imgSrc}
+        alt={t('wallpaper.wallpaperPreview')}
+        style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 8 }}
+      />
 
       <Group>
         <input

@@ -29,9 +29,7 @@ test.describe('Docker: Wallpaper Settings', () => {
     const desktop = page.locator('[data-testid="desktop-area"]');
 
     // Assert
-    const backgroundImage = await desktop.evaluate(
-      el => (el as HTMLElement).style.backgroundImage,
-    );
+    const backgroundImage = await desktop.evaluate(el => (el as HTMLElement).style.backgroundImage);
     expect(backgroundImage).toContain('linear-gradient');
   });
 
@@ -47,7 +45,7 @@ test.describe('Docker: Wallpaper Settings', () => {
     await staticImageTab.click();
     await page.waitForTimeout(300);
 
-    // Assert: preview image is visible (not a gradient div)
+    // Assert: preview image is visible (should show DEFAULT_WALLPAPER_URL when no custom wallpaper)
     const previewImg = settingsWindow.locator('img[alt]').first();
     await expect(previewImg).toBeVisible({ timeout: 3000 });
   });
@@ -94,9 +92,7 @@ test.describe('Docker: Wallpaper Settings', () => {
 
     // Assert: desktop backgroundImage now contains url()
     const desktop = page.locator('[data-testid="desktop-area"]');
-    const backgroundImage = await desktop.evaluate(
-      el => (el as HTMLElement).style.backgroundImage,
-    );
+    const backgroundImage = await desktop.evaluate(el => (el as HTMLElement).style.backgroundImage);
     expect(backgroundImage).toContain('url(');
     expect(backgroundImage).toContain('example.com/test-wallpaper.jpg');
   });
@@ -118,17 +114,15 @@ test.describe('Docker: Wallpaper Settings', () => {
     await applyButton.click();
     await page.waitForTimeout(300);
 
-    // Act: click Reset to Default
-    const resetButton = settingsWindow.getByRole('button', { name: /reset/i }).first();
+    // Act: click Reset to Default button (within Wallpaper section)
+    const resetButton = settingsWindow.locator('main').getByRole('button', { name: /reset/i });
     await expect(resetButton).toBeVisible({ timeout: 5000 });
     await resetButton.click();
     await page.waitForTimeout(500);
 
     // Assert: desktop background is a gradient again
     const desktop = page.locator('[data-testid="desktop-area"]');
-    const backgroundImage = await desktop.evaluate(
-      el => (el as HTMLElement).style.backgroundImage,
-    );
+    const backgroundImage = await desktop.evaluate(el => (el as HTMLElement).style.backgroundImage);
     expect(backgroundImage).toContain('linear-gradient');
   });
 });

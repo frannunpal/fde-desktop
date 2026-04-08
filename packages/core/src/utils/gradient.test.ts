@@ -111,9 +111,7 @@ describe('buildGradientCSS', () => {
         { color: '#00f', position: 100 },
       ],
     };
-    expect(buildGradientCSS(config)).toBe(
-      'linear-gradient(90deg, #f00 0%, #0f0 50%, #00f 100%)',
-    );
+    expect(buildGradientCSS(config)).toBe('linear-gradient(90deg, #f00 0%, #0f0 50%, #00f 100%)');
   });
 
   it('sorts colors by position before building', () => {

@@ -60,12 +60,13 @@ describe('StaticWallpaperModule', () => {
     expect(screen.getByAltText('wallpaper.wallpaperPreview')).toBeInTheDocument();
   });
 
-  it('renders gradient preview div instead of img when wallpaper is a CSS gradient', () => {
+  it('renders default wallpaper image when stored wallpaper is a CSS gradient (from previous gradient mode)', () => {
     mockSettingsStore.wallpaper = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
     render(<StaticWallpaperModule />, { wrapper: Wrapper });
 
-    expect(screen.queryByAltText('wallpaper.wallpaperPreview')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('wallpaper.wallpaperPreview')).toBeInTheDocument();
+    // When wallpaper is a gradient but we're in static image mode,
+    // show default wallpaper image instead of the gradient
+    expect(screen.getByAltText('wallpaper.wallpaperPreview')).toBeInTheDocument();
   });
 
   it('renders upload and choose buttons', () => {

@@ -1,4 +1,4 @@
-export { CORE_APPS, CORE_APP_IDS, DEFAULT_WINDOW_DIMENSIONS } from './coreApps';
+export { CORE_APPS, CORE_APP_IDS, DEFAULT_WINDOW_DIMENSIONS, CalendarApp } from './coreApps';
 export type { AppEntry } from '../interfaces/IAppEntry';
 
 export {
