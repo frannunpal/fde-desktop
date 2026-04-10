@@ -1,199 +1,423 @@
-# `packages/cities` — Architecture Notes
+# Cities — Architecture
 
-> Notas de arquitectura y diseño. Para el plan de implementación paso a paso ver [`action_plan.md`](../../action_plan.md).
-
----
-
-## 1. Conceptos CGA Shape → TypeScript
-
-Mapeo directo del paper *"Procedural Modeling of Buildings"* (Müller et al., 2006) a las abstracciones TypeScript de esta librería.
-
-### 1.1 Conceptos del paper
-
-| Paper | TypeScript | Descripción |
-|---|---|---|
-| **Shape** | `Shape` interface | `{ id, symbol, scope, active, isTerminal, meshData? }` |
-| **Scope (OBB)** | `Scope3D` | Oriented Bounding Box: origin P + ejes X/Y/Z + tamaño S. No es un AABB. |
-| **Production Rule** | `RuleDefinition` | `{ id, priority, predecessor, condition?, probability?, actions[] }` |
-| **Subdiv split** | `RuleAction { type: 'subdiv' }` | Divide scope por eje. Soporta valores absolutos y relativos (`r`). |
-| **Repeat split** | `RuleAction { type: 'repeat' }` | Tila un elemento. `repetitions = ⌈scope.size / tileSize⌉` |
-| **Comp split** | `RuleAction { type: 'comp' }` | Extrae faces/edges/vertices como scopes 2D alineados a sus normales. |
-| **I(objId)** | `RuleAction { type: 'instance' }` | Terminal: inserta geometría (cube, quad, cylinder, archivo .obj). |
-| **T/R/S** | `RuleAction { type: 'translate' / 'rotate' / 'scale' }` | Transformaciones de scope. |
-| **`[` / `]`** | `RuleAction { type: 'push' / 'pop' }` | Stack de scopes para ramificación L-system. |
-| **Snap** | `RuleAction { type: 'snap' }` | Snapping a planos de construcción dominantes. Modifica splits `XS/YS/ZS`. |
-| **Roof(type, angle)** | `RuleAction { type: 'roof' }` | Genera geometría de tejado a partir del footprint. |
-| **Occlusion query** | `RuleCondition { type: 'occ' }` | Pregunta al Octree si el scope está ocluido (none/part/full). |
-| **Shape.visible** | `RuleCondition { type: 'visible' }` | Comprueba visibilidad desde calle (via CityGraph). |
-| **Derivation tree** | `DerivationNode` | Shapes marcados como inactive (no eliminados) para queries históricas. |
-| **Priority derivation** | `RuleEngine.derive()` | Breadth-first por prioridad: se procesa primero el shape con regla de mayor prioridad. |
-| **Non-terminal (V)** | `shape.isTerminal = false` | Sujeto a más reglas. |
-| **Terminal (Σ)** | `shape.isTerminal = true` | Se renderiza; no se reemplaza más. |
-
-### 1.2 Conceptos adicionales (no en el paper)
-
-| Concepto | Implementación | Motivación |
-|---|---|---|
-| **String seed** | `SeededRandom(cityName: string)` | Mismo nombre de ciudad → mismos datos siempre. Hash MurmurHash3-inspired a uint32. |
-| **CityGraph** | `CityGraph` | Grafo urbano: nodos (building/street/lot/park) + aristas (adjacent/fronts/contains). Necesario para `Shape.visible("street")`. |
-| **StyleProfile** | `StyleProfile` | Parámetros regionales: rangos de altura, materiales con pesos, tipos de tejado con pesos. |
-| **LoDLevel** | `LoDLevel` enum | LOW/MEDIUM/HIGH controla qué se genera (windows, doors, metadata, polígonos máximos). |
-| **AttributeRegistry** | Injectable class (no singleton) | Atributos extensibles por instancia: residents, ipAddress, buildingManager, custom. `attributeId` incluido en la seed para determinismo per-atributo. |
-| **MeshData / BuildingMesh** | `{ vertices, normals, uvs, indices, materialId }` | Salida de la gramática lista para `THREE.BufferGeometry`. |
-| **RoofGenerator** | Straight skeleton simplificado | Geometría real para gabled/hipped/mansard desde footprint. Convex-only en MVP. |
-| **CityEventEmitter** | Typed event emitter | `building:generated`, `city:generation-complete`, `rule:applied`, etc. No singleton. |
-| **DerivationInspector** | Toggle on/off | Registra `RuleApplication` para debugging sin overhead en producción. |
-| **BuildingViewer** | Wrapper lazy 2D/3D | Three.js como peer dep opcional. Detecta disponibilidad en runtime. Fallback a Canvas 2D. |
+> Arquitectura hexagonal del paquete `packages/cities`. Para el plan de implementación ver [`ACTION_PLAN.md`](../../packages/cities/ACTION_PLAN.md).
 
 ---
 
-## 2. Decisiones de diseño
+## Overview
 
-### 2.1 Por qué Scope3D y no AABB
+Cities es un generador procedural de ciudades 2D/3D integrado en fde-desktop. Utiliza una arquitectura hexagonal (también conocida como "ports and adapters") para separar la lógica de dominio pura de los adaptadores de infraestructura y la presentación.
 
-El paper define scope como un Oriented Bounding Box (OBB): un origen P más tres vectores unitarios ortogonales X/Y/Z más un tamaño S. Esto es fundamental para:
-
-- Tejados en ángulo (no alineados con ejes mundo)
-- Torre Petronas del paper: cubo rotado 45°
-- `Comp("faces")` extrae scopes 2D alineados a las normales de cada cara — imposible con AABB
-
-### 2.2 Por qué shapes nunca se eliminan
-
-El paper lo explicita: shapes reemplazados se marcan como **inactive**, nunca se borran. Esto es necesario para:
-- Occlusion queries contra shapes padre (`"noparent"` subset)
-- Queries contra shapes activos vs. toda la historia (`"active"` vs. `"all"`)
-- El derivation tree para debugging
-
-### 2.3 Por qué priority-based y no depth-first
-
-El paper justifica la derivación breadth-first por prioridad: garantiza que el modelo evoluciona de low detail a high detail de forma controlada. Depth-first generaría detalles finos en una esquina antes de tener la masa del edificio completa.
-
-### 2.4 Por qué AttributeRegistry injectable (no singleton)
-
-Dos instancias del componente con distintas ciudades deben poder tener distintos registros de atributos. Un singleton compartido haría imposible esto. El patrón injectable también facilita el testing (registro vacío o con mocks).
-
-### 2.5 Por qué `seed: string | number` en todo el sistema
-
-El seed como string (nombre de ciudad) fluye desde `GenerationParams` hasta cada `SeededRandom` de cada atributo. La seed de cada atributo es compuesta: `"${cityName}-${buildingId}-${attributeId}"`. Esto garantiza:
-- Misma ciudad → mismos edificios
-- Mismo edificio → mismo IP, mismo manager
-- Distintos atributos del mismo edificio → valores independientes entre sí
-
-### 2.6 Por qué straight skeleton solo convex en MVP
-
-El algoritmo completo de Aichholzer/Eppstein para straight skeleton de polígonos cóncavos es O(n log n) y no trivial. Para el MVP, los footprints rectangulares (lotes simples) son convexos. La implementación completa se planifica para Phase 5.
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        PRESENTATION                             │
+│  React components (MapCanvas, MapCanvas3D, MapSidebar)         │
+│  Hooks (useMapGeneration)                                       │
+└─────────────────────────┬───────────────────────────────────────┘
+                          │
+┌─────────────────────────▼───────────────────────────────────────┐
+│                      APPLICATION                                │
+│  Services (MapGenerationService, SeededRandom,                 │
+│            AttributeGenerator)                                  │
+│  Interfaces (IMapGenerator, GenerationParams)                  │
+└─────────────────────────┬───────────────────────────────────────┘
+                          │
+┌─────────────────────────▼───────────────────────────────────────┐
+│                         DOMAIN                                  │
+│  Entities (Vector2, Tensor, BuildingData, ColourScheme)        │
+│  Geometry (TensorField, Streamlines, Graph, PolygonFinder,     │
+│            WaterGenerator, GridStorage, Integrator)             │
+└─────────────────────────────────────────────────────────────────┘
+                          │
+┌─────────────────────────▼───────────────────────────────────────┐
+│                     INFRASTRUCTURE                              │
+│  Adapters (DomainController, CanvasWrapper, MapRenderer,         │
+│            DragController, BuildingMeshBuilder)                 │
+│  Workers (mapGenerator.worker)                                 │
+│  Stores (citiesStore - Zustand)                                │
+└─────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
-## 3. Estructura de capas
+## Directory Structure
 
 ```
 packages/cities/src/
-
-Domain (pura lógica, sin React, sin Three.js, sin I/O)
-├── domain/
-│   ├── geometry/       Scope3D, MeshData — tipos geométricos puros
-│   ├── entities/       Building, Floor, Room, Window, Door, Footprint, CityGraph, StyleProfile, LoDLevel
-│   ├── attributes/     AttributeSchema, AttributeRegistry, AttributeGenerators, PREDEFINED_SCHEMAS
-│   ├── rules/          Grammar, RuleDefinition, RuleAction, RuleCondition, RuleEngine
-│   ├── events/         CityEventEmitter, EventTypes
-│   └── serialization/  CitySerializer, CityDeserializer, SchemaMigration
-
-Application (puertos — interfaces que el dominio expone hacia afuera)
-├── application/
-│   ├── interfaces/     IBuildingGenerator, ICityGenerator, ISnapLineProvider, IStyleProvider
-│   └── services/       RuleCompiler, DerivationTree, DerivationInspector, GenerationParams
-
-Infrastructure (adaptadores — implementaciones concretas de los puertos)
-├── infrastructure/
-│   ├── adapters/       CGAShapeGenerator, OcclusionQuery, SnapLineEngine, RoofGenerator
-│   └── primitives/     Vector3, Polygon, Octree, SeededRandom  ← solo aquí
-
-Presentation (React, opcional Three.js)
-└── presentation/
-    ├── components/     BuildingViewer (wrapper), BuildingViewer3DInner (R3F, lazy), BuildingViewer2D, BuildingTooltip, CityMap, RuleInspector
-    ├── lod/            LoDManager, LoDStrategies
-    └── hooks/          useBuildingInteractions, useCityData, useLoD
-```
-
-**Regla de dependencias (inward only):**
-- `domain/` no importa nada de fuera del dominio
-- `application/` importa de `domain/`
-- `infrastructure/` importa de `application/` y `domain/`
-- `presentation/` importa de `application/` y `domain/`; nunca de `infrastructure/` directamente
-
----
-
-## 4. Flujo de generación completo
-
-```
-CityName ("Madrid")
-    │
-    ▼
-SeededRandom("Madrid") → uint32 hash → Mulberry32 sequence
-    │
-    ▼
-CGAShapeGenerator.generateCity({ seed: "Madrid", lots: [...], styleProfile })
-    │
-    ├─ Para cada lot:
-    │   ├─ createBuilding(params, registry) → BuildingEntity (sin geometría aún)
-    │   ├─ RuleEngine.derive([axiom]) → Shape[] terminales
-    │   │   ├─ Prioridad 1: mass model (Subdiv/Repeat en X/Y/Z)
-    │   │   ├─ Prioridad 2: facade (Comp("sidefaces") → 2D scopes)
-    │   │   ├─ Prioridad 3: windows/doors (Repeat + occlusion check)
-    │   │   └─ Prioridad 4: roof (RoofGenerator → MeshData)
-    │   └─ BuildingMesh { meshes: MeshData[] }
-    │
-    ├─ CityGraph.addNode/addEdge para cada building + street
-    ├─ AttributeRegistry.generateAttributes para cada building
-    └─ CityEventEmitter.emit('city:generation-complete', result)
-    │
-    ▼
-{ buildings: BuildingEntity[], graph: CityGraph, meshes: Map<buildingId, BuildingMesh> }
-    │
-    ▼
-Presentation:
-├─ CityMap (Canvas 2D) — footprints con hover/click
-└─ BuildingViewer → detecta 'three' → BuildingViewer3DInner (R3F) | BuildingViewer2D
+├── domain/                          # Pure logic, no external dependencies
+│   ├── entities/
+│   │   ├── Vector2.ts               # 2D vector with operations
+│   │   ├── Tensor.ts                # Tensor for procedural generation
+│   │   ├── ColourScheme.ts         # Color themes for rendering
+│   │   └── BuildingData.ts         # Building entity + attribute schemas
+│   └── geometry/
+│       ├── TensorField.ts          # Procedural tensor field
+│       ├── BasisField.ts           # Grid and radial basis fields
+│       ├── Streamlines.ts          # Road generation from tensor field
+│       ├── Integrator.ts           # RK4/Euler integration
+│       ├── Graph.ts                # Road network graph
+│       ├── PolygonFinder.ts        # City block detection
+│       ├── WaterGenerator.ts       # Coastline/river generation
+│       └── GridStorage.ts          # Spatial hash for collision detection
+│
+├── application/                     # Use cases, coordinates domain
+│   ├── interfaces/
+│   │   └── IMapGenerator.ts        # Port: generation interface
+│   └── services/
+│       ├── MapGenerationService.ts # Main orchestration service
+│       ├── SeededRandom.ts        # Deterministic PRNG (Mulberry32)
+│       └── AttributeGenerator.ts   # Building attribute generators
+│
+├── infrastructure/                  # Adapters, external concerns
+│   ├── adapters/
+│   │   ├── DomainController.ts    # Pan/zoom, coordinate transforms
+│   │   ├── CanvasWrapper.ts       # Canvas 2D drawing operations
+│   │   ├── DragController.ts      # Interact.js drag handling
+│   │   ├── MapRenderer.ts         # 2D map rendering
+│   │   └── BuildingMeshBuilder.ts # 3D mesh generation (Three.js)
+│   ├── workers/
+│   │   └── mapGenerator.worker.ts  # Web Worker for generation
+│   └── stores/
+│       └── citiesStore.ts          # Zustand state management
+│
+├── presentation/                    # React UI
+│   ├── components/
+│   │   ├── MapCanvas.tsx           # 2D canvas view
+│   │   ├── MapCanvas3D.tsx         # 3D Three.js view
+│   │   └── MapSidebar.tsx          # Mantine sidebar
+│   └── hooks/
+│       └── useMapGeneration.ts      # Worker communication hook
+│
+└── integration/                     # Entry points
+    ├── CitiesApp.tsx               # Main app component
+    ├── CitiesAppMenuBar.tsx        # Menu bar
+    └── registerCitiesApp.ts         # Registration function
 ```
 
 ---
 
-## 5. Contrato de la gramática CGA Shape (resumen ejecutivo)
+## Core Concepts
 
-Un **Shape** es: `{ id, symbol, scope: Scope3D, active: boolean, isTerminal: boolean, meshData?: MeshData[] }`
+### 1. Deterministic Generation
 
-Una **RuleDefinition** es: `{ id, priority, predecessor, condition?, probability?, actions: RuleAction[] }`
+Every city is generated from a seed string. The same seed always produces the same city:
 
-Una **RuleAction** puede ser:
-- `subdiv` — divide el scope por eje con tamaños absolutos o relativos (`r`)
-- `repeat` — tila a lo largo de un eje; `repetitions = ⌈size/tileSize⌉`
-- `comp` — extrae faces/edges/vertices como scopes 2D alineados
-- `instance` — inserta mesh terminal (cube, quad, cylinder, archivo)
-- `translate / rotate / scale` — transforma el scope actual
-- `push / pop` — stack de scopes
-- `snap` — snapping a planos de construcción globales
-- `roof` — genera geometría de tejado y crea shape hijo
-- `terminal` — marca el shape como terminal (no más reglas)
+```typescript
+const params: GenerationParams = {
+  seed: 'tokyo-2077', // Same seed → same city
+  width: 800,
+  height: 600,
+};
 
-Una **RuleCondition** puede ser:
-- `occ` — occlusion query (none/part/full) contra subset del octree
-- `visible` — visibilidad de sightline hacia street/target
-- `param-compare` — guarda sobre parámetro numérico (`h > 9`)
-- `scope-size` — guarda sobre dimensión del scope (`scope.y > 3`)
+const result = await service.generate(params);
+```
 
-El **RuleEngine** ejecuta en bucle: selecciona el shape activo no-terminal cuya regla tiene mayor prioridad → evalúa condición → selecciona regla (stochastic) → aplica acciones → marca shape como inactive → añade sucesores. Termina cuando no quedan no-terminales activos o se alcanza `maxIterations`.
+**Implementation:**
+
+- `SeededRandom` uses MurmurHash3-inspired hashing to convert strings to uint32
+- Mulberry32 PRNG provides deterministic random sequences
+- Attribute seeds are composed: `${cityName}-${buildingId}-${attributeId}`
+
+### 2. Tensor Fields for Road Networks
+
+Roads are generated using tensor field advection:
+
+```
+TensorField
+├── GridBasisField(theta)     # Grid pattern at angle θ
+├── RadialBasisField(centre)  # Radial pattern from centre
+└── Noise(gradient)           # Perlin noise distortion
+```
+
+Streamlines are traced through the tensor field using RK4 integration, creating organic road networks.
+
+### 3. Polygon Finding for City Blocks
+
+After roads are generated:
+
+1. `Graph` detects intersections from streamlines
+2. `PolygonFinder` traces cycles to find city blocks
+3. Blocks are shrunk to create building footprints
+4. Buildings are subdivided and assigned attributes
+
+### 4. Web Worker for Responsive UI
+
+Generation runs in a Web Worker to keep the main thread responsive:
+
+```typescript
+// Main thread - useMapGeneration.ts
+useEffect(() => {
+  const worker = new Worker(
+    new URL('../../infrastructure/workers/mapGenerator.worker.ts', import.meta.url),
+    { type: 'module' }, // Required for ES module imports
+  );
+
+  worker.onmessage = event => {
+    if (event.data.type === 'ready') {
+      // Worker is ready to receive messages
+      workerReadyRef.current = true;
+    }
+    // ... handle other message types
+  };
+}, []);
+
+// Worker thread - mapGenerator.worker.ts
+// Top-level await for ES module loading
+import { MapGenerationService } from '../../application/services/MapGenerationService';
+
+self.onmessage = async event => {
+  if (event.data.type === 'generate') {
+    const result = await new MapGenerationService().generate(params);
+    self.postMessage({ type: 'done', ...result });
+  }
+};
+
+// Signal ready AFTER setting up onmessage
+self.postMessage({ type: 'ready' });
+```
+
+**Critical**: The main thread must wait for the `{ type: 'ready' }` message before sending work to avoid race conditions with module loading.
+
+### 5. 3D Building Meshes
+
+Buildings are extruded from 2D footprints into 3D meshes:
+
+```typescript
+const geometry = BuildingMeshBuilder.build(building);
+// - Walls: extruded from footprint
+// - Roof: flat | gabled | hipped | mansard
+// - Normals: flat shading (per-face)
+// - UVs: proportional to wall perimeter
+```
 
 ---
 
-## 6. Notas de implementación pendientes
+## Data Flow
 
-| Área | Nota |
-|---|---|
-| `extractFaceScopes()` | Debe alinear cada scope 2D a la normal de su cara. Para la cara frontal (−Z): axisX = scope.axisX, axisY = scope.axisY, axisZ = -scope.axisZ, size.z = 0. |
-| Snapped splits (`XS/YS/ZS`) | Al encontrar snap planes en el scope, el split se divide en sub-splits antes y después de cada snap line. Para `subdiv` solo altera el split más cercano; para `repeat` divide el rango en partes. |
-| Occlusion vs. scope occlusion | `Shape.occ` = OBB del shape completo. `Scope.occ` = solo el scope actual. La mayoría de casos usan `Shape.occ("noparent")`. |
-| `straight skeleton` convex | Algoritmo simplificado: inset del polígono a velocidad constante hasta que aristas colisionan. Solo válido para footprints convexos. |
-| `RoofType.gambrel` | No está en el enum actual — añadir antes de implementar `RoofGenerator`. El paper lo menciona en fig.7. |
-| `BuildingViewer3DInner` | `mesh` prop viene pre-computado por `CGAShapeGenerator`. El componente no genera geometría, solo la renderiza. |
-| Serialization de `seed` | `CitySerializer` debe guardar `seed` original (string o número), no el uint32 hasheado. `SerializedCity.seed: string \| number`. |
+```
+User Input (seed)
+      │
+      ▼
+CitiesApp.tsx
+      │
+      ▼
+useMapGeneration.ts
+      │
+      ▼
+Web Worker
+      │
+      ▼
+MapGenerationService.generate(params)
+      │
+      ├──► TensorField.create()
+      │         ├── GridBasisField (procedural)
+      │         └── RadialBasisField (optional)
+      │
+      ├──► Streamlines.trace(tensorField)
+      │         └── RK4Integrator
+      │
+      ├──► Graph.detect(streamlines)
+      │
+      ├──► PolygonFinder.find(graph)
+      │
+      ├──► Buildings from polygons
+      │         └── AttributeGenerator.assignAttributes()
+      │
+      ▼
+SerializedMapData + BuildingData[]
+      │
+      ▼
+Deserialization (main thread)
+      │
+      ▼
+MapCanvas / MapCanvas3D
+```
+
+---
+
+## Key Interfaces
+
+### IMapGenerator
+
+```typescript
+interface IMapGenerator {
+  generate(params: GenerationParams, onProgress?: ProgressCallback): Promise<GenerationResult>;
+}
+
+interface GenerationParams {
+  seed: string;
+  width: number;
+  height: number;
+  tensorFields?: TensorFieldConfig[];
+  coastline?: CoastlineConfig;
+  river?: RiverConfig;
+  roads?: RoadsConfig;
+  buildings?: BuildingsConfig;
+}
+
+interface GenerationResult {
+  map2D: GeneratedMapData;
+  buildings: BuildingData[];
+}
+```
+
+### BuildingData
+
+```typescript
+interface BuildingData {
+  id: string;
+  footprint: Vector2[];
+  height: number;
+  roofType: 'flat' | 'gabled' | 'hipped' | 'mansard';
+  materialId: string;
+  attributes: Record<string, string | number | boolean>;
+}
+```
+
+### GeneratedMapData
+
+```typescript
+interface GeneratedMapData {
+  roads: {
+    main: Vector2[][];
+    major: Vector2[][];
+    minor: Vector2[][];
+  };
+  coastline: Vector2[];
+  seaPolygon: Vector2[];
+  riverPolygon: Vector2[];
+  parks: Vector2[][];
+}
+```
+
+---
+
+## Worker Protocol
+
+The worker communicates via typed messages:
+
+```typescript
+// Input
+type WorkerInput = { type: 'generate'; params: GenerationParams } | { type: 'cancel' };
+
+// Output
+type WorkerOutput =
+  | { type: 'progress'; phase: GenerationPhase; pct: number }
+  | { type: 'done'; map2D: SerializedMapData; buildings: SerializedBuildingData[] }
+  | { type: 'error'; message: string };
+```
+
+---
+
+## State Management (Zustand)
+
+```typescript
+interface CitiesStore {
+  seed: string;
+  viewMode: '2d' | '3d';
+  debugMode: boolean;
+  selectedBuildingId: string | null;
+  selectedColourScheme: string;
+
+  setSeed: (seed: string) => void;
+  setViewMode: (mode: '2d' | '3d') => void;
+  setDebugMode: (debug: boolean) => void;
+  setSelectedBuildingId: (id: string | null) => void;
+  setSelectedColourScheme: (scheme: string) => void;
+}
+```
+
+---
+
+## Color Schemes
+
+13 predefined color schemes for map rendering:
+
+```typescript
+const COLOUR_SCHEMES = {
+  Default: { bgColour, seaColour, grassColour, ... },
+  Apple: { ... },
+  AppleDark: { ... },
+  Assassin: { ... },
+  Drawn: { ... },
+  Drawn2: { ... },
+  Google: { ... },
+  GoogleNoZoom: { ... },
+  Heightmap: { ... },
+  Paper: { ... },
+  SubtleGrey: { ... },
+  UltraLight: { ... },
+  Wy: { ... },
+};
+```
+
+---
+
+## Integration with fde-desktop
+
+```typescript
+// In your app's entry point
+import { registerCitiesApp } from '@fde-desktop/cities';
+
+registerCitiesApp({
+  appId: 'cities',
+  appName: 'Cities',
+  fcIcon: 'FcGlobe',
+  defaultWidth: 900,
+  defaultHeight: 600,
+});
+
+// CitiesApp appears in the launcher
+```
+
+The app provides:
+
+- **2D view**: Canvas-based map with pan/zoom/drag
+- **3D view**: Three.js + @react-three/fiber with OrbitControls
+- **Sidebar**: Building list, stats, style controls
+- **Seed input**: Deterministic regeneration
+
+---
+
+## Testing Strategy
+
+```
+domain/         → Pure unit tests (no mocks needed)
+application/    → Service tests with mock interfaces
+infrastructure/ → Adapter tests with mock canvas/Worker
+presentation/   → React Testing Library + jsdom
+```
+
+Run tests:
+
+```bash
+cd packages/cities
+bun run test
+bun run typecheck
+```
+
+---
+
+## Implementation Summary
+
+| Phase   | Status      | Description                                              |
+| ------- | ----------- | -------------------------------------------------------- |
+| Phase 1 | ✅ Complete | Domain fundamentals (Vector2, Tensor, GridStorage, etc.) |
+| Phase 2 | ✅ Complete | Application layer (MapGenerationService, SeededRandom)   |
+| Phase 3 | ✅ Complete | Infrastructure adapters (Canvas, Drag, Render)           |
+| Phase 4 | ✅ Complete | Web Worker (generation off main thread)                  |
+| Phase 5 | ✅ Complete | 3D View (BuildingMeshBuilder, MapCanvas3D)               |
+| Phase 6 | ✅ Complete | Presentation (MapCanvas, MapSidebar, hooks)              |
+| Phase 7 | ✅ Complete | Integration (CitiesApp, MenuBar, Store)                  |
+| Phase 8 | ✅ Complete | QA (tests pass, manual verification pending)             |
+
+---
+
+## Future Enhancements
+
+1. **Texture Support**: BuildingMeshBuilder ready for material textures
+2. **Shadows**: DirectionalLight with shadow maps in MapCanvas3D
+3. **More Roof Types**: Gambrel, shed roofs
+4. **Building Interiors**: Floor subdivision, room generation
+5. **Terrain**: Height map integration
+6. **Export**: STL/OBJ export for 3D printing
