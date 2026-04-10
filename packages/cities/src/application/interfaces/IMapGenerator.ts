@@ -1,0 +1,157 @@
+/**
+ * IMapGenerator - Interface for map generation
+ *
+ * Defines the contract for the map generation service.
+ *
+ * @see ACTION_PLAN.md - Fase 6
+ */
+
+import { Vector2 } from 'three';
+import type { Building } from '../../domain/entities/Building';
+import type { TensorField } from '../../domain/geometry/TensorField';
+import type { StreamlineParams, WaterParams } from '../../domain/geometry';
+
+/**
+ * Tensor field configuration
+ */
+export interface TensorFieldConfig {
+  type: 'grid' | 'radial';
+  centre: { x: number; y: number };
+  size: number;
+  decay: number;
+  theta?: number; // For grid fields
+}
+
+/**
+ * Coastline configuration
+ */
+export interface CoastlineConfig {
+  enabled: boolean;
+  noise: {
+    enabled: boolean;
+    size: number;
+    angle: number;
+  };
+}
+
+/**
+ * River configuration
+ */
+export interface RiverConfig {
+  enabled: boolean;
+  noise: {
+    enabled: boolean;
+    size: number;
+    angle: number;
+  };
+  bankSize: number;
+  size: number;
+}
+
+/**
+ * Roads configuration
+ */
+export interface RoadsConfig {
+  main?: Partial<StreamlineParams>;
+  major?: Partial<StreamlineParams>;
+  minor?: Partial<StreamlineParams>;
+}
+
+/**
+ * Buildings configuration
+ */
+export interface BuildingsConfig {
+  maxLength?: number;
+  minArea?: number;
+  shrinkSpacing?: number;
+  chanceNoDivide?: number;
+}
+
+/**
+ * Generation parameters
+ */
+export interface GenerationParams {
+  /** Seed for deterministic generation (city name) */
+  seed: string;
+  /** World width */
+  width: number;
+  /** World height */
+  height: number;
+  /** Custom tensor field configs */
+  tensorFields?: TensorFieldConfig[];
+  /** Coastline settings */
+  coastline?: CoastlineConfig;
+  /** River settings */
+  river?: RiverConfig;
+  /** Roads settings */
+  roads?: RoadsConfig;
+  /** Buildings settings */
+  buildings?: BuildingsConfig;
+}
+
+/**
+ * Generated roads data
+ */
+export interface GeneratedRoads {
+  main: Vector2[][];
+  major: Vector2[][];
+  minor: Vector2[][];
+}
+
+/**
+ * Generated map data
+ */
+export interface GeneratedMapData {
+  roads: GeneratedRoads;
+  coastline: Vector2[];
+  seaPolygon: Vector2[];
+  riverPolygon: Vector2[];
+  parks: Vector2[][];
+}
+
+/**
+ * Generation result
+ */
+export interface GenerationResult {
+  map2D: GeneratedMapData;
+  buildings: Building[];
+}
+
+/**
+ * Generation phase for progress tracking
+ */
+export type GenerationPhase =
+  | 'initializing'
+  | 'tensor-field'
+  | 'coastline'
+  | 'river'
+  | 'main-roads'
+  | 'major-roads'
+  | 'minor-roads'
+  | 'intersections'
+  | 'blocks'
+  | 'shrink'
+  | 'divide'
+  | 'buildings'
+  | 'attributes'
+  | 'complete';
+
+/**
+ * Progress callback type
+ */
+export type ProgressCallback = (phase: GenerationPhase, progress: number) => void;
+
+/**
+ * Interface for map generators
+ */
+export interface IMapGenerator {
+  /**
+   * Generate a complete city map
+   */
+  generate(params: GenerationParams, onProgress?: ProgressCallback): Promise<GenerationResult>;
+
+  /**
+   * Get the tensor field used (for debug view)
+   */
+  getTensorField(): TensorField | null;
+}

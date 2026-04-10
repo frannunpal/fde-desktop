@@ -1,0 +1,393 @@
+/**
+ * MapGenerationService - Orchestrates city generation
+ *
+ * Main service that coordinates all generation components:
+ * - TensorField
+ * - WaterGenerator (coastline, river)
+ * - StreamlineGenerator (roads)
+ * - Graph (intersections)
+ * - PolygonFinder (blocks)
+ * - AttributeGenerator (building attributes)
+ *
+ * @see ACTION_PLAN.md - Fase 6
+ */
+
+import { Vector2 } from 'three';
+import {
+  TensorField,
+  DEFAULT_NOISE_PARAMS,
+  WaterGenerator,
+  StreamlineGenerator,
+  Graph,
+  PolygonFinder,
+  PolygonUtil,
+  type WaterParams,
+  type StreamlineParams,
+  type PolygonParams,
+} from '../../domain/geometry';
+import { DRAW_INFLATE_AMOUNT, GENERATION_PHASES } from '../../domain/constants';
+import { createBuilding, type Building, type RegionalProfile, type NeighborhoodStyle } from '../../domain/entities';
+import { SeededRandom } from './SeededRandom';
+import { AttributeRegistry, PREDEFINED_SCHEMAS } from './AttributeGenerator';
+import { RegionalStyleService } from './RegionalStyleService';
+import type {
+  GenerationParams,
+  GenerationResult,
+  GeneratedMapData,
+  GeneratedRoads,
+  ProgressCallback,
+  GenerationPhase,
+  IMapGenerator,
+} from '../interfaces/IMapGenerator';
+
+/**
+ * Default streamline parameters for different road types
+ */
+const DEFAULT_STREAMLINE_PARAMS: StreamlineParams = {
+  dsep: 20,
+  dtest: 15,
+  dstep: 1,
+  dcirclejoin: 5,
+  dlookahead: 40,
+  joinangle: 0.1,
+  pathIterations: 1000,
+  seedTries: 300,
+  simplifyTolerance: 0.5,
+  collideEarly: 0,
+};
+
+const DEFAULT_MAIN_ROAD_PARAMS: Partial<StreamlineParams> = {
+  dsep: 400,
+  dtest: 200,
+  dlookahead: 500,
+};
+
+const DEFAULT_MAJOR_ROAD_PARAMS: Partial<StreamlineParams> = {
+  dsep: 100,
+  dtest: 30,
+  dlookahead: 200,
+};
+
+const DEFAULT_MINOR_ROAD_PARAMS: Partial<StreamlineParams> = {
+  dsep: 20,
+  dtest: 15,
+  dlookahead: 40,
+};
+
+const DEFAULT_BUILDING_PARAMS: PolygonParams = {
+  maxLength: 20,
+  minArea: 50,
+  shrinkSpacing: 4,
+  chanceNoDivide: 0.05,
+};
+
+/**
+ * Main orchestrator for city generation
+ */
+export class MapGenerationService implements IMapGenerator {
+  private tensorField: TensorField | null = null;
+  private attributeRegistry: AttributeRegistry;
+  private regionalStyleService: RegionalStyleService;
+
+  constructor(attributeRegistry?: AttributeRegistry) {
+    this.attributeRegistry = attributeRegistry ?? new AttributeRegistry(PREDEFINED_SCHEMAS);
+    this.regionalStyleService = new RegionalStyleService();
+  }
+
+  /**
+   * Generate a complete city
+   */
+  async generate(
+    params: GenerationParams,
+    onProgress?: ProgressCallback,
+  ): Promise<GenerationResult> {
+    const rng = new SeededRandom(params.seed);
+    const progress = this.createProgressTracker(onProgress);
+
+    // Phase: Initializing
+    progress('initializing', 0);
+
+    // Calculate path iterations dynamically
+    const maxDim = Math.max(params.width, params.height);
+    const pathIterations = Math.ceil((1.5 * maxDim) / DEFAULT_STREAMLINE_PARAMS.dstep);
+
+    // Apply inflate for edge coverage
+    const inflatedWidth = params.width * DRAW_INFLATE_AMOUNT;
+    const inflatedHeight = params.height * DRAW_INFLATE_AMOUNT;
+    const origin = new Vector2(
+      -((inflatedWidth - params.width) / 2),
+      -((inflatedHeight - params.height) / 2),
+    );
+
+    // Phase: Tensor field
+    progress('tensor-field', 0.1);
+    this.tensorField = new TensorField(DEFAULT_NOISE_PARAMS, rng.next.bind(rng));
+    this.addTensorFields(this.tensorField, params, rng);
+
+    // Create integrator
+    const integrator = new EulerIntegrator(this.tensorField, { dstep: DEFAULT_STREAMLINE_PARAMS.dstep });
+
+    // Phase: Coastline
+    progress('coastline', 0.2);
+    const coastParams = this.getWaterParams(params, pathIterations, true);
+    const waterGen = new WaterGenerator(integrator, origin, new Vector2(inflatedWidth, inflatedHeight), coastParams, this.tensorField);
+
+    if (params.coastline?.enabled !== false) {
+      waterGen.createCoast();
+    }
+
+    // Phase: River
+    progress('river', 0.25);
+    if (params.river?.enabled) {
+      waterGen.createRiver();
+    }
+
+    // Phase: Main roads
+    progress('main-roads', 0.4);
+    const mainParams = this.getStreamlineParams(DEFAULT_MAIN_ROAD_PARAMS, pathIterations);
+    const mainRoads = new StreamlineGenerator(
+      integrator,
+      origin,
+      new Vector2(inflatedWidth, inflatedHeight),
+      mainParams,
+    );
+    await mainRoads.createAllStreamlines();
+
+    // Phase: Major roads
+    progress('major-roads', 0.5);
+    const majorParams = this.getStreamlineParams(DEFAULT_MAJOR_ROAD_PARAMS, pathIterations);
+    const majorRoads = new StreamlineGenerator(
+      integrator,
+      origin,
+      new Vector2(inflatedWidth, inflatedHeight),
+      majorParams,
+    );
+    majorRoads.addExistingStreamlines(mainRoads);
+    await majorRoads.createAllStreamlines();
+
+    // Phase: Minor roads
+    progress('minor-roads', 0.6);
+    const minorParams = this.getStreamlineParams(DEFAULT_MINOR_ROAD_PARAMS, pathIterations);
+    const minorRoads = new StreamlineGenerator(
+      integrator,
+      origin,
+      new Vector2(inflatedWidth, inflatedHeight),
+      minorParams,
+    );
+    minorRoads.addExistingStreamlines(mainRoads);
+    minorRoads.addExistingStreamlines(majorRoads);
+    await minorRoads.createAllStreamlines();
+
+    // Combine all streamlines
+    const allStreamlines = [
+      ...mainRoads.allStreamlinesSimple,
+      ...majorRoads.allStreamlinesSimple,
+      ...minorRoads.allStreamlinesSimple,
+    ];
+
+    // Phase: Intersections
+    progress('intersections', 0.65);
+    const graph = new Graph(allStreamlines, DEFAULT_STREAMLINE_PARAMS.dstep, true);
+
+    // Phase: Blocks
+    progress('blocks', 0.7);
+    const buildingParams = { ...DEFAULT_BUILDING_PARAMS, ...params.buildings };
+    const polygonFinder = new PolygonFinder(graph.nodes, buildingParams, this.tensorField, rng.next.bind(rng));
+    polygonFinder.findPolygons();
+
+    // Phase: Shrink
+    progress('shrink', 0.75);
+    await polygonFinder.shrink();
+
+    // Phase: Divide
+    progress('divide', 0.8);
+    await polygonFinder.divide();
+
+    // Phase: Buildings
+    progress('buildings', 0.85);
+    const buildingFootprints = polygonFinder.polygons;
+
+    // Assign regional profiles
+    const assignments = this.regionalStyleService.assignProfiles(
+      buildingFootprints,
+      rng,
+      { width: params.width, height: params.height },
+    );
+
+    // Phase: Attributes
+    progress('attributes', 0.95);
+    const buildings: Building[] = assignments.map((assignment, index) => {
+      const { height, roofType } = this.regionalStyleService.applyProfile(assignment.profile, rng);
+      const buildingId = `${params.seed}-${index}`;
+
+      const attributes = this.attributeRegistry.generate(
+        buildingId,
+        params.seed,
+        assignment.profile.id,
+        assignment.profile,
+      );
+
+      return createBuilding(buildingId, assignment.footprint, height, roofType, attributes);
+    });
+
+    // Phase: Complete
+    progress('complete', 1.0);
+
+    // Build result
+    const roads = this.transformRoads(mainRoads, majorRoads, minorRoads);
+
+    const result: GenerationResult = {
+      map2D: {
+        roads,
+        coastline: waterGen.coastline,
+        seaPolygon: waterGen.seaPolygon,
+        riverPolygon: waterGen.riverPolygon,
+        parks: [],
+      },
+      buildings,
+    };
+
+    return result;
+  }
+
+  /**
+   * Get the tensor field for debug view
+   */
+  getTensorField(): TensorField | null {
+    return this.tensorField;
+  }
+
+  /**
+   * Add tensor fields based on params or defaults
+   */
+  private addTensorFields(
+    tensorField: TensorField,
+    params: GenerationParams,
+    rng: SeededRandom,
+  ): void {
+    if (params.tensorFields && params.tensorFields.length > 0) {
+      // Use custom fields
+      for (const config of params.tensorFields) {
+        const centre = new Vector2(config.centre.x, config.centre.y);
+        if (config.type === 'grid') {
+          tensorField.addGrid(centre, config.size, config.decay, config.theta ?? 0);
+        } else {
+          tensorField.addRadial(centre, config.size, config.decay);
+        }
+      }
+    } else {
+      // Default: 4 grids + 1 radial
+      this.addDefaultFields(tensorField, params.width, params.height, rng);
+    }
+  }
+
+  /**
+   * Add default tensor fields (4 grids + 1 radial)
+   */
+  private addDefaultFields(
+    tensorField: TensorField,
+    width: number,
+    height: number,
+    rng: SeededRandom,
+  ): void {
+    const scale = 0.7;
+    const size = { x: width * scale, y: height * scale };
+    const offset = {
+      x: (width * (1 - scale)) / 2,
+      y: (height * (1 - scale)) / 2,
+    };
+
+    // 4 Grid fields
+    const gridPositions = [
+      { x: offset.x, y: offset.y },
+      { x: offset.x + size.x, y: offset.y },
+      { x: offset.x, y: offset.y + size.y },
+      { x: offset.x + size.x, y: offset.y + size.y },
+    ];
+
+    for (const pos of gridPositions) {
+      tensorField.addGrid(
+        new Vector2(pos.x, pos.y),
+        Math.min(size.x, size.y),
+        -10 + rng.next() * 20,
+        rng.next() * Math.PI,
+      );
+    }
+
+    // 1 Radial field at center
+    tensorField.addRadial(
+      new Vector2(width / 2 + (rng.next() - 0.5) * width * 0.2, height / 2 + (rng.next() - 0.5) * height * 0.2),
+      Math.min(width, height) * 0.5,
+      -5 + rng.next() * 10,
+    );
+  }
+
+  /**
+   * Get water parameters
+   */
+  private getWaterParams(params: GenerationParams, pathIterations: number, isCoast: boolean): WaterParams {
+    const base: StreamlineParams = {
+      ...DEFAULT_STREAMLINE_PARAMS,
+      pathIterations,
+    };
+
+    return {
+      ...base,
+      coastNoise: {
+        noiseEnabled: params.coastline?.noise?.enabled ?? true,
+        noiseSize: params.coastline?.noise?.size ?? 200,
+        noiseAngle: params.coastline?.noise?.angle ?? 30,
+      },
+      riverNoise: {
+        noiseEnabled: params.river?.noise?.enabled ?? true,
+        noiseSize: params.river?.noise?.size ?? 100,
+        noiseAngle: params.river?.noise?.angle ?? 45,
+      },
+      riverBankSize: params.river?.bankSize ?? 10,
+      riverSize: params.river?.size ?? 5,
+    };
+  }
+
+  /**
+   * Get streamline parameters with overrides
+   */
+  private getStreamlineParams(
+    overrides: Partial<StreamlineParams>,
+    pathIterations: number,
+  ): StreamlineParams {
+    return {
+      ...DEFAULT_STREAMLINE_PARAMS,
+      ...overrides,
+      pathIterations,
+    };
+  }
+
+  /**
+   * Create progress tracker
+   */
+  private createProgressTracker(callback?: ProgressCallback): (phase: GenerationPhase, progress: number) => void {
+    return (phase: GenerationPhase, progress: number) => {
+      if (callback) {
+        callback(phase, progress);
+      }
+    };
+  }
+
+  /**
+   * Transform roads to output format
+   */
+  private transformRoads(
+    mainRoads: StreamlineGenerator,
+    majorRoads: StreamlineGenerator,
+    minorRoads: StreamlineGenerator,
+  ): GeneratedRoads {
+    return {
+      main: mainRoads.streamlinesMajor,
+      major: majorRoads.streamlinesMajor,
+      minor: minorRoads.allStreamlinesSimple,
+    };
+  }
+}
+
+// Import EulerIntegrator
+import { EulerIntegrator } from '../../domain/geometry/Integrator';

@@ -67,3 +67,12 @@ dist-apps/
 .turbo
 packages/*/dist/
 .opencode
+ACTION_PLANS/Cities_Reescritura_Completa/00-contexto.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-01-domain-fundamentos.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-02-domain-geometria-tensorial.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-03-domain-streamlines.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-04-domain-graph-poligonos.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-05-domain-watergenerator.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-06-application-services.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-07-infrastructure-adapters.md
+ACTION_PLANS/Cities_Reescritura_Completa/fase-08-infrastructure-worker.md

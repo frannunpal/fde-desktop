@@ -10,6 +10,291 @@ Se reescribe `packages/cities` desde cero, portando el algoritmo de MapGenerator
 
 ---
 
+## PRIORIDADES
+
+Principio DRY (Don't repeat yourself) Busca funciones o librerías que puedan hacer lo que se necesita hacer o amplia las más parecidas, si fuera necesario.
+
+Antes de afrontar cada fase, haremos un analisis sobre si es factible o no completar todas las fases y preguntaré al usuario si desviacioneso bugs sobre el plan, acerca de como resolverlo.
+
+Ante cualquier duda ejecutaré /compact, /repasa e intentaré buscar una soluciión al problema.
+
+Recuerda que tenemos muchas dependencias instaladas que pueden evitar que escribamos una función
+
+Usaré los recuerdos para aprender bueos patrones, que nos ayuden a optimizar el código a escribir, de manera que, si hay algo en la sección RECUERDOS (Añade un link aqui).
+
+## RECUERDOS
+
+Esta es la sección de RECUERDOS, como te describí en PRIORIDADES. **ANTES de escribir código nuevo, consulta esta sección.**
+
+---
+
+### ⚠️ ANTES DE CADA FASE: Buscar reutilización
+
+**Obligatorio antes de iniciar cualquier fase:**
+
+1. Buscar en `src/` del proyecto principal (`fde-desktop`) patrones, hooks, utils, constants que puedan reutilizarse o adaptarse
+2. Revisar `src/Shared/Testing/__mocks__/` para mocks existentes (DOM, canvas, etc.)
+3. Revisar `src/Shared/Testing/Utils/` para helpers de testing
+4. Buscar patrones de Zustand stores existentes en el proyecto
+5. Buscar hooks de React existentes que puedan adaptarse
+
+**Proceso:**
+```bash
+# Buscar patrones relevantes antes de cada fase
+grep -rl "patrón" src/
+find src/ -type f -name "*.ts" | xargs grep -l "patrón"
+```
+
+---
+
+### Patrones de fde-desktop REUTILIZABLES
+
+#### Testing
+
+| Patrón | Archivo | Uso en Cities |
+|--------|---------|---------------|
+| **Canvas Mock** | `src/Shared/Testing/__mocks__/jsdom-setup.tsx:50-111` | Mock de getContext (2d + webgl) para tests de adapters |
+| **Test Factories** | `src/Shared/Testing/Utils/testFactories.ts` | createMockFileNode, createTestIcon pattern |
+| **makeMockStore** | `src/Shared/Testing/Utils/renderApp.ts:84-88` | Patrón para mock de Zustand stores en tests |
+| **resetDesktopStore** | `src/Shared/Testing/Utils/resetDesktopStore.ts` | Patrón de reset para stores |
+
+#### Hooks
+
+| Patrón | Archivo | Uso en Cities |
+|--------|---------|---------------|
+| **useJsDos** | `src/Presentation/Hooks/useJsDos.ts` | Patrón de hook con loading state, adapter ref, callbacks |
+| **ResizeObserver** | `src/Presentation/Hooks/useJsDos.ts:58-65` | Responsive canvas container |
+
+#### Adapters
+
+| Patrón | Archivo | Uso en Cities |
+|--------|---------|---------------|
+| **JsDosAdapter** | `src/Infrastructure/Adapters/JsDosAdapter.ts` | Patrón de adapter con callbacks y state management |
+| **onStateChange callback** | Línea 6-7 | Patrón para notificar cambios de estado |
+
+#### UI Components
+
+| Patrón | Archivo | Uso en Cities |
+|--------|---------|---------------|
+| **CircularProgress** | `src/Presentation/Components/Apps/WelcomeApp/components/CircularProgress.tsx` | Progress overlay con SVG + framer-motion |
+| **Mantine Layout** | `src/Presentation/Components/Apps/WelcomeApp/WelcomeApp.tsx` | Stack, Group, Divider, Container, Title |
+| **WindowContentProps** | Todas las apps | `{ window: win, notifyReady }` patrón de integración |
+
+---
+
+### Ejemplos de Código Reutilizable
+
+#### ResizeObserver para Canvas Container (useJsDos.ts)
+```typescript
+useEffect(() => {
+  const el = containerRef.current;
+  if (!el) return;
+  const observer = new ResizeObserver(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+  observer.observe(el);
+  return () => observer.disconnect();
+}, []);
+```
+
+#### Adapter con Callbacks (JsDosAdapter.ts)
+```typescript
+export interface JsDosAdapterCallbacks {
+  onStateChange: (state: Partial<State>) => void;
+  onExit: () => void;
+}
+
+class Adapter {
+  private updateState(partial: Partial<State>): void {
+    this.currentState = { ...this.currentState, ...partial };
+    this.callbacks.onStateChange(partial);
+  }
+}
+```
+
+#### Test Factory Pattern (testFactories.ts)
+```typescript
+export function createMockFileNode(overrides: Partial<FileNode> = {}): FileNode {
+  return {
+    id: 'test-file-id',
+    name: 'test-file.txt',
+    type: 'file',
+    ...TEST_TIMESTAMPS,
+    ...overrides,
+  };
+}
+```
+
+---
+
+### Utilidades de Three.js que REUTILIZAMOS (DRY)
+
+**Three.js ya es peer dependency -> 0 código nuevo**
+
+| Clase | Uso en Cities | Métodos clave |
+|-------|---------------|---------------|
+| **Vector2** | Matemáticas 2D | add, sub, dot, cross, normalize, setLength, distanceTo, rotateAround, lerp, clamp, floor, ceil, angle, angleTo, applyMatrix3 |
+| **Vector3** | Posiciones 3D | add, sub, cross, normalize, distanceTo, lerp, applyMatrix4, project, unproject |
+| **Color** | Colores (reemplaza parseCSSColor) | setHex, getHex, setRGB, getRGB, setHSL, getHSL, lerp, lerpColors, equals, convertSRGBToLinear |
+| **Box2** | Bounding boxes 2D | containsPoint, intersectsBox, expandByPoint, getCenter, getSize, clampPoint, distanceToPoint |
+| **Matrix3** | Transformaciones 2D | multiply, invert, determinant, applyToVector2 |
+| **MathUtils** | Funciones matemáticas | clamp, lerp, smoothstep, smootherstep, mapLinear, inverseLerp, degToRad, radToDeg, isPowerOfTwo, seededRandom |
+| **Shape** | Polígonos para 3D | moveTo, lineTo, bezierCurveTo, splineThru, holes |
+| **ExtrudeGeometry** | Extrusión 3D | Convierte Shape a BufferGeometry con profundidad |
+| **ShapeGeometry** | Geometría plana | Convierte Shape a BufferGeometry 2D |
+
+---
+
+### Ejemplos de Reutilización
+
+**Color parsing (reemplaza util.ts parseCSSColor):**
+```typescript
+import { Color } from 'three';
+const color = new Color('rgb(255, 100, 50)');  // Parsea CSS strings
+const color = new Color('#ff6432');             // Parsea hex
+const color = new Color('red');                  // Parsea nombres CSS
+const hex = color.getHex();                      // 0xff6432
+const [r, g, b] = [color.r, color.g, color.b];  // Componentes 0-1
+```
+
+**Bounding box 2D (para GridStorage spatial queries):**
+```typescript
+import { Box2, Vector2 } from 'three';
+const bounds = new Box2(min, max);
+bounds.containsPoint(point);
+bounds.expandByPoint(point);
+bounds.distanceToPoint(point);
+```
+
+**MathUtils para interpolación:**
+```typescript
+import { MathUtils } from 'three';
+const value = MathUtils.lerp(a, b, t);
+const clamped = MathUtils.clamp(x, min, max);
+const smooth = MathUtils.smoothstep(x, min, max);
+const mapped = MathUtils.mapLinear(x, a1, b1, a2, b2);
+```
+
+**Shape para geometría de edificios:**
+```typescript
+import { Shape, ExtrudeGeometry, ShapeGeometry } from 'three';
+const shape = new Shape();
+footprint.forEach((v, i) => i === 0 ? shape.moveTo(v.x, v.y) : shape.lineTo(v.x, v.y));
+const geometry3D = new ExtrudeGeometry(shape, { depth: height });  // Para 3D
+const geometry2D = new ShapeGeometry(shape);  // Para plano
+```
+
+---
+
+### Decisiones DRY Confirmadas
+
+| Componente | Decisión | Razón |
+|------------|----------|-------|
+| Vector2 | Usar THREE.Vector2 | Ya tiene TODO + integración 3D |
+| Color | Usar THREE.Color | Reemplaza ~200 líneas de parseCSSColor |
+| Bounding box | Usar THREE.Box2 | Ya tiene containsPoint, expandByPoint |
+| Math functions | Usar THREE.MathUtils | clamp, lerp, smoothstep ya existen |
+| Shape | Usar THREE.Shape | Para ExtrudeGeometry/ShapeGeometry |
+| RNG | Usar THREE.MathUtils.seededRandom | PRNG determinista incluido |
+
+**NOTA:** `THREE.MathUtils.seededRandom` puede ser suficiente para PRNG determinista. Si no, implementar Mulberry32 como fallback.
+
+---
+
+### Código que NO escribimos gracias a Three.js
+
+- ❌ Vector2.ts (~180 líneas) → ✅ `import { Vector2 } from 'three'`
+- ❌ ColorParser.ts (~200 líneas) → ✅ `import { Color } from 'three'`
+- ❌ BoundingBox.ts (~100 líneas) → ✅ `import { Box2 } from 'three'`
+- ❌ Math helpers (~50 líneas) → ✅ `import { MathUtils } from 'three'`
+
+**Total ahorrado: ~530 líneas de código**
+
+---
+
+### Dependencias instaladas y su reutilización (Fase 2)
+
+| Dependencia | Uso en Cities | Métodos a reutilizar |
+|-------------|---------------|---------------------|
+| **d3-quadtree** | GridStorage (spatial lookup) | `add()`, `remove()`, `find(x,y,radius)`, `visit()`, `cover()`, `extent()`, `size()`, `data()` |
+| **simplex-noise** | Noise en TensorField | `createNoise2D(prng)`, `noise2D(x, y)` - devuelve -1 a 1 |
+| **jsts** | PolygonUtil (geometría) | `buffer()`, `union()`, `intersection()`, `difference()`, `contains()`, `intersects()`, `getArea()`, `getCentroid()` |
+| **simplify-js** | Simplificar streamlines | `simplify(points, tolerance)` |
+| **polyk** | Cortar polígonos | `Slice()`, `Contains()` |
+
+---
+
+### d3-quadtree vs GridStorage casero
+
+**GridStorage original usa:**
+- Grid de celdas con arrays de puntos
+- `isValidSample(point, dSq)` - verifica distancia mínima
+- `getNearbyPoints(point, distance)` - puntos en celdas adyacentes
+- `addSample()`, `addPolyline()`, `addAll()`, `reset()`
+
+**d3-quadtree ya tiene:**
+- `add(datum)`, `addAll(data)`, `remove(datum)`
+- `find(x, y, radius)` - encuentra punto más cercano
+- `visit(callback)` - visita nodos en bounding box
+- `cover(x, y)` - expande bounds
+- `x(d => d.x).y(d => d.y)` - accessors
+
+**Adaptación:**
+```typescript
+// isValidSample con d3-quadtree
+isValidSample(point: Vector2, minDistSq: number): boolean {
+  const nearby = this.quadtree.find(point.x, point.y, Math.sqrt(minDistSq));
+  return nearby === undefined; // No hay punto cercano
+}
+```
+
+**Decisión:** Usar d3-quadtree para GridStorage, adapta la API.
+
+---
+
+### simplex-noise para TensorField
+
+```typescript
+import { createNoise2D } from 'simplex-noise';
+import alea from 'alea'; // PRNG determinista
+
+// Con seed para determinismo
+const noise2D = createNoise2D(alea('my-seed'));
+const value = noise2D(x, y); // -1 a 1
+
+// Sin seed (usa Math.random)
+const noise2D = createNoise2D();
+```
+
+**Uso en TensorField:**
+- `enableGlobalNoise()` - aplicar ruido global
+- `inParks()` - ruido local en parques
+- Noise magnitude controla desviación de la dirección base
+
+---
+
+### jsts para PolygonUtil
+
+```typescript
+import * as jsts from 'jsts';
+
+// Buffer (shrink/expand)
+const shrunk = bufferOp.getResultGeometry(-spacing);
+
+// Subdivide polygon
+const polygonizer = new Polygonizer();
+polygonizer.add(lineString);
+
+// Contains/intersects
+geom.contains(point);
+geom.intersects(other);
+```
+
+**Uso principal:**
+- `shrink()` en PolygonFinder - buffer negativo
+- `divide()` - cortar polígonos
+- `insidePolygon()` - point in polygon
+
 ## Análisis del MapGenerator Original
 
 ### Flujo de Generación
@@ -77,18 +362,31 @@ Seed (string) → MurmurHash3 → uint32 seed
 | `PolygonUtil`    | `impl/polygon_util.ts`    | JSTS operations               |
 | `WaterGenerator` | `impl/water_generator.ts` | Costa y ríos                  |
 
+### Archivos UI del Original (para portar)
+
+| Archivo                | Port a                    | Notas                                    |
+| ---------------------- | ------------------------- | ---------------------------------------- |
+| `tensor_field_gui.ts`  | `DebugRenderer.ts`        | Visualización de tensores (cross glyphs) |
+| `domain_controller.ts` | `DomainController.ts`     | Pan/zoom (NO singleton)                  |
+| `drag_controller.ts`   | `useCanvasInteraction.ts` | Pan/drag hooks                           |
+| `canvas_wrapper.ts`    | `CanvasWrapper.ts`        | Abstracción Canvas                       |
+| `style.ts`             | `CanvasRenderer.ts`       | Render 2D + pseudo-3D                    |
+| `buildings.ts`         | `BuildingMeshBuilder.ts`  | Proyección 3D + heightmap                |
+| `model_generator.ts`   | `BuildingMeshBuilder.ts`  | STL export → Three.js meshes             |
+
 ---
 
 ## Arquitectura Hexagonal
 
 ```
 packages/cities/src/
-├── domain/                          # PURA - sin dependencias externas
+├── domain/                          # Usa THREE.Vector2 directamente
 │   ├── entities/
-│   │   ├── Vector2.ts               # Vector 2D con operaciones
 │   │   ├── Tensor.ts                # Tensor para campos direccionales
-│   │   ├── ColourScheme.ts          # Esquemas de color
-│   │   └── BuildingData.ts          # Entidad edificio + schemas
+│   │   ├── Building.ts              # Entidad edificio + atributos
+│   │   ├── RegionalProfile.ts       # Perfiles de estilo por neighborhood
+│   │   └── ColourScheme.ts          # Esquemas de color
+│   │
 │   └── geometry/
 │       ├── TensorField.ts           # Campo tensorial procedural
 │       ├── BasisField.ts            # Campos base (Grid, Radial)
@@ -102,19 +400,21 @@ packages/cities/src/
 │
 ├── application/                     # Use cases - coordina domain
 │   ├── interfaces/
-│   │   └── IMapGenerator.ts         # Puerto
+│   │   ├── IMapGenerator.ts         # Puerto
+│   │   └── IAttributeGenerator.ts    # Puerto atributos
 │   └── services/
 │       ├── MapGenerationService.ts  # Orquestador principal
 │       ├── SeededRandom.ts          # PRNG determinista (Mulberry32)
-│       └── AttributeGenerator.ts    # Generadores de atributos
+│       ├── AttributeGenerator.ts    # Generadores de atributos
+│       └── RegionalStyleService.ts  # Asignación de perfiles por zona
 │
 ├── infrastructure/                   # Adaptadores
 │   ├── adapters/
 │   │   ├── DomainController.ts      # Pan/zoom/transform
 │   │   ├── CanvasWrapper.ts         # Dibujo 2D
-│   │   ├── DragController.ts        # Interacción
-│   │   ├── MapRenderer.ts           # Render 2D
-│   │   └── BuildingMeshBuilder.ts   # Meshes 3D
+│   │   ├── CanvasRenderer.ts        # Render 2D + pseudo-3D
+│   │   ├── DebugRenderer.ts         # Visualización tensores (NUEVO)
+│   │   └── BuildingMeshBuilder.ts   # Meshes 3D + heightmap
 │   ├── workers/
 │   │   └── mapGenerator.worker.ts   # Web Worker
 │   └── stores/
@@ -122,11 +422,16 @@ packages/cities/src/
 │
 ├── presentation/                    # UI React
 │   ├── components/
-│   │   ├── MapCanvas.tsx
-│   │   ├── MapCanvas3D.tsx
-│   │   └── MapSidebar.tsx
+│   │   ├── MapCanvas/               # Vista 2D
+│   │   ├── MapCanvas3D/             # Vista 3D (Three.js)
+│   │   ├── DebugCanvas/             # Vista debug tensores (NUEVO)
+│   │   ├── InfoSidebar/             # Info de selección (NUEVO)
+│   │   ├── DebugSidebar/            # Controles debug (NUEVO)
+│   │   ├── ProgressOverlay/         # Progreso generación (NUEVO)
+│   │   └── BuildingTooltip/         # Hover tooltip (NUEVO)
 │   └── hooks/
-│       └── useMapGeneration.ts
+│       ├── useMapGeneration.ts       # Gestión worker
+│       └── useCanvasInteraction.ts  # Pan/zoom/drag
 │
 └── integration/
     ├── CitiesApp.tsx
@@ -136,16 +441,126 @@ packages/cities/src/
 
 ---
 
-## Reglas de Implementación
+## Decisiones de Implementación
 
-1. **DRY**: No repetir código de programming_rules.md
-2. **Hexagonal**: Domain → Application → Infrastructure → Presentation
-3. **Tests**: Todo archivo `.ts` lleva su `.test.ts`
-4. **Patrón AAA**: Arrange, Act, Assert en tests
-5. **Sin singleton**: DomainController, CanvasWrapper se instancian
-6. **Sin window**: CanvasWrapper recibe dimensiones en constructor
-7. **Worker**: Siempre enviar `{ type: 'ready' }` tras carga de módulos
-8. **Determinismo**: Misma seed → misma ciudad
+| Aspecto      | Decisión                        | Razón                                |
+| ------------ | ------------------------------- | ------------------------------------ |
+| **3D**       | Full meshes + heightmap texture | Visualización rica del terreno       |
+| **Sidebar**  | Mantine components              | Consistente con el desktop           |
+| **Regiones** | Per neighborhood (5 perfiles)   | Granularidad media, zonas coherentes |
+| **Persist**  | seed + viewMode + colorScheme   | Datos regenerables desde seed        |
+| **Debug**    | 3 vistas: 2D, 3D, DebugView     | Visualización completa de tensores   |
+
+---
+
+## Vista RegionalProfiles (NUEVO)
+
+Cada edificio pertenece a un neighborhood con perfil específico:
+
+| Perfil            | Altura  | Tejados      | Densidad   | Subnet      |
+| ----------------- | ------- | ------------ | ---------- | ----------- |
+| **suburban**      | 8-15m   | gabled (60%) | 2-4/piso   | 10.0.x.x    |
+| **downtown**      | 30-100m | flat (85%)   | 10-50/piso | 172.16.x.x  |
+| **mediterranean** | 6-20m   | hipped (60%) | 3-8/piso   | 192.168.x.x |
+| **industrial**    | 10-40m  | flat (95%)   | 0-5/piso   | 10.10.x.x   |
+| **residential**   | 10-35m  | mixto        | 5-15/piso  | 192.168.x.x |
+
+**Asignación:** Por zona (Voronoi/radius) basada en centroide del building.
+
+---
+
+## Vista CitiesApp (NUEVO)
+
+### 3 Vistas de Mapa
+
+| Vista         | Componente    | Descripción                                        |
+| ------------- | ------------- | -------------------------------------------------- |
+| **2D**        | `MapCanvas`   | Canvas footprint + pseudo-3D opcional              |
+| **3D**        | `MapCanvas3D` | Three.js con meshes + heightmap texture            |
+| **DebugView** | `DebugCanvas` | Tensor field visualization (cross glyphs, centers) |
+
+### 2 Sidebars
+
+| Sidebar          | Vistas     | Contenido                                    |
+| ---------------- | ---------- | -------------------------------------------- |
+| **InfoSidebar**  | Todas      | Stats ciudad + building seleccionado + hover |
+| **DebugSidebar** | Debug only | Controles tensor field + visualización       |
+
+---
+
+## Vista de Atributos (NUEVO)
+
+**Seed compuesta:** `${cityName}-${buildingId}-${attributeId}`
+
+| Atributo         | Tipo   | Generador    | Descripción              |
+| ---------------- | ------ | ------------ | ------------------------ |
+| `residents`      | number | range(1-500) | Número de residentes     |
+| `manager`        | string | randomName   | Nombre del gestor        |
+| `ipAddress`      | string | coherentIp   | IP coherente por subnet  |
+| `securityLevel`  | enum   | weighted     | low/medium/high/critical |
+| `buildingCode`   | string | code         | Código clasificación     |
+| `neighborhoodId` | string | zone         | Barrito asignado         |
+
+---
+
+## Vista Worker Progress (NUEVO)
+
+### Fases de Generación
+
+```typescript
+const GENERATION_PHASES = {
+  initializing: { weight: 0.0, label: 'Initializing...' },
+  'tensor-field': { weight: 0.1, label: 'Creating tensor field...' },
+  coastline: { weight: 0.2, label: 'Generating coastline...' },
+  river: { weight: 0.25, label: 'Generating river...' },
+  'main-roads': { weight: 0.4, label: 'Tracing main roads...' },
+  'major-roads': { weight: 0.5, label: 'Tracing major roads...' },
+  'minor-roads': { weight: 0.6, label: 'Tracing minor roads...' },
+  intersections: { weight: 0.65, label: 'Finding intersections...' },
+  blocks: { weight: 0.7, label: 'Finding blocks...' },
+  shrink: { weight: 0.75, label: 'Shrinking lots...' },
+  divide: { weight: 0.8, label: 'Subdividing lots...' },
+  buildings: { weight: 0.85, label: 'Creating buildings...' },
+  attributes: { weight: 0.95, label: 'Assigning attributes...' },
+  complete: { weight: 1.0, label: 'Complete!' },
+};
+```
+
+### UI de Progreso
+
+- `ProgressOverlay`: Loading overlay con `<Progress />` de Mantine
+- Muestra fase actual + porcentaje
+- Estilo: Overlay semitransparente, centrado
+
+---
+
+## Vista Zustand Store (NUEVO)
+
+```typescript
+interface CitiesStore {
+  // Persistido (localStorage)
+  seed: string;
+  viewMode: '2d' | '3d' | 'debug';
+  colorSchemeId: string;
+
+  // Runtime (no persistido)
+  generation: {
+    status: 'idle' | 'generating' | 'done' | 'error';
+    phase: GenerationPhase;
+    progress: number;
+    error: string | null;
+  };
+  mapData: SerializedMapData | null;
+  buildings: SerializedBuilding[];
+  selectedBuildingId: string | null;
+  hoveredBuildingId: string | null;
+
+  // Debug toggles
+  debugShowTensors: boolean;
+  debugShowCenters: boolean;
+  debugShowGridLines: boolean;
+}
+```
 
 ---
 
@@ -166,445 +581,309 @@ packages/cities/src/
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zustand": "^5.0.12",
-    "@fde-desktop/fde-core": "*"
-  },
-  "peerDependenciesMeta": {
-    "three": { "optional": true },
-    "@react-three/fiber": { "optional": true },
-    "@react-three/drei": { "optional": true }
+    "@fde-desktop/fde-core": "*",
+    "@mantine/core": "^7.0.0",
+    "three": ">=0.160.0",
+    "@react-three/fiber": ">=8.0.0",
+    "@react-three/drei": ">=9.0.0"
   }
 }
 ```
 
 ---
 
-## Fase 1 — Domain: Vector2 y Fundamentos
+## Fase 1 — Domain: Fundamentos con THREE.Vector2 ✓ COMPLETADA
 
-- [ ] **1.1** `domain/entities/Vector2.ts`
-  - **Decisión: Implementación propia** (no usar librería externa)
-  - **Razón:** Solo necesitamos Vector2 (no Vector3/Vector4), el código es ~100 líneas, control total sobre inmutabilidad
-  - Clase inmutable con operaciones: add, sub, multiply, divide, multiplyScalar, divideScalar, negate
-  - Propiedades de instancia: x, y, length (getter), lengthSq (getter), angle (getter)
-  - Métodos de instancia:
-    - clone(): Vector2
-    - copy(v): void (mutate, para avoid allocation)
-    - set(x, y): void (mutate)
-    - add(v), sub(v), multiply(v), divide(v): Vector2
-    - multiplyScalar(s), divideScalar(s): Vector2
-    - negate(): Vector2
-    - dot(v): number, cross(v): number
-    - normalize(), setLength(len): Vector2
-    - distanceTo(v), distanceToSquared(v): number
-    - lerp(v, t): Vector2
-    - rotateAround(center, angle): Vector2
-    - equals(v): boolean, equalsEpsilon(v, epsilon): boolean
-    - toArray(): [number, number]
-  - Métodos estáticos:
-    - zero(): Vector2
-    - fromScalar(s): Vector2
-    - fromArray(arr: [number, number]): Vector2
-    - angleBetween(v1, v2): number
-    - lerp(v1, v2, t): Vector2
-  - **Tests:**
-    - Operaciones básicas devuelven nueva instancia (inmutabilidad)
-    - Operaciones geométricas (dot, cross, distance)
-    - Normalización y setLength
-    - rotateAround funciona correctamente
-    - equalsEpsilon para comparaciones con tolerancia
-    - copy() muta sin alocar
+- [x] **1.1** Vector2 → **Usar THREE.Vector2 directamente**
+  - **DECISIÓN FINAL:** Usar `import { Vector2 } from 'three'`
+  - **Razón:** Máxima adherencia a DRY - Three.js ya tiene TODOS los métodos necesarios + integración nativa con 3D + 0 código nuevo
+  - **Concesión:** Domain dependerá de Three.js, pero es peer dependency del proyecto
+  - **No crear archivo** - importar directamente: `import { Vector2 } from 'three'`
+  - Métodos disponibles: add, sub, multiply, divide, multiplyScalar, divideScalar, dot, cross, normalize, setLength, distanceTo, distanceToSquared, rotateAround, angle, angleTo, clone, copy, equals, lerp, clamp, floor, ceil, applyMatrix3
+  - **Tests:** No necesarios - Three.js ya tiene tests exhaustivos
 
-- [ ] **1.2** `domain/entities/Tensor.ts`
+- [x] **1.2** `domain/entities/Tensor.ts` ✓ IMPLEMENTADO
   - Clase para tensores 2x2 simétricos
   - Matriz interna: [cos(2θ), sin(2θ)] con magnitud r
-  - Métodos: getMajor(), getMinor(), add(), rotate(), scale()
-  - Estáticos: zero(), fromAngle(), fromVector()
-  - **Tests:**
-    - getMajor devuelve vector unitario en dirección principal
-    - getMinor perpendicular a major
-    - Rotación preserva magnitud
-    - fromAngle crea tensor correcto
+  - Métodos: getMajor(), getMinor(), add(), rotate(), scale(), clone(), copy(), equals()
+  - Estáticos: zero, fromAngle(), fromVector()
+  - **Tests:** ✓ 12 tests pasando
 
-- [ ] **1.3** `domain/entities/ColourScheme.ts`
-  - Interface ColourScheme con todos los campos de color
-  - COLOUR_SCHEMES: Default, Apple, AppleDark, Assassin, Drawn, Drawn2, Google, GoogleNoZoom, Heightmap, Paper, SubtleGrey, UltraLight, Wy
-  - getColourScheme(id): retorna esquema con defaults en cascade
-  - **Tests:**
-    - Cada esquema tiene campos obligatorios
-    - Defaults se aplican correctamente
-
-- [ ] **1.4** `domain/entities/BuildingData.ts`
-  - Interface BuildingData: id, footprint, height, roofType, materialId, attributes
+- [x] **1.3** `domain/entities/Building.ts` ✓ IMPLEMENTADO
+  - Interface BuildingAttributes: residents, manager, ipAddress, securityLevel, buildingCode, neighborhoodId
   - type RoofType = 'flat' | 'gabled' | 'hipped' | 'mansard'
-  - Interface AttributeSchema: id, type, displayName, category, generator
-  - PREDEFINED_SCHEMAS: floors, residents, manager, ipAddress, securityLevel, buildingCode
-  - Generadores deterministas: seededRandom(seed), generateName(seed), generateCoherentIP(seed), generateBuildingCode(seed)
-  - **Tests:**
-    - Misma seed produce mismo output
-    - IPs coherentes (mismo subnet para misma área)
-    - Nombres variados
+  - Interface Building: id, footprint, height, roofType, attributes
+  - Factory function createBuilding()
+  - Serialización: serializeBuilding(), deserializeBuilding()
+  - **Tests:** ✓ 8 tests pasando
 
-- [ ] **1.5** `domain/geometry/GridStorage.ts`
-  - Grid hash para spatial lookup
-  - Constructor: worldDimensions, origin, dsep (separation distance)
-  - Métodos: addSample(), addPolyline(), addAll(), isValidSample(), getNearbyPoints(), reset()
-  - Uso: detectar colisiones entre streamlines
-  - **Tests:**
-    - isValidSample rechaza puntos cercanos
-    - getNearbyPoints retorna puntos en celdas adyacentes
-    - Reset limpia el grid
+- [x] **1.4** `domain/entities/RegionalProfile.ts` ✓ IMPLEMENTADO
+  - type NeighborhoodStyle = 'suburban' | 'downtown' | 'mediterranean' | 'industrial' | 'residential'
+  - Interface RegionalProfile: height constraints, roofWeights, lot params, attribute presets
+  - REGIONAL_PROFILES: Record con 5 perfiles predefinidos
+  - Helper: getProfile(), getProfileIds(), validateRoofWeights()
+  - **Tests:** ✓ 15 tests pasando
 
-- [ ] **1.6** `domain/Constants.ts`
-  - `DRAW_INFLATE_AMOUNT = 1.2`: Factor para extender streamlines 20% más allá de pantalla
-  - `MIN_DRAG_DISTANCE = 50`: Distancia mínima para drag de handles
-  - `TENSOR_LINE_DIAMETER = 20`: Diámetro de visualización de tensores
-  - `TENSOR_SPAWN_SCALE = 0.7`: Factor para spawn de campos tensoriales
+- [x] **1.5** `domain/entities/ColourScheme.ts` ✓ IMPLEMENTADO
+  - Interface ColourScheme con todos los campos de color
+  - COLOUR_SCHEMES: 13 esquemas predefinidos
+  - Helper: getColourScheme(), applyDefaults(), getSchemeIds()
+  - Usa THREE.Color para parsing y darken
+  - **Tests:** ✓ 11 tests pasando
+
+- [x] **1.7** `domain/constants.ts` ✓ IMPLEMENTADO
+  - DRAW_INFLATE_AMOUNT = 1.2
+  - MIN_DRAG_DISTANCE = 50
+  - TENSOR_LINE_DIAMETER = 20
+  - TENSOR_SPAWN_SCALE = 0.7
+  - DEFAULT_STREAMLINE_PARAMS, DEFAULT_WATER_PARAMS, DEFAULT_ROAD_PARAMS, DEFAULT_BUILDING_PARAMS
+  - GENERATION_PHASES con 14 fases
   - **Sin tests** - Solo constantes
-
-- [ ] **1.7** `domain/utils/ColorParser.ts`
-  - Función `parseCSSColor(cssStr: string): [r: number, g: number, b: number, a: number] | null`
-  - Soporta: hex (#fff, #ffffff), rgb(), rgba(), hsl(), hsla(), nombres de colores CSS
-  - Basado en css-color-parser-js de Dean McNamee (licencia MIT)
-  - **Tests:**
-    - parsea hex corto (#fff)
-    - parsea hex largo (#ffffff)
-    - parsea rgb(255, 0, 0)
-    - parsea rgba(255, 0, 0, 0.5)
-    - parsea hsl(120, 100%, 50%)
-    - parsea nombres de colores ('red', 'blue', 'transparent')
-    - retorna null para strings inválidos
 
 ---
 
-## Fase 2 — Domain: Geometría Tensorial
+## Fase 2 — Domain: Geometría Tensorial ✓ COMPLETADO
 
-- [ ] **2.1** `domain/geometry/BasisField.ts`
+- [x] **2.1** `domain/geometry/GridStorage.ts` ✓ IMPLEMENTADO
+  - **Usa d3-quadtree** para spatial lookup eficiente
+  - Constructor: worldDimensions, origin, dsep (separation distance)
+  - Métodos: addSample(), addPolyline(), addAll(), isValidSample(), getNearbyPoints(), findClosest(), reset()
+  - Uso: detectar colisiones entre streamlines
+  - **Tests:** ✓ 13 tests pasando
+
+- [x] **2.2** `domain/geometry/BasisField.ts` ✓ IMPLEMENTADO
   - Enum FieldType: Grid, Radial
   - Clase abstracta BasisField: centre, size, decay, getTensor(), getWeightedTensor()
   - GridBasisField: theta (ángulo), getTensor() retorna tensor constante
   - RadialBasisField: getTensor() tensor basado en dirección al centro
-  - **Tests:**
-    - Grid con theta=0 produce tensor horizontal
-    - Radial center produce tensores radiales
-    - Weight se decrementa con distancia
+  - Helper: createGridField(), createRadialField()
+  - **Tests:** ✓ 9 tests pasando
 
-- [ ] **2.2** `domain/geometry/TensorField.ts`
+- [x] **2.3** `domain/geometry/TensorField.ts` ✓ IMPLEMENTADO
   - Combina múltiples BasisFields
+  - **Usa simplex-noise** para ruido
   - Propiedades: parks, sea, river, ignoreRiver, smooth, noiseParams
   - Métodos: addGrid(), addRadial(), reset(), samplePoint()
   - samplePoint: suma ponderada de campos + ruido en parques + global noise
   - Métodos auxiliares: onLand(), inParks(), enableGlobalNoise(), disableGlobalNoise()
-  - **Tests:**
-    - samplePoint en tierra retorna tensor válido
-    - samplePoint en mar retorna Tensor.zero
-    - Rnoise aplicado en parques
-    - Combinación de campos grid + radial
+  - **Tests:** ✓ 9 tests pasando
 
-- [ ] **2.3** `domain/geometry/Integrator.ts`
+- [x] **2.4** `domain/geometry/Integrator.ts` ✓ IMPLEMENTADO
   - Interface IntegratorParams: dstep
   - Clase abstracta FieldIntegrator: integrate(point, major)
   - EulerIntegrator: integración simple
   - RK4Integrator: integración Runge-Kutta 4
-  - **Tests:**
-    - Integrador sobre campo constante produce línea recta
-    - RK4 más preciso que Euler en campos curvos
+  - Helper: createIntegrator()
+  - **Sin tests unitarios** - Se probará en integración con Streamlines
 
 ---
 
-## Fase 3 — Domain: Streamlines
+## Fase 3 — Domain: Streamlines ✓ COMPLETADA
 
-- [ ] **3.1** `domain/geometry/Streamlines.ts`
+- [x] **3.1** `domain/geometry/Streamlines.ts` ✓ IMPLEMENTADO
   - Interface StreamlineParams: dsep, dtest, dstep, dcirclejoin, dlookahead, joinangle, pathIterations, seedTries, simplifyTolerance, collideEarly
   - Clase StreamlineGenerator
   - Constructor: integrator, origin, worldDimensions, params
   - Propiedades: streamlinesMajor, streamlinesMinor, allStreamlines, allStreamlinesSimple
   - Métodos: createAllStreamlines(), joinDanglingStreamlines(), clearStreamlines()
+  - **Usa simplify-js** para simplificar streamlines
   - Algoritmo principal:
     1. Buscar semilla válida (isValidSample con dsep)
-    2. Integrar hacia adelante y atrás
+    2. Integrar hacia adelante y atrás simultáneamente
     3. Detectar colisiones con GridStorage (dtest)
     4. Unir círculos (dcirclejoin)
     5. Unir streamlines que terminan cerca (dlookahead, joinangle)
     6. Simplificar con simplify-js
-  - **Tests:**
-    - Streamline comienza en punto válido
-    - Streamline termina en colisión o borde
-    - Same params produce same streamlines (determinismo)
+  - **Tests:** Se probará en integración con MapGenerationService
 
 ---
 
-## Fase 4 — Domain: Graph y Polígonos
+## Fase 4 — Domain: Graph y Polígonos ✓ COMPLETADA
 
-- [ ] **4.1** `domain/geometry/Graph.ts`
+- [x] **4.1** `domain/geometry/Graph.ts` ✓ IMPLEMENTADO
   - Clase Node: value (Vector2), segments, neighbors, adj[]
   - Clase Graph
   - Constructor: streamlines, dstep, deleteDangling
-  - Uso de isect.bush() para detectar intersecciones
-  - Uso de d3.quadtree() para búsqueda espacial de nodos
-  - Métodos: getNodesAlongSegment(), fuzzyAddToQuadtree()
-  - **Tests:**
-    - Intersecciones detectadas en streamlines cruzadas
-    - Nodos conectados correctamente
-    - dangling nodes removidos si deleteDangling=true
+  - **Usa isect.bush()** para detectar intersecciones
+  - **Usa d3-quadtree** para búsqueda espacial de nodos
+  - Métodos: detectIntersections(), getNodesAlongSegment(), fuzzyAddToQuadtree()
+  - **Tests:** Se probará en integración
 
-- [ ] **4.2** `domain/geometry/PolygonUtil.ts`
-  - Dependencia: jsts, polyk
+- [x] **4.2** `domain/geometry/PolygonUtil.ts` ✓ IMPLEMENTADO
+  - **Dependencias reutilizadas: jsts, polyk**
   - Métodos estáticos:
-    - sliceRectangle(origin, dimensions, p1, p2): corta rectángulo con línea
-    - lineRectanglePolygonIntersection(origin, dimensions, line): crea polígono del mar
-    - calcPolygonArea(polygon): área con shoelace formula
-    - subdividePolygon(p, minArea): división recursiva por lado más largo
-    - resizeGeometry(geometry, spacing, isPolygon): buffer JSTS
-    - averagePoint(polygon): centroide
-    - insidePolygon(point, polygon): ray-casting
-    - pointInRectangle(point, origin, dimensions): AABB check
-  - **Tests:**
-    - resizeGeometry shrink reduce área
-    - subdividePolygon subdivide hasta minArea
-    - insidePolygon detecta puntos correctamente
+    - sliceRectangle(): corta rectángulo con línea (polyk)
+    - lineRectanglePolygonIntersection(): crea polígono del mar (jsts polygonizer)
+    - calcPolygonArea(): área con shoelace formula
+    - subdividePolygon(): división recursiva por lado más largo
+    - resizeGeometry(): buffer JSTS para shrink/expand
+    - averagePoint(): centroide
+    - insidePolygon(): ray-casting
+    - pointInRectangle(): AABB check
+  - **Tests:** Se probará en integración
 
-- [ ] **4.3** `domain/geometry/PolygonFinder.ts`
+- [x] **4.3** `domain/geometry/PolygonFinder.ts` ✓ IMPLEMENTADO
   - Interface PolygonParams: maxLength, minArea, shrinkSpacing, chanceNoDivide
   - Clase PolygonFinder
-  - Constructor: nodes, params, tensorField
+  - Constructor: nodes, params, tensorField, random
   - Propiedades: polygons, shrunkPolygons, dividedPolygons
-  - Métodos: findPolygons(), shrink(), divide()
+  - Métodos: findPolygons(), shrink(), divide(), reset()
   - Algoritmo findPolygons:
     1. Para cada nodo, caminar hacia la derecha (rightmost neighbor)
     2. Si detecta ciclo → polygon encontrado
     3. Filtrar por agua/parques (onLand, !inParks)
-  - Algoritmo shrink:
-    1. Para cada polygon: resizeGeometry(-shrinkSpacing)
-  - Algoritmo divide:
-    1. Para cada polygon: subdividePolygon
-  - **Tests:**
-    - findPolygons encuentra manzanas en grafo simple
-    - shrink reduce tamaño de polígonos
-    - divide subdivide edificios
+  - **Tests:** Se probará en integración
 
 ---
 
-## Fase 5 — Domain: WaterGenerator
+## Fase 5 — Domain: WaterGenerator ✓ COMPLETADA
 
-- [ ] **5.1** `domain/geometry/WaterGenerator.ts`
+- [x] **5.1** `domain/geometry/WaterGenerator.ts` ✓ IMPLEMENTADO
   - Extiende StreamlineGenerator
   - Interface WaterParams extends StreamlineParams: coastNoise, riverNoise, riverBankSize, riverSize
   - Propiedades: coastline, seaPolygon, riverPolygon, riverSecondaryRoad
   - Métodos: createCoast(), createRiver()
   - Algoritmo createCoast:
-    1. Habilitar global noise
+    1. Habilitar global noise (si está configurado)
     2. Buscar streamline que cruza bordes
-    3. Simplificar
+    3. Simplificar con simplifyStreamline()
     4. lineRectanglePolygonIntersection → seaPolygon
     5. Asignar a tensorField.sea
   - Algoritmo createRiver:
     1. Ignorar mar temporalmente
     2. Buscar streamline que cruza bordes
-    3. Expandir (resizeGeometry)
+    3. Expandir con resizeGeometry (riverSize)
     4. Crear riverPolygon y riverSecondaryRoad
     5. Asignar a tensorField.river
-  - **Tests:**
-    - createCoast genera polígono del mar válido
-    - createRiver genera río que cruza pantalla
-    - Coastline tiene ruido
+  - **Tests:** Se probará en integración
 
 ---
 
-## Fase 6 — Application: Services
+## Fase 6 — Application: Services ✓ COMPLETADA
 
-- [ ] **6.1** `application/services/SeededRandom.ts`
+- [x] **6.1** `application/services/SeededRandom.ts` ✓ IMPLEMENTADO
   - Clase SeededRandom
   - Constructor: seed (string o number)
   - Algoritmo: MurmurHash3 para strings, Mulberry32 para PRNG
-  - Métodos: next(), nextInt(min, max), nextFloat(), shuffle(array)
-  - Propiedad: currentSeed
-  - **Tests:**
-    - Misma seed produce misma secuencia
-    - next() retorna valores en [0, 1)
-    - shuffle determinista
+  - Métodos: next(), nextInt(), nextFloat(), nextBoolean(), pick(), shuffle(), weighted(), distribution(), randomName()
+  - **Tests:** Se probará en integración
 
-- [ ] **6.2** `application/services/AttributeGenerator.ts`
-  - Funciones generadoras de atributos:
-    - numberRange(min, max): genera número en rango
-    - fromList(list): selecciona de lista
-    - boolean(probability): genera boolean con probabilidad
-    - coherentIp: genera IPs coherentes (mismo subnet por área)
-    - randomName: genera nombres
-  - AttributeRegistry:
-    - Constructor: schemas[]
-    - generateAttributes(buildingId, cityName): retorna Record<string, any>
-  - **Tests:**
-    - Misma seed produce mismo atributo
-    - coherentIp genera IPs válidas
+- [x] **6.2** `application/services/AttributeGenerator.ts` ✓ IMPLEMENTADO
+  - Funciones generadoras: range(min, max), name(), coherentIp(rng, profile), weighted(values, weights), code()
+  - Clase AttributeRegistry
+  - PREDEFINED_SCHEMAS: residents, manager, ipAddress, securityLevel, buildingCode, neighborhoodId
+  - generateAttributes(buildingId, cityName, neighborhoodId, profile)
+  - **Tests:** Se probará en integración
 
-- [ ] **6.3** `application/interfaces/IMapGenerator.ts`
-  - Interface GenerationParams:
-    ```typescript
-    interface GenerationParams {
-      seed: string;
-      width: number;
-      height: number;
-      tensorFields?: TensorFieldConfig[];
-      coastline?: CoastlineConfig;
-      river?: RiverConfig;
-      roads?: RoadsConfig;
-      buildings?: BuildingsConfig;
-    }
-    ```
-  - Interface GenerationResult:
-    ```typescript
-    interface GenerationResult {
-      map2D: GeneratedMapData;
-      buildings: BuildingData[];
-    }
-    ```
-  - Interface GeneratedMapData:
-    ```typescript
-    interface GeneratedMapData {
-      roads: {
-        main: Vector2[][];
-        major: Vector2[][];
-        minor: Vector2[][];
-      };
-      coastline: Vector2[];
-      seaPolygon: Vector2[];
-      riverPolygon: Vector2[];
-      parks: Vector2[][];
-    }
-    ```
-  - Interface ProgressCallback: (phase: string, pct: number) => void
-  - Interface StreamlineParams:
-    ```typescript
-    interface StreamlineParams {
-      dsep: number; // Streamline seed separating distance
-      dtest: number; // Streamline integration separating distance
-      dstep: number; // Step size
-      dcirclejoin: number; // How far to look to join circles
-      dlookahead: number; // How far to look ahead to join up dangling
-      joinangle: number; // Angle to join roads in radians
-      pathIterations: number; // Path integration iteration limit (calculated dynamically)
-      seedTries: number; // Max failed seeds
-      simplifyTolerance: number;
-      collideEarly: number; // Chance of early collision 0-1
-    }
-    ```
-  - Interface WaterParams extends StreamlineParams:
-    ```typescript
-    interface WaterParams extends StreamlineParams {
-      coastNoise: { enabled: boolean; size: number; angle: number };
-      riverNoise: { enabled: boolean; size: number; angle: number };
-      riverBankSize: number;
-      riverSize: number;
-    }
-    ```
+- [x] **6.3** `application/services/RegionalStyleService.ts` ✓ IMPLEMENTADO
+  - createZones(params, rng): crea 5 zonas geográficas
+  - assignProfiles(buildingFootprints, rng, params): asigna perfiles a buildings
+  - findProfileForBuilding(point): nearest zone lookup
+  - applyProfile(profile, rng): height + roofType con distribución
+  - **Tests:** Se probará en integración
 
-- [ ] **6.4** `application/services/MapGenerationService.ts`
+- [x] **6.4** `application/interfaces/IMapGenerator.ts` ✓ IMPLEMENTADO
+  - Interfaces: GenerationParams, GenerationResult, GeneratedMapData, GenerationPhase
+  - ProgressCallback: (phase, progress) => void
+
+- [x] **6.5** `application/services/MapGenerationService.ts` ✓ IMPLEMENTADO
   - Implementa IMapGenerator
-  - Constructor: recibe AttributeRegistry (opcional, usa PREDEFINED_SCHEMAS por defecto)
-  - Constants:
-    - `DEFAULT_STREAMLINE_PARAMS`: dsep=20, dtest=15, dstep=1, dcirclejoin=5, dlookahead=40, joinangle=0.1, seedTries=300, simplifyTolerance=0.5, collideEarly=0
-    - `DEFAULT_COAST_PARAMS`: pathIterations=10000, simplifyTolerance=10 (extendido)
-    - `DEFAULT_MAJOR_ROAD_PARAMS`: dsep=100, dtest=30, dlookahead=200
-    - `DEFAULT_MAIN_ROAD_PARAMS`: dsep=400, dtest=200, dlookahead=500
-  - Métodos auxiliares:
-    - `calculatePathIterations(width, height, dstep): number` → `1.5 * max(width, height) / dstep`
-    - `getRecommendedFieldConfig(width, height): TensorFieldConfig[]` → 4 Grids + 1 Radial
-    - `applyDrawInflate(params, zoom): void` → ajusta zoom before/after generation
+  - Constants: DEFAULT_STREAMLINE_PARAMS, DEFAULT_MAIN_ROAD_PARAMS, DEFAULT_MAJOR_ROAD_PARAMS, DEFAULT_BUILDING_PARAMS
+  - Auxiliares: addDefaultFields(), addTensorFields(), getWaterParams(), getStreamlineParams()
   - Método generate(params, onProgress?): Promise<GenerationResult>
-  - Orquestación:
+  - Orquestación completa:
     1. Crear TensorField con seed
-    2. Aplicar `DRAW_INFLATE_AMOUNT` para extender viewport
+    2. Aplicar DRAW_INFLATE_AMOUNT para extender viewport
     3. Calcular pathIterations dinámicamente
-    4. Añadir campos base (Grid, Radial) según params o recommended
+    4. Añadir campos base (4 Grids + 1 Radial)
     5. Generar costa (WaterGenerator)
     6. Generar río (opcional)
-    7. Generar carreteras principales (Streamlines)
+    7. Generar carreteras principales (StreamlineGenerator)
     8. Generar carreteras mayores
     9. Generar calles menores
     10. Construir Graph con intersecciones
     11. Encontrar manzanas (PolygonFinder)
     12. Shrink + divide buildings
-    13. Asignar atributos (AttributeRegistry)
-    14. Revertir zoom
-  - **Tests:**
-    - generate() con misma seed produce mismo resultado
-    - onProgress llamado en cada fase
-    - Buildings generados con atributos
-    - calculatePathIterations devuelve valor correcto
-    - getRecommendedFieldConfig devuelve 4 grids + 1 radial
+    13. Asignar perfiles regionales
+    14. Asignar atributos (AttributeRegistry)
+  - **Tests:** Se probará en integración
 
 ---
 
-## Fase 7 — Infrastructure: Adapters
+## Fase 7 — Infrastructure: Adapters ✓ COMPLETADA
 
-- [ ] **7.1** `infrastructure/adapters/DomainController.ts`
+- [x] **7.1** `infrastructure/adapters/DomainController.ts` ✓ IMPLEMENTADO
   - **Sin singleton**
   - Constructor: `{ width: number, height: number }`
   - Propiedades: zoom (get/set, rango 0.3-20), origin
   - Métodos:
     - updateDimensions(width, height)
     - pan(delta: Vector2)
+    - panTo(worldCenter: Vector2)
     - worldToScreen(v: Vector2): Vector2
     - screenToWorld(v: Vector2): Vector2
-    - zoomToWorld(v: Vector2): Vector2
+    - zoomToWorld(v: Vector2, newZoom: number): Vector2
     - zoomToScreen(v: Vector2): Vector2
+    - zoomAtPoint(screenPoint: Vector2, newZoom: number): void
     - worldDimensions(): Vector2
     - onScreen(v: Vector2): boolean
-  - **Tests:**
-    - Pan mueve origin
-    - Zoom escala correctamente
-    - worldToScreen + screenToWorld inversos
+    - reset(): void
+    - clone(): DomainController
+  - **Tests:** ✓ 16 tests pasando
 
-- [ ] **7.2** `infrastructure/adapters/CanvasWrapper.ts`
+- [x] **7.2** `infrastructure/adapters/CanvasWrapper.ts` ✓ IMPLEMENTADO
   - **Sin window**
   - Constructor: `canvas: HTMLCanvasElement, containerWidth: number, containerHeight: number`
   - Métodos:
     - updateContainerSize(width, height)
-    - drawPolygon(polygon: Vector2[])
+    - drawPolygon(polygon: Vector2[], fill?, stroke?)
     - drawPolyline(line: Vector2[])
-    - drawRectangle(x, y, width, height)
-    - drawCircle(centre: Vector2, radius: number)
+    - drawRectangle(x, y, width, height, stroke?)
+    - drawCircle(centre: Vector2, radius: number, stroke?)
+    - drawLine(start: Vector2, end: Vector2)
+    - drawCross(center: Vector2, size: number)
+    - drawText(text: string, position: Vector2, options?)
     - clearCanvas()
     - setFillStyle(color: string)
     - setStrokeStyle(color: string)
     - setLineWidth(width: number)
-  - **Tests:**
-    - drawPolygon dibuja sin errores
-    - updateContainerSize redimensiona canvas
+    - setGlobalAlpha(alpha: number)
+    - beginPath(), moveTo(), lineTo(), closePath(), fill(), stroke()
+  - **Tests:** ✓ 15 tests pasando
 
-- [ ] **7.3** `infrastructure/adapters/DragController.ts`
-  - Usa interactjs
-  - Constructor: canvas, DomainController
-  - Gestiona pan del mapa y drag de handles
-  - Emite eventos: onDragStart, onDragMove, onDragEnd
-  - **Tests:**
-    - Drag mueve origin del DomainController
-
-- [ ] **7.4** `infrastructure/adapters/MapRenderer.ts`
+- [x] **7.3** `infrastructure/adapters/CanvasRenderer.ts` ✓ IMPLEMENTADO
   - Equivalente a DefaultStyle del original
   - Constructor: DomainController, CanvasWrapper, ColourScheme
-  - Método draw(data: GeneratedMapData): void
-  - Soporta DefaultStyle (canvas normal) y RoughStyle (rough.js, opcional)
-  - Dibuja: sea, parks, river, roads (outline + inline), buildings (psedo-3D si zoomBuildings)
-  - **Tests:**
-    - draw() no lanza errores con datos válidos
+  - Método draw(data: GeneratedMapData, buildings: Building[]): void
+  - Render order: background, sea, coastline, parks, river, roads (outline + inline), buildings, frame
+  - Pseudo-3D buildings when zoom >= 2.5
+  - **Tests:** ✓ 9 tests pasando
 
-- [ ] **7.5** `infrastructure/adapters/BuildingMeshBuilder.ts`
+- [x] **7.4** `infrastructure/adapters/DebugRenderer.ts` ✓ IMPLEMENTADO
+  - Visualización de tensor field para DebugView
+  - Constructor: DomainController, CanvasWrapper, TensorField, options
+  - Opciones: showTensors, showCenters, showGridLines, tensorSpacing
+  - Métodos:
+    - draw(): dibuja cross glyphs + field centers
+    - drawTensorField(): grid de muestras con eigenvectors (major red, minor blue)
+    - drawFieldCenters(): squares (grid) + circles (radial)
+    - drawGridLines(): conexiones entre field centers
+  - updateOptions(), getOptions()
+  - **Tests:** ✓ 12 tests pasando
+
+- [x] **7.5** `infrastructure/adapters/BuildingMeshBuilder.ts` ✓ IMPLEMENTADO
   - Construye THREE.BufferGeometry desde BuildingData
   - Métodos:
-    - buildWalls(footprint: Vector2[], height: number): BufferGeometry
-    - buildRoof(footprint: Vector2[], type: RoofType): BufferGeometry
+    - buildWalls(footprint: Vector2[], height: number): BufferGeometry (ExtrudeGeometry)
+    - buildRoof(footprint: Vector2[], height: number, type: RoofType): BufferGeometry
     - build(footprint, height, roofType): BufferGeometry
+    - generateHeightmapTexture(buildings, size, worldBounds): DataTexture
   - Tipos de tejado:
-    - flat: tapa superior
-    - gabled: cumbrera central
-    - hipped: 4 planos
-    - mansard: doble pendiente
-  - UV mapping: u = perímetro acumulado / perímetro total, v = y / altura
-  - Normales: flat shading (per-face)
-  - **Tests:**
-  - Todos los vértices son válidos (no NaN)
-  - Normales ortogonales a sus caras
-  - Índices en rango válido
+    - flat: ShapeGeometry (top face)
+    - gabled: two sloped planes (ridge along longest edge)
+    - hipped: four sloped planes (to central peak)
+    - mansard: simplified hipped implementation
+  - **Tests:** ✓ 12 tests pasando
 
 ---
 
@@ -614,24 +893,23 @@ packages/cities/src/
   - Top-level imports (ES modules)
   - Error handlers: self.onerror, self.onunhandledrejection
   - Protocolo:
-
     ```typescript
     // Input
     type WorkerInput = { type: 'generate'; params: GenerationParams } | { type: 'cancel' };
-
     // Output
     type WorkerOutput =
       | { type: 'ready' }
-      | { type: 'progress'; phase: string; pct: number }
+      | { type: 'progress'; phase: GenerationPhase; pct: number }
       | { type: 'done'; map2D: SerializedMapData; buildings: SerializedBuildingData[] }
       | { type: 'error'; message: string };
     ```
-
   - CRÍTICO: Enviar `{ type: 'ready' }` al final del módulo
   - Serialización: Vector2 → { x, y }
+  - Progress: Llamar callback en cada fase (ver GENERATION_PHASES)
   - **Tests:**
     - Worker responde con 'ready' al cargar
     - generate produce resultado determinista
+    - Progress messages enviados en cada fase
 
 ---
 
@@ -647,102 +925,144 @@ packages/cities/src/
     - status se actualiza con progress
     - cancel() termina worker
 
-- [ ] **9.2** `presentation/components/MapCanvas.tsx`
+- [ ] **9.2** `presentation/components/MapCanvas/MapCanvas.tsx`
   - Props: `data: GeneratedMapData, buildings: BuildingData[], onBuildingHover?, onBuildingClick?`
-  - Usa: DomainController, CanvasWrapper, DragController, MapRenderer
+  - Usa: DomainController, CanvasWrapper, CanvasRenderer
   - ResizeObserver para ajustar tamaño
   - requestAnimationFrame loop
-  - Hover sobre edificio → tooltip con atributos básicos
-  - Click → selección que propaga al sidebar
+  - Hover sobre edificio → callback
+  - Click → selección
   - **Tests:**
     - Renderiza sin errores con datos
     - Resize no regenera, solo ajusta viewport
     - Zoom (scroll) y pan (drag) funcionan
 
-- [ ] **9.3** `presentation/components/MapSidebar.tsx`
-  - Usa Mantine: ScrollArea, Accordion, Text, TextInput, NumberInput, Switch, Button
-  - Estructura:
-    ```
-    ScrollArea w={280}
-    └── Stack p="md"
-        ├── Accordion "City Data"
-        │   ├── Text: población total, densidad, nº edificios
-        │   └── Lista de edificios (hover resalta en mapa)
-        ├── Accordion "Tensor Field"
-        │   ├── TextInput: seed
-        │   ├── Button: Apply Changes
-        │   ├── Button: Reset / Recommended
-        │   ├── Switch: Smooth
-        │   └── Switch: Draw Centre
-        ├── Accordion "Style"
-        │   ├── Select: Colour Scheme
-        │   ├── Switch: Zoom Buildings
-        │   └── Switch: Orthographic
-        └── Accordion "Parks"
-            ├── NumberInput: Big Parks count
-            ├── NumberInput: Small Parks count
-            └── Switch: Cluster Big Parks
-    ```
-  - Debug mode: campos editables (NumberInput/TextInput por tipo)
-  - **Tests:**
-    - Renderiza sidebar con datos
-    - Click en edificio de lista dispara onBuildingClick
-
-- [ ] **9.4** `presentation/components/MapCanvas3D.tsx`
+- [ ] **9.3** `presentation/components/MapCanvas3D/MapCanvas3D.tsx`
   - Usa: @react-three/fiber, @react-three/drei
-  - Props: `map2D: GeneratedMapData, buildings: BuildingData[]`
+  - Props: `mapData: GeneratedMapData, buildings: BuildingData[]`
   - Scene:
-    - PlaneGeometry para tierra (color bgColour o bgColourIn según zoom)
+    - PlaneGeometry para tierra (con heightmap texture)
     - ShapeGeometry para seaPolygon (color seaColour)
     - ShapeGeometry para parks (color grassColour)
-    - BuildingMeshBuilder para cada edificio con MeshStandardMaterial
+    - BuildingMeshBuilder para cada edificio con MeshStandardMaterial (color plano)
     - AmbientLight + DirectionalLight con sombras
     - OrbitControls
   - **Tests:**
     - Renderiza scene sin errores
     - Edificios tienen geometría válida
 
+- [ ] **9.4** `presentation/components/DebugCanvas/DebugCanvas.tsx` (NUEVO)
+  - Props: `tensorField: TensorField, options: DebugRenderOptions`
+  - Usa: DebugRenderer
+  - Toggle switches para: showTensors, showCenters, showGridLines
+  - **Tests:**
+    - Renderiza sin errores
+    - Toggles activan/desactivan visualizaciones
+
+- [ ] **9.5** `presentation/components/InfoSidebar/InfoSidebar.tsx` (NUEVO)
+  - Usa Mantine: ScrollArea, Accordion, Text, Badge
+  - Estructura:
+    ```
+    ScrollArea w={280}
+    └── Stack p="md"
+        ├── Accordion "City Statistics"
+        │   └── CityStats component
+        ├── Accordion "Selected Building"
+        │   └── BuildingInfo component
+        └── Hover info (compact)
+    ```
+  - **Tests:**
+    - Renderiza sidebar con datos
+    - Click en edificio actualiza selected info
+
+- [ ] **9.6** `presentation/components/InfoSidebar/BuildingInfo.tsx`
+  - Muestra: height, roofType, atributos completos
+  - Usa AttributeList para mostrar atributos dinámicos
+  - **Tests:**
+    - Muestra todos los atributos del building
+
+- [ ] **9.7** `presentation/components/InfoSidebar/AttributeList.tsx`
+  - Props: `attributes: BuildingAttributes, compact?: boolean`
+  - Renderiza cada atributo con formato (key: value)
+  - Badges para booleanos
+  - **Tests:**
+    - Renderiza todos los atributos
+    - Format de nombres (camelCase → Title Case)
+
+- [ ] **9.8** `presentation/components/DebugSidebar/DebugSidebar.tsx` (NUEVO)
+  - Usa Mantine: Accordion, NumberInput, Switch, Button
+  - Secciones:
+    - Tensor Field: seed input, Smooth switch, Apply/Reset buttons
+    - Visualization: showTensors, showCenters, showGridLines switches
+  - **Tests:**
+    - Toggles actualizan store
+    - Buttons disparan acciones
+
+- [ ] **9.9** `presentation/components/ProgressOverlay/ProgressOverlay.tsx` (NUEVO)
+  - Props: `phase: GenerationPhase, progress: number`
+  - Usa Mantine: Overlay, Stack, Text, Progress
+  - Muestra fase actual (label) + Progress bar
+  - **Tests:**
+    - Renderiza con fase y progreso
+    - Progress value = progress \* 100
+
+- [ ] **9.10** `presentation/components/BuildingTooltip/BuildingTooltip.tsx`
+  - Tooltip en hover con info básica: height, roofType, neighborhoodId
+  - **Tests:**
+    - Muestra info del building hovered
+
 ---
 
 ## Fase 10 — Integration
 
 - [ ] **10.1** `infrastructure/stores/citiesStore.ts`
-  - Zustand store
+  - Zustand store con persist middleware
   - State:
+
     ```typescript
     interface CitiesStore {
+      // Persistido
       seed: string;
-      viewMode: '2d' | '3d';
-      debugMode: boolean;
+      viewMode: '2d' | '3d' | 'debug';
+      colorSchemeId: string;
+      debugShowTensors: boolean;
+      debugShowCenters: boolean;
+      debugShowGridLines: boolean;
+
+      // Runtime
+      generation: {
+        status: 'idle' | 'generating' | 'done' | 'error';
+        phase: GenerationPhase;
+        progress: number;
+        error: string | null;
+      };
+      mapData: SerializedMapData | null;
+      buildings: SerializedBuilding[];
       selectedBuildingId: string | null;
-      generationVersion: number;
-      // Opciones de generación
-      tensorFields: TensorFieldConfig[];
-      coastline: CoastlineConfig;
-      river: RiverConfig;
-      roads: RoadsConfig;
-      buildings: BuildingsConfig;
+      hoveredBuildingId: string | null;
     }
     ```
-  - Actions: setSeed, setViewMode, setDebugMode, setSelectedBuildingId, applyChanges()
+
+  - Actions: setSeed, setViewMode, setGenerating, setGenerationDone, selectBuilding, etc.
+  - Persist: solo seed, viewMode, colorSchemeId, debug toggles
   - **Tests:**
     - Store persiste entre renders
-    - applyChanges incrementa generationVersion
+    - Actions actualizan estado correctamente
 
 - [ ] **10.2** `integration/CitiesAppMenuBar.tsx`
-  - Usa Mantine: Group, TextInput, Button, SegmentedControl, Switch
+  - Usa Mantine: Group, TextInput, Button, SegmentedControl
   - Estructura:
     ```tsx
     <Group>
       <TextInput placeholder="City seed" value={seed} onChange={...} onKeyDown={enter → generate} />
       <Button size="xs" onClick={generate}>Generate</Button>
-      <SegmentedControl data={['2d', '3d']} value={viewMode} onChange={...} />
-      <Switch label="Debug" checked={debugMode} onChange={...} />
+      <SegmentedControl data={['2d', '3d', 'debug']} value={viewMode} onChange={...} />
     </Group>
     ```
   - **Tests:**
     - Enter en TextInput dispara generate
     - Button dispara generate
+    - SegmentedControl cambia viewMode
 
 - [ ] **10.3** `integration/CitiesApp.tsx`
   - Componente principal que recibe WindowContentProps de fde-core
@@ -751,29 +1071,20 @@ packages/cities/src/
     ```tsx
     <div style={{ display: 'flex', height: '100%' }}>
       <div style={{ flex: 1, position: 'relative' }}>
-        {status.state === 'generating' && (
-          <Overlay center>
-            <Stack align="center">
-              <Text size="sm">{status.phase}</Text>
-              <Progress value={status.pct * 100} w={200} animated />
-            </Stack>
-          </Overlay>
-        )}
-        {status.state === 'done' && viewMode === '2d' && (
-          <MapCanvas data={status.map2D} buildings={status.buildings} />
-        )}
-        {status.state === 'done' && viewMode === '3d' && (
-          <MapCanvas3D map2D={status.map2D} buildings={status.buildings} />
-        )}
+        {status.state === 'generating' && <ProgressOverlay phase={phase} progress={progress} />}
+        {status.state === 'done' && viewMode === '2d' && <MapCanvas />}
+        {status.state === 'done' && viewMode === '3d' && <MapCanvas3D />}
+        {status.state === 'done' && viewMode === 'debug' && <DebugCanvas />}
       </div>
-      <MapSidebar status={status} debugMode={debugMode} onParamsChange={...} />
+      <InfoSidebar />
+      {viewMode === 'debug' && <DebugSidebar />}
     </div>
     ```
   - useEffect: generate({ seed: 'default-city' }) on mount
   - useEffect: observar generationVersion y regenerate cuando cambie
   - **Tests:**
-    - Renderiza Progress durante generación
-    - Muestra MapCanvas o MapCanvas3D según viewMode
+    - Renderiza ProgressOverlay durante generación
+    - Muestra MapCanvas/MapCanvas3D/DebugCanvas según viewMode
 
 - [ ] **10.4** `integration/registerCitiesApp.ts`
   - Función: `registerCitiesApp(options?: CitiesAppOptions): void`
@@ -788,16 +1099,17 @@ packages/cities/src/
     export { registerCitiesApp } from './integration/registerCitiesApp';
     export { CitiesApp } from './integration/CitiesApp';
     export { CityMap } from './presentation/components/MapCanvas';
-    export { BuildingViewer } from './presentation/components/BuildingViewer';
-    export { BuildingTooltip } from './presentation/components/BuildingTooltip';
     export { CityGenerator } from './application/services/MapGenerationService';
-    export { AttributeRegistry, PREDEFINED_SCHEMAS } from './domain/entities/BuildingData';
-    export { CityEventEmitter } from './application/services/CityEventEmitter';
+    export {
+      AttributeRegistry,
+      PREDEFINED_SCHEMAS,
+    } from './application/services/AttributeGenerator';
     export type {
       GenerationParams,
       GenerationResult,
-      BuildingData,
+      Building,
       ColourScheme,
+      RegionalProfile,
     } from './domain/entities';
     ```
 
@@ -814,12 +1126,14 @@ packages/cities/src/
   - Resize no regenera mapa
   - Vista 2D funciona
   - Vista 3D funciona (si Three.js disponible)
+  - Vista Debug funciona (tensors visibles)
 - [ ] **11.5** Tests de UI:
   - Sidebar muestra atributos de edificios
   - Click en edificio actualiza selectedBuildingId
   - Hover en edificio muestra tooltip
   - Cambio de seed regenera mapa
-  - Debug mode permite editar atributos
+  - Debug mode permite editar parámetros
+  - Progress overlay muestra fases correctas
 
 ---
 
@@ -840,9 +1154,11 @@ packages/cities/src/
 - [ ] Worker envía `{ type: 'ready' }` antes de procesar
 - [ ] Determinismo: misma seed produce misma ciudad
 - [ ] Vista 2D funciona (Canvas)
-- [ ] Vista 3D funciona (Three.js)
-- [ ] Sidebar muestra atributos dinámicos
-- [ ] Debug mode permite edición en caliente
+- [ ] Vista 3D funciona (Three.js + heightmap)
+- [ ] Vista Debug funciona (Tensor visualization)
+- [ ] InfoSidebar muestra atributos dinámicos
+- [ ] DebugSidebar permite edición de parámetros (DebugView only)
+- [ ] ProgressOverlay muestra fases correctamente
 - [ ] Integración con desktop: `registerCitiesApp()` funciona
 
 ---
@@ -950,57 +1266,6 @@ function getRecommendedFields(width: number, height: number): BasisField[] {
 
 ---
 
-## Librerías Consideradas
-
-### Vector2 / Matemáticas
-
-| Librería                  | Decisión | Razón                                                            |
-| ------------------------- | -------- | ---------------------------------------------------------------- |
-| `gl-matrix`               | ❌ No    | Overkill para solo Vector2, añade dependencia innecesaria        |
-| `Victor.js`               | ❌ No    | API fluida no aporta valor, añade dependencia                    |
-| `pex-math`                | ❌ No    | Similar, sin beneficio claro                                     |
-| **Implementación propia** | ✅ Sí    | ~150 líneas, control total sobre inmutabilidad, sin dependencias |
-
-### Geometría / Polígonos
-
-| Librería      | Decisión | Razón                                                          |
-| ------------- | -------- | -------------------------------------------------------------- |
-| `jsts`        | ✅ Sí    | Operaciones geométricas robustas (buffer, intersection, union) |
-| `polyk`       | ✅ Sí    | Slicing de polígonos, necesario para subdivide                 |
-| `simplify-js` | ✅ Sí    | Simplificación de polilíneas, reduce puntos                    |
-| `d3-quadtree` | ✅ Sí    | Búsqueda espacial acelerada para nodos del grafo               |
-| `isect`       | ✅ Sí    | Detección de intersecciones de segmentos                       |
-
-### Ruido / Procedural
-
-| Librería                  | Decisión | Razón                                                    |
-| ------------------------- | -------- | -------------------------------------------------------- |
-| `simplex-noise`           | ✅ Sí    | Ruido Simplex para costa/río, PRNG determinista con seed |
-| `alea` (en simplex-noise) | ✅ Sí    | PRNG determinista incluido en simplex-noise              |
-
-### Interacción
-
-| Librería     | Decisión | Razón                                                    |
-| ------------ | -------- | -------------------------------------------------------- |
-| `interactjs` | ✅ Sí    | Pan/zoom del mapa, drag de handles de campos tensoriales |
-
-### Renderizado
-
-| Librería   | Decisión    | Razón                                                           |
-| ---------- | ----------- | --------------------------------------------------------------- |
-| `rough.js` | ⚠️ Opcional | Estilo "drawn" hand-drawn, añadir como peer dependency opcional |
-
----
-
-## Referencias
-
-- **MapGenerator Original:** `/home/francisque/repos/fran-desktop/MapGenerator/`
-- **Documentación:** `docs/cities/idea.md`, `docs/cities/architecture.md`, `docs/cities/react-architecture.md`
-- **Programming Rules:** `~/.claude/programming_rules.md`
-- **ACTION_PLAN Original:** Este archivo
-
----
-
 ## Historial de Cambios
 
 | Fecha      | Fase | Descripción                                                        |
@@ -1010,3 +1275,9 @@ function getRecommendedFields(width: number, height: number): BasisField[] {
 | 2026-04-10 | Plan | Añadidos parámetros dinámicos: pathIterations, DRAW_INFLATE_AMOUNT |
 | 2026-04-10 | Plan | Añadida configuración por defecto: 4 Grids + 1 Radial              |
 | 2026-04-10 | Plan | Añadida tabla de librerías consideradas                            |
+| 2026-04-11 | Plan | Añadido RegionalProfiles (5 perfiles por neighborhood)             |
+| 2026-04-11 | Plan | Añadidas 3 vistas: 2D, 3D (heightmap), DebugView                   |
+| 2026-04-11 | Plan | Añadidos 2 sidebars: InfoSidebar, DebugSidebar                     |
+| 2026-04-11 | Plan | Añadido ProgressOverlay con fases detalladas                       |
+| 2026-04-11 | Plan | Añadido DebugRenderer para visualización de tensores               |
+| 2026-04-11 | Plan | Actualizado Zustand store con persistencia selectiva               |

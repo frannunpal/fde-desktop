@@ -1,0 +1,63 @@
+{
+  "name": "@fde-desktop/cities",
+  "version": "0.1.0",
+  "description": "Procedural city generator for FDE Desktop",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts",
+    "dev": "tsup src/index.ts --format esm --dts --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "lint": "eslint src --ext .ts,.tsx"
+  },
+  "dependencies": {
+    "d3-quadtree": "^3.0.1",
+    "isect": "^3.0.2",
+    "jsts": "^2.12.1",
+    "polyk": "^0.24.0",
+    "simplex-noise": "^4.0.3",
+    "simplify-js": "^1.2.4"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": ">=0.160.0",
+    "zustand": "^5.0.0",
+    "@mantine/core": "^7.0.0",
+    "@react-three/fiber": ">=8.0.0",
+    "@react-three/drei": ">=9.0.0",
+    "@fde-desktop/fde-core": "*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/d3-quadtree": "^3.0.1",
+    "@types/jsts": "^0.17.1",
+    "@types/react": "^19.0.0",
+    "@types/three": ">=0.160.0",
+    "typescript": "^5.0.0",
+    "tsup": "^8.0.0"
+  },
+  "keywords": [
+    "procedural",
+    "city",
+    "generator",
+    "map",
+    "threejs",
+    "fde-desktop"
+  ],
+  "license": "MIT"
+}
