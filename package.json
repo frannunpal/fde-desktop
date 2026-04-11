@@ -105,7 +105,8 @@
     "publish:docker": "./scripts/docker-publish.sh",
     "publish:npm": "./scripts/publish-npm.sh",
     "sync-version": "node scripts/sync-package-version.js",
-    "build:core": "bun run --cwd packages/core build"
+    "build:core": "bun run --cwd packages/core build",
+    "ci:check": "bun run copy-docs && bunx tsc --noEmit && bun run test:unit && cd packages/core && bun run build && bun run test"
   },
   "dependencies": {
     "@fde-desktop/fde-core": "workspace:*",

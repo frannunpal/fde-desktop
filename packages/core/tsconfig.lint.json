@@ -13,5 +13,10 @@
     "vite.lib.config.ts",
     "vitest.config.ts"
   ],
-  "exclude": ["node_modules", "dist"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/*.stories.ts",
+    "src/**/*.stories.tsx"
+  ]
 }
