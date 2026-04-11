@@ -32,7 +32,7 @@ describe('DockerFileSystemAdapter', () => {
   beforeEach(() => {
     originalFetch = globalThis.fetch;
     mockFetch = vi.fn();
-    globalThis.fetch = mockFetch;
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
     adapter = new DockerFileSystemAdapter();
     setApiBaseUrl('/api/fs');
   });

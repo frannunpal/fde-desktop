@@ -5,6 +5,7 @@ import { isElectron } from '../utils/getRuntime';
 import { isNewerVersion } from '../utils/isNewerVersion';
 import { fetchLatestRelease } from '../infrastructure/adapters/GitHubReleaseChecker';
 import { DESKTOP_APPS_ORDER } from '../constants/apps';
+import { APP_VERSION } from '../constants/version';
 import { resolveUrl } from '../utils/getBaseUrl';
 
 const VERSION_STORAGE_KEY = 'fde-desktop:version';
@@ -46,7 +47,7 @@ const checkElectronUpdate = async (
     const release = await fetchLatestRelease();
     const remoteVersion = release.tag_name;
 
-    if (!isNewerVersion(remoteVersion, __APP_VERSION__)) return;
+    if (!isNewerVersion(remoteVersion, APP_VERSION)) return;
 
     notify(`Update ${remoteVersion} available!`, 'Click close to open the download page.', {
       fcIcon: 'FcEngineering',

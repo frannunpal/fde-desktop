@@ -6,7 +6,6 @@ export { default as ContextMenuAnchor } from './ContextMenu/ContextMenuAnchor';
 export { default as FileIcon } from './FileIcon/FileIcon';
 export { default as AppEmptyState } from './AppEmptyState/AppEmptyState';
 export { default as ColorPicker } from './ColorPicker/ColorPicker';
-export { default as CreateItemApp } from './CreateItemApp/CreateItemApp';
 export { default as DownloadProgress } from './DownloadProgress/DownloadProgress';
 export { default as FilePickerApp } from './FilePickerApp/FilePickerApp';
 export { FilePickerModal } from './FilePickerApp/FilePickerApp';
