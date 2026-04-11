@@ -1,4 +1,48 @@
-import { DEFAULT_WALLPAPER_URL, DEFAULT_GRADIENT_CSS } from '../constants/wallpaper';
+import {
+  DEFAULT_WALLPAPER_URL,
+  DEFAULT_GRADIENT_CSS,
+  NOISE_WIDTH,
+  NOISE_HEIGHT,
+} from '../constants/wallpaper';
+import { createNoiseDataUrl } from './createNoise';
+
+export function buildGradientCSS(config: GradientConfig): string {
+  const { type, colors, angle, radialShape, addNoise } = config;
+
+  const sortedColors = [...colors].sort((a, b) => a.position - b.position);
+
+  if (sortedColors.length < 2) {
+    throw new Error('Gradient must have at least 2 colors');
+  }
+
+  const colorStops = sortedColors.map(c => `${c.color} ${c.position}%`).join(', ');
+
+  let gradientCSS: string;
+  switch (type) {
+    case 'linear':
+      gradientCSS = `linear-gradient(${angle ?? 0}deg, ${colorStops})`;
+      break;
+    case 'radial':
+      gradientCSS = `radial-gradient(${radialShape ?? 'circle'}, ${colorStops})`;
+      break;
+    case 'conic':
+      gradientCSS = `conic-gradient(${colorStops})`;
+      break;
+  }
+
+  if (addNoise) {
+    try {
+      const noiseDataUrl = createNoiseDataUrl(NOISE_WIDTH, NOISE_HEIGHT);
+      if (noiseDataUrl) {
+        gradientCSS += ', url(' + noiseDataUrl.replace(/"/g, '') + ')';
+      }
+    } catch {
+      // Ignore noise generation errors in non-browser environments
+    }
+  }
+
+  return gradientCSS;
+}
 
 export function isCSSGradient(value: string): boolean {
   return (
@@ -20,6 +64,9 @@ export interface GradientConfig {
   colors: GradientColor[];
   angle?: number;
   radialShape?: 'circle' | 'ellipse';
+  addNoise?: boolean;
+  noiseOpacity?: number;
+  isDefault?: boolean;
 }
 
 export interface GradientPreset {
@@ -27,68 +74,114 @@ export interface GradientPreset {
   config: GradientConfig;
 }
 
-export function buildGradientCSS(config: GradientConfig): string {
-  const { type, colors, angle, radialShape } = config;
+function extractGradientContent(css: string): { content: string; hasNoise: boolean } {
+  const hasNoise = css.includes(', url(');
 
-  const sortedColors = [...colors].sort((a, b) => a.position - b.position);
+  let content: string;
 
-  if (sortedColors.length < 2) {
-    throw new Error('Gradient must have at least 2 colors');
+  if (hasNoise) {
+    const urlStart = css.indexOf(', url(');
+    content = css.slice(0, urlStart);
+    content = content.slice(content.indexOf('(') + 1);
+  } else {
+    const openParen = css.indexOf('(');
+    const closeParen = css.lastIndexOf(')');
+    content = css.slice(openParen + 1, closeParen);
   }
 
-  const colorStops = sortedColors.map(c => `${c.color} ${c.position}%`).join(', ');
+  return { content, hasNoise };
+}
 
-  switch (type) {
-    case 'linear':
-      return `linear-gradient(${angle ?? 0}deg, ${colorStops})`;
-    case 'radial':
-      return `radial-gradient(${radialShape ?? 'circle'}, ${colorStops})`;
-    case 'conic':
-      return `conic-gradient(${colorStops})`;
-  }
+function parseLinearGradientContent(
+  content: string,
+): { angle: number; colors: GradientColor[] } | null {
+  const degIndex = content.indexOf('deg,');
+  if (degIndex === -1) return null;
+
+  const angleStr = content.slice(0, degIndex).trim();
+  const angle = parseInt(angleStr, 10);
+  if (isNaN(angle)) return null;
+
+  const colorsStr = content.slice(degIndex + 4);
+  const colors = parseColorStops(colorsStr);
+
+  return { angle, colors };
+}
+
+function parseRadialGradientContent(content: string): { colors: GradientColor[] } | null {
+  const firstComma = content.indexOf(',');
+  if (firstComma === -1) return null;
+
+  const colorsStr = content.slice(firstComma + 1);
+  const colors = parseColorStops(colorsStr);
+
+  return { colors };
+}
+
+function parseConicGradientContent(content: string): { colors: GradientColor[] } | null {
+  const colors = parseColorStops(content);
+  return { colors };
+}
+
+function parseNoiseOpacity(css: string): number {
+  const match = css.match(/--noise-opacity:\s*(\d+)/);
+  return match ? parseInt(match[1], 10) : 30;
 }
 
 export function parseGradientCSS(css: string): GradientConfig | null {
-  const linearRegex = /^linear-gradient\((\d+)deg,\s*(.+)\)$/;
-  const radialRegex = /^radial-gradient\((?:circle|ellipse)?,\s*(.+)\)$/;
-  const conicRegex = /^conic-gradient\((.+)\)$/;
+  const hasNoise = css.includes(', url(');
+  const noiseOpacity = parseNoiseOpacity(css);
 
-  const linearMatch = css.match(linearRegex);
-  if (linearMatch) {
-    const angle = parseInt(linearMatch[1], 10);
-    const colorsStr = linearMatch[2];
-    const colors = parseColorStops(colorsStr);
+  const parsers: Record<
+    string,
+    (content: string) => { angle?: number; colors: GradientColor[] } | null
+  > = {
+    'linear-gradient': c => {
+      const p = parseLinearGradientContent(c);
+      return p ? { angle: p.angle, colors: p.colors } : null;
+    },
+    'radial-gradient': c => {
+      const p = parseRadialGradientContent(c);
+      return p ? { colors: p.colors } : null;
+    },
+    'conic-gradient': c => {
+      const p = parseConicGradientContent(c);
+      return p ? { colors: p.colors } : null;
+    },
+  };
 
-    return { type: 'linear', angle, colors };
-  }
+  for (const [prefix, parser] of Object.entries(parsers)) {
+    if (css.startsWith(prefix)) {
+      const { content } = extractGradientContent(css);
+      const parsed = parser(content);
+      if (!parsed) return null;
 
-  const radialMatch = css.match(radialRegex);
-  if (radialMatch) {
-    const colorsStr = radialMatch[1];
-    const colors = parseColorStops(colorsStr);
-
-    return { type: 'radial', colors };
-  }
-
-  const conicMatch = css.match(conicRegex);
-  if (conicMatch) {
-    const colorsStr = conicMatch[1];
-    const colors = parseColorStops(colorsStr);
-
-    return { type: 'conic', colors };
+      return {
+        type: prefix.replace('-gradient', '') as GradientType,
+        ...parsed,
+        addNoise: hasNoise,
+        noiseOpacity,
+      };
+    }
   }
 
   return null;
 }
 
 function parseColorStops(stopsStr: string): GradientColor[] {
-  return stopsStr.split(',').map(stop => {
-    const trimmed = stop.trim();
-    const parts = trimmed.split(/\s+/);
-    const color = parts[0];
-    const position = parseInt(parts[1] || '0', 10);
-    return { color, position };
-  });
+  return stopsStr
+    .split(',')
+    .map(stop => {
+      const trimmed = stop.trim();
+      if (trimmed.startsWith('url(')) {
+        return null;
+      }
+      const parts = trimmed.split(/\s+/);
+      const color = parts[0];
+      const position = parseInt(parts[1] || '0', 10);
+      return { color, position };
+    })
+    .filter((c): c is GradientColor => c !== null && c.color.length > 0);
 }
 
 export function validateGradientConfig(config: GradientConfig): boolean {

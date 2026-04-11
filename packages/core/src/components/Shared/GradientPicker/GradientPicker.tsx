@@ -1,33 +1,119 @@
-import { type FC, useState, useCallback, useEffect, useMemo } from 'react';
-import { Button, Group, SegmentedControl, Slider, Stack, Text, Select } from '@mantine/core';
+import { type FC, useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import {
+  Button,
+  Group,
+  SegmentedControl,
+  Slider,
+  Stack,
+  Text,
+  Select,
+  Switch,
+} from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import ColorPicker from '../ColorPicker/ColorPicker';
-import { getPresets, SUNSET_CONFIG } from './gradientPresets';
+import { getPresets, findDefaultPreset, SUNSET_CONFIG } from './gradientPresets';
 import { buildGradientCSS, parseGradientCSS, type GradientConfig } from '../../../utils/gradient';
+import { createNoiseDataUrl } from '../../../utils/createNoise';
+import {
+  NOISE_WIDTH,
+  NOISE_HEIGHT,
+  NOISE_OPACITY_DEFAULT,
+  NOISE_OPACITY_MIN,
+  NOISE_OPACITY_MAX,
+  NOISE_OPACITY_STEP,
+} from '../../../constants/wallpaper';
+
+export interface GradientPickerValue {
+  wallpaperCSS: string;
+  hasNoise: boolean;
+  noiseOpacity: number;
+}
 
 export interface GradientPickerProps {
   value: string;
-  onChange: (css: string) => void;
+  onChange: (data: GradientPickerValue) => void;
+  hasNoiseInitial?: boolean;
+  noiseOpacityInitial?: number;
 }
 
-const GradientPicker: FC<GradientPickerProps> = ({ value, onChange }) => {
+const GradientPicker: FC<GradientPickerProps> = ({
+  value,
+  onChange,
+  hasNoiseInitial = true,
+  noiseOpacityInitial = NOISE_OPACITY_DEFAULT,
+}) => {
   const { t } = useTranslation('settings');
   const presets = useMemo(() => getPresets(), []);
+  const prevDataRef = useRef<string>('');
+
+  const defaultPresetConfig = useMemo(() => findDefaultPreset()?.config, []);
 
   const [config, setConfig] = useState<GradientConfig>(() => {
-    if (value) {
-      const parsed = parseGradientCSS(value);
-      if (parsed) return parsed;
+    // If value is empty, use the default preset with addNoise
+    if (!value) {
+      return {
+        ...(defaultPresetConfig ?? SUNSET_CONFIG),
+        addNoise: true,
+        noiseOpacity: noiseOpacityInitial,
+      };
     }
-    return SUNSET_CONFIG;
+
+    // Try to parse existing value
+    const parsed = parseGradientCSS(value);
+    if (parsed) {
+      // Initialize addNoise and noiseOpacity from props if not in parsed config
+      if (parsed.addNoise === undefined) {
+        parsed.addNoise = hasNoiseInitial;
+      }
+      if (parsed.noiseOpacity === undefined) {
+        parsed.noiseOpacity = noiseOpacityInitial;
+      }
+      return parsed;
+    }
+
+    // Fallback to default preset
+    return {
+      ...(defaultPresetConfig ?? SUNSET_CONFIG),
+      addNoise: hasNoiseInitial,
+      noiseOpacity: noiseOpacityInitial,
+    };
   });
 
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
 
+  const noiseDataUrl = useMemo(() => {
+    if (config.addNoise) {
+      return createNoiseDataUrl(NOISE_WIDTH, NOISE_HEIGHT);
+    }
+    return '';
+  }, [config.addNoise]);
+
+  const gradientData = useMemo((): GradientPickerValue => {
+    // Build gradient without noise (pass addNoise: false to avoid double noise)
+    const gradientCSS = buildGradientCSS({ ...config, addNoise: false });
+
+    if (config.addNoise && noiseDataUrl) {
+      return {
+        wallpaperCSS: gradientCSS + ', url(' + noiseDataUrl.replace(/"/g, '') + ')',
+        hasNoise: true,
+        noiseOpacity: config.noiseOpacity ?? NOISE_OPACITY_DEFAULT,
+      };
+    }
+
+    return {
+      wallpaperCSS: gradientCSS,
+      hasNoise: false,
+      noiseOpacity: NOISE_OPACITY_DEFAULT,
+    };
+  }, [config, noiseDataUrl]);
+
   useEffect(() => {
-    const css = buildGradientCSS(config);
-    onChange(css);
-  }, [config, onChange]);
+    const dataKey = JSON.stringify(gradientData);
+    if (prevDataRef.current !== dataKey) {
+      prevDataRef.current = dataKey;
+      onChange(gradientData);
+    }
+  }, [gradientData, onChange]);
 
   const handleChange = useCallback((partial: Partial<GradientConfig>) => {
     setConfig(prev => ({ ...prev, ...partial }));
@@ -125,7 +211,6 @@ const GradientPicker: FC<GradientPickerProps> = ({ value, onChange }) => {
         aria-label={t('wallpaper.gradientPreset')}
         clearable
       />
-
       <Stack gap="sm">
         {config.colors.map((color, idx) => (
           <Group key={idx} gap="sm" align="flex-start">
@@ -171,6 +256,31 @@ const GradientPicker: FC<GradientPickerProps> = ({ value, onChange }) => {
           </Button>
         )}
       </Stack>
+
+      <Group gap="md" align="center">
+        <Switch
+          label={t('wallpaper.addNoise') ?? 'Add noise texture'}
+          checked={config.addNoise ?? true}
+          onChange={e => handleChange({ addNoise: e.currentTarget.checked })}
+          aria-label={t('wallpaper.addNoise')}
+        />
+        {config.addNoise && (
+          <Stack gap="xs" style={{ flex: 1 }}>
+            <Text size="xs" c="dimmed">
+              {t('wallpaper.noiseOpacity') ?? 'Noise opacity'}
+            </Text>
+            <Slider
+              value={config.noiseOpacity ?? NOISE_OPACITY_DEFAULT}
+              onChange={noiseOpacity => handleChange({ noiseOpacity })}
+              min={NOISE_OPACITY_MIN}
+              max={NOISE_OPACITY_MAX}
+              step={NOISE_OPACITY_STEP}
+              label={val => `${val}%`}
+              aria-label={t('wallpaper.noiseOpacity')}
+            />
+          </Stack>
+        )}
+      </Group>
     </Stack>
   );
 };
