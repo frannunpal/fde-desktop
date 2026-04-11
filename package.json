@@ -66,8 +66,10 @@
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "preview": "vite preview",
-    "test:unit": "vitest run",
+    "test:unit": "bun run test:core",
     "test:core": "bun run --cwd packages/core test:unit",
+    "test:visual:core": "playwright test --project=chromium-visual-core",
+    "test:visual:core:update": "playwright test --project=chromium-visual-core --update-snapshots",
     "test:coverage": "vitest run --coverage",
     "test:visual": "playwright test --project=chromium-visual",
     "test:visual:update": "playwright test --project=chromium-visual --update-snapshots",
@@ -86,8 +88,8 @@
     "test:docker:force": "bun run test:docker:teardown && bash scripts/docker-build-check.sh --force-rebuild --no-cache && playwright test --config=playwright.docker.config.ts && bun run test:docker:teardown",
     "seed:test": "bun test docker/seed-workspace.test.ts",
     "test:playwright": "playwright test",
-    "test:playwright:local": "playwright test --project=chromium-e2e --project=chromium-accessibility --project=chromium-integration --project=chromium-visual",
-    "test:all": "bun run test:unit && bun run test:core && bun run test:docker:force && bun run test:playwright:local",
+    "test:playwright:local": "playwright test --project=chromium-e2e --project=chromium-accessibility --project=chromium-integration --project=chromium-visual --project=chromium-visual-core",
+    "test:all": "bun run test:unit && bun run test:docker:force && bun run test:playwright:local",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "build:electron": "tsc -b && vite build --config vite.config.electron.ts",
@@ -106,7 +108,7 @@
     "publish:npm": "./scripts/publish-npm.sh",
     "sync-version": "node scripts/sync-package-version.js",
     "build:core": "bun run --cwd packages/core build",
-    "ci:check": "bun run copy-docs && bunx tsc --noEmit && bun run test:unit && cd packages/core && bun run build && bun run test"
+    "ci:check": "bun install && bun run copy-docs && bunx tsc --noEmit && bun run test:unit && bun run build:core && cd packages/core && bun run test"
   },
   "dependencies": {
     "@fde-desktop/fde-core": "workspace:*",

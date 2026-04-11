@@ -46,6 +46,8 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 describe('WallpaperSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSettingsStore.wallpaper = null;
+    mockSettingsStore.wallpaperModule = 'gradient';
   });
 
   it('renders SegmentedControl with static image and gradient options', () => {
@@ -80,5 +82,43 @@ describe('WallpaperSettings', () => {
 
     expect(mockSettingsStore.setWallpaper).toHaveBeenCalledWith(DEFAULT_GRADIENT_CSS);
     expect(mockSettingsStore.setWallpaperModule).toHaveBeenCalledWith('gradient');
+  });
+
+  it('preserves static image wallpaper when switching modules - regression test', () => {
+    mockSettingsStore.wallpaper = 'idb://custom-image.jpg';
+    mockSettingsStore.wallpaperModule = 'default';
+
+    const { rerender } = render(<WallpaperSettings />, { wrapper: Wrapper });
+    expect(screen.getByTestId('static-module')).toBeInTheDocument();
+
+    const gradientOption = screen.getByText('settings:wallpaper.gradient');
+    fireEvent.click(gradientOption);
+
+    expect(mockSettingsStore.setWallpaper).toHaveBeenCalledWith(DEFAULT_GRADIENT_CSS);
+    expect(mockSettingsStore.setWallpaperModule).toHaveBeenCalledWith('gradient');
+
+    vi.clearAllMocks();
+    mockSettingsStore.wallpaperModule = 'gradient';
+
+    rerender(<WallpaperSettings />, { wrapper: Wrapper });
+    expect(screen.getByTestId('gradient-module')).toBeInTheDocument();
+
+    const staticOption = screen.getByText('settings:wallpaper.staticImage');
+    fireEvent.click(staticOption);
+
+    expect(mockSettingsStore.setWallpaper).toHaveBeenCalled();
+    expect(mockSettingsStore.setWallpaperModule).toHaveBeenCalledWith('default');
+  });
+
+  it('restores default wallpaper when switching to static with no previous image', () => {
+    mockSettingsStore.wallpaper = null;
+    mockSettingsStore.wallpaperModule = 'gradient';
+    render(<WallpaperSettings />, { wrapper: Wrapper });
+
+    const staticOption = screen.getByText('settings:wallpaper.staticImage');
+    fireEvent.click(staticOption);
+
+    expect(mockSettingsStore.setWallpaper).toHaveBeenCalled();
+    expect(mockSettingsStore.setWallpaperModule).toHaveBeenCalledWith('default');
   });
 });
