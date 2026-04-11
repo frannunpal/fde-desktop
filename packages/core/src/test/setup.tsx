@@ -167,7 +167,6 @@ HTMLCanvasElement.prototype.getContext = function (
   return null;
 };
 
-// @ts-expect-error - canvas mock
 HTMLCanvasElement.prototype.toDataURL = function (_type?: string, _quality?: unknown): string {
   return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 };
