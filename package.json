@@ -90,7 +90,7 @@
     "test:all": "bun run test:unit && bun run test:core && bun run test:docker:force && bun run test:playwright:local",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "build:electron": "tsc -b && vite build --config vite.config.electron.ts",
+    "build:electron": "tsc -p tsconfig.app.json --noEmit && vite build --config vite.config.electron.ts",
     "electron:dev": "bun run build:electron && electron .",
     "electron:dist:win": "bun run build:electron && electron-builder --win",
     "electron:dist:mac": "bun run build:electron && electron-builder --mac",
