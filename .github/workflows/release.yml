@@ -320,7 +320,7 @@ jobs:
           retention-days: 7
 
   create-release:
-    needs: [bump-version, build-electron, create-tag]
+    needs: [bump-version, create-tag]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

@@ -44,3 +44,4 @@ export type { Breadcrumb } from './buildBreadcrumbs';
 export { isNewerVersion } from './isNewerVersion';
 export { clearBrowserData } from './clearBrowserData';
 export type { ClearBrowserDataOptions } from './clearBrowserData';
+export { createNoiseDataUrl } from './createNoise';

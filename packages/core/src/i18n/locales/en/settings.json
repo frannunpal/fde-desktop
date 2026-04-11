@@ -44,7 +44,9 @@
     "resetToDefault": "Reset to default",
     "orEnterUrl": "Or enter a URL",
     "wallpaperPreview": "Wallpaper preview",
-    "gradientPreview": "Gradient preview"
+    "gradientPreview": "Gradient preview",
+    "addNoise": "Add noise texture",
+    "noiseOpacity": "Noise opacity"
   },
   "appearance": {
     "title": "Appearance",

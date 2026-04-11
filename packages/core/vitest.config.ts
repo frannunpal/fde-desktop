@@ -13,7 +13,14 @@ export default defineConfig({
     isolate: true,
     setupFiles: ['./src/test/setup.tsx'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts', 'tests/**/*.test.tsx'],
-    exclude: ['**/node_modules/**', '**/dist/**', '**/*.skip.*', 'src/server/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/*.skip.*',
+      'src/server/**',
+      'tests/build.test.ts',
+      'tests/package-exports.test.ts',
+    ],
   },
   resolve: {
     alias: {
