@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../../../../src/Shared/Testing/Utils/windowHelpers';
-import { openAppFromLauncher } from '../../../../../src/Shared/Testing/Utils/launcherHelpers';
+import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher } from '../../../src/Shared/Testing/Utils/launcherHelpers';
 
 async function openSettingsApp(page: import('@playwright/test').Page): Promise<void> {
   const settingsIcon = page.locator('[role="button"][aria-label="Settings"]');

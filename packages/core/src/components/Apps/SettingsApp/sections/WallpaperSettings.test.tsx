@@ -11,7 +11,7 @@ import 'fake-indexeddb/auto';
 const theme = createTheme({});
 
 const mockSettingsStore = {
-  wallpaper: null,
+  wallpaper: null as string | null,
   wallpaperModule: 'gradient',
   setWallpaper: vi.fn(),
   setWallpaperModule: vi.fn(),
@@ -100,7 +100,11 @@ describe('WallpaperSettings', () => {
     vi.clearAllMocks();
     mockSettingsStore.wallpaperModule = 'gradient';
 
-    rerender(<WallpaperSettings />, { wrapper: Wrapper });
+    rerender(
+      <Wrapper>
+        <WallpaperSettings />
+      </Wrapper>,
+    );
     expect(screen.getByTestId('gradient-module')).toBeInTheDocument();
 
     const staticOption = screen.getByText('settings:wallpaper.staticImage');
