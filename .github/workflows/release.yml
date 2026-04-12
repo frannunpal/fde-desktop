@@ -277,7 +277,7 @@ jobs:
           git push --force https://x-access-token:${{ secrets.DEPLOY_TOKEN }}@github.com/frannunpal/frannunpal.github.io.git main
 
   build-electron:
-    needs: create-tag
+    needs: [create-tag, create-release]
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -312,6 +312,32 @@ jobs:
           mkdir -p dist-zips
           find release -name "*.zip" -exec cp {} dist-zips/ \;
 
+      - name: Wait for release to be created
+        run: |
+          VERSION="${{ needs.bump-version.outputs.version }}"
+          echo "Waiting for release v$VERSION to be created..."
+          for i in {1..30}; do
+            if gh release view "v$VERSION" --repo frannunpal/frannunpal.github.io >/dev/null 2>&1; then
+              echo "Release found!"
+              exit 0
+            fi
+            echo "Waiting... ($i/30)"
+            sleep 2
+          done
+          echo "Release not found after waiting, will proceed anyway"
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+      - name: Upload to release on public repo
+        run: |
+          VERSION="${{ needs.bump-version.outputs.version }}"
+          for zip in dist-zips/*.zip; do
+            echo "Uploading $zip to release v$VERSION"
+            gh release upload "v$VERSION" "$zip" --repo frannunpal/frannunpal.github.io --clobber
+          done
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -320,19 +346,13 @@ jobs:
           retention-days: 7
 
   create-release:
-    needs: [bump-version, create-tag]
+    needs: create-tag
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
           ref: ${{ needs.create-tag.outputs.sha }}
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: release
-          merge-multiple: true
 
       - name: Delete existing release if present
         run: |
@@ -355,8 +375,6 @@ jobs:
             ${{ needs.bump-version.outputs.changelog }}
           draft: false
           prerelease: false
-          files: |
-            release/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 
@@ -370,7 +388,5 @@ jobs:
             ${{ needs.bump-version.outputs.changelog }}
           draft: false
           prerelease: false
-          files: |
-            release/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
