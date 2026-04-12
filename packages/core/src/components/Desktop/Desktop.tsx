@@ -1,8 +1,9 @@
-import { type FC, useEffect, useRef } from 'react';
+import { type FC, useEffect, useRef, useMemo } from 'react';
 import { useDesktopStore } from '../../stores/desktopStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 import type { DesktopAreaProps } from '../../interfaces/IComponentProps';
 import { TASKBAR_HEIGHT } from '../../constants/layout';
-import { getWallpaperBackgroundStyle } from '../../utils/gradient';
+import { NOISE_WIDTH } from '../../constants/wallpaper';
 import classes from './Desktop.module.css';
 
 export interface DesktopProps extends DesktopAreaProps {
@@ -20,6 +21,27 @@ const Desktop: FC<DesktopProps> = ({
 }) => {
   const setViewportSize = useDesktopStore(state => state.setViewportSize);
   const rootRef = useRef<HTMLDivElement>(null);
+  const wallpaperHasNoise = useSettingsStore(state => state.wallpaperHasNoise);
+  const wallpaperNoiseOpacity = useSettingsStore(state => state.wallpaperNoiseOpacity);
+
+  const { backgroundImage, noiseImageUrl } = useMemo(() => {
+    if (wallpaperModule === 'gradient') {
+      const wp = wallpaper ?? '';
+      // Match url(data:image/png;base64,...)
+      const noiseUrlMatch = wp.match(/url\(data:image\/png;base64,[^)]+\)/);
+      const noiseUrl = noiseUrlMatch ? noiseUrlMatch[0].replace(/url\((.*)\)/, '$1') : '';
+      return {
+        backgroundImage: wp,
+        noiseImageUrl: noiseUrl,
+      };
+    }
+    return {
+      backgroundImage: wallpaper ? `url(${wallpaper})` : '',
+      noiseImageUrl: '',
+    };
+  }, [wallpaper, wallpaperModule]);
+
+  const noiseOpacity = wallpaperNoiseOpacity / 100;
 
   useEffect(() => {
     const root = rootRef.current;
@@ -37,24 +59,34 @@ const Desktop: FC<DesktopProps> = ({
     return () => observer.disconnect();
   }, [setViewportSize]);
 
-  const backgroundStyle = getWallpaperBackgroundStyle(wallpaper, wallpaperModule ?? 'default');
+  const style = {
+    '--taskbar-height': `${TASKBAR_HEIGHT}px`,
+    '--noise-tile-size': `${NOISE_WIDTH}px`,
+  } as React.CSSProperties;
 
   return (
     <div
       ref={rootRef}
       className={classes.root}
       data-testid="desktop-area"
-      style={
-        {
-          '--taskbar-height': `${TASKBAR_HEIGHT}px`,
-          backgroundColor: backgroundColor ?? 'transparent',
-          backgroundImage: backgroundStyle,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        } as React.CSSProperties
-      }
+      style={style}
       onContextMenu={onContextMenu}
     >
+      <div
+        className={classes.background}
+        style={{
+          backgroundImage,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundColor: backgroundColor ?? 'transparent',
+        }}
+      />
+      {wallpaperHasNoise && noiseImageUrl && (
+        <div
+          className={classes.noiseOverlay}
+          style={{ backgroundImage: `url(${noiseImageUrl})`, opacity: noiseOpacity }}
+        />
+      )}
       {children}
     </div>
   );

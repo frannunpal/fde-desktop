@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { reloadAndWait } from '../helpers/docker-helpers';
+import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import { openAppFromLauncher } from '../../../src/Shared/Testing/Utils/launcherHelpers';
 
 async function openSettingsApp(page: import('@playwright/test').Page): Promise<void> {
   const settingsIcon = page.locator('[role="button"][aria-label="Settings"]');
@@ -17,112 +18,108 @@ async function navigateToWallpaperSection(page: import('@playwright/test').Page)
   await page.waitForTimeout(300);
 }
 
-test.describe('Docker: Wallpaper Settings', () => {
+test.describe('Wallpaper Docker Visual', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await reloadAndWait(page);
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
+    await closeDefaultWelcomeWindow(page);
   });
 
   test('desktop shows a gradient wallpaper by default', async ({ page }) => {
-    // Arrange & Act: desktop is already visible after load
-    const desktop = page.locator('[data-testid="desktop-area"]');
-
-    // Assert
-    const backgroundImage = await desktop.evaluate(el => (el as HTMLElement).style.backgroundImage);
-    expect(backgroundImage).toContain('linear-gradient');
+    const desktopArea = page.locator('[data-testid="desktop-area"]');
+    const backgroundDiv = desktopArea.locator('div').first();
+    const backgroundImage = await backgroundDiv.evaluate(
+      el => (el as HTMLElement).style.backgroundImage,
+    );
+    expect(backgroundImage).toContain('radial-gradient');
   });
 
   test('switching to static image module shows image preview', async ({ page }) => {
-    // Arrange
-    await openSettingsApp(page);
+    await openAppFromLauncher(page, 'settings');
     await navigateToWallpaperSection(page);
-    const settingsWindow = page.locator('[data-testid="window-settings"]');
 
-    // Act: click the "Static Image" tab in the segmented control
+    const settingsWindow = page.locator('[data-testid="window-settings"]');
     const staticImageTab = settingsWindow.getByText('Static Image').first();
     await expect(staticImageTab).toBeVisible({ timeout: 5000 });
     await staticImageTab.click();
     await page.waitForTimeout(300);
 
-    // Assert: preview image is visible (should show DEFAULT_WALLPAPER_URL when no custom wallpaper)
     const previewImg = settingsWindow.locator('img[alt]').first();
     await expect(previewImg).toBeVisible({ timeout: 3000 });
   });
 
   test('switching to gradient module shows gradient type controls', async ({ page }) => {
-    // Arrange
-    await openSettingsApp(page);
+    await openAppFromLauncher(page, 'settings');
     await navigateToWallpaperSection(page);
-    const settingsWindow = page.locator('[data-testid="window-settings"]');
 
-    // Act: click the "Gradient" tab in the segmented control
+    const settingsWindow = page.locator('[data-testid="window-settings"]');
     const gradientTab = settingsWindow.getByText('Gradient').first();
     await expect(gradientTab).toBeVisible({ timeout: 5000 });
     await gradientTab.click();
     await page.waitForTimeout(300);
 
-    // Assert: gradient type controls (Linear / Radial / Conic) are visible
     await expect(settingsWindow.getByText('Linear').first()).toBeVisible({ timeout: 3000 });
     await expect(settingsWindow.getByText('Radial').first()).toBeVisible({ timeout: 3000 });
     await expect(settingsWindow.getByText('Conic').first()).toBeVisible({ timeout: 3000 });
   });
 
   test('applying a URL wallpaper updates the desktop background', async ({ page }) => {
-    // Arrange
-    await openSettingsApp(page);
+    await openAppFromLauncher(page, 'settings');
     await navigateToWallpaperSection(page);
-    const settingsWindow = page.locator('[data-testid="window-settings"]');
 
-    // Switch to static module first
+    const settingsWindow = page.locator('[data-testid="window-settings"]');
     const staticImageTab = settingsWindow.getByText('Static Image').first();
     await expect(staticImageTab).toBeVisible({ timeout: 5000 });
     await staticImageTab.click();
     await page.waitForTimeout(300);
 
-    // Act: fill in a URL and click Apply
     const urlInput = settingsWindow.locator('input[placeholder*="https://"]').first();
     await expect(urlInput).toBeVisible({ timeout: 5000 });
-    await urlInput.fill('https://example.com/test-wallpaper.jpg');
+    await urlInput.fill('https://placehold.net/600x400.png');
 
     const applyButton = settingsWindow.getByRole('button', { name: /apply/i }).last();
     await expect(applyButton).toBeEnabled({ timeout: 3000 });
     await applyButton.click();
     await page.waitForTimeout(500);
 
-    // Assert: desktop backgroundImage now contains url()
-    const desktop = page.locator('[data-testid="desktop-area"]');
-    const backgroundImage = await desktop.evaluate(el => (el as HTMLElement).style.backgroundImage);
+    const desktopArea = page.locator('[data-testid="desktop-area"]');
+    const backgroundDiv = desktopArea.locator('div').first();
+    const backgroundImage = await backgroundDiv.evaluate(
+      el => (el as HTMLElement).style.backgroundImage,
+    );
     expect(backgroundImage).toContain('url(');
-    expect(backgroundImage).toContain('example.com/test-wallpaper.jpg');
+    expect(backgroundImage).toContain('placehold.net');
   });
 
   test('reset button restores gradient wallpaper', async ({ page }) => {
-    // Arrange: first set a URL wallpaper
-    await openSettingsApp(page);
+    await openAppFromLauncher(page, 'settings');
     await navigateToWallpaperSection(page);
-    const settingsWindow = page.locator('[data-testid="window-settings"]');
 
+    const settingsWindow = page.locator('[data-testid="window-settings"]');
     const staticImageTab = settingsWindow.getByText('Static Image').first();
     await expect(staticImageTab).toBeVisible({ timeout: 5000 });
     await staticImageTab.click();
     await page.waitForTimeout(300);
 
     const urlInput = settingsWindow.locator('input[placeholder*="https://"]').first();
-    await urlInput.fill('https://example.com/test-wallpaper.jpg');
+    await urlInput.fill('https://placehold.net/600x400.png');
     const applyButton = settingsWindow.getByRole('button', { name: /apply/i }).last();
     await applyButton.click();
     await page.waitForTimeout(300);
 
-    // Act: click Reset to Default button (within Wallpaper section)
     const resetButton = settingsWindow.locator('main').getByRole('button', { name: /reset/i });
     await expect(resetButton).toBeVisible({ timeout: 5000 });
     await resetButton.click();
     await page.waitForTimeout(500);
 
-    // Assert: desktop background is a gradient again
-    const desktop = page.locator('[data-testid="desktop-area"]');
-    const backgroundImage = await desktop.evaluate(el => (el as HTMLElement).style.backgroundImage);
-    expect(backgroundImage).toContain('linear-gradient');
+    const desktopArea = page.locator('[data-testid="desktop-area"]');
+    const backgroundDiv = desktopArea.locator('div').first();
+    const backgroundImage = await backgroundDiv.evaluate(
+      el => (el as HTMLElement).style.backgroundImage,
+    );
+    expect(backgroundImage).toContain('radial-gradient');
   });
 });

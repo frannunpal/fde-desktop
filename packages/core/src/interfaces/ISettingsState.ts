@@ -11,6 +11,8 @@ export interface CustomThemeColors {
 export interface ISettingsState {
   wallpaper: string | null;
   wallpaperModule: string;
+  wallpaperHasNoise: boolean;
+  wallpaperNoiseOpacity: number;
   launcherIcon: string;
   font: string;
   downloadedFonts: string[];
@@ -23,6 +25,8 @@ export interface ISettingsState {
 
   setWallpaper: (url: string | null) => void;
   setWallpaperModule: (module: string) => void;
+  setWallpaperHasNoise: (hasNoise: boolean) => void;
+  setWallpaperNoiseOpacity: (opacity: number) => void;
   setLauncherIcon: (icon: string) => void;
   setFont: (font: string) => void;
   markFontDownloaded: (fontName: string) => void;

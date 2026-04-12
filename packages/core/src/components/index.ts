@@ -82,7 +82,6 @@ export {
   DirtyIndicator,
   AppEmptyState,
   ColorPicker,
-  CreateItemApp,
   DownloadProgress,
   FilePickerApp,
   FilePickerModal,

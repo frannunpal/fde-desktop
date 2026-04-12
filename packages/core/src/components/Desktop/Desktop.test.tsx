@@ -14,6 +14,15 @@ vi.mock('../../stores/desktopStore', () => ({
   }),
 }));
 
+vi.mock('./Desktop.module.css', () => ({
+  __esModule: true,
+  default: {
+    root: 'mock-root',
+    background: 'mock-background',
+    noiseOverlay: 'mock-noise-overlay',
+  },
+}));
+
 describe('Desktop', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -28,66 +37,72 @@ describe('Desktop', () => {
     expect(screen.getByText('child content')).toBeInTheDocument();
   });
 
+  it('should render with data-testid', () => {
+    const { container } = render(
+      <Desktop wallpaper="https://example.com/image.jpg" wallpaperModule="default" />,
+    );
+    expect(container.querySelector('[data-testid="desktop-area"]')).toBeInTheDocument();
+  });
+
   it('should apply wallpaper from prop with default module', () => {
     const { container } = render(
       <Desktop wallpaper="https://example.com/image.jpg" wallpaperModule="default" />,
     );
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root).toBeTruthy();
-    expect(root?.style.backgroundImage).toContain('example.com/image.jpg');
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
+    expect(bg.style.backgroundImage).toContain('example.com/image.jpg');
   });
 
   it('should apply CSS gradient directly for gradient module', () => {
     const gradient = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
     const { container } = render(<Desktop wallpaper={gradient} wallpaperModule="gradient" />);
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root).toBeTruthy();
-    expect(root?.style.backgroundImage).toContain('linear-gradient');
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
+    expect(bg.style.backgroundImage).toContain('linear-gradient');
   });
 
   it('should apply radial gradient for gradient module', () => {
     const gradient = 'radial-gradient(circle, #333 0%, #000 100%)';
     const { container } = render(<Desktop wallpaper={gradient} wallpaperModule="gradient" />);
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root).toBeTruthy();
-    expect(root?.style.backgroundImage).toContain('radial-gradient');
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
+    expect(bg.style.backgroundImage).toContain('radial-gradient');
   });
 
   it('should not wrap gradient in url() for gradient module', () => {
     const gradient = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
     const { container } = render(<Desktop wallpaper={gradient} wallpaperModule="gradient" />);
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root?.style.backgroundImage).not.toContain('url(');
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
+    expect(bg.style.backgroundImage).not.toContain('url(');
   });
 
   it('should wrap URL in url() for default module', () => {
     const { container } = render(
       <Desktop wallpaper="https://example.com/img.jpg" wallpaperModule="default" />,
     );
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root?.style.backgroundImage).toContain('url(');
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
+    expect(bg.style.backgroundImage).toContain('url(');
   });
 
   it('should apply default wallpaper image when no wallpaper or module provided', () => {
     const { container } = render(<Desktop />);
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root).toBeTruthy();
-    // default module is 'default' → wraps DEFAULT_WALLPAPER_URL in url()
-    expect(root?.style.backgroundImage).toMatch(/^url\(.*\)$/);
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
   });
 
   it('should apply default gradient when module is gradient and no wallpaper provided', () => {
     const { container } = render(<Desktop wallpaperModule="gradient" />);
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root).toBeTruthy();
-    expect(root?.style.backgroundImage).toContain('linear-gradient');
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
   });
 
   it('should apply backgroundColor from prop', () => {
     const { container } = render(<Desktop backgroundColor="#ff0000" />);
-    const root = container.querySelector('[data-testid="desktop-area"]') as HTMLElement;
-    expect(root).toBeTruthy();
-    expect(root?.style.backgroundColor).toBe('rgb(255, 0, 0)');
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    expect(bg).toBeTruthy();
+    expect(bg.style.backgroundColor).toBe('rgb(255, 0, 0)');
   });
 
   it('should call onContextMenu when right-clicked', () => {

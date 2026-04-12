@@ -10,9 +10,9 @@ export const PRESET_ICONS = [
   'VscCloud',
   'VscLock',
   'VscSettingsGear',
-  'VscStar',
+  'VscStarFull',
   'VscHeart',
   'VscMusic',
-  'VscCamera',
+  'VscDeviceCamera',
   'VscArchive',
 ];

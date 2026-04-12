@@ -167,6 +167,32 @@ describe('parseGradientCSS', () => {
     expect(result!.type).toBe('radial');
     expect(result!.colors).toHaveLength(2);
   });
+
+  it('filters out noise URL from colors - bug fix regression test', () => {
+    const gradientWithNoise =
+      'radial-gradient(circle, #e0f7fa 0%, #01579b 100%), url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==)';
+    const result = parseGradientCSS(gradientWithNoise);
+    expect(result).not.toBeNull();
+    expect(result!.colors).toHaveLength(2);
+    expect(result!.colors[0].color).toBe('#e0f7fa');
+    expect(result!.colors[1].color).toBe('#01579b');
+    expect(result!.colors[0].color).not.toContain('url(');
+    expect(result!.colors[1].color).not.toContain('base64');
+  });
+
+  it('detects addNoise: true when noise URL is present', () => {
+    const gradientWithNoise =
+      'linear-gradient(135deg, #667eea 0%, #764ba2 100%), url(data:image/png;base64,abc123)';
+    const result = parseGradientCSS(gradientWithNoise);
+    expect(result).not.toBeNull();
+    expect(result!.addNoise).toBe(true);
+  });
+
+  it('detects addNoise: false when no noise URL', () => {
+    const result = parseGradientCSS('linear-gradient(135deg, #667eea 0%, #764ba2 100%)');
+    expect(result).not.toBeNull();
+    expect(result!.addNoise).toBe(false);
+  });
 });
 
 describe('validateGradientConfig', () => {
@@ -238,9 +264,9 @@ describe('getWallpaperBackgroundStyle', () => {
 
   it('returns DEFAULT_GRADIENT_CSS when wallpaper is undefined and module is gradient', () => {
     const result = getWallpaperBackgroundStyle(undefined, 'gradient');
-    expect(result).toMatch(/^linear-gradient/);
-    expect(result).toContain('#667eea');
-    expect(result).toContain('#764ba2');
+    expect(result).toMatch(/^radial-gradient/);
+    expect(result).toContain('#e0f7fa');
+    expect(result).toContain('#01579b');
   });
 
   it('wraps URL in url() for default module', () => {
@@ -271,7 +297,7 @@ describe('getWallpaperBackgroundStyle', () => {
 
   it('returns DEFAULT_GRADIENT_CSS when wallpaper is null and module is gradient', () => {
     const result = getWallpaperBackgroundStyle(null as unknown as undefined, 'gradient');
-    expect(result).toContain('linear-gradient');
+    expect(result).toContain('radial-gradient');
   });
 });
 

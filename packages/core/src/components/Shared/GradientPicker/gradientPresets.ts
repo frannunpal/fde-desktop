@@ -2,19 +2,17 @@ import type { GradientConfig, GradientPreset } from '../../../utils/gradient';
 
 export type { GradientConfig, GradientPreset };
 
-export const SUNSET_CONFIG: GradientConfig = {
-  type: 'linear',
-  angle: 135,
-  colors: [
-    { color: '#667eea', position: 0 },
-    { color: '#764ba2', position: 100 },
-  ],
-};
-
 export const GRADIENT_PRESETS: GradientPreset[] = [
   {
     name: 'Sunset',
-    config: SUNSET_CONFIG,
+    config: {
+      type: 'linear',
+      angle: 135,
+      colors: [
+        { color: '#667eea', position: 0 },
+        { color: '#764ba2', position: 100 },
+      ],
+    },
   },
   {
     name: 'Ocean',
@@ -110,6 +108,7 @@ export const GRADIENT_PRESETS: GradientPreset[] = [
         { color: '#e0f7fa', position: 0 },
         { color: '#01579b', position: 100 },
       ],
+      isDefault: true,
     },
   },
   {
@@ -139,3 +138,9 @@ export const GRADIENT_PRESETS: GradientPreset[] = [
 export function getPresets() {
   return GRADIENT_PRESETS;
 }
+
+export function findDefaultPreset(): GradientPreset | undefined {
+  return GRADIENT_PRESETS.find(p => p.config.isDefault === true);
+}
+
+export const SUNSET_CONFIG = GRADIENT_PRESETS[0].config;
