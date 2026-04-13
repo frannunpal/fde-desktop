@@ -4,8 +4,8 @@ import type { DesktopIconEntity } from '../interfaces';
 export const sortNodes = (nodes: FSNode[]): FSNode[] => {
   const folders = nodes.filter(n => n.type === 'folder');
   const files = nodes.filter(n => n.type === 'file');
-  const byName = (a: FSNode, b: FSNode) => a.name.localeCompare(b.name);
-  return [...folders.sort(byName), ...files.sort(byName)];
+  const byNameDesc = (a: FSNode, b: FSNode) => b.name.localeCompare(a.name);
+  return [...folders.sort(byNameDesc), ...files.sort(byNameDesc)];
 };
 
 export const SortOptions = {
@@ -38,7 +38,7 @@ export function sortDesktopIcons(
     if (typeA !== typeB) return TYPE_ORDER[typeA] - TYPE_ORDER[typeB];
 
     if (typeA === 'app') {
-      if (!desktopAppsOrder) return a.name.localeCompare(b.name);
+      if (!desktopAppsOrder) return b.name.localeCompare(a.name);
       const indexA = desktopAppsOrder.indexOf(a.appId as (typeof desktopAppsOrder)[number]);
       const indexB = desktopAppsOrder.indexOf(b.appId as (typeof desktopAppsOrder)[number]);
       const posA = indexA === -1 ? Infinity : indexA;
@@ -46,7 +46,7 @@ export function sortDesktopIcons(
       return posA - posB;
     }
 
-    return a.name.localeCompare(b.name);
+    return b.name.localeCompare(a.name);
   });
 }
 
@@ -66,7 +66,7 @@ export const sortDesktopIconsByMode = (
         const typeA = getIconType(a);
         const typeB = getIconType(b);
         if (typeA !== typeB) return TYPE_ORDER[typeA] - TYPE_ORDER[typeB];
-        return a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name); // 'type' mode uses a-z within each type
       });
     default:
       return sortDesktopIcons(icons);
@@ -76,8 +76,15 @@ export const sortDesktopIconsByMode = (
 export const sortNodesByMode = (nodes: FSNode[], mode: DesktopSortMode): FSNode[] => {
   switch (mode) {
     case 'default':
+      return sortNodes(nodes); // folders first, then files, both z-a
     case 'type':
-      return sortNodes(nodes);
+      return [...nodes].sort((a, b) => {
+        // type order: folders before files, but a-z within each type
+        if (a.type !== b.type) {
+          return a.type === 'folder' ? -1 : 1;
+        }
+        return a.name.localeCompare(b.name);
+      });
     case 'name-asc':
       return [...nodes].sort((a, b) => a.name.localeCompare(b.name));
     case 'name-desc':

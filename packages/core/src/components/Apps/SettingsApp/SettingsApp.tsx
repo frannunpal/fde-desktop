@@ -1,8 +1,7 @@
 import { type FC, useCallback, useState, useRef, useEffect } from 'react';
 import { Button, Card, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-const APP_VERSION = '0.4.0';
-const getVersionString = () => APP_VERSION;
+import { getVersionString } from '../../../constants/version';
 import AppIcon from '../../Shared/AppIcon';
 import {
   useSettingsStore,
