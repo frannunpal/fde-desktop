@@ -1,42 +1,62 @@
-import { beforeEach, vi } from 'vitest';
+/**
+ * Test setup for cities package
+ *
+ * Configures mocks and environment for Bun tests.
+ */
+
+import { beforeEach } from 'bun:test';
 import { createLocalStorageMock } from './__mocks__/localStorage.mock';
 
+// Setup localStorage mock BEFORE any imports that might use it
 const localStorageMock = createLocalStorageMock();
 
-Object.defineProperty(globalThis, 'localStorage', {
-  value: localStorageMock,
-  writable: true,
-});
+if (typeof globalThis.localStorage === 'undefined') {
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: localStorageMock,
+    writable: true,
+    configurable: true,
+  });
+}
 
 // Mock matchMedia for Mantine components
-Object.defineProperty(window, 'matchMedia', {
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-  writable: true,
-});
+if (typeof globalThis.window !== 'undefined' && typeof window.matchMedia === 'undefined') {
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+    writable: true,
+    configurable: true,
+  });
+}
 
-Object.defineProperty(globalThis, 'navigator', {
-  value: {
-    language: 'en-US',
-    userAgent: 'Mozilla/5.0 (Test Environment) jsdom',
-  },
-  writable: true,
-});
+if (typeof globalThis.navigator === 'undefined') {
+  Object.defineProperty(globalThis, 'navigator', {
+    value: {
+      language: 'en-US',
+      userAgent: 'Mozilla/5.0 (Test Environment) jsdom',
+    },
+    writable: true,
+    configurable: true,
+  });
+}
 
-global.ResizeObserver = class ResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
+// ResizeObserver mock
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
 
+// Canvas 2D context mock
 const createCanvas2DContextMock = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => ({
   canvas,
   fillStyle: '',
@@ -44,8 +64,8 @@ const createCanvas2DContextMock = (canvas: HTMLCanvasElement): CanvasRenderingCo
   lineWidth: 1,
   globalAlpha: 1,
   font: '',
-  textAlign: 'left',
-  textBaseline: 'top',
+  textAlign: 'left' as CanvasTextAlign,
+  textBaseline: 'top' as CanvasTextBaseline,
   clearRect() {},
   fillRect() {},
   strokeRect() {},
@@ -99,9 +119,9 @@ const createCanvas2DContextMock = (canvas: HTMLCanvasElement): CanvasRenderingCo
   rect(x: number, y: number, w: number, h: number) {
     (this as CanvasRenderingContext2D).fillRect(x, y, w, h);
   },
-});
+}) as CanvasRenderingContext2D;
 
-if (typeof HTMLCanvasElement !== 'undefined') {
+if (typeof HTMLCanvasElement !== 'undefined' && !HTMLCanvasElement.prototype.getContext.toString().includes('2d')) {
   HTMLCanvasElement.prototype.getContext = function (
     contextType: string,
   ): CanvasRenderingContext2D | null {
@@ -114,5 +134,4 @@ if (typeof HTMLCanvasElement !== 'undefined') {
 
 beforeEach(() => {
   localStorageMock.clear();
-  vi.clearAllMocks();
 });

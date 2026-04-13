@@ -1,16 +1,20 @@
 /**
- * useMapGeneration - Hook for managing map generation in main thread
+ * useMapGeneration - Hook for managing map generation
  *
- * Executes generation directly in main thread with chunking to keep UI responsive.
- * No Web Worker - generation runs with yieldToMain() for UI responsiveness.
+ * Primary: Uses Web Worker via Comlink for non-blocking generation
+ * Fallback: Main thread with yieldToMain() if worker unavailable
  *
- * @see ACTION_PLAN.md - 9B
+ * @see docs/cities/worker.md
  */
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GenerationParams, GenerationPhase } from '../../application/interfaces/IMapGenerator';
 import { MapGenerationService } from '../../application/services/MapGenerationService';
 import { useCitiesStore } from '../../infrastructure/stores/citiesStore';
+import {
+  MapGenerationWorkerProxy,
+  getMapGenerationWorker,
+} from '../../infrastructure/workers/MapGenerationWorkerProxy';
 
 /**
  * Generation status hook return type
@@ -28,17 +32,24 @@ export interface UseMapGenerationReturn {
   generate: (params: GenerationParams) => Promise<void>;
   /** Cancel generation */
   cancel: () => void;
-  /** Whether ready - always true in main thread */
+  /** Whether ready - true for main thread, depends on worker init */
   isReady: boolean;
+  /** Whether using worker (false = main thread fallback) */
+  usingWorker: boolean;
 }
 
 /**
- * Hook for managing map generation in main thread.
+ * Hook for managing map generation with worker fallback.
  *
- * Uses chunking with yieldToMain() to keep UI responsive.
+ * Priority:
+ * 1. Web Worker (non-blocking, best performance)
+ * 2. Main Thread with chunking (fallback)
  */
 export function useMapGeneration(): UseMapGenerationReturn {
   const abortControllerRef = useRef<AbortController | null>(null);
+  const workerRef = useRef<MapGenerationWorkerProxy | null>(null);
+  const [usingWorker, setUsingWorker] = useState(false);
+  const [isReady, setIsReady] = useState(true);
 
   const setGenerationStatus = useCitiesStore(s => s.setGenerationStatus);
   const setGenerationPhase = useCitiesStore(s => s.setGenerationPhase);
@@ -51,9 +62,40 @@ export function useMapGeneration(): UseMapGenerationReturn {
   const progress = useCitiesStore(s => s.generation.progress);
   const error = useCitiesStore(s => s.generation.error);
 
+  // Initialize worker on mount
+  useEffect(() => {
+    const initWorker = async () => {
+      try {
+        const worker = getMapGenerationWorker();
+        await worker.init();
+        workerRef.current = worker;
+        setUsingWorker(worker.isWorkerAvailable());
+        setIsReady(true);
+        console.log('[useMapGen] Worker initialized, available:', worker.isWorkerAvailable());
+      } catch (err) {
+        console.warn('[useMapGen] Worker init failed, falling back to main thread:', err);
+        setUsingWorker(false);
+        setIsReady(true);
+      }
+    };
+
+    initWorker();
+
+    // Cleanup on unmount
+    return () => {
+      if (workerRef.current) {
+        workerRef.current.terminate();
+        workerRef.current = null;
+      }
+    };
+  }, []);
+
+  /**
+   * Generate using worker (primary) or main thread (fallback)
+   */
   const generate = useCallback(
     async (params: GenerationParams) => {
-      // Resetear cualquier estado anterior (incluyendo error persistido de localStorage)
+      // Resetear cualquier estado anterior
       resetGeneration();
 
       if (status === 'generating') {
@@ -70,16 +112,39 @@ export function useMapGeneration(): UseMapGenerationReturn {
       abortControllerRef.current = new AbortController();
 
       try {
-        console.log('[useMapGen] Creating MapGenerationService');
+        // Try worker first
+        if (workerRef.current?.isWorkerAvailable()) {
+          console.log('[useMapGen] Using worker for generation');
+          setUsingWorker(true);
+
+          const result = await workerRef.current.generate(params, (phase, progress) => {
+            console.log('[useMapGen] Worker progress:', phase, progress);
+            setGenerationPhase(phase, progress);
+          });
+
+          if (result) {
+            console.log('[useMapGen] Worker done, buildings:', result.buildings.length);
+            // For worker, we don't have tensorField in the result
+            // The main thread will need to handle this
+            setGenerationDone(result.map2D, result.buildings, null);
+            return;
+          }
+
+          console.warn('[useMapGen] Worker returned null, falling back to main thread');
+        }
+
+        // Fallback to main thread
+        console.log('[useMapGen] Using main thread for generation');
+        setUsingWorker(false);
+
         const service = new MapGenerationService();
 
-        console.log('[useMapGen] Running generate');
         const result = await service.generate(params, (phase, progress) => {
-          console.log('[useMapGen] progress:', phase, progress);
+          console.log('[useMapGen] Main thread progress:', phase, progress);
           setGenerationPhase(phase, progress);
         });
 
-        console.log('[useMapGen] Done, buildings:', result.buildings.length);
+        console.log('[useMapGen] Main thread done, buildings:', result.buildings.length);
         const tensorField = service.getTensorField();
         setGenerationDone(result.map2D, result.buildings, tensorField);
       } catch (err) {
@@ -118,6 +183,73 @@ export function useMapGeneration(): UseMapGenerationReturn {
     error,
     generate,
     cancel,
+    isReady,
+    usingWorker,
+  };
+}
+
+/**
+ * Hook that forces main thread generation (for testing)
+ */
+export function useMapGenerationMainThread(): UseMapGenerationReturn {
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const setGenerationStatus = useCitiesStore(s => s.setGenerationStatus);
+  const setGenerationPhase = useCitiesStore(s => s.setGenerationPhase);
+  const setGenerationError = useCitiesStore(s => s.setGenerationError);
+  const setGenerationDone = useCitiesStore(s => s.setGenerationDone);
+  const resetGeneration = useCitiesStore(s => s.resetGeneration);
+
+  const status = useCitiesStore(s => s.generation.status);
+  const phase = useCitiesStore(s => s.generation.phase);
+  const progress = useCitiesStore(s => s.generation.progress);
+  const error = useCitiesStore(s => s.generation.error);
+
+  const generate = useCallback(
+    async (params: GenerationParams) => {
+      resetGeneration();
+
+      if (status === 'generating') {
+        return;
+      }
+
+      console.log('[useMapGenMainThread] Starting generation');
+      setGenerationStatus('generating');
+      setGenerationPhase('initializing', 0);
+
+      try {
+        const service = new MapGenerationService();
+
+        const result = await service.generate(params, (phase, progress) => {
+          setGenerationPhase(phase, progress);
+        });
+
+        const tensorField = service.getTensorField();
+        setGenerationDone(result.map2D, result.buildings, tensorField);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Generation failed';
+        setGenerationError(message);
+      }
+    },
+    [status, resetGeneration, setGenerationStatus, setGenerationPhase, setGenerationError, setGenerationDone],
+  );
+
+  const cancel = useCallback(() => {
+    if (status !== 'generating') return;
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    resetGeneration();
+  }, [status, resetGeneration]);
+
+  return {
+    status,
+    phase,
+    progress,
+    error,
+    generate,
+    cancel,
     isReady: true,
+    usingWorker: false,
   };
 }

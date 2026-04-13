@@ -1,4 +1,8 @@
-import { vi } from 'vitest';
+/**
+ * LocalStorage mock for Bun tests
+ *
+ * Provides a localStorage-compatible mock that works in Node.js/Bun test environments.
+ */
 
 export const createLocalStorageMock = (): Storage => {
   let store: Record<string, string> = {};
@@ -7,20 +11,20 @@ export const createLocalStorageMock = (): Storage => {
     get length() {
       return Object.keys(store).length;
     },
-    key: vi.fn((index: number) => {
+    key: (index: number) => {
       const keys = Object.keys(store);
       return keys[index] ?? null;
-    }),
-    getItem: vi.fn((key: string) => store[key] ?? null),
-    setItem: vi.fn((key: string, value: string) => {
+    },
+    getItem: (key: string) => store[key] ?? null,
+    setItem: (key: string, value: string) => {
       store[key] = value;
-    }),
-    removeItem: vi.fn((key: string) => {
+    },
+    removeItem: (key: string) => {
       delete store[key];
-    }),
-    clear: vi.fn(() => {
+    },
+    clear: () => {
       store = {};
-    }),
+    },
   };
 
   return mock as unknown as Storage;

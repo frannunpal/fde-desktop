@@ -5,3 +5,4 @@
 export * from './entities';
 export * from './geometry';
 export * from './constants';
+export * from './types';

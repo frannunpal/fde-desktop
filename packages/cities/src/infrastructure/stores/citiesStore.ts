@@ -182,7 +182,18 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
     }),
     {
       name: 'cities-store',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => {
+        // Handle environments where localStorage is not available (test env, SSR, etc.)
+        if (typeof localStorage === 'undefined') {
+          // Return a noop storage that doesn't persist
+          return {
+            getItem: () => null,
+            setItem: () => {},
+            removeItem: () => {},
+          };
+        }
+        return localStorage;
+      }),
       // Only persist UI preferences, not generated data
       partialize: state => ({
         seed: state.seed,

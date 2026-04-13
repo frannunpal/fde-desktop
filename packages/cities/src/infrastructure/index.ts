@@ -4,3 +4,4 @@
 
 export * from './adapters';
 export * from './stores';
+export * from './workers';

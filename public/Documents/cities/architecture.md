@@ -8,7 +8,7 @@
 
 Cities es un generador procedural de ciudades 2D/3D integrado en fde-desktop. Utiliza una arquitectura hexagonal (también conocida como "ports and adapters") para separar la lógica de dominio pura de los adaptadores de infraestructura y la presentación.
 
-**Nota:** La generación se ejecuta en el **hilo principal** con chunking (yields) para mantener la UI responsiva. Ya no se usa Web Worker.
+**Nota:** La generación se ejecuta en un **Web Worker** con Comlink para mantener la UI completamente fluida. Ver [`worker.md`](worker.md) para detalles.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -38,8 +38,9 @@ Cities es un generador procedural de ciudades 2D/3D integrado en fde-desktop. Ut
 │                     INFRASTRUCTURE                              │
 │  Adapters (DomainController, CanvasWrapper, CanvasRenderer,    │
 │            DebugRenderer, BuildingMeshBuilder)                 │
+│  Workers (mapGenerator.worker - Web Worker con Comlink)        │
 │  Stores (citiesStore - Zustand con persist)                    │
-│  Serialization (utils para Vector2 → plain objects)           │
+│  Serialization (utils para Vector2 → Float64Array)           │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -120,9 +121,17 @@ packages/cities/src/
 │ │ ├── DebugRenderer.ts # Tensor field visualization
 │ │ ├── BuildingMeshBuilder.ts # 3D mesh generation (Three.js)
 │ │ └── index.ts
+│ ├── workers/
+│ │ ├── mapGenerator.worker.ts # Web Worker for generation
+│ │ ├── MapGenerationWorkerProxy.ts # Comlink proxy for main thread
+│ │ └── index.ts
 │ ├── stores/
 │ │ ├── citiesStore.ts # Zustand state management (persist)
 │ │ └── index.ts
+│ └── index.ts
+│
+├── domain/types/ # Serialization utilities
+│ ├── Serialization.ts # Vector2 ↔ Float64Array conversion
 │ └── index.ts
 │
 ├── presentation/ # React UI
