@@ -8,31 +8,29 @@ Cómo usar la librería desde React: desde el caso más simple hasta el control 
 
 | Nivel                   | Qué importas                                  | Cuándo usarlo                            |
 | ----------------------- | --------------------------------------------- | ---------------------------------------- |
-| **Plug & play**         | `registerCitiesApp()`                         | Quieres la app en el desktop sin pensar  |
-| **App con seed**        | `registerCitiesApp()` + `useOpenApp()`        | Abres la app pasando un nombre de ciudad |
+| **Plug & play**         | Automático en `userApps`                      | La app ya está registrada por defecto    |
+| **App con seed**        | `useOpenApp()` con contentData               | Abres la app pasando un nombre de ciudad |
 | **Componentes sueltos** | `MapCanvas`, `MapCanvas3D`, `DebugCanvas`     | Embedes el visor en tu propia UI         |
 | **Generación directa**  | `MapGenerationService`                        | Generas datos sin UI                     |
 | **Control total**       | `TensorField`, `Streamlines`, `PolygonFinder` | Algoritmo personalizado                  |
 
 ---
 
-## Nivel 1 — Plug & play
+## Nivel 1 — Plug & play (Automático)
 
-La forma más rápida. La app aparece en el launcher del desktop.
+Cities ya está registrado en `src/Presentation/Components/Window/AppRegistry.tsx` como parte de `userApps`. No necesitas hacer nada — la app aparece automáticamente en el launcher.
 
 ```tsx
 // App.tsx
 import { FdeDesktop } from '@fde-desktop/fde-core';
-import { registerCitiesApp } from '@fde-desktop/cities';
-
-registerCitiesApp(); // una sola vez, fuera del componente
+import { userApps } from '@presentation/Components/Window/AppRegistry';
 
 export function App() {
-  return <FdeDesktop />;
+  return <FdeDesktop customApps={userApps} />;
 }
 ```
 
-El usuario abre "Cities" desde el launcher. La ciudad se genera con seed `'default-city'`.
+La ciudad se genera con seed `'default-city'` cuando el usuario abre "Cities" desde el launcher.
 
 ---
 
@@ -40,9 +38,6 @@ El usuario abre "Cities" desde el launcher. La ciudad se genera con seed `'defau
 
 ```tsx
 import { useOpenApp } from '@fde-desktop/fde-core';
-import { registerCitiesApp } from '@fde-desktop/cities';
-
-registerCitiesApp();
 
 function MyButton() {
   const openApp = useOpenApp();
@@ -56,29 +51,6 @@ function MyButton() {
 ```
 
 Mismo nombre → misma ciudad siempre. Funciona con cualquier string.
-
----
-
-## Nivel 3 — Opciones de registro
-
-`registerCitiesApp` acepta opciones:
-
-```tsx
-registerCitiesApp({
-  appId: 'cities', // ID para useOpenApp — default: 'cities'
-  appName: 'City Explorer', // nombre en el launcher — default: 'Cities'
-  fcIcon: 'FcGlobe', // icono — default: 'FcGlobe'
-  defaultWidth: 1100,
-  defaultHeight: 700,
-});
-```
-
-Para registrar varias instancias:
-
-```tsx
-registerCitiesApp({ appId: 'cities-madrid', appName: 'Madrid' });
-registerCitiesApp({ appId: 'cities-tokyo', appName: 'Tokyo' });
-```
 
 ---
 

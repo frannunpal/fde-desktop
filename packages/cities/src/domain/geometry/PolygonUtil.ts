@@ -8,7 +8,7 @@
  */
 
 // jsts doesn't have proper ESM exports - import from dist directly
-// @ts-ignore - jsts UMD bundle
+// @ts-expect-error - jsts UMD bundle
 import jsts from 'jsts/dist/jsts.min.js';
 import * as PolyK from 'polyk';
 import { Vector2 } from 'three';

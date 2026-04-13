@@ -104,16 +104,17 @@ const CollapsibleSection: FC<CollapsibleSectionProps> = ({
  */
 export const InfoSidebar: FC = () => {
   // Memoized store selector to prevent unnecessary re-renders
-  const { buildings, mapData, selectedBuildingId, hoveredBuildingId, seed, viewMode } = useCitiesStore(
-    useShallow(s => ({
-      buildings: s.buildings,
-      mapData: s.mapData,
-      selectedBuildingId: s.selectedBuildingId,
-      hoveredBuildingId: s.hoveredBuildingId,
-      seed: s.seed,
-      viewMode: s.viewMode,
-    })),
-  );
+  const { buildings, mapData, selectedBuildingId, hoveredBuildingId, seed, viewMode } =
+    useCitiesStore(
+      useShallow(s => ({
+        buildings: s.buildings,
+        mapData: s.mapData,
+        selectedBuildingId: s.selectedBuildingId,
+        hoveredBuildingId: s.hoveredBuildingId,
+        seed: s.seed,
+        viewMode: s.viewMode,
+      })),
+    );
 
   const selectedBuilding = buildings.find(b => b.id === selectedBuildingId);
   const hoveredBuilding = buildings.find(b => b.id === hoveredBuildingId);
@@ -336,6 +337,8 @@ export const InfoSidebar: FC = () => {
           </CollapsibleSection>
         )}
 
+        <Divider />
+
         {/* Population */}
         {buildingStats && (
           <CollapsibleSection title="Population" icon={<FaUsers size={14} />}>
@@ -389,7 +392,7 @@ export const InfoSidebar: FC = () => {
             </Text>
             <Group>
               <Badge size="sm" variant="outline">
-                {hoveredBuilding.height}m
+                {hoveredBuilding.height + ' '} meters
               </Badge>
               <Badge size="sm" variant="outline">
                 {hoveredBuilding.roofType}

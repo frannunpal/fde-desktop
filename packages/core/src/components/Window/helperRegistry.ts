@@ -19,14 +19,6 @@ import {
   ImageViewerMenuBarLazy,
 } from './lazyApps';
 
-// Cities app - lazy loaded from @fde-desktop/cities package
-const CitiesAppLazy = lazy(() =>
-  import('@fde-desktop/cities').then(m => ({ default: m.CitiesApp })),
-);
-const CitiesMenuBarLazy = lazy(() =>
-  import('@fde-desktop/cities').then(m => ({ default: m.CitiesAppMenuBar })),
-);
-
 export type AppComponent = FC<WindowContentProps>;
 
 export interface AppRegistryEntry {
@@ -174,16 +166,6 @@ export function initCoreRegistry(): void {
       component: CalendarAppLazy as AppComponent,
       appName: 'Calendar',
       isLazy: true,
-    },
-    cities: {
-      component: CitiesAppLazy as AppComponent,
-      MenuBarComponent: CitiesMenuBarLazy as MenuBarComponent,
-      appName: 'Cities',
-      isLazy: true,
-      defaultWidth: 1024,
-      defaultHeight: 768,
-      minWidth: 800,
-      minHeight: 600,
     },
   };
 

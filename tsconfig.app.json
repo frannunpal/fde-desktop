@@ -33,8 +33,8 @@
       "@infrastructure/*": ["src/Infrastructure/*"],
       "@presentation/*": ["src/Presentation/*"],
       "@shared/*": ["src/Shared/*"],
-      "@fde-desktop/fde-core": ["packages/core/src"],
-      "@fde-desktop/fde-core/*": ["packages/core/src/*"]
+      "@fde-desktop/cities/integration/CitiesApp": ["packages/cities/src/integration/CitiesApp.tsx"],
+      "@fde-desktop/cities/integration/CitiesAppMenuBar": ["packages/cities/src/integration/CitiesAppMenuBar.tsx"]
     }
   },
   "include": ["src"],

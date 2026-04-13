@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import type { ReactNode, HTMLAttributes, ElementType } from 'react';
 import { MOTION_PROPS } from './framer-motion-utils';
 

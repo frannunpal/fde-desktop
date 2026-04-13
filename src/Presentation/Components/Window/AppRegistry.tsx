@@ -88,6 +88,16 @@ export const userAppEntries: AppEntry[] = [
     minHeight: 480,
     autoLoad: { url: 'Games/doom.jsdos', name: 'DOOM' },
   },
+  {
+    id: 'cities',
+    name: 'Cities',
+    icon: '🏙️',
+    fcIcon: 'FcCity',
+    defaultWidth: 1024,
+    defaultHeight: 768,
+    minWidth: 800,
+    minHeight: 600,
+  },
 ];
 
 // Component registry — only contains component loading info
@@ -124,6 +134,22 @@ export const userApps: Record<string, AppRegistryEntry> = {
   doom: {
     loader: () => import('@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp'),
     isLazy: true,
+  },
+  cities: {
+    loader: () =>
+      import(/* webpackChunkName: "cities-app" */ '@fde-desktop/cities/integration/CitiesApp').then(
+        m => ({ default: m.CitiesApp }),
+      ),
+    menuBarLoader: () =>
+      import(
+        /* webpackChunkName: "cities-menubar" */ '@fde-desktop/cities/integration/CitiesAppMenuBar'
+      ).then(m => ({ default: m.CitiesAppMenuBar })),
+    isLazy: true,
+    appName: 'Cities',
+    defaultWidth: 1024,
+    defaultHeight: 768,
+    minWidth: 800,
+    minHeight: 600,
   },
 };
 

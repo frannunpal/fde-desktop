@@ -8,7 +8,7 @@
 
 import { type FC, useState, useCallback } from 'react';
 import { Group, TextInput, SegmentedControl, ActionIcon, Tooltip } from '@mantine/core';
-import { FcRefresh, FcCancel, FcDownload } from 'react-icons/fc';
+import { useFcIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../infrastructure/stores/citiesStore';
 import { useMapGeneration } from '../presentation/hooks/useMapGeneration';
 
@@ -26,6 +26,11 @@ export const CitiesAppMenuBar: FC = () => {
   const setViewMode = useCitiesStore(s => s.setViewMode);
 
   const [inputSeed, setInputSeed] = useState(seed);
+
+  // Dynamic icons to avoid static imports that break code-splitting
+  const refreshIcon = useFcIconElement('FcRefresh', { size: 16 });
+  const cancelIcon = useFcIconElement('FcCancel', { size: 16 });
+  const downloadIcon = useFcIconElement('FcDownload', { size: 16 });
 
   const isGenerating = status === 'generating';
   const isDone = status === 'done';
@@ -47,7 +52,9 @@ export const CitiesAppMenuBar: FC = () => {
 
   const handleExportPng = useCallback(() => {
     // Find the 2D canvas specifically using data-testid
-    const canvas = document.querySelector('[data-testid="map-canvas-2d"]') as HTMLCanvasElement | null;
+    const canvas = document.querySelector(
+      '[data-testid="map-canvas-2d"]',
+    ) as HTMLCanvasElement | null;
     if (!canvas) return;
 
     // Create download link
@@ -74,13 +81,13 @@ export const CitiesAppMenuBar: FC = () => {
       {isGenerating ? (
         <Tooltip label="Cancel generation">
           <ActionIcon variant="light" color="red" onClick={cancel} size="lg">
-            <FcCancel size={16} />
+            {cancelIcon}
           </ActionIcon>
         </Tooltip>
       ) : (
         <Tooltip label="Generate city">
           <ActionIcon variant="light" color="blue" onClick={handleGenerate} size="lg">
-            <FcRefresh size={16} />
+            {refreshIcon}
           </ActionIcon>
         </Tooltip>
       )}
@@ -94,7 +101,7 @@ export const CitiesAppMenuBar: FC = () => {
           disabled={!canExport}
           size="lg"
         >
-          <FcDownload size={16} />
+          {downloadIcon}
         </ActionIcon>
       </Tooltip>
 

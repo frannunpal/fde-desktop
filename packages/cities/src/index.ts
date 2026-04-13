@@ -5,19 +5,16 @@
  *
  * @example
  * ```typescript
- * import { registerCitiesApp, MapGenerationService } from '@fde-desktop/cities';
+ * import { MapGenerationService } from '@fde-desktop/cities';
  *
- * // Register the app in the desktop
- * registerCitiesApp();
- *
- * // Or use programmatically
+ * // Generate a city programmatically
  * const service = new MapGenerationService();
  * const result = await service.generate({ seed: 'Tokyo', width: 800, height: 600 });
  * ```
  */
 
-// Integration with desktop
-export { CitiesApp, CitiesAppMenuBar, registerCitiesApp, CitiesAppEntry } from './integration';
+// Integration with desktop - registry only (components loaded via lazy imports)
+export { getCitiesAppRegistry, CitiesAppEntry } from './integration';
 
 // Domain entities - Types only
 export type {

@@ -202,7 +202,8 @@ function createMockContext2D(
     translate: (_x: number, _y: number) => {},
     transform: (_a: number, _b: number, _c: number, _d: number, _e: number, _f: number) => {},
     setTransform: (_a: number, _b: number, _c: number, _d: number, _e: number, _f: number) => {},
-    setTransform: (transform?: DOMMatrix2DInit) => {},
+    // overload: setTransform with DOMMatrix2DInit - _transform prefix for unused param
+    setTransform: (_transform?: DOMMatrix2DInit) => {},
     createLinearGradient: (_x0: number, _y0: number, _x1: number, _y1: number) =>
       ({}) as CanvasGradient,
     createRadialGradient: (

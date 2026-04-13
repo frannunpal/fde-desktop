@@ -203,7 +203,7 @@ export default defineConfig({
       '@presentation': resolve(__dirname, 'src/Presentation'),
       '@shared': resolve(__dirname, 'src/Shared'),
       '@fde-desktop/fde-core': resolve(__dirname, 'packages/core/src/index.ts'),
-      '@fde-desktop/cities': resolve(__dirname, 'packages/cities/src/index.ts'),
+      '@fde-desktop/cities': resolve(__dirname, 'packages/cities/src'),
     },
   },
 });

@@ -61,8 +61,8 @@
     "prerender": "bun scripts/prerender.ts",
     "typecheck": "bun run --cwd packages/core typecheck && tsc -b",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint src packages/core/src packages/cities/src --report-unused-disable-directives",
+    "lint:fix": "eslint src packages/core/src packages/cities/src --fix --report-unused-disable-directives",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "preview": "vite preview",
@@ -112,6 +112,7 @@
   },
   "dependencies": {
     "@fde-desktop/fde-core": "workspace:*",
+    "@fde-desktop/cities": "workspace:*",
     "@mantine/core": "^9.0.1",
     "@mantine/dates": "^9.0.1",
     "@tanstack/react-query": "^5.97.0",

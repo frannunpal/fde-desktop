@@ -210,7 +210,11 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
       onMouseMove={handleMouseMove}
       onClick={handleClick}
     >
-      <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} data-testid="map-canvas-2d" />
+      <canvas
+        ref={canvasRef}
+        style={{ display: 'block', width: '100%', height: '100%' }}
+        data-testid="map-canvas-2d"
+      />
     </div>
   );
 };

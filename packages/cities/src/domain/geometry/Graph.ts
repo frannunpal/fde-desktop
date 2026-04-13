@@ -10,7 +10,6 @@
 
 import { quadtree, type Quadtree } from 'd3-quadtree';
 import { Vector2 } from 'three';
-// @ts-ignore - isect doesn't have proper types
 import * as isect from 'isect';
 
 /**
@@ -124,7 +123,6 @@ export class Graph {
    */
   private detectIntersections(streamlines: Vector2[][]): Intersection[] {
     const segments = this.streamlinesToSegments(streamlines);
-    // @ts-ignore - isect types are incorrect
     const bush = isect.bush(segments, {});
     const detected = bush.run() as Array<{
       point: { x: number; y: number };

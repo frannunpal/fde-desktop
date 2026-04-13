@@ -4,6 +4,7 @@
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" },
     { "path": "./tsconfig.playwright.json" },
-    { "path": "./packages/core/tsconfig.lint.json" }
+    { "path": "./packages/core/tsconfig.lint.json" },
+    { "path": "./packages/cities/tsconfig.lint.json" }
   ]
 }

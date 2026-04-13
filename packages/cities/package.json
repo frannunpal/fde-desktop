@@ -25,7 +25,7 @@
     "test:watch": "vitest --watch",
     "test:visual": "playwright test --project=chromium-visual-cities",
     "test:visual:update": "playwright test --project=chromium-visual-cities --update-snapshots",
-    "lint": "eslint src --ext .ts,.tsx"
+    "lint": "eslint src --report-unused-disable-directives"
   },
   "dependencies": {
     "d3-quadtree": "^3.0.1",

@@ -1,7 +1,6 @@
 /**
  * Integration layer exports
+ * Components are NOT exported here to allow effective code-splitting via lazy imports.
  */
 
-export { CitiesApp } from './CitiesApp';
-export { CitiesAppMenuBar } from './CitiesAppMenuBar';
-export { getCitiesAppRegistry, registerCitiesApp, CitiesAppEntry } from './registerCitiesApp';
+export { getCitiesAppRegistry, CitiesAppEntry } from './registerCitiesApp';

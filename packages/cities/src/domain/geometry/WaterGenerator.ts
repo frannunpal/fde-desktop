@@ -83,7 +83,6 @@ export class WaterGenerator extends StreamlineGenerator {
    */
   createCoast(): void {
     let coastStreamline: Vector2[] = [];
-    let seed: Vector2 | null = null;
     let major: boolean;
 
     if (this.params.coastNoise.noiseEnabled) {
@@ -95,7 +94,7 @@ export class WaterGenerator extends StreamlineGenerator {
 
     for (let i = 0; i < this.TRIES; i++) {
       major = this.random() < 0.5;
-      seed = this.getSeed(major);
+      const seed = this.getSeed(major);
       if (!seed) continue;
 
       coastStreamline = this.extendStreamline(this.integrateStreamline(seed, major));
@@ -144,7 +143,6 @@ export class WaterGenerator extends StreamlineGenerator {
    */
   createRiver(): void {
     let riverStreamline: Vector2[] = [];
-    let seed: Vector2 | null = null;
 
     // Ignore sea when integrating for river
     const oldSea = this.tensorField.sea;
@@ -158,7 +156,7 @@ export class WaterGenerator extends StreamlineGenerator {
     }
 
     for (let i = 0; i < this.TRIES; i++) {
-      seed = this.getSeed(!this.coastlineMajor);
+      const seed = this.getSeed(!this.coastlineMajor);
       if (!seed) continue;
 
       riverStreamline = this.extendStreamline(this.integrateStreamline(seed, !this.coastlineMajor));

@@ -5,6 +5,7 @@
     "": {
       "name": "@frannunpal/fde-desktop",
       "dependencies": {
+        "@fde-desktop/cities": "workspace:*",
         "@fde-desktop/fde-core": "workspace:*",
         "@mantine/core": "^9.0.1",
         "@mantine/dates": "^9.0.1",
@@ -93,7 +94,7 @@
     },
     "packages/core": {
       "name": "@fde-desktop/fde-core",
-      "version": "0.4.21",
+      "version": "0.4.23",
       "dependencies": {
         "@dnd-kit/core": "^6.3.1",
         "@dnd-kit/utilities": "^3.2.2",

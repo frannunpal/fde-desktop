@@ -59,7 +59,7 @@ export const BuildingInfo: FC<BuildingInfoProps> = ({ building, compact }) => {
         <Text size="sm" c="dimmed">
           Height:
         </Text>
-        <Badge>{height}m</Badge>
+        <Badge>{height + ' '} m</Badge>
       </Group>
 
       <Group>
