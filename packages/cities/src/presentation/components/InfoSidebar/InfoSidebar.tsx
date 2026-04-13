@@ -7,10 +7,86 @@
  * @see packages/core/src/components/Apps/FilesApp for layout pattern
  */
 
-import { type FC } from 'react';
-import { ScrollArea, Stack, Text, Badge, Group, Divider } from '@mantine/core';
+import { type FC, useMemo, useState } from 'react';
+import { ScrollArea, Stack, Text, Badge, Group, Divider, Collapse, ActionIcon, Box } from '@mantine/core';
+import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers } from 'react-icons/fa';
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+/**
+ * Calculate total length of a polygon or line
+ */
+function calculateLength(points: { x: number; y: number }[] | undefined): number {
+  if (!points || points.length < 2) return 0;
+  let length = 0;
+  for (let i = 1; i < points.length; i++) {
+    const dx = points[i].x - points[i - 1].x;
+    const dy = points[i].y - points[i - 1].y;
+    length += Math.sqrt(dx * dx + dy * dy);
+  }
+  return Math.round(length);
+}
+
+/**
+ * Calculate polygon area using shoelace formula
+ */
+function calculateArea(points: { x: number; y: number }[] | undefined): number {
+  if (!points || points.length < 3) return 0;
+  let area = 0;
+  for (let i = 0; i < points.length; i++) {
+    const j = (i + 1) % points.length;
+    area += points[i].x * points[j].y;
+    area -= points[j].x * points[i].y;
+  }
+  return Math.abs(area / 2);
+}
+
+// ============================================================================
+// Collapsible Section Component
+// ============================================================================
+
+interface CollapsibleSectionProps {
+  title: string;
+  icon?: React.ReactNode;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}
+
+const CollapsibleSection: FC<CollapsibleSectionProps> = ({
+  title,
+  icon,
+  defaultOpen = false,
+  children,
+}) => {
+  const [opened, setOpened] = useState(defaultOpen);
+
+  return (
+    <Box>
+      <Group
+        gap="xs"
+        onClick={() => setOpened(!opened)}
+        style={{ cursor: 'pointer' }}
+      >
+        <ActionIcon variant="subtle" size="xs">
+          {opened ? <FaChevronDown /> : <FaChevronRight />}
+        </ActionIcon>
+        {icon}
+        <Text size="sm" fw={500}>
+          {title}
+        </Text>
+      </Group>
+      <Collapse expanded={opened}>
+        <Box pl="lg" pt="xs">
+          {children}
+        </Box>
+      </Collapse>
+    </Box>
+  );
+};
 
 // ============================================================================
 // Component
@@ -21,6 +97,7 @@ import { BuildingInfo } from './BuildingInfo';
  */
 export const InfoSidebar: FC = () => {
   const buildings = useCitiesStore(s => s.buildings);
+  const mapData = useCitiesStore(s => s.mapData);
   const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
   const hoveredBuildingId = useCitiesStore(s => s.hoveredBuildingId);
   const seed = useCitiesStore(s => s.seed);
@@ -29,42 +106,215 @@ export const InfoSidebar: FC = () => {
   const selectedBuilding = buildings.find(b => b.id === selectedBuildingId);
   const hoveredBuilding = buildings.find(b => b.id === hoveredBuildingId);
 
-  // Calculate statistics
-  const totalBuildings = buildings.length;
-  const totalResidents = buildings.reduce((sum, b) => sum + b.attributes.residents, 0);
-  const avgHeight =
-    totalBuildings > 0
-      ? Math.round(buildings.reduce((sum, b) => sum + b.height, 0) / totalBuildings)
-      : 0;
+  // Calculate building statistics
+  const buildingStats = useMemo(() => {
+    if (buildings.length === 0) return null;
+
+    const totalBuildings = buildings.length;
+    const totalResidents = buildings.reduce((sum, b) => sum + b.attributes.residents, 0);
+    const avgHeight = Math.round(buildings.reduce((sum, b) => sum + b.height, 0) / totalBuildings);
+
+    // Roof type distribution
+    const roofTypes = buildings.reduce((acc, b) => {
+      acc[b.roofType] = (acc[b.roofType] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    // Security level distribution
+    const securityLevels = buildings.reduce((acc, b) => {
+      acc[b.attributes.securityLevel] = (acc[b.attributes.securityLevel] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    // Neighborhoods
+    const neighborhoods = buildings.reduce((acc, b) => {
+      acc[b.attributes.neighborhoodId] = (acc[b.attributes.neighborhoodId] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    return {
+      totalBuildings,
+      totalResidents,
+      avgHeight,
+      roofTypes,
+      securityLevels,
+      neighborhoodCount: Object.keys(neighborhoods).length,
+      neighborhoods,
+    };
+  }, [buildings]);
+
+  // Calculate map statistics
+  const mapStats = useMemo(() => {
+    if (!mapData) return null;
+
+    const mainRoads = mapData.roads.main.length;
+    const majorRoads = mapData.roads.major.length;
+    const minorRoads = mapData.roads.minor.length;
+    const totalRoadSegments = mainRoads + majorRoads + minorRoads;
+
+    const coastlineLength = calculateLength(mapData.coastline);
+    const seaArea = calculateArea(mapData.seaPolygon);
+    const riverLength = calculateLength(mapData.riverPolygon);
+    const parkCount = mapData.parks.length;
+    const parkArea = mapData.parks.reduce((sum, park) => sum + calculateArea(park), 0);
+
+    return {
+      mainRoads,
+      majorRoads,
+      minorRoads,
+      totalRoadSegments,
+      coastlineLength,
+      seaArea: Math.round(seaArea),
+      riverLength,
+      parkCount,
+      parkArea: Math.round(parkArea),
+    };
+  }, [mapData]);
 
   return (
     <ScrollArea w={280} h="100%">
       <Stack p="md" gap="md">
-        {/* City Statistics */}
+        {/* Generation Info */}
         <Text size="lg" fw={500}>
-          City Statistics
+          City: {seed}
         </Text>
 
-        <Group>
-          <Badge variant="light" color="blue">
-            Seed: {seed}
+        <Group gap="xs">
+          <Badge variant="light" color="grape" size="sm">
+            {viewMode.toUpperCase()}
           </Badge>
-          <Badge variant="light" color="grape">
-            View: {viewMode.toUpperCase()}
-          </Badge>
+          {mapData && (
+            <Badge variant="light" color="green" size="sm">
+              Generated
+            </Badge>
+          )}
         </Group>
 
-        <Group>
-          <Badge variant="light" color="green">
-            Buildings: {totalBuildings}
-          </Badge>
-          <Badge variant="light" color="orange">
-            Residents: {totalResidents.toLocaleString()}
-          </Badge>
-          <Badge variant="light" color="cyan">
-            Avg Height: {avgHeight}m
-          </Badge>
-        </Group>
+        <Divider />
+
+        {/* Map Statistics */}
+        {mapStats && (
+          <CollapsibleSection
+            title="Map"
+            icon={<FaMap size={14} />}
+            defaultOpen
+          >
+            <Stack gap={4}>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Main Roads:</Text>
+                <Text size="xs">{mapStats.mainRoads}</Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Major Roads:</Text>
+                <Text size="xs">{mapStats.majorRoads}</Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Minor Roads:</Text>
+                <Text size="xs">{mapStats.minorRoads}</Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Total Segments:</Text>
+                <Text size="xs">{mapStats.totalRoadSegments}</Text>
+              </Group>
+              <Divider my={4} />
+              {mapStats.coastlineLength > 0 && (
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">Coastline:</Text>
+                  <Text size="xs">{mapStats.coastlineLength} units</Text>
+                </Group>
+              )}
+              {mapStats.seaArea > 0 && (
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">Sea Area:</Text>
+                  <Text size="xs">{mapStats.seaArea.toLocaleString()} units²</Text>
+                </Group>
+              )}
+              {mapStats.riverLength > 0 && (
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">River:</Text>
+                  <Text size="xs">{mapStats.riverLength} units</Text>
+                </Group>
+              )}
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Parks:</Text>
+                <Text size="xs">{mapStats.parkCount} ({mapStats.parkArea.toLocaleString()} units²)</Text>
+              </Group>
+            </Stack>
+          </CollapsibleSection>
+        )}
+
+        <Divider />
+
+        {/* Building Statistics */}
+        {buildingStats && (
+          <CollapsibleSection
+            title="Buildings"
+            icon={<FaBuilding size={14} />}
+            defaultOpen
+          >
+            <Stack gap={4}>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Total:</Text>
+                <Text size="xs">{buildingStats.totalBuildings}</Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Avg Height:</Text>
+                <Text size="xs">{buildingStats.avgHeight}m</Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Neighborhoods:</Text>
+                <Text size="xs">{buildingStats.neighborhoodCount}</Text>
+              </Group>
+
+              <Divider my={4} />
+
+              {/* Roof Types */}
+              <Text size="xs" fw={500}>Roof Types</Text>
+              {Object.entries(buildingStats.roofTypes).map(([type, count]) => (
+                <Group key={type} justify="space-between" pl="xs">
+                  <Text size="xs" c="dimmed">{type}:</Text>
+                  <Text size="xs">{count}</Text>
+                </Group>
+              ))}
+
+              <Divider my={4} />
+
+              {/* Security Levels */}
+              <Text size="xs" fw={500}>Security Levels</Text>
+              {Object.entries(buildingStats.securityLevels).map(([level, count]) => (
+                <Group key={level} justify="space-between" pl="xs">
+                  <Text size="xs" c="dimmed">{level}:</Text>
+                  <Text size="xs">{count}</Text>
+                </Group>
+              ))}
+            </Stack>
+          </CollapsibleSection>
+        )}
+
+        {/* Population */}
+        {buildingStats && (
+          <CollapsibleSection
+            title="Population"
+            icon={<FaUsers size={14} />}
+          >
+            <Stack gap={4}>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Total Residents:</Text>
+                <Text size="xs">{buildingStats.totalResidents.toLocaleString()}</Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Avg per Building:</Text>
+                <Text size="xs">
+                  {Math.round(buildingStats.totalResidents / buildingStats.totalBuildings)}
+                </Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">Neighborhoods:</Text>
+                <Text size="xs">{buildingStats.neighborhoodCount}</Text>
+              </Group>
+            </Stack>
+          </CollapsibleSection>
+        )}
 
         <Divider />
 
@@ -72,7 +322,7 @@ export const InfoSidebar: FC = () => {
         {selectedBuilding ? (
           <>
             <Text size="sm" fw={500}>
-              Selected Building
+              Selected: {selectedBuilding.id}
             </Text>
             <BuildingInfo building={selectedBuilding} />
           </>
