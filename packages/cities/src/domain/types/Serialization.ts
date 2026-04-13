@@ -48,6 +48,8 @@ export interface SerializedGenerationResult {
     coastline: ShapeData;
     seaPolygon: ShapeData;
     riverPolygon: ShapeData;
+    coastlineRoads: ShapeData;
+    secondaryRiver: ShapeData;
     parks: ShapeData;
   };
   buildings: Array<{
@@ -250,6 +252,8 @@ export function getTransferables(
   buffers.push(result.map2D.coastline.data.buffer as ArrayBuffer);
   buffers.push(result.map2D.seaPolygon.data.buffer as ArrayBuffer);
   buffers.push(result.map2D.riverPolygon.data.buffer as ArrayBuffer);
+  buffers.push(result.map2D.coastlineRoads.data.buffer as ArrayBuffer);
+  buffers.push(result.map2D.secondaryRiver.data.buffer as ArrayBuffer);
   buffers.push(result.map2D.parks.data.buffer as ArrayBuffer);
 
   // Buildings

@@ -68,6 +68,22 @@ export interface BuildingsConfig {
 }
 
 /**
+ * Parks configuration
+ */
+export interface ParksConfig {
+  /** Enable park generation */
+  enabled?: boolean;
+  /** Number of big parks (generated before minor roads) */
+  numBigParks?: number;
+  /** Number of small parks (generated after minor roads) */
+  numSmallParks?: number;
+  /** Cluster adjacent big parks together */
+  clusterBigParks?: boolean;
+  /** Minimum area for a park */
+  minParkArea?: number;
+}
+
+/**
  * Generation parameters
  */
 export interface GenerationParams {
@@ -87,6 +103,8 @@ export interface GenerationParams {
   roads?: RoadsConfig;
   /** Buildings settings */
   buildings?: BuildingsConfig;
+  /** Parks settings */
+  parks?: ParksConfig;
 }
 
 /**
@@ -106,6 +124,10 @@ export interface GeneratedMapData {
   coastline: Vector2[];
   seaPolygon: Vector2[];
   riverPolygon: Vector2[];
+  /** Roads that run along the coastline */
+  coastlineRoads: Vector2[][];
+  /** Road running along the secondary bank of the river */
+  secondaryRiver: Vector2[];
   parks: Vector2[][];
 }
 
@@ -127,7 +149,9 @@ export type GenerationPhase =
   | 'river'
   | 'main-roads'
   | 'major-roads'
+  | 'big-parks'
   | 'minor-roads'
+  | 'small-parks'
   | 'intersections'
   | 'blocks'
   | 'shrink'

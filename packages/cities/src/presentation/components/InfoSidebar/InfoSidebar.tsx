@@ -23,6 +23,7 @@ import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers } from 'react
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
 import { DebugControls } from './DebugControls';
+import { GenerationControls } from './GenerationControls';
 import { useShallow } from 'zustand/react/shallow';
 
 // ============================================================================
@@ -217,6 +218,11 @@ export const InfoSidebar: FC = () => {
 
         {/* Debug Controls - only visible in debug mode */}
         {viewMode === 'debug' && mapData && <DebugControls />}
+
+        {/* Generation Controls - always visible */}
+        <CollapsibleSection title="Generation Params" icon={<FaMap size={14} />}>
+          <GenerationControls />
+        </CollapsibleSection>
 
         <Divider />
 

@@ -2,7 +2,7 @@
  * Tests for Worker serialization utilities
  */
 
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { Vector2 } from 'three';
 import {
   vectorToPoint,

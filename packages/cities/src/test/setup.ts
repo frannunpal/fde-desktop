@@ -1,10 +1,10 @@
 /**
  * Test setup for cities package
  *
- * Configures mocks and environment for Bun tests.
+ * Configures mocks and environment for Vitest tests.
  */
 
-import { beforeEach } from 'bun:test';
+import { beforeEach } from 'vitest';
 import { createLocalStorageMock } from './__mocks__/localStorage.mock';
 
 // Setup localStorage mock BEFORE any imports that might use it

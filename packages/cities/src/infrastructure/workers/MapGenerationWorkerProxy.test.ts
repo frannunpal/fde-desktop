@@ -6,21 +6,30 @@
  * focus on the proxy logic and serialization.
  */
 
-import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Vector2 } from 'three';
 import { serializePaths, deserializePaths, serializePoints, deserializePoints } from '../../domain/types/Serialization';
 
 // Mock the Worker constructor
 const mockWorker = {
-  postMessage: mock(() => {}),
-  terminate: mock(() => {}),
+  postMessage: vi.fn(),
+  terminate: vi.fn(),
   onmessage: null,
   onerror: null,
 };
 
+// Mock Worker as a constructor function
+class MockWorker {
+  postMessage = mockWorker.postMessage;
+  terminate = mockWorker.terminate;
+  onmessage = null;
+  onmessage = null;
+  onerror = null;
+}
+
 // Only mock if Worker doesn't exist
 if (typeof globalThis.Worker === 'undefined') {
-  (globalThis as unknown as { Worker: unknown }).Worker = mock(() => mockWorker);
+  (globalThis as unknown as { Worker: unknown }).Worker = MockWorker;
 }
 
 describe('MapGenerationWorkerProxy', () => {

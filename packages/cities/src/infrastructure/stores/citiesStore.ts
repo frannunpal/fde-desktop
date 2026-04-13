@@ -12,7 +12,72 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Building } from '../../domain/entities';
 import type { TensorField } from '../../domain/geometry/TensorField';
-import type { GeneratedMapData, GenerationPhase } from '../../application/interfaces/IMapGenerator';
+import type {
+  GeneratedMapData,
+  GenerationPhase,
+  RoadsConfig,
+  ParksConfig,
+  BuildingsConfig,
+  CoastlineConfig,
+  RiverConfig,
+} from '../../application/interfaces/IMapGenerator';
+
+// ============================================================================
+// Generation Params Defaults
+// ============================================================================
+
+export const DEFAULT_ROADS_CONFIG: RoadsConfig = {
+  main: { dsep: 400, dtest: 200, dlookahead: 500 },
+  major: { dsep: 100, dtest: 30, dlookahead: 200 },
+  minor: { dsep: 20, dtest: 15, dlookahead: 40 },
+};
+
+export const DEFAULT_COASTLINE_CONFIG: CoastlineConfig = {
+  enabled: true,
+  noise: { enabled: true, size: 200, angle: 30 },
+};
+
+export const DEFAULT_RIVER_CONFIG: RiverConfig = {
+  enabled: true,
+  noise: { enabled: true, size: 100, angle: 45 },
+  bankSize: 10,
+  size: 5,
+};
+
+export const DEFAULT_PARKS_CONFIG: ParksConfig = {
+  enabled: true,
+  numBigParks: 3,
+  numSmallParks: 0,
+  clusterBigParks: false,
+  minParkArea: 50,
+};
+
+export const DEFAULT_BUILDINGS_CONFIG: BuildingsConfig = {
+  maxLength: 20,
+  minArea: 50,
+  shrinkSpacing: 4,
+  chanceNoDivide: 0.05,
+};
+
+/**
+ * Hash a generation params object to produce a stable seed string.
+ * Uses a simple djb2-style hash encoded as a base-36 string prefixed with "p-".
+ * This lets users identify which param set they're using.
+ */
+function paramsToSeed(
+  roads: RoadsConfig,
+  coastline: CoastlineConfig,
+  river: RiverConfig,
+  parks: ParksConfig,
+  buildings: BuildingsConfig,
+): string {
+  const str = JSON.stringify({ roads, coastline, river, parks, buildings });
+  let hash = 5381;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) + hash + str.charCodeAt(i)) >>> 0;
+  }
+  return `p-${hash.toString(36)}`;
+}
 
 // ============================================================================
 // Types
@@ -36,17 +101,30 @@ export interface CitiesState {
   seed: string;
   viewMode: '2d' | '3d' | 'debug';
   colorSchemeId: string;
-  useRandomSeed: boolean; // If true, use Math.random() instead of seeded PRNG
+  useRandomSeed: boolean;
   debugShowTensors: boolean;
   debugShowCenters: boolean;
   debugShowGridLines: boolean;
   tensorSpacing: number;
 
+  // Generation params (persisted) — editing these derives a new seed
+  roadsConfig: RoadsConfig;
+  coastlineConfig: CoastlineConfig;
+  riverConfig: RiverConfig;
+  parksConfig: ParksConfig;
+  buildingsConfig: BuildingsConfig;
+  /**
+   * Whether the current seed was derived from params (true)
+   * or typed manually by the user (false).
+   * When true, changing params updates the seed automatically.
+   */
+  seedDerivedFromParams: boolean;
+
   // Runtime state
   generation: GenerationState;
   mapData: GeneratedMapData | null;
   buildings: Building[];
-  tensorField: TensorField | null; // For debug view
+  tensorField: TensorField | null;
   selectedBuildingId: string | null;
   hoveredBuildingId: string | null;
 }
@@ -56,6 +134,7 @@ export interface CitiesState {
  */
 export interface CitiesActions {
   // Persisted state setters
+  /** Set seed manually (marks seedDerivedFromParams = false) */
   setSeed: (seed: string) => void;
   setViewMode: (viewMode: '2d' | '3d' | 'debug') => void;
   setColorSchemeId: (colorSchemeId: string) => void;
@@ -64,6 +143,15 @@ export interface CitiesActions {
   setDebugShowCenters: (show: boolean) => void;
   setDebugShowGridLines: (show: boolean) => void;
   setTensorSpacing: (spacing: number) => void;
+
+  // Generation params setters (each one derives a new seed)
+  setRoadsConfig: (config: RoadsConfig) => void;
+  setCoastlineConfig: (config: CoastlineConfig) => void;
+  setRiverConfig: (config: RiverConfig) => void;
+  setParksConfig: (config: ParksConfig) => void;
+  setBuildingsConfig: (config: BuildingsConfig) => void;
+  /** Reset all generation params to defaults and re-derive seed */
+  resetGenerationParams: () => void;
 
   // Generation state setters
   setGenerationStatus: (status: GenerationState['status']) => void;
@@ -101,11 +189,19 @@ const DEFAULT_STATE: CitiesState = {
   seed: 'default-city',
   viewMode: '2d',
   colorSchemeId: 'default',
-  useRandomSeed: false, // Default: deterministic generation
+  useRandomSeed: false,
   debugShowTensors: true,
   debugShowCenters: true,
   debugShowGridLines: false,
   tensorSpacing: 50,
+  seedDerivedFromParams: false,
+
+  // Generation params
+  roadsConfig: DEFAULT_ROADS_CONFIG,
+  coastlineConfig: DEFAULT_COASTLINE_CONFIG,
+  riverConfig: DEFAULT_RIVER_CONFIG,
+  parksConfig: DEFAULT_PARKS_CONFIG,
+  buildingsConfig: DEFAULT_BUILDINGS_CONFIG,
 
   // Runtime
   generation: DEFAULT_GENERATION,
@@ -126,7 +222,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       ...DEFAULT_STATE,
 
       // Persisted state setters
-      setSeed: (seed: string) => set({ seed }),
+      setSeed: (seed: string) => set({ seed, seedDerivedFromParams: false }),
       setViewMode: (viewMode: '2d' | '3d' | 'debug') => set({ viewMode }),
       setColorSchemeId: (colorSchemeId: string) => set({ colorSchemeId }),
       setUseRandomSeed: (useRandomSeed: boolean) => set({ useRandomSeed }),
@@ -134,6 +230,53 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setDebugShowCenters: (debugShowCenters: boolean) => set({ debugShowCenters }),
       setDebugShowGridLines: (debugShowGridLines: boolean) => set({ debugShowGridLines }),
       setTensorSpacing: (tensorSpacing: number) => set({ tensorSpacing }),
+
+      // Generation params — each setter derives a new seed from the full params snapshot
+      setRoadsConfig: (roadsConfig: RoadsConfig) =>
+        set(state => ({
+          roadsConfig,
+          seedDerivedFromParams: true,
+          seed: paramsToSeed(roadsConfig, state.coastlineConfig, state.riverConfig, state.parksConfig, state.buildingsConfig),
+        })),
+
+      setCoastlineConfig: (coastlineConfig: CoastlineConfig) =>
+        set(state => ({
+          coastlineConfig,
+          seedDerivedFromParams: true,
+          seed: paramsToSeed(state.roadsConfig, coastlineConfig, state.riverConfig, state.parksConfig, state.buildingsConfig),
+        })),
+
+      setRiverConfig: (riverConfig: RiverConfig) =>
+        set(state => ({
+          riverConfig,
+          seedDerivedFromParams: true,
+          seed: paramsToSeed(state.roadsConfig, state.coastlineConfig, riverConfig, state.parksConfig, state.buildingsConfig),
+        })),
+
+      setParksConfig: (parksConfig: ParksConfig) =>
+        set(state => ({
+          parksConfig,
+          seedDerivedFromParams: true,
+          seed: paramsToSeed(state.roadsConfig, state.coastlineConfig, state.riverConfig, parksConfig, state.buildingsConfig),
+        })),
+
+      setBuildingsConfig: (buildingsConfig: BuildingsConfig) =>
+        set(state => ({
+          buildingsConfig,
+          seedDerivedFromParams: true,
+          seed: paramsToSeed(state.roadsConfig, state.coastlineConfig, state.riverConfig, state.parksConfig, buildingsConfig),
+        })),
+
+      resetGenerationParams: () =>
+        set({
+          roadsConfig: DEFAULT_ROADS_CONFIG,
+          coastlineConfig: DEFAULT_COASTLINE_CONFIG,
+          riverConfig: DEFAULT_RIVER_CONFIG,
+          parksConfig: DEFAULT_PARKS_CONFIG,
+          buildingsConfig: DEFAULT_BUILDINGS_CONFIG,
+          seedDerivedFromParams: false,
+          seed: DEFAULT_STATE.seed,
+        }),
 
       // Generation state setters
       setGenerationStatus: status =>
@@ -194,7 +337,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         }
         return localStorage;
       }),
-      // Only persist UI preferences, not generated data
+      // Only persist UI preferences and generation params, not runtime data
       partialize: state => ({
         seed: state.seed,
         viewMode: state.viewMode,
@@ -204,6 +347,12 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         debugShowCenters: state.debugShowCenters,
         debugShowGridLines: state.debugShowGridLines,
         tensorSpacing: state.tensorSpacing,
+        seedDerivedFromParams: state.seedDerivedFromParams,
+        roadsConfig: state.roadsConfig,
+        coastlineConfig: state.coastlineConfig,
+        riverConfig: state.riverConfig,
+        parksConfig: state.parksConfig,
+        buildingsConfig: state.buildingsConfig,
       }),
     },
   ),

@@ -48,6 +48,8 @@ describe('CanvasRenderer', () => {
         coastline: [],
         seaPolygon: [],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [],
       };
 
@@ -65,6 +67,8 @@ describe('CanvasRenderer', () => {
           new Vector2(0, 600),
         ],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [],
       };
 
@@ -81,6 +85,8 @@ describe('CanvasRenderer', () => {
         coastline: [],
         seaPolygon: [],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [],
       };
 
@@ -93,6 +99,8 @@ describe('CanvasRenderer', () => {
         coastline: [],
         seaPolygon: [],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [
           [
             new Vector2(100, 100),
@@ -114,6 +122,8 @@ describe('CanvasRenderer', () => {
         coastline: [],
         seaPolygon: [],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [],
       };
 
@@ -150,6 +160,8 @@ describe('CanvasRenderer', () => {
         coastline: [],
         seaPolygon: [],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [],
       };
 
@@ -184,6 +196,8 @@ describe('CanvasRenderer', () => {
         coastline: [],
         seaPolygon: [],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [],
       };
 
@@ -198,6 +212,8 @@ describe('CanvasRenderer', () => {
         coastline: [],
         seaPolygon: [],
         riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
         parks: [],
       };
 

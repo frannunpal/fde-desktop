@@ -36,6 +36,8 @@ export interface WorkerGenerationResult {
     coastline: Vector2[];
     seaPolygon: Vector2[];
     riverPolygon: Vector2[];
+    coastlineRoads: Vector2[][];
+    secondaryRiver: Vector2[];
     parks: Vector2[][];
   };
   buildings: Building[];
@@ -57,6 +59,8 @@ function deserializeResult(result: SerializedGenerationResult): WorkerGeneration
       coastline: deserializePoints(result.map2D.coastline),
       seaPolygon: deserializePoints(result.map2D.seaPolygon),
       riverPolygon: deserializePoints(result.map2D.riverPolygon),
+      coastlineRoads: deserializePaths(result.map2D.coastlineRoads),
+      secondaryRiver: deserializePoints(result.map2D.secondaryRiver),
       parks: deserializePaths(result.map2D.parks),
     },
     buildings: result.buildings.map(b =>

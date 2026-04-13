@@ -6,7 +6,7 @@
  * React Testing Library tests would require more complex DOM setup.
  */
 
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { useCitiesStore } from '../../infrastructure/stores/citiesStore';
 import '../../test/setup'; // Import setup to configure localStorage mock
 
@@ -131,7 +131,7 @@ describe('useMapGeneration', () => {
 
       // Simulate completion - setGenerationDone resets state
       store.setGenerationDone(
-        { roads: { main: [], major: [], minor: [] }, coastline: [], seaPolygon: [], riverPolygon: [], parks: [] },
+        { roads: { main: [], major: [], minor: [] }, coastline: [], seaPolygon: [], riverPolygon: [], coastlineRoads: [], secondaryRiver: [], parks: [] },
         [],
         null,
       );
@@ -196,7 +196,7 @@ describe('useMapGeneration', () => {
       ];
 
       store.setGenerationDone(
-        { roads: { main: [], major: [], minor: [] }, coastline: [], seaPolygon: [], riverPolygon: [], parks: [] },
+        { roads: { main: [], major: [], minor: [] }, coastline: [], seaPolygon: [], riverPolygon: [], coastlineRoads: [], secondaryRiver: [], parks: [] },
         mockBuildings,
         null,
       );

@@ -28,9 +28,9 @@ Cities es un generador procedural de ciudades 2D/3D integrado en fde-desktop. Ut
 ┌─────────────────────────▼───────────────────────────────────────┐
 │                         DOMAIN                                  │
 │  Entities (Tensor, Building, RegionalProfile, ColourScheme)    │
-│  Geometry (TensorField, BasisField, Streamlines, Integrator,  │
-│            Graph, PolygonFinder, WaterGenerator, GridStorage,  │
-│            PolygonUtil)                                         │
+│  Geometry (TensorField, BasisField, Streamlines, Integrator,   │
+│            Graph, PolygonFinder, WaterGenerator, ParkGenerator,│
+│            GridStorage, PolygonUtil)                            │
 │  ⚠️ Usa THREE.Vector2 directamente (no entidad propia)         │
 └─────────────────────────────────────────────────────────────────┘
                            │
@@ -42,38 +42,6 @@ Cities es un generador procedural de ciudades 2D/3D integrado en fde-desktop. Ut
 │  Stores (citiesStore - Zustand con persist)                    │
 │  Serialization (utils para Vector2 → Float64Array)           │
 └─────────────────────────────────────────────────────────────────┘
-```
-
-┌─────────────────────────────────────────────────────────────────┐
-│ PRESENTATION │
-│ React components (MapCanvas, MapCanvas3D, MapSidebar) │
-│ Hooks (useMapGeneration) │
-└─────────────────────────┬───────────────────────────────────────┘
-│
-┌─────────────────────────▼───────────────────────────────────────┐
-│ APPLICATION │
-│ Services (MapGenerationService, SeededRandom, │
-│ AttributeGenerator) │
-│ Interfaces (IMapGenerator, GenerationParams) │
-└─────────────────────────┬───────────────────────────────────────┘
-│
-┌─────────────────────────▼───────────────────────────────────────┐
-│ DOMAIN │
-│ Entities (Vector2, Tensor, BuildingData, ColourScheme) │
-│ Geometry (TensorField, Streamlines, Graph, PolygonFinder, │
-│ WaterGenerator, GridStorage, Integrator) │
-└─────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────▼───────────────────────────────────────┐
-│ INFRASTRUCTURE │
-│ Adapters (DomainController, CanvasWrapper, MapRenderer, │
-│ DragController, BuildingMeshBuilder) │
-│ Workers (mapGenerator.worker) │
-│ Stores (citiesStore - Zustand) │
-└─────────────────────────────────────────────────────────────────┘
-
-```
-
 ---
 
 ## Directory Structure
@@ -97,6 +65,7 @@ packages/cities/src/
 │ │ ├── PolygonFinder.ts # City block detection
 │ │ ├── PolygonUtil.ts # Polygon operations (JSTS, polyk)
 │ │ ├── WaterGenerator.ts # Coastline/river generation
+│ │ ├── ParkGenerator.ts # Park generation (big/small)
 │ │ ├── GridStorage.ts # Spatial hash (d3-quadtree)
 │ │ └── index.ts
 │ ├── constants.ts # Constants (GENERATION_PHASES, etc.)
@@ -319,37 +288,45 @@ User Input (seed)
 CitiesApp.tsx
        │
        ▼
-useMapGeneration.ts
-       │
-       ▼
-MapGenerationService.generate(params)
-       │
-       ├──► TensorField.create()
-       │         ├── GridBasisField (procedural)
-       │         └── RadialBasisField (optional)
-       │
-       ├──► WaterGenerator.createCoast() / createRiver()
-       │
-       ├──► Streamlines.trace(tensorField)
-       │         └── RK4Integrator
-       │
-       ├──► Graph.detect(streamlines)
-       │
-       ├──► PolygonFinder.find(graph)
-       │
-       ├──► RegionalStyleService.assignProfiles()
-       │
-       ├──► Buildings from polygons
-       │         └── AttributeGenerator.assignAttributes()
-       │
-       ▼
-GeneratedMapData + Building[]
+useMapGeneration.ts ──── MapGenerationWorkerProxy (Comlink)
+       │                              │
+       │                              ▼ (in Web Worker)
+       │                   MapGenerationService.generate(params)
+       │                              │
+       │                              ├──► TensorField.create()
+       │                              │         ├── GridBasisField (procedural)
+       │                              │         └── RadialBasisField (optional)
+       │                              │
+       │                              ├──► WaterGenerator.createCoast() / createRiver()
+       │                              │
+       │                              ├──► Streamlines.trace(tensorField)
+       │                              │         └── RK4Integrator
+       │                              │
+       │                              ├──► Graph.detect(streamlines)
+       │                              │
+       │                              ├──► ParkGenerator.generateBigParks()
+       │                              │         (before minor roads)
+       │                              │
+       │                              ├──► PolygonFinder.find(graph)
+       │                              │
+       │                              ├──► ParkGenerator.generateSmallParks()
+       │                              │         (after minor roads)
+       │                              │
+       │                              ├──► RegionalStyleService.assignProfiles()
+       │                              │
+       │                              ├──► Buildings from polygons
+       │                              │         └── AttributeGenerator.assignAttributes()
+       │                              │
+       │                              ▼
+       │                   SerializedResult (Float64Array)
+       │                              │
+       ◄──────────────────────────────┘ (zero-copy transfer)
        │
        ▼
 MapCanvas / MapCanvas3D / DebugCanvas
 ```
 
-**Note:** The service uses `yieldToMain()` between phases to keep the UI responsive. No Web Worker needed.
+**Note:** Generation runs in a Web Worker with Comlink for zero-copy transfer. See [`worker.md`](worker.md) for details.
 
 ---
 
@@ -371,6 +348,15 @@ interface GenerationParams {
   river?: RiverConfig;
   roads?: RoadsConfig;
   buildings?: BuildingsConfig;
+  parks?: ParksConfig;
+}
+
+interface ParksConfig {
+  enabled?: boolean;
+  numBigParks?: number;
+  numSmallParks?: number;
+  clusterBigParks?: boolean;
+  minParkArea?: number;
 }
 
 interface GenerationResult {
@@ -387,7 +373,9 @@ type GenerationPhase =
   | 'river'
   | 'main-roads'
   | 'major-roads'
+  | 'big-parks'
   | 'minor-roads'
+  | 'small-parks'
   | 'intersections'
   | 'blocks'
   | 'shrink'
@@ -438,27 +426,23 @@ interface GeneratedMapData {
 
 ---
 
-## No Worker Protocol
+## Web Worker Architecture
 
-The generation now runs directly on the main thread with `yieldToMain()` calls between phases. This is simpler than the Web Worker approach:
+Generation runs in a Web Worker via Comlink for zero-blocking UI. See [`worker.md`](worker.md) for full details.
+
+**Key points:**
+
+- `Float64Array` serialization for zero-copy transfer of `Vector2` data
+- `Comlink.proxy()` for progress callbacks from worker
+- Automatic fallback to main thread if workers unavailable
+
+**Serialization layer:**
 
 ```typescript
-// Instead of postMessage between threads:
-// ❌ Worker: self.postMessage({ type: 'progress', phase, pct })
-// ❌ Main: worker.onmessage = ...
-
-// We use direct callbacks:
-const result = await service.generate(params, (phase, pct) => {
-  // Update UI directly
-  setProgress({ phase, pct });
-});
+// Vector2 → Float64Array (zero-copy transfer)
+const serialized = serializePaths(roads.main);
+const deserialized = deserializePaths(serialized);
 ```
-
-Benefits:
-
-- No message serialization needed (Vector2 stays as THREE.Vector2)
-- Simpler debugging
-- Works with Three.js dependencies
 
 ---
 
@@ -599,9 +583,12 @@ bun run typecheck
 bun run lint
 ```
 
-**Key changes from original architecture:**
+**Key changes from original MapGenerator:**
 
-- No Web Worker (uses yieldToMain instead)
+- Web Worker with Comlink for zero-blocking generation
+- Float64Array serialization for Zero-copy Vector2 transfer
+- Park generation (big parks before minor roads, small parks after)
+- River generation enabled by default for coastal cities
 - Uses THREE.Vector2 directly (no wrapper)
 - 3 view modes: 2D, 3D, Debug
 - Regional profiles for neighborhood styles

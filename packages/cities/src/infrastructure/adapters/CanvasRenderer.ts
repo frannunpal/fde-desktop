@@ -159,13 +159,23 @@ export class CanvasRenderer {
       }
     }
 
-    // Main roads outline
+    // Main roads outline (includes coastline roads at same width)
     if (this.scheme.mainRoadOutline) {
       this.canvas.setStrokeStyle(this.scheme.mainRoadOutline);
       this.canvas.setLineWidth((outlineSize + (this.scheme.mainWidth ?? 5)) * zoom);
       for (const road of data.roads.main) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
+      for (const road of data.coastlineRoads) {
+        this.canvas.drawPolyline(this.toScreen(road));
+      }
+    }
+
+    // Secondary river road outline (treated as major road)
+    if (this.scheme.majorRoadOutline && data.secondaryRiver.length > 0) {
+      this.canvas.setStrokeStyle(this.scheme.majorRoadOutline);
+      this.canvas.setLineWidth((outlineSize + (this.scheme.majorWidth ?? 4)) * zoom);
+      this.canvas.drawPolyline(this.toScreen(data.secondaryRiver));
     }
   }
 
@@ -192,13 +202,23 @@ export class CanvasRenderer {
       }
     }
 
-    // Main roads
+    // Main roads (includes coastline roads at same color)
     if (this.scheme.mainRoadColour) {
       this.canvas.setStrokeStyle(this.scheme.mainRoadColour);
       this.canvas.setLineWidth((this.scheme.mainWidth ?? 5) * zoom);
       for (const road of data.roads.main) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
+      for (const road of data.coastlineRoads) {
+        this.canvas.drawPolyline(this.toScreen(road));
+      }
+    }
+
+    // Secondary river road (treated as major road color)
+    if (this.scheme.majorRoadColour && data.secondaryRiver.length > 0) {
+      this.canvas.setStrokeStyle(this.scheme.majorRoadColour);
+      this.canvas.setLineWidth((this.scheme.majorWidth ?? 4) * zoom);
+      this.canvas.drawPolyline(this.toScreen(data.secondaryRiver));
     }
   }
 

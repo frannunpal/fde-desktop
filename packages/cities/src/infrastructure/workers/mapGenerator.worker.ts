@@ -44,6 +44,8 @@ function serializeResult(
       coastline: serializePaths([result.map2D.coastline]),
       seaPolygon: serializePaths([result.map2D.seaPolygon]),
       riverPolygon: serializePaths([result.map2D.riverPolygon]),
+      coastlineRoads: serializePaths(result.map2D.coastlineRoads),
+      secondaryRiver: serializePaths([result.map2D.secondaryRiver]),
       parks: serializePaths(result.map2D.parks),
     },
     buildings: result.buildings.map(b => ({

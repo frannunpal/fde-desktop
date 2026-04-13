@@ -24,3 +24,5 @@ export { PolygonFinder } from './PolygonFinder';
 export type { PolygonParams } from './PolygonFinder';
 export { WaterGenerator } from './WaterGenerator';
 export type { WaterParams, NoiseStreamlineParams } from './WaterGenerator';
+export { ParkGenerator, DEFAULT_PARK_CONFIG } from './ParkGenerator';
+export type { ParkConfig } from './ParkGenerator';

@@ -21,9 +21,11 @@ import {
   StreamlineGenerator,
   Graph,
   PolygonFinder,
+  ParkGenerator,
   type WaterParams,
   type StreamlineParams,
   type PolygonParams,
+  type ParkConfig,
 } from '../../domain/geometry';
 import { DRAW_INFLATE_AMOUNT } from '../../domain/constants';
 import { createBuilding } from '../../domain/entities';
@@ -155,6 +157,12 @@ export class MapGenerationService implements IMapGenerator {
     // Phase: River
     progress('river', 0.25);
 
+    // Create river if enabled (default: true for coastal cities, false for landlocked)
+    const shouldCreateRiver = params.river?.enabled ?? (params.coastline?.enabled !== false);
+    if (shouldCreateRiver) {
+      waterGen.createRiver();
+    }
+
     // Phase: Main roads
     progress('main-roads', 0.4);
 
@@ -191,6 +199,53 @@ export class MapGenerationService implements IMapGenerator {
 
     await yieldToMain();
 
+    // Define building params early (used for parks and buildings)
+    const buildingParams: PolygonParams = { ...DEFAULT_BUILDING_PARAMS, ...params.buildings };
+
+    // Prepare park generator
+    const parkConfig: ParkConfig = {
+      enabled: params.parks?.enabled ?? true,
+      numBigParks: params.parks?.numBigParks ?? 3,
+      numSmallParks: params.parks?.numSmallParks ?? 0,
+      clusterBigParks: params.parks?.clusterBigParks ?? false,
+      minParkArea: params.parks?.minParkArea ?? 50,
+    };
+
+    const parkGenerator = new ParkGenerator(
+      this.tensorField,
+      rng.next.bind(rng),
+      parkConfig,
+    );
+
+    // Phase: Big Parks (before minor roads)
+    // Generate parks from main+major road polygons
+    if (parkConfig.enabled && parkConfig.numBigParks > 0) {
+      progress('big-parks' as GenerationPhase, 0.55);
+
+      // Get early polygons from main + major roads for big parks
+      const earlyStreamlines = [
+        ...mainRoads.allStreamlinesSimple,
+        ...majorRoads.allStreamlinesSimple,
+      ];
+      const earlyGraph = new Graph(earlyStreamlines, DEFAULT_STREAMLINE_PARAMS.dstep, false);
+
+      const earlyPolygonFinder = new PolygonFinder(
+        earlyGraph.nodes,
+        { ...buildingParams, minArea: parkConfig.minParkArea },
+        this.tensorField,
+        rng.next.bind(rng),
+      );
+      earlyPolygonFinder.findPolygons();
+
+      parkGenerator.generateBigParks(
+        earlyPolygonFinder.polygons,
+        waterGen.seaPolygon,
+        waterGen.riverPolygon,
+      );
+
+      await yieldToMain();
+    }
+
     // Phase: Minor roads
     progress('minor-roads', 0.6);
 
@@ -203,11 +258,6 @@ export class MapGenerationService implements IMapGenerator {
       minorParams,
       rng.next.bind(rng), // Pass PRNG for determinism
     );
-
-    await mainRoads.createAllStreamlines();
-
-    majorRoads.addExistingStreamlines(mainRoads);
-    await majorRoads.createAllStreamlines();
 
     minorRoads.addExistingStreamlines(mainRoads);
     minorRoads.addExistingStreamlines(majorRoads);
@@ -224,9 +274,31 @@ export class MapGenerationService implements IMapGenerator {
     progress('intersections', 0.65);
     const graph = new Graph(allStreamlines, DEFAULT_STREAMLINE_PARAMS.dstep, true);
 
+    // Phase: Small Parks (after minor roads, before blocks)
+    if (parkConfig.enabled && parkConfig.numSmallParks > 0) {
+      progress('small-parks' as GenerationPhase, 0.68);
+
+      // Get polygons from all roads for small parks
+      const parkGraph = new Graph(allStreamlines, DEFAULT_STREAMLINE_PARAMS.dstep, false);
+      const parkPolygonFinder = new PolygonFinder(
+        parkGraph.nodes,
+        { ...buildingParams, minArea: parkConfig.minParkArea / 4 }, // Smaller min area for small parks
+        this.tensorField,
+        rng.next.bind(rng),
+      );
+      parkPolygonFinder.findPolygons();
+
+      parkGenerator.generateSmallParks(
+        parkPolygonFinder.polygons,
+        waterGen.seaPolygon,
+        waterGen.riverPolygon,
+      );
+
+      await yieldToMain();
+    }
+
     // Phase: Blocks
     progress('blocks', 0.7);
-    const buildingParams = { ...DEFAULT_BUILDING_PARAMS, ...params.buildings };
     const polygonFinder = new PolygonFinder(
       graph.nodes,
       buildingParams,
@@ -283,7 +355,9 @@ export class MapGenerationService implements IMapGenerator {
         coastline: waterGen.coastline,
         seaPolygon: waterGen.seaPolygon,
         riverPolygon: waterGen.riverPolygon,
-        parks: [],
+        coastlineRoads: waterGen.allStreamlinesSimple,
+        secondaryRiver: waterGen.riverSecondaryRoad,
+        parks: parkGenerator.parks,
       },
       buildings,
     };
