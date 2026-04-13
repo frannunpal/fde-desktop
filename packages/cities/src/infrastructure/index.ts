@@ -3,3 +3,4 @@
  */
 
 export * from './adapters';
+export * from './stores';

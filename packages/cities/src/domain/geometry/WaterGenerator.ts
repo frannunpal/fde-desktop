@@ -57,8 +57,9 @@ export class WaterGenerator extends StreamlineGenerator {
     worldDimensions: Vector2,
     protected override params: WaterParams,
     private tensorField: TensorField,
+    random?: () => number,
   ) {
-    super(integrator, origin, worldDimensions, params);
+    super(integrator, origin, worldDimensions, params, random);
   }
 
   get coastline(): Vector2[] {
@@ -93,7 +94,7 @@ export class WaterGenerator extends StreamlineGenerator {
     }
 
     for (let i = 0; i < this.TRIES; i++) {
-      major = Math.random() < 0.5;
+      major = this.random() < 0.5;
       seed = this.getSeed(major);
       if (!seed) continue;
 
@@ -107,10 +108,26 @@ export class WaterGenerator extends StreamlineGenerator {
 
     this.tensorField.disableGlobalNoise();
 
+    // Guard: only proceed if we have valid coastline
+    if (coastStreamline.length < 2) {
+      this._coastline = [];
+      this._seaPolygon = [];
+      return;
+    }
+
     this._coastline = coastStreamline;
 
     // Simplify and create sea polygon
     const road = this.simplifyStreamline(coastStreamline);
+
+    // Guard: simplified road must have at least 2 points
+    if (road.length < 2) {
+      this._seaPolygon = [];
+      this.allStreamlinesSimple.push(road);
+      this.tensorField.sea = [];
+      return;
+    }
+
     this._seaPolygon = this.getSeaPolygon(road);
     this.allStreamlinesSimple.push(road);
     this.tensorField.sea = this._seaPolygon;
@@ -251,7 +268,8 @@ export class WaterGenerator extends StreamlineGenerator {
    * Extend streamline beyond edges
    */
   private extendStreamline(streamline: Vector2[]): Vector2[] {
-    if (streamline.length < 2) return streamline;
+    // Guard: need at least 2 points to extend
+    if (streamline.length < 2) return [];
 
     // Extend start
     streamline.unshift(

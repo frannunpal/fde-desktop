@@ -6,13 +6,13 @@ Cómo usar la librería desde React: desde el caso más simple hasta el control 
 
 ## Niveles de uso
 
-| Nivel | Qué importas | Cuándo usarlo |
-|---|---|---|
-| **Plug & play** | `registerCitiesApp()` | Quieres la app en el desktop sin pensar |
-| **App con seed** | `registerCitiesApp()` + `useOpenApp()` | Abres la app pasando un nombre de ciudad |
-| **Componentes sueltos** | `CityMap`, `BuildingViewer`, `BuildingTooltip` | Embedes el visor en tu propia UI |
-| **Generación directa** | `CityGenerator`, `AttributeRegistry` | Generas datos sin UI, o con tu propia UI |
-| **Control total** | `RuleEngine`, `Grammar`, `CGAShapeGenerator` | Gramática personalizada, reglas propias |
+| Nivel                   | Qué importas                                  | Cuándo usarlo                            |
+| ----------------------- | --------------------------------------------- | ---------------------------------------- |
+| **Plug & play**         | `registerCitiesApp()`                         | Quieres la app en el desktop sin pensar  |
+| **App con seed**        | `registerCitiesApp()` + `useOpenApp()`        | Abres la app pasando un nombre de ciudad |
+| **Componentes sueltos** | `MapCanvas`, `MapCanvas3D`, `DebugCanvas`     | Embedes el visor en tu propia UI         |
+| **Generación directa**  | `MapGenerationService`                        | Generas datos sin UI                     |
+| **Control total**       | `TensorField`, `Streamlines`, `PolygonFinder` | Algoritmo personalizado                  |
 
 ---
 
@@ -25,7 +25,7 @@ La forma más rápida. La app aparece en el launcher del desktop.
 import { FdeDesktop } from '@fde-desktop/fde-core';
 import { registerCitiesApp } from '@fde-desktop/cities';
 
-registerCitiesApp();  // una sola vez, fuera del componente
+registerCitiesApp(); // una sola vez, fuera del componente
 
 export function App() {
   return <FdeDesktop />;
@@ -55,115 +55,107 @@ function MyButton() {
 }
 ```
 
-Mismo nombre → misma ciudad siempre. Funciona con cualquier string o número.
+Mismo nombre → misma ciudad siempre. Funciona con cualquier string.
 
 ---
 
 ## Nivel 3 — Opciones de registro
 
-`registerCitiesApp` acepta opciones para personalizar cómo aparece en el desktop:
+`registerCitiesApp` acepta opciones:
 
 ```tsx
 registerCitiesApp({
-  appId: 'cities',           // ID para useOpenApp — default: 'cities'
-  appName: 'City Explorer',  // nombre en el launcher — default: 'Cities'
-  fcIcon: 'FcGlobe',         // icono — default: 'FcGlobe'
+  appId: 'cities', // ID para useOpenApp — default: 'cities'
+  appName: 'City Explorer', // nombre en el launcher — default: 'Cities'
+  fcIcon: 'FcGlobe', // icono — default: 'FcGlobe'
   defaultWidth: 1100,
   defaultHeight: 700,
 });
 ```
 
-Para registrar varias instancias con distintas ciudades por defecto:
+Para registrar varias instancias:
 
 ```tsx
 registerCitiesApp({ appId: 'cities-madrid', appName: 'Madrid' });
-registerCitiesApp({ appId: 'cities-tokyo',  appName: 'Tokyo' });
-
-// Abrir directamente:
-openApp('cities-madrid', { contentData: { seed: 'Madrid' } });
+registerCitiesApp({ appId: 'cities-tokyo', appName: 'Tokyo' });
 ```
 
 ---
 
 ## Nivel 4 — Componentes sueltos
 
-Si quieres integrar el visor en tu propia app sin usar `CitiesApp`, importa los componentes directamente.
+Si quieres integrar el visor en tu propia app sin usar `CitiesApp`:
 
-### `CityMap`
-
-Canvas 2D con todos los footprints de una ciudad. Hover y click.
+### MapCanvas (2D)
 
 ```tsx
-import { CityMap, CityGenerator, CityEventEmitter, AttributeRegistry, PREDEFINED_SCHEMAS } from '@fde-desktop/cities';
+import { MapCanvas } from '@fde-desktop/cities';
 
-function MyCityView() {
-  const [city, setCity] = useState(null);
-  const [selected, setSelected] = useState(null);
-
-  useEffect(() => {
-    const generator = new CityGenerator(
-      new AttributeRegistry(PREDEFINED_SCHEMAS),
-      new CityEventEmitter(),
-    );
-    const result = generator.generate({
-      seed: 'Barcelona',
-      lots: [
-        { x: 0,  z: 0,  width: 20, depth: 30 },
-        { x: 25, z: 0,  width: 15, depth: 20 },
-        { x: 0,  z: 35, width: 30, depth: 25 },
-      ],
-    });
-    setCity(result);
-  }, []);
-
-  if (!city) return <div>Generando...</div>;
-
+function My2DView() {
   return (
-    <CityMap
-      buildings={city.buildings}
-      width={800}
-      height={600}
-      onBuildingHover={b => console.log('hover', b?.id)}
-      onBuildingClick={setSelected}
-    />
-  );
-}
-```
-
-### `BuildingViewer`
-
-Muestra un edificio en 2D (siempre) o 3D (si `three` está disponible como peer dep).
-
-```tsx
-import { BuildingViewer } from '@fde-desktop/cities';
-
-function MyBuildingPanel({ building, mesh }) {
-  return (
-    <div style={{ width: 400, height: 400 }}>
-      <BuildingViewer
-        building={building}
-        mesh={mesh}              // opcional — si no se pasa, usa siempre 2D
-        onHover={b => console.log(b?.id)}
-        onClick={b => console.log('clicked', b.id)}
+    <div style={{ width: 800, height: 600 }}>
+      <MapCanvas
+        mapData={mapData}
+        buildings={buildings}
+        domainController={domainController}
+        colourScheme={colourScheme}
+        onBuildingClick={id => console.log('clicked', id)}
+        onBuildingHover={id => console.log('hover', id)}
       />
     </div>
   );
 }
 ```
 
-`BuildingViewer` detecta automáticamente si `three` está disponible. Si no, usa `BuildingViewer2D`. No hay nada que configurar.
-
-### `BuildingTooltip`
-
-Muestra la geometría y los metadatos de un edificio.
+### MapCanvas3D (3D)
 
 ```tsx
-import { BuildingTooltip, AttributeRegistry, PREDEFINED_SCHEMAS } from '@fde-desktop/cities';
+import { MapCanvas3D, BuildingMeshBuilder } from '@fde-desktop/cities';
 
-const registry = new AttributeRegistry(PREDEFINED_SCHEMAS);
+function My3DView() {
+  const meshBuilder = useMemo(() => new BuildingMeshBuilder(), []);
 
-function MyTooltip({ building }) {
-  return <BuildingTooltip building={building} registry={registry} />;
+  return (
+    <div style={{ width: 800, height: 600 }}>
+      <MapCanvas3D
+        buildings={buildings}
+        meshBuilder={meshBuilder}
+        onBuildingClick={id => console.log('clicked', id)}
+      />
+    </div>
+  );
+}
+```
+
+### DebugCanvas (Debug)
+
+```tsx
+import { DebugCanvas, DomainController, CanvasWrapper } from '@fde-desktop/cities';
+
+function MyDebugView() {
+  const domainController = useMemo(() => new DomainController({ width: 800, height: 600 }), []);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasWrapper = useMemo(
+    () => (canvasRef.current ? new CanvasWrapper(canvasRef.current, 800, 600) : null),
+    [],
+  );
+
+  return (
+    <div style={{ width: 800, height: 600 }}>
+      <canvas ref={canvasRef} />
+      <DebugCanvas
+        domainController={domainController}
+        canvasWrapper={canvasWrapper}
+        tensorField={tensorField}
+        options={{
+          showTensors: true,
+          showCenters: true,
+          showGridLines: false,
+          tensorSpacing: 50,
+        }}
+      />
+    </div>
+  );
 }
 ```
 
@@ -171,41 +163,53 @@ function MyTooltip({ building }) {
 
 ## Nivel 5 — Generación directa
 
-Sin UI. Genera datos de ciudad y úsalos como quieras.
+Sin UI. Genera datos de ciudad:
 
 ```tsx
-import {
-  CityGenerator, CityEventEmitter,
-  AttributeRegistry, PREDEFINED_SCHEMAS,
-  LoDLevel,
-} from '@fde-desktop/cities';
+import { MapGenerationService, GenerationParams } from '@fde-desktop/cities';
 
-// Fuera del componente — el generator es stateless respecto a React
-const registry = new AttributeRegistry(PREDEFINED_SCHEMAS);
-const events = new CityEventEmitter();
-const generator = new CityGenerator(registry, events);
+function useCityData(seed: string) {
+  const [data, setData] = useState<{ mapData: any; buildings: any[] } | null>(null);
+  const [progress, setProgress] = useState<{ phase: string; pct: number } | null>(null);
 
-function useCityData(cityName: string, lod = LoDLevel.MEDIUM) {
-  return useMemo(() => {
-    return generator.generate({
-      seed: cityName,
-      lod,
-      lots: [
-        { x: 0,  z: 0,  width: 20, depth: 30, styleProfileId: 'suburban' },
-        { x: 25, z: 0,  width: 25, depth: 25, styleProfileId: 'downtown' },
-      ],
-    });
-  }, [cityName, lod]);
+  useEffect(() => {
+    const service = new MapGenerationService();
+
+    const generate = async () => {
+      const params: GenerationParams = {
+        seed,
+        width: 800,
+        height: 600,
+      };
+
+      const result = await service.generate(params, (phase, pct) => {
+        setProgress({ phase, pct });
+      });
+
+      setData(result);
+    };
+
+    generate();
+  }, [seed]);
+
+  return { data, progress };
 }
 
-function CityStats({ cityName }: { cityName: string }) {
-  const city = useCityData(cityName);
+function CityStats({ seed }: { seed: string }) {
+  const { data, progress } = useCityData(seed);
+
+  if (!data)
+    return (
+      <div>
+        Generando... {progress?.phase} ({Math.round(progress?.pct * 100)}%)
+      </div>
+    );
 
   return (
     <ul>
-      {city.buildings.map(b => (
+      {data.buildings.map(b => (
         <li key={b.id}>
-          {b.type} — {b.geometry.stories} plantas — {b.metadata.residents as number} residentes
+          {b.id} — altura: {b.height}m — tejado: {b.roofType}
         </li>
       ))}
     </ul>
@@ -213,194 +217,197 @@ function CityStats({ cityName }: { cityName: string }) {
 }
 ```
 
-**Nota:** `generator.generate` es síncrono y determinista. Misma `cityName` → mismo resultado siempre. Puedes llamarlo directamente en `useMemo` sin preocuparte por efectos secundarios.
+**Nota:** La generación es asíncrona con callbacks de progreso. Misma seed → mismo resultado siempre.
 
 ---
 
-## Nivel 6 — Atributos personalizados
+## Nivel 6 — hook useMapGeneration
 
-Añade tus propios atributos a los edificios. Útil para datos de dominio específicos de tu app.
-
-```tsx
-import {
-  AttributeRegistry, AttributeGenerators,
-  PREDEFINED_SCHEMAS,
-} from '@fde-desktop/cities';
-
-// Define tu schema
-const CUSTOM_SCHEMAS = [
-  ...PREDEFINED_SCHEMAS,
-  {
-    id: 'securityLevel',
-    type: 'number' as const,
-    displayName: 'Security Level',
-    category: 'custom' as const,
-    generator: AttributeGenerators.numberRange(1, 5),
-  },
-  {
-    id: 'hasParking',
-    type: 'boolean' as const,
-    displayName: 'Has Parking',
-    category: 'custom' as const,
-    generator: AttributeGenerators.boolean(0.6),
-  },
-  {
-    id: 'buildingCode',
-    type: 'string' as const,
-    displayName: 'Building Code',
-    category: 'technical' as const,
-    generator: AttributeGenerators.fromList(['A1', 'A2', 'B1', 'B2', 'C1']),
-  },
-];
-
-// Inyecta el registry en el generator
-const registry = new AttributeRegistry(CUSTOM_SCHEMAS);
-const generator = new CityGenerator(registry, new CityEventEmitter());
-
-const city = generator.generate({ seed: 'Madrid', lots: [...] });
-
-// Acceder a los atributos:
-city.buildings.forEach(b => {
-  console.log(b.metadata.securityLevel);  // 1–5, determinista
-  console.log(b.metadata.hasParking);     // boolean
-  console.log(b.metadata.buildingCode);   // 'A1' | 'A2' | ...
-});
-```
-
-**Por qué es determinista:** El generador de cada atributo recibe la seed compuesta `"Madrid-{buildingId}-securityLevel"`. Misma ciudad, mismo edificio, mismo atributo → mismo valor siempre, aunque añadas más atributos o cambies el orden.
-
----
-
-## Nivel 7 — Escuchar eventos de generación
-
-Útil para mostrar progreso o reaccionar a cada edificio según se genera.
+Para integración completa con estado:
 
 ```tsx
-import { CityEventEmitter, CityGenerator, AttributeRegistry, PREDEFINED_SCHEMAS } from '@fde-desktop/cities';
+import { useMapGeneration } from '@fde-desktop/cities';
 
-function useCityWithProgress(seed: string) {
-  const [buildings, setBuildings] = useState([]);
-  const [progress, setProgress] = useState(0);
+function CityApp() {
+  const { status, generate, cancel } = useMapGeneration();
 
   useEffect(() => {
-    const events = new CityEventEmitter();
-    const registry = new AttributeRegistry(PREDEFINED_SCHEMAS);
-    const generator = new CityGenerator(registry, events);
-    const lots = [...]; // define tus lotes
+    generate({ seed: 'default-city', width: 800, height: 600 });
+  }, []);
 
-    // Suscribirse antes de generar
-    const unsubBuilding = events.on('building:generated', building => {
-      setBuildings(prev => [...prev, building]);
-      setProgress(prev => prev + (1 / lots.length));
-    });
+  if (status.state === 'generating') {
+    return (
+      <div>
+        <p>Generando: {status.phase}</p>
+        <progress value={status.pct} max={1} />
+      </div>
+    );
+  }
 
-    const unsubComplete = events.on('city:generation-complete', ({ buildings }) => {
-      setBuildings(buildings);
-      setProgress(1);
-    });
+  if (status.state === 'done') {
+    return <MapCanvas mapData={status.mapData} buildings={status.buildings} />;
+  }
 
-    generator.generate({ seed, lots });
-
-    return () => {
-      unsubBuilding();
-      unsubComplete();
-    };
-  }, [seed]);
-
-  return { buildings, progress };
+  return null;
 }
 ```
 
 ---
 
-## Nivel 8 — LoD dinámico con cámara 3D
+## Nivel 7 — Personalizar atributos
 
-Para escenas Three.js donde el LoD cambia según la distancia.
+Los atributos se generan automáticamente basándose en el perfil regional:
 
 ```tsx
-import { useLoD, BuildingViewer, LoDLevel } from '@fde-desktop/cities';
-import { useThree } from '@react-three/fiber';
+import { AttributeGenerator, PREDEFINED_SCHEMAS } from '@fde-desktop/cities';
 
-function AdaptiveBuilding({ building, mesh, position }) {
-  const { camera } = useThree();
-  const [camPos, setCamPos] = useState({ x: 0, y: 0, z: 0 });
+const generator = new AttributeGenerator();
 
-  useFrame(() => {
-    setCamPos({ x: camera.position.x, y: camera.position.y, z: camera.position.z });
-  });
+// Generar atributos para un edificio
+const attrs = generator.generateAttributes({
+  buildingId: 'building-123',
+  cityName: 'Madrid',
+  neighborhoodId: 'downtown',
+  profile: {
+    subnet: '172.16.x.x',
+    heightRange: [30, 100],
+    roofWeights: { flat: 0.85, gabled: 0.1, hipped: 0.05 },
+  },
+});
 
-  const lod = useLoD(camPos, position);
+console.log(attrs.residents); // 1-500
+console.log(attrs.ipAddress); // 172.16.x.x (coherente con subnet)
+console.log(attrs.securityLevel); // low | medium | high | critical
+```
 
-  // En producción: regenerar mesh al cambiar lod, o tener meshes pre-computados por nivel
-  return <BuildingViewer building={building} mesh={mesh} />;
+---
+
+## Nivel 8 — Zustand Store
+
+Usa el store para persistencia y estado compartido:
+
+```tsx
+import { useCitiesStore } from '@fde-desktop/cities';
+
+function Controls() {
+  const { seed, viewMode, setSeed, setViewMode } = useCitiesStore();
+
+  return (
+    <div>
+      <input value={seed} onChange={e => setSeed(e.target.value)} placeholder="City seed" />
+      <select value={viewMode} onChange={e => setViewMode(e.target.value as any)}>
+        <option value="2d">2D</option>
+        <option value="3d">3D</option>
+        <option value="debug">Debug</option>
+      </select>
+    </div>
+  );
 }
 ```
+
+**Persisted:** `seed`, `viewMode`, `colorSchemeId`, debug toggles se guardan en localStorage.
+
+---
+
+## View Modes
+
+Cities soporta 3 modos de vista:
+
+| Modo    | Componente    | Descripción                          |
+| ------- | ------------- | ------------------------------------ |
+| `2d`    | `MapCanvas`   | Canvas 2D con pseudo-3D en zoom alto |
+| `3d`    | `MapCanvas3D` | Three.js con OrbitControls           |
+| `debug` | `DebugCanvas` | Visualización de tensor field        |
 
 ---
 
 ## Patrones a evitar
 
-**No instanciar `CityGenerator` dentro del render:**
+**No crear MapGenerationService en cada render:**
 
 ```tsx
 // ❌ Mal — nueva instancia en cada render
 function Bad() {
-  const city = new CityGenerator(...).generate({ seed: 'Madrid', lots: [...] });
+  const service = new MapGenerationService();
+  service.generate(...);
 }
 
-// ✅ Bien — instancia estable, resultado memoizado
-const generator = new CityGenerator(registry, events);
+// ✅ Bien — instancia estable
+const service = useMemo(() => new MapGenerationService(), []);
 
 function Good() {
-  const city = useMemo(() => generator.generate({ seed: 'Madrid', lots: [...] }), []);
+  service.generate(...);
 }
 ```
 
-**No llamar `registerCitiesApp` dentro de un componente:**
+**No usar seed vacía:**
 
 ```tsx
-// ❌ Mal — se re-registra en cada render
-function Bad() {
-  registerCitiesApp();  // dentro del componente
-  return <FdeDesktop />;
-}
+// ❌ Mal — resultados inconsistentes
+generate({ seed: '', width: 800, height: 600 });
 
-// ✅ Bien — fuera del componente, una sola vez
-registerCitiesApp();
-
-function Good() {
-  return <FdeDesktop />;
-}
-```
-
-**No compartir `CityEventEmitter` entre generaciones distintas:**
-
-```tsx
-// ❌ Mal — listeners de la generación anterior se acumulan
-const events = new CityEventEmitter();
-events.on('building:generated', cb1);
-events.on('building:generated', cb2);  // ahora hay dos listeners
-
-// ✅ Bien — nueva instancia por generación, o limpiar antes
-const events = new CityEventEmitter();
-const unsub = events.on('building:generated', cb);
-generator.generate(...);
-unsub();  // limpiar después
+// ✅ Bien
+generate({ seed: 'my-city', width: 800, height: 600 });
 ```
 
 ---
 
-## Árbol de dependencias entre paquetes
+## Tipos exportados
+
+```typescript
+// Géneros
+export { MapGenerationService } from './application/services/MapGenerationService';
+export { SeededRandom } from './application/services/SeededRandom';
+export { AttributeGenerator } from './application/services/AttributeGenerator';
+export { PREDEFINED_SCHEMAS } from './application/services/AttributeGenerator';
+
+// Componentes
+export { MapCanvas } from './presentation/components/MapCanvas';
+export { MapCanvas3D } from './presentation/components/MapCanvas3D';
+export { DebugCanvas } from './presentation/components/DebugCanvas';
+export { InfoSidebar } from './presentation/components/InfoSidebar';
+export { ProgressOverlay } from './presentation/components/ProgressOverlay';
+
+// Hooks
+export { useMapGeneration } from './presentation/hooks/useMapGeneration';
+
+// Stores
+export { useCitiesStore } from './infrastructure/stores/citiesStore';
+
+// Adapters
+export { DomainController } from './infrastructure/adapters/DomainController';
+export { CanvasWrapper } from './infrastructure/adapters/CanvasWrapper';
+export { CanvasRenderer } from './infrastructure/adapters/CanvasRenderer';
+export { DebugRenderer } from './infrastructure/adapters/DebugRenderer';
+export { BuildingMeshBuilder } from './infrastructure/adapters/BuildingMeshBuilder';
+
+// Types
+export type {
+  GenerationParams,
+  GenerationResult,
+  GenerationPhase,
+  Building,
+  BuildingAttributes,
+  RoofType,
+  ColourScheme,
+  RegionalProfile,
+  NeighborhoodStyle,
+} from './domain/entities';
+```
+
+---
+
+## Dependencias peer
 
 ```
-Tu proyecto
-├── @fde-desktop/fde-core    (peer)
-└── @fde-desktop/cities      (dep)
-    ├── @fde-desktop/fde-core  (peer — misma instancia que la tuya)
-    ├── react                  (peer)
-    ├── three                  (peer, optional)
-    ├── @react-three/fiber     (peer, optional)
-    └── @react-three/drei      (peer, optional)
+@fde-desktop/cities
+├── react, react-dom           (peer)
+├── zustand                    (peer)
+├── @mantine/core              (peer)
+├── @fde-desktop/fde-core     (peer)
+├── three                      (peer)
+├── @react-three/fiber        (peer, opcional)
+└── @react-three/drei          (peer, opcional)
 ```
 
-`@fde-desktop/fde-core` es peer en cities para garantizar una única instancia del registry en memoria. Si fuera dependency directa, `registerCitiesApp()` escribiría en un registry distinto al que `<FdeDesktop />` lee, y la app no aparecería.
+Three.js es peer dependency. Si no está disponible, la vista 3D no funcionará pero la 2D sí.

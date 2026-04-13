@@ -2,7 +2,7 @@
  * BuildingMeshBuilder Tests
  */
 
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
 import { BuildingMeshBuilder } from './BuildingMeshBuilder';
 
@@ -29,11 +29,7 @@ describe('BuildingMeshBuilder', () => {
     });
 
     it('should create valid geometry from triangular footprint', () => {
-      const footprint = [
-        new Vector2(0, 0),
-        new Vector2(10, 0),
-        new Vector2(5, 10),
-      ];
+      const footprint = [new Vector2(0, 0), new Vector2(10, 0), new Vector2(5, 10)];
 
       const geometry = builder.buildWalls(footprint, 15);
 
@@ -45,7 +41,7 @@ describe('BuildingMeshBuilder', () => {
       const invalidFootprint = [new Vector2(0, 0), new Vector2(10, 0)];
 
       expect(() => builder.buildWalls(invalidFootprint, 10)).toThrow(
-        'Footprint must have at least 3 points'
+        'Footprint must have at least 3 points',
       );
     });
 

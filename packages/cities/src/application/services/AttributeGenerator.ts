@@ -7,8 +7,9 @@
  * @see ACTION_PLAN.md - Fase 6
  */
 
-import type { SecurityLevel, NeighborhoodStyle } from '../../domain/entities/Building';
-import type { RegionalProfile, REGIONAL_PROFILES } from '../../domain/entities/RegionalProfile';
+import type { NeighborhoodStyle } from '../../domain/entities/Building';
+import type { RegionalProfile } from '../../domain/entities/RegionalProfile';
+import { REGIONAL_PROFILES } from '../../domain/entities/RegionalProfile';
 import { SeededRandom } from './SeededRandom';
 
 /**
@@ -39,8 +40,11 @@ export const PREDEFINED_SCHEMAS: AttributeSchema[] = [
 export class AttributeGenerator {
   constructor(
     private schemas: AttributeSchema[],
-    private profiles: Record<NeighborhoodStyle, RegionalProfile>,
-  ) {}
+    profiles: Record<NeighborhoodStyle, RegionalProfile>,
+  ) {
+    // profiles are used by generateCoherentIp implicitly through the profile parameter
+    void profiles;
+  }
 
   /**
    * Generate all attributes for a building
@@ -134,7 +138,7 @@ export class AttributeGenerator {
 export class AttributeRegistry {
   private generator: AttributeGenerator;
 
-  constructor(schemas: AttributeSchema[] = PREDEFINED_SCHEMES, profiles = REGIONAL_PROFILES) {
+  constructor(schemas: AttributeSchema[] = PREDEFINED_SCHEMAS, profiles = REGIONAL_PROFILES) {
     this.generator = new AttributeGenerator(schemas, profiles);
   }
 
@@ -150,7 +154,3 @@ export class AttributeRegistry {
     return this.generator.generateAttributes(buildingId, cityName, neighborhoodId, profile);
   }
 }
-
-// Import REGIONAL_PROFILES for default
-import { REGIONAL_PROFILES } from '../../domain/entities/RegionalProfile';
-import type { RegionalProfile as RegionalProfileType } from '../../domain/entities/RegionalProfile';

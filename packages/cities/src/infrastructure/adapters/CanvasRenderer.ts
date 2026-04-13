@@ -11,9 +11,9 @@
  * 3. Coastline (wide stroke)
  * 4. Parks fill
  * 5. River
- * 6. Road outlines (wide strokes)
- * 7. Road inlines (actual colors)
- * 8. Buildings (when zoom >= 2)
+ * 6. Road outlines (wide strokes, scaled by zoom)
+ * 7. Road inlines (actual colors, scaled by zoom)
+ * 8. Buildings
  * 9. Building sides (pseudo-3D, when zoom >= 2.5)
  *
  * @see MapGenerator/src/ts/ui/style.ts (DefaultStyle)
@@ -22,8 +22,8 @@
 import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
-import { ColourScheme, Building, applyDefaults } from '@/domain/entities';
-import { GeneratedMapData } from '@/application/interfaces/IMapGenerator';
+import { ColourScheme, Building, applyDefaults } from '../../domain/entities';
+import type { GeneratedMapData } from '../../application/interfaces/IMapGenerator';
 
 /**
  * Renderer for 2D map visualization with optional pseudo-3D buildings.
@@ -41,7 +41,7 @@ export class CanvasRenderer {
   constructor(
     private readonly controller: DomainController,
     private readonly canvas: CanvasWrapper,
-    colourScheme: ColourScheme
+    colourScheme: ColourScheme,
   ) {
     // Apply default cascade to ensure all colors are defined
     this.scheme = applyDefaults(colourScheme);
@@ -58,7 +58,21 @@ export class CanvasRenderer {
    * @param buildings - Array of building entities
    */
   draw(data: GeneratedMapData, buildings: Building[]): void {
+    // Guard: check if we have any data to render
+    const hasRoads =
+      data.roads &&
+      (data.roads.main.length > 0 || data.roads.major.length > 0 || data.roads.minor.length > 0);
+    const hasOtherData =
+      data.seaPolygon.length > 0 ||
+      data.coastline.length > 0 ||
+      data.riverPolygon.length > 0 ||
+      data.parks.length > 0;
+    if (!hasRoads && !hasOtherData && buildings.length === 0) {
+      return;
+    }
+
     const scheme = this.scheme;
+    const zoom = this.controller.zoom;
 
     // 1. Clear background
     this.canvas.clearCanvas();
@@ -69,20 +83,23 @@ export class CanvasRenderer {
     if (data.seaPolygon.length > 0) {
       const seaScreen = this.toScreen(data.seaPolygon);
       this.canvas.setFillStyle(scheme.seaColour);
+      this.canvas.setStrokeStyle(scheme.seaColour);
+      this.canvas.setLineWidth(0.1);
       this.canvas.drawPolygon(seaScreen);
     }
 
-    // 3. Coastline (wide stroke for visual appeal)
+    // 3. Coastline (wide stroke - same color as background for "beach" effect)
     if (data.coastline.length > 0) {
       const coastScreen = this.toScreen(data.coastline);
-      this.canvas.setStrokeStyle(scheme.seaColour);
-      this.canvas.setLineWidth(30);
+      this.canvas.setStrokeStyle(scheme.bgColour);
+      this.canvas.setLineWidth(30 * zoom);
       this.canvas.drawPolyline(coastScreen);
     }
 
     // 4. Parks
     if (scheme.grassColour && data.parks.length > 0) {
       this.canvas.setFillStyle(scheme.grassColour);
+      this.canvas.setLineWidth(1);
       for (const park of data.parks) {
         if (park.length >= 3) {
           this.canvas.drawPolygon(this.toScreen(park));
@@ -93,19 +110,19 @@ export class CanvasRenderer {
     // 5. River
     if (data.riverPolygon.length > 0) {
       this.canvas.setFillStyle(scheme.seaColour);
+      this.canvas.setStrokeStyle(scheme.seaColour);
+      this.canvas.setLineWidth(1);
       this.canvas.drawPolygon(this.toScreen(data.riverPolygon));
     }
 
-    // 6. Road outlines (wider strokes for contrast)
-    this.drawRoadOutlines(data);
+    // 6. Road outlines (wider strokes for contrast, scaled by zoom)
+    this.drawRoadOutlines(data, zoom);
 
-    // 7. Road inlines (actual colors)
-    this.drawRoadInlines(data);
+    // 7. Road inlines (actual road colors, scaled by zoom)
+    this.drawRoadInlines(data, zoom);
 
-    // 8. Buildings (when zoom >= 2)
-    if (this.controller.zoom >= 2) {
-      this.drawBuildings(buildings);
-    }
+    // 8. Buildings (always visible)
+    this.drawBuildings(buildings, zoom);
 
     // 9. Frame overlay (optional)
     if (scheme.frameColour) {
@@ -119,13 +136,16 @@ export class CanvasRenderer {
 
   /**
    * Draw road outlines (wider strokes for visual contrast).
+   * Widths are scaled by zoom level.
    */
-  private drawRoadOutlines(data: GeneratedMapData): void {
-    // Main roads outline
-    if (this.scheme.mainRoadOutline) {
-      this.canvas.setStrokeStyle(this.scheme.mainRoadOutline);
-      this.canvas.setLineWidth((this.scheme.mainWidth ?? 5) + this.scheme.outlineSize);
-      for (const road of data.roads.main) {
+  private drawRoadOutlines(data: GeneratedMapData, zoom: number): void {
+    const outlineSize = this.scheme.outlineSize ?? 1;
+
+    // Minor roads outline
+    if (this.scheme.minorRoadOutline) {
+      this.canvas.setStrokeStyle(this.scheme.minorRoadOutline);
+      this.canvas.setLineWidth((outlineSize + (this.scheme.minorWidth ?? 2)) * zoom);
+      for (const road of data.roads.minor) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
     }
@@ -133,17 +153,17 @@ export class CanvasRenderer {
     // Major roads outline
     if (this.scheme.majorRoadOutline) {
       this.canvas.setStrokeStyle(this.scheme.majorRoadOutline);
-      this.canvas.setLineWidth((this.scheme.majorWidth ?? 4) + this.scheme.outlineSize);
+      this.canvas.setLineWidth((outlineSize + (this.scheme.majorWidth ?? 4)) * zoom);
       for (const road of data.roads.major) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
     }
 
-    // Minor roads outline
-    if (this.scheme.minorRoadOutline) {
-      this.canvas.setStrokeStyle(this.scheme.minorRoadOutline);
-      this.canvas.setLineWidth((this.scheme.minorWidth ?? 2) + this.scheme.outlineSize);
-      for (const road of data.roads.minor) {
+    // Main roads outline
+    if (this.scheme.mainRoadOutline) {
+      this.canvas.setStrokeStyle(this.scheme.mainRoadOutline);
+      this.canvas.setLineWidth((outlineSize + (this.scheme.mainWidth ?? 5)) * zoom);
+      for (const road of data.roads.main) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
     }
@@ -151,13 +171,14 @@ export class CanvasRenderer {
 
   /**
    * Draw road inlines (actual road colors).
+   * Widths are scaled by zoom level.
    */
-  private drawRoadInlines(data: GeneratedMapData): void {
-    // Main roads
-    if (this.scheme.mainRoadColour) {
-      this.canvas.setStrokeStyle(this.scheme.mainRoadColour);
-      this.canvas.setLineWidth(this.scheme.mainWidth ?? 5);
-      for (const road of data.roads.main) {
+  private drawRoadInlines(data: GeneratedMapData, zoom: number): void {
+    // Minor roads
+    if (this.scheme.minorRoadColour) {
+      this.canvas.setStrokeStyle(this.scheme.minorRoadColour);
+      this.canvas.setLineWidth((this.scheme.minorWidth ?? 2) * zoom);
+      for (const road of data.roads.minor) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
     }
@@ -165,17 +186,17 @@ export class CanvasRenderer {
     // Major roads
     if (this.scheme.majorRoadColour) {
       this.canvas.setStrokeStyle(this.scheme.majorRoadColour);
-      this.canvas.setLineWidth(this.scheme.majorWidth ?? 4);
+      this.canvas.setLineWidth((this.scheme.majorWidth ?? 4) * zoom);
       for (const road of data.roads.major) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
     }
 
-    // Minor roads
-    if (this.scheme.minorRoadColour) {
-      this.canvas.setStrokeStyle(this.scheme.minorRoadColour);
-      this.canvas.setLineWidth(this.scheme.minorWidth ?? 2);
-      for (const road of data.roads.minor) {
+    // Main roads
+    if (this.scheme.mainRoadColour) {
+      this.canvas.setStrokeStyle(this.scheme.mainRoadColour);
+      this.canvas.setLineWidth((this.scheme.mainWidth ?? 5) * zoom);
+      for (const road of data.roads.main) {
         this.canvas.drawPolyline(this.toScreen(road));
       }
     }
@@ -188,17 +209,22 @@ export class CanvasRenderer {
   /**
    * Draw buildings with optional pseudo-3D effect.
    */
-  private drawBuildings(buildings: Building[]): void {
+  private drawBuildings(buildings: Building[], zoom: number): void {
     const scheme = this.scheme;
-    const zoom = this.controller.zoom;
 
     for (const building of buildings) {
       const screenFootprint = this.toScreen(building.footprint);
 
-      // Pseudo-3D sides (when zoom >= 2.5 and color defined)
-      if (zoom >= 2.5 && scheme.buildingSideColour && scheme.zoomBuildings !== false) {
-        this.drawBuildingSides(screenFootprint, building.height);
+      // Pseudo-3D sides (when zoom >= 2.5)
+      if (zoom >= 2.5 && scheme.buildingSideColour) {
+        this.drawBuildingSides(screenFootprint, building.height, zoom);
       }
+    }
+
+    // Draw building fills (after sides for correct z-order)
+    this.canvas.setLineWidth(1);
+    for (const building of buildings) {
+      const screenFootprint = this.toScreen(building.footprint);
 
       // Building fill
       this.canvas.setFillStyle(scheme.buildingColour ?? scheme.bgColour);
@@ -207,8 +233,7 @@ export class CanvasRenderer {
       // Building stroke (outline)
       if (scheme.buildingStroke) {
         this.canvas.setStrokeStyle(scheme.buildingStroke);
-        this.canvas.setLineWidth(1);
-        this.canvas.drawPolygon(screenFootprint, true, true);
+        this.canvas.drawPolygon(screenFootprint, false, true);
       }
     }
   }
@@ -220,10 +245,9 @@ export class CanvasRenderer {
    * @param footprint - Screen-space building footprint
    * @param height - Building height in world units
    */
-  private drawBuildingSides(footprint: Vector2[], height: number): void {
+  private drawBuildingSides(footprint: Vector2[], height: number, zoom: number): void {
     if (footprint.length < 3) return;
 
-    const zoom = this.controller.zoom;
     const d = 1000 / zoom; // "Camera" distance
     const h = height * 0.3; // Scale factor for screen height
     const scale = d / (d - h);
@@ -241,8 +265,14 @@ export class CanvasRenderer {
       const centerY = (p1.y + p2.y) / 2;
 
       // Project points upward from center
-      const p1Top = new Vector2(centerX + (p1.x - centerX) * scale, centerY + (p1.y - centerY) * scale - h * scale);
-      const p2Top = new Vector2(centerX + (p2.x - centerX) * scale, centerY + (p2.y - centerY) * scale - h * scale);
+      const p1Top = new Vector2(
+        centerX + (p1.x - centerX) * scale,
+        centerY + (p1.y - centerY) * scale - h * scale,
+      );
+      const p2Top = new Vector2(
+        centerX + (p2.x - centerX) * scale,
+        centerY + (p2.y - centerY) * scale - h * scale,
+      );
 
       // Draw side quad
       this.canvas.beginPath();
@@ -268,7 +298,12 @@ export class CanvasRenderer {
 
     this.canvas.setStrokeStyle(scheme.frameColour ?? '#000');
     this.canvas.setLineWidth(frameWidth);
-    this.canvas.ctx.strokeRect(frameWidth / 2, frameWidth / 2, this.canvas.width - frameWidth, this.canvas.height - frameWidth);
+    this.canvas.ctx.strokeRect(
+      frameWidth / 2,
+      frameWidth / 2,
+      this.canvas.width - frameWidth,
+      this.canvas.height - frameWidth,
+    );
 
     // Frame text (optional)
     if (scheme.frameTextColour && scheme.frameColour) {
@@ -290,7 +325,7 @@ export class CanvasRenderer {
    * @returns Array of screen-space points
    */
   private toScreen(points: Vector2[]): Vector2[] {
-    return points.map((p) => this.controller.worldToScreen(p));
+    return points.map(p => this.controller.worldToScreen(p));
   }
 
   /**

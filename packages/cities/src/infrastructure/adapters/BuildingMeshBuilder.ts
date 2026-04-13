@@ -24,7 +24,7 @@ import {
   FloatType,
   BufferAttribute,
 } from 'three';
-import { RoofType } from '@/domain/entities/Building';
+import { RoofType } from '../../domain/entities/Building';
 
 /**
  * Builder for 3D building meshes.
@@ -113,7 +113,7 @@ export class BuildingMeshBuilder {
   generateHeightmapTexture(
     buildings: { footprint: Vector2[]; height: number }[],
     size: number,
-    worldBounds: { min: Vector2; max: Vector2 }
+    worldBounds: { min: Vector2; max: Vector2 },
   ): DataTexture {
     const data = new Float32Array(size * size);
 
@@ -122,7 +122,7 @@ export class BuildingMeshBuilder {
     const worldHeight = worldBounds.max.y - worldBounds.min.y;
 
     // Find max height for normalization
-    const maxBuildingHeight = Math.max(...buildings.map((b) => b.height), 1);
+    const maxBuildingHeight = Math.max(...buildings.map(b => b.height), 1);
 
     // Fill heightmap for each building
     for (const building of buildings) {
@@ -219,7 +219,7 @@ export class BuildingMeshBuilder {
     const indices: number[] = [];
 
     // Collect all footprint points
-    const points3D = footprint.map((p) => new Vector3(p.x, height, p.y));
+    const points3D = footprint.map(p => new Vector3(p.x, height, p.y));
 
     // Add ridge point
     const ridgePoint = new Vector3(midpoint.x, height + roofHeight, midpoint.y);

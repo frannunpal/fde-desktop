@@ -99,6 +99,17 @@ export const CalendarApp: AppEntry = {
   singleWindow: true,
 };
 
+export const CitiesApp: AppEntry = {
+  id: 'cities',
+  name: 'Cities',
+  icon: '🏙️',
+  fcIcon: 'FcCity',
+  defaultWidth: 1024,
+  defaultHeight: 768,
+  minWidth: 800,
+  minHeight: 600,
+};
+
 export const CORE_APPS: AppEntry[] = [
   FilesApp,
   SettingsApp,
@@ -109,6 +120,7 @@ export const CORE_APPS: AppEntry[] = [
   MenuEditApp,
   DeviceInfoApp,
   CalendarApp,
+  CitiesApp,
 ];
 
 export const CORE_APP_IDS = CORE_APPS.map(app => app.id);

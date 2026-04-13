@@ -128,7 +128,8 @@ export class Graph {
    */
   private detectIntersections(streamlines: Vector2[][]): Intersection[] {
     const segments = this.streamlinesToSegments(streamlines);
-    const bush = isect.bush(segments);
+    // @ts-ignore - isect types are incorrect
+    const bush = isect.bush(segments, {});
     const detected = bush.run() as Array<{
       point: { x: number; y: number };
       segments: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }>;

@@ -2,7 +2,7 @@
  * Tests for GridStorage using d3-quadtree
  */
 
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
 import { GridStorage } from './GridStorage';
 

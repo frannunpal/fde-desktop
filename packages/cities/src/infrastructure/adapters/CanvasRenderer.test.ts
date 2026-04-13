@@ -2,14 +2,14 @@
  * CanvasRenderer Tests
  */
 
-import { describe, it, expect, beforeEach, beforeAll } from 'bun:test';
+import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
 import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
 import { CanvasRenderer } from './CanvasRenderer';
-import { ColourScheme, COLOUR_SCHEMES } from '@/domain/entities';
-import { GeneratedMapData } from '@/application/interfaces/IMapGenerator';
-import { setupDomEnvironment } from '@/test-utils/dom-mock';
+import { ColourScheme, COLOUR_SCHEMES } from '../../domain/entities';
+import { GeneratedMapData } from '../../application/interfaces/IMapGenerator';
+import { setupDomEnvironment } from '../../test-utils/dom-mock';
 
 describe('CanvasRenderer', () => {
   let canvas: HTMLCanvasElement;
@@ -58,7 +58,12 @@ describe('CanvasRenderer', () => {
       const data: GeneratedMapData = {
         roads: { main: [], major: [], minor: [] },
         coastline: [],
-        seaPolygon: [new Vector2(0, 0), new Vector2(800, 0), new Vector2(800, 600), new Vector2(0, 600)],
+        seaPolygon: [
+          new Vector2(0, 0),
+          new Vector2(800, 0),
+          new Vector2(800, 600),
+          new Vector2(0, 600),
+        ],
         riverPolygon: [],
         parks: [],
       };
@@ -89,7 +94,12 @@ describe('CanvasRenderer', () => {
         seaPolygon: [],
         riverPolygon: [],
         parks: [
-          [new Vector2(100, 100), new Vector2(200, 100), new Vector2(200, 200), new Vector2(100, 200)],
+          [
+            new Vector2(100, 100),
+            new Vector2(200, 100),
+            new Vector2(200, 200),
+            new Vector2(100, 200),
+          ],
         ],
       };
 

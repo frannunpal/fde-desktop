@@ -9,7 +9,7 @@
 import { Vector2 } from 'three';
 import type { Building } from '../../domain/entities/Building';
 import type { TensorField } from '../../domain/geometry/TensorField';
-import type { StreamlineParams, WaterParams } from '../../domain/geometry';
+import type { StreamlineParams } from '../../domain/geometry';
 
 /**
  * Tensor field configuration

@@ -11,6 +11,10 @@
  */
 
 import { Vector2 } from 'three';
+import type { NeighborhoodStyle } from './Building';
+
+// Re-export for convenience
+export type { NeighborhoodStyle } from './Building';
 
 /**
  * Height distribution types

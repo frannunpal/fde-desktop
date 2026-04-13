@@ -39,6 +39,7 @@ Esta es la sección de RECUERDOS, como te describí en PRIORIDADES. **ANTES de e
 5. Buscar hooks de React existentes que puedan adaptarse
 
 **Proceso:**
+
 ```bash
 # Buscar patrones relevantes antes de cada fase
 grep -rl "patrón" src/
@@ -51,40 +52,72 @@ find src/ -type f -name "*.ts" | xargs grep -l "patrón"
 
 #### Testing
 
-| Patrón | Archivo | Uso en Cities |
-|--------|---------|---------------|
-| **Canvas Mock** | `src/Shared/Testing/__mocks__/jsdom-setup.tsx:50-111` | Mock de getContext (2d + webgl) para tests de adapters |
-| **Test Factories** | `src/Shared/Testing/Utils/testFactories.ts` | createMockFileNode, createTestIcon pattern |
-| **makeMockStore** | `src/Shared/Testing/Utils/renderApp.ts:84-88` | Patrón para mock de Zustand stores en tests |
-| **resetDesktopStore** | `src/Shared/Testing/Utils/resetDesktopStore.ts` | Patrón de reset para stores |
+| Patrón                | Archivo                                               | Uso en Cities                                          |
+| --------------------- | ----------------------------------------------------- | ------------------------------------------------------ |
+| **Canvas Mock**       | `src/Shared/Testing/__mocks__/jsdom-setup.tsx:50-111` | Mock de getContext (2d + webgl) para tests de adapters |
+| **Test Factories**    | `src/Shared/Testing/Utils/testFactories.ts`           | createMockFileNode, createTestIcon pattern             |
+| **makeMockStore**     | `src/Shared/Testing/Utils/renderApp.ts:84-88`         | Patrón para mock de Zustand stores en tests            |
+| **resetDesktopStore** | `src/Shared/Testing/Utils/resetDesktopStore.ts`       | Patrón de reset para stores                            |
 
 #### Hooks
 
-| Patrón | Archivo | Uso en Cities |
-|--------|---------|---------------|
-| **useJsDos** | `src/Presentation/Hooks/useJsDos.ts` | Patrón de hook con loading state, adapter ref, callbacks |
-| **ResizeObserver** | `src/Presentation/Hooks/useJsDos.ts:58-65` | Responsive canvas container |
+| Patrón              | Archivo                                      | Uso en Cities                                            |
+| ------------------- | -------------------------------------------- | -------------------------------------------------------- |
+| **useJsDos**        | `src/Presentation/Hooks/useJsDos.ts`         | Patrón de hook con loading state, adapter ref, callbacks |
+| **ResizeObserver**  | `src/Presentation/Hooks/useJsDos.ts:58-65`   | Responsive canvas container                              |
+| **useCustomAppHMR** | `packages/core/src/hooks/useCustomAppHMR.ts` | Patrón de WebSocket + BroadcastChannel para updates      |
 
-#### Adapters
+#### Stores (Zustand)
 
-| Patrón | Archivo | Uso en Cities |
-|--------|---------|---------------|
-| **JsDosAdapter** | `src/Infrastructure/Adapters/JsDosAdapter.ts` | Patrón de adapter con callbacks y state management |
-| **onStateChange callback** | Línea 6-7 | Patrón para notificar cambios de estado |
+| Patrón                     | Archivo                                                        | Uso en Cities                                |
+| -------------------------- | -------------------------------------------------------------- | -------------------------------------------- |
+| **createWindowStateStore** | `packages/core/src/stores/factories/createWindowStateStore.ts` | Factory para stores por ventana              |
+| **createDirtyStateStore**  | Línea 68-98                                                    | Store optimizado para dirty tracking         |
+| **persist middleware**     | `packages/core/src/stores/desktopStore.ts:1-2`                 | `zustand/middleware` persist con JSONStorage |
+
+#### Utils
+
+| Patrón               | Archivo                                       | Uso en Cities                              |
+| -------------------- | --------------------------------------------- | ------------------------------------------ |
+| **generateUUID**     | `packages/core/src/utils/uuid.ts`             | Ya usa `uuid` package                      |
+| **getAppIdForMime**  | `packages/core/src/utils/getAppIdForMime.ts`  | Routing de MIME types a apps               |
+| **sortNodes**        | `packages/core/src/utils/sortNodes.ts`        | Sorting de nodos                           |
+| **formatBytes**      | `packages/core/src/utils/formatBytes.ts`      | Formateo de bytes                          |
+| **getFileExtension** | `packages/core/src/utils/getFileExtension.ts` | Extensión de archivo                       |
+| **getBaseUrl**       | `packages/core/src/utils/getBaseUrl.ts`       | Base URL helper                            |
+| **getRuntime**       | `packages/core/src/utils/getRuntime.ts`       | Detectar runtime (docker/browser/electron) |
+
+#### Constants
+
+| Patrón               | Archivo                                 | Uso en Cities                            |
+| -------------------- | --------------------------------------- | ---------------------------------------- |
+| **APPS config**      | `packages/core/src/constants/apps.ts`   | Configuración de apps con dimensiones    |
+| **Layout constants** | `packages/core/src/constants/layout.ts` | ICON_COLUMN_WIDTH, ICON_ROW_HEIGHT, etc. |
 
 #### UI Components
 
-| Patrón | Archivo | Uso en Cities |
-|--------|---------|---------------|
-| **CircularProgress** | `src/Presentation/Components/Apps/WelcomeApp/components/CircularProgress.tsx` | Progress overlay con SVG + framer-motion |
-| **Mantine Layout** | `src/Presentation/Components/Apps/WelcomeApp/WelcomeApp.tsx` | Stack, Group, Divider, Container, Title |
-| **WindowContentProps** | Todas las apps | `{ window: win, notifyReady }` patrón de integración |
+| Patrón                 | Archivo                                                                       | Uso en Cities                                        |
+| ---------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **CircularProgress**   | `src/Presentation/Components/Apps/WelcomeApp/components/CircularProgress.tsx` | Progress overlay con SVG + framer-motion             |
+| **Mantine Layout**     | `src/Presentation/Components/Apps/WelcomeApp/WelcomeApp.tsx`                  | Stack, Group, Divider, Container, Title              |
+| **WindowContentProps** | Todas las apps                                                                | `{ window: win, notifyReady }` patrón de integración |
+
+#### Dependencias Instaladas (reutilizables)
+
+| Dependencia               | Dónde           | Uso en Cities                      |
+| ------------------------- | --------------- | ---------------------------------- |
+| **uuid**                  | `packages/core` | Generar IDs únicos                 |
+| **zustand**               | Todas partes    | State management (ya en cities)    |
+| **@mantine/core**         | Main + core     | UI components (ya en cities)       |
+| **framer-motion**         | Main + core     | Animaciones (ya en cities)         |
+| **@tanstack/react-query** | Main + core     | Async state (opcional para cities) |
 
 ---
 
 ### Ejemplos de Código Reutilizable
 
 #### ResizeObserver para Canvas Container (useJsDos.ts)
+
 ```typescript
 useEffect(() => {
   const el = containerRef.current;
@@ -98,6 +131,7 @@ useEffect(() => {
 ```
 
 #### Adapter con Callbacks (JsDosAdapter.ts)
+
 ```typescript
 export interface JsDosAdapterCallbacks {
   onStateChange: (state: Partial<State>) => void;
@@ -112,7 +146,57 @@ class Adapter {
 }
 ```
 
+#### Factory de Store con Window State (createWindowStateStore.ts)
+
+```typescript
+export function createWindowStateStore<T extends object>(defaultState: T) {
+  return create<{
+    states: Record<string, T>;
+    actions: {
+      getState: (id: string) => T;
+      setState: (id: string, updates: Partial<T>) => void;
+      reset: (id: string) => void;
+    };
+  }>((set, get) => ({
+    states: {},
+    actions: {
+      getState: (id: string) => get().states[id] ?? defaultState,
+      setState: (id: string, updates: Partial<T>) => {
+        set(s => ({
+          states: { ...s.states, [id]: { ...(s.states[id] ?? defaultState), ...updates } },
+        }));
+      },
+      reset: (id: string) => {
+        set(s => ({ states: { ...s.states, [id]: defaultState } }));
+      },
+    },
+  }));
+}
+```
+
+#### Persist Middleware (desktopStore.ts)
+
+```typescript
+import { persist, createJSONStorage } from 'zustand/middleware';
+
+export const useDesktopStore = create<DesktopState>()(
+  persist(
+    (set, get) => ({
+      // state and actions
+    }),
+    {
+      name: 'fran-desktop',
+      storage: createJSONStorage(() => localStorage),
+      partialize: state => ({
+        /* solo campos persistidos */
+      }),
+    },
+  ),
+);
+```
+
 #### Test Factory Pattern (testFactories.ts)
+
 ```typescript
 export function createMockFileNode(overrides: Partial<FileNode> = {}): FileNode {
   return {
@@ -127,37 +211,104 @@ export function createMockFileNode(overrides: Partial<FileNode> = {}): FileNode 
 
 ---
 
+### Aplicaciones Específicas para Fase 9 (Presentation)
+
+#### Hooks Reutilizables de fde-desktop
+
+| Hook                    | Archivo                                          | Uso en Cities                           |
+| ----------------------- | ------------------------------------------------ | --------------------------------------- |
+| **useContextMenu**      | `packages/core/src/hooks/useContextMenu.ts`      | Right-click en edificios                |
+| **useDownload pattern** | `packages/core/src/hooks/useDownload.ts`         | Async state: idle/generating/done/error |
+| **useSearchFilter**     | `packages/core/src/hooks/useSearchFilter.ts`     | Filtrar buildings en sidebar            |
+| **useCollapsible**      | `packages/core/src/hooks/useCollapsible.ts`      | Secciones colapsables en sidebar        |
+| **useCloseInterceptor** | `packages/core/src/hooks/useCloseInterceptor.ts` | Prevenir cierre con cambios             |
+| **useDeviceDetection**  | `packages/core/src/hooks/useDeviceDetection.ts`  | Responsive                              |
+| **useNotifications**    | `packages/core/src/hooks/useNotifications.ts`    | Notificar errores                       |
+
+#### Componentes UI Reutilizables
+
+| Componente             | Archivo                                                   | Uso en Cities          |
+| ---------------------- | --------------------------------------------------------- | ---------------------- |
+| **CollapsibleSection** | `packages/core/src/components/Shared/CollapsibleSection/` | Secciones en sidebar   |
+| **AppLoading**         | `packages/core/src/components/Shared/AppLoading.tsx`      | Loading inicial        |
+| **CircularProgress**   | `src/Presentation/Components/Apps/WelcomeApp/components/` | Progress overlay SVG   |
+| **ContextMenu**        | `packages/core/src/components/Shared/ContextMenu/`        | Context menu edificios |
+| **AppMenuBar**         | `packages/core/src/components/AppMenuBar/`                | Menu bar para Cities   |
+| **DirtyIndicator**     | `packages/core/src/components/Shared/DirtyIndicator/`     | Cambios sin guardar    |
+
+#### Mantine Patterns Encontrados
+
+| Uso                    | Ejemplo del código                     |
+| ---------------------- | -------------------------------------- |
+| **ScrollArea + Stack** | Layout scrollable con padding          |
+| **Tooltip con delay**  | `openDelay={400}` pattern              |
+| **Menu context**       | `Menu` con `Menu.Item`, `Menu.Divider` |
+| **Modal**              | Diálogos de confirmación               |
+| **NO Accordion**       | Usar `CollapsibleSection` en su lugar  |
+
+#### Integración con Desktop
+
+```typescript
+// WindowContentProps que recibe CitiesApp
+interface WindowContentProps {
+  window?: WindowEntity; // id, position, contentData
+  notifyReady?: (contentData?: Record<string, unknown>) => void;
+}
+
+// contentData permite pasar datos a MenuBar
+notifyReady({
+  actions: { generate, cancel },
+  canGenerate: status === 'idle',
+});
+```
+
+#### Stores Disponibles
+
+| Store             | Uso en Cities                 |
+| ----------------- | ----------------------------- |
+| **desktopStore**  | Windows, icons, notifications |
+| **settingsStore** | Theme, wallpaper, language    |
+
+#### ⚠️ NO Existe en fde-desktop
+
+- **Three.js / @react-three/fiber** - Crear desde cero
+- **Canvas 2D rendering** - Ya implementado en Fase 7
+- **3D visualization** - Crear componente MapCanvas3D
+- **OrbitControls** - Integrar desde drei
+
 ### Utilidades de Three.js que REUTILIZAMOS (DRY)
 
 **Three.js ya es peer dependency -> 0 código nuevo**
 
-| Clase | Uso en Cities | Métodos clave |
-|-------|---------------|---------------|
-| **Vector2** | Matemáticas 2D | add, sub, dot, cross, normalize, setLength, distanceTo, rotateAround, lerp, clamp, floor, ceil, angle, angleTo, applyMatrix3 |
-| **Vector3** | Posiciones 3D | add, sub, cross, normalize, distanceTo, lerp, applyMatrix4, project, unproject |
-| **Color** | Colores (reemplaza parseCSSColor) | setHex, getHex, setRGB, getRGB, setHSL, getHSL, lerp, lerpColors, equals, convertSRGBToLinear |
-| **Box2** | Bounding boxes 2D | containsPoint, intersectsBox, expandByPoint, getCenter, getSize, clampPoint, distanceToPoint |
-| **Matrix3** | Transformaciones 2D | multiply, invert, determinant, applyToVector2 |
-| **MathUtils** | Funciones matemáticas | clamp, lerp, smoothstep, smootherstep, mapLinear, inverseLerp, degToRad, radToDeg, isPowerOfTwo, seededRandom |
-| **Shape** | Polígonos para 3D | moveTo, lineTo, bezierCurveTo, splineThru, holes |
-| **ExtrudeGeometry** | Extrusión 3D | Convierte Shape a BufferGeometry con profundidad |
-| **ShapeGeometry** | Geometría plana | Convierte Shape a BufferGeometry 2D |
+| Clase               | Uso en Cities                     | Métodos clave                                                                                                                |
+| ------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Vector2**         | Matemáticas 2D                    | add, sub, dot, cross, normalize, setLength, distanceTo, rotateAround, lerp, clamp, floor, ceil, angle, angleTo, applyMatrix3 |
+| **Vector3**         | Posiciones 3D                     | add, sub, cross, normalize, distanceTo, lerp, applyMatrix4, project, unproject                                               |
+| **Color**           | Colores (reemplaza parseCSSColor) | setHex, getHex, setRGB, getRGB, setHSL, getHSL, lerp, lerpColors, equals, convertSRGBToLinear                                |
+| **Box2**            | Bounding boxes 2D                 | containsPoint, intersectsBox, expandByPoint, getCenter, getSize, clampPoint, distanceToPoint                                 |
+| **Matrix3**         | Transformaciones 2D               | multiply, invert, determinant, applyToVector2                                                                                |
+| **MathUtils**       | Funciones matemáticas             | clamp, lerp, smoothstep, smootherstep, mapLinear, inverseLerp, degToRad, radToDeg, isPowerOfTwo, seededRandom                |
+| **Shape**           | Polígonos para 3D                 | moveTo, lineTo, bezierCurveTo, splineThru, holes                                                                             |
+| **ExtrudeGeometry** | Extrusión 3D                      | Convierte Shape a BufferGeometry con profundidad                                                                             |
+| **ShapeGeometry**   | Geometría plana                   | Convierte Shape a BufferGeometry 2D                                                                                          |
 
 ---
 
 ### Ejemplos de Reutilización
 
 **Color parsing (reemplaza util.ts parseCSSColor):**
+
 ```typescript
 import { Color } from 'three';
-const color = new Color('rgb(255, 100, 50)');  // Parsea CSS strings
-const color = new Color('#ff6432');             // Parsea hex
-const color = new Color('red');                  // Parsea nombres CSS
-const hex = color.getHex();                      // 0xff6432
-const [r, g, b] = [color.r, color.g, color.b];  // Componentes 0-1
+const color = new Color('rgb(255, 100, 50)'); // Parsea CSS strings
+const color = new Color('#ff6432'); // Parsea hex
+const color = new Color('red'); // Parsea nombres CSS
+const hex = color.getHex(); // 0xff6432
+const [r, g, b] = [color.r, color.g, color.b]; // Componentes 0-1
 ```
 
 **Bounding box 2D (para GridStorage spatial queries):**
+
 ```typescript
 import { Box2, Vector2 } from 'three';
 const bounds = new Box2(min, max);
@@ -167,6 +318,7 @@ bounds.distanceToPoint(point);
 ```
 
 **MathUtils para interpolación:**
+
 ```typescript
 import { MathUtils } from 'three';
 const value = MathUtils.lerp(a, b, t);
@@ -176,26 +328,27 @@ const mapped = MathUtils.mapLinear(x, a1, b1, a2, b2);
 ```
 
 **Shape para geometría de edificios:**
+
 ```typescript
 import { Shape, ExtrudeGeometry, ShapeGeometry } from 'three';
 const shape = new Shape();
-footprint.forEach((v, i) => i === 0 ? shape.moveTo(v.x, v.y) : shape.lineTo(v.x, v.y));
-const geometry3D = new ExtrudeGeometry(shape, { depth: height });  // Para 3D
-const geometry2D = new ShapeGeometry(shape);  // Para plano
+footprint.forEach((v, i) => (i === 0 ? shape.moveTo(v.x, v.y) : shape.lineTo(v.x, v.y)));
+const geometry3D = new ExtrudeGeometry(shape, { depth: height }); // Para 3D
+const geometry2D = new ShapeGeometry(shape); // Para plano
 ```
 
 ---
 
 ### Decisiones DRY Confirmadas
 
-| Componente | Decisión | Razón |
-|------------|----------|-------|
-| Vector2 | Usar THREE.Vector2 | Ya tiene TODO + integración 3D |
-| Color | Usar THREE.Color | Reemplaza ~200 líneas de parseCSSColor |
-| Bounding box | Usar THREE.Box2 | Ya tiene containsPoint, expandByPoint |
-| Math functions | Usar THREE.MathUtils | clamp, lerp, smoothstep ya existen |
-| Shape | Usar THREE.Shape | Para ExtrudeGeometry/ShapeGeometry |
-| RNG | Usar THREE.MathUtils.seededRandom | PRNG determinista incluido |
+| Componente     | Decisión                          | Razón                                  |
+| -------------- | --------------------------------- | -------------------------------------- |
+| Vector2        | Usar THREE.Vector2                | Ya tiene TODO + integración 3D         |
+| Color          | Usar THREE.Color                  | Reemplaza ~200 líneas de parseCSSColor |
+| Bounding box   | Usar THREE.Box2                   | Ya tiene containsPoint, expandByPoint  |
+| Math functions | Usar THREE.MathUtils              | clamp, lerp, smoothstep ya existen     |
+| Shape          | Usar THREE.Shape                  | Para ExtrudeGeometry/ShapeGeometry     |
+| RNG            | Usar THREE.MathUtils.seededRandom | PRNG determinista incluido             |
 
 **NOTA:** `THREE.MathUtils.seededRandom` puede ser suficiente para PRNG determinista. Si no, implementar Mulberry32 como fallback.
 
@@ -214,25 +367,27 @@ const geometry2D = new ShapeGeometry(shape);  // Para plano
 
 ### Dependencias instaladas y su reutilización (Fase 2)
 
-| Dependencia | Uso en Cities | Métodos a reutilizar |
-|-------------|---------------|---------------------|
-| **d3-quadtree** | GridStorage (spatial lookup) | `add()`, `remove()`, `find(x,y,radius)`, `visit()`, `cover()`, `extent()`, `size()`, `data()` |
-| **simplex-noise** | Noise en TensorField | `createNoise2D(prng)`, `noise2D(x, y)` - devuelve -1 a 1 |
-| **jsts** | PolygonUtil (geometría) | `buffer()`, `union()`, `intersection()`, `difference()`, `contains()`, `intersects()`, `getArea()`, `getCentroid()` |
-| **simplify-js** | Simplificar streamlines | `simplify(points, tolerance)` |
-| **polyk** | Cortar polígonos | `Slice()`, `Contains()` |
+| Dependencia       | Uso en Cities                | Métodos a reutilizar                                                                                                |
+| ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **d3-quadtree**   | GridStorage (spatial lookup) | `add()`, `remove()`, `find(x,y,radius)`, `visit()`, `cover()`, `extent()`, `size()`, `data()`                       |
+| **simplex-noise** | Noise en TensorField         | `createNoise2D(prng)`, `noise2D(x, y)` - devuelve -1 a 1                                                            |
+| **jsts**          | PolygonUtil (geometría)      | `buffer()`, `union()`, `intersection()`, `difference()`, `contains()`, `intersects()`, `getArea()`, `getCentroid()` |
+| **simplify-js**   | Simplificar streamlines      | `simplify(points, tolerance)`                                                                                       |
+| **polyk**         | Cortar polígonos             | `Slice()`, `Contains()`                                                                                             |
 
 ---
 
 ### d3-quadtree vs GridStorage casero
 
 **GridStorage original usa:**
+
 - Grid de celdas con arrays de puntos
 - `isValidSample(point, dSq)` - verifica distancia mínima
 - `getNearbyPoints(point, distance)` - puntos en celdas adyacentes
 - `addSample()`, `addPolyline()`, `addAll()`, `reset()`
 
 **d3-quadtree ya tiene:**
+
 - `add(datum)`, `addAll(data)`, `remove(datum)`
 - `find(x, y, radius)` - encuentra punto más cercano
 - `visit(callback)` - visita nodos en bounding box
@@ -240,6 +395,7 @@ const geometry2D = new ShapeGeometry(shape);  // Para plano
 - `x(d => d.x).y(d => d.y)` - accessors
 
 **Adaptación:**
+
 ```typescript
 // isValidSample con d3-quadtree
 isValidSample(point: Vector2, minDistSq: number): boolean {
@@ -267,6 +423,7 @@ const noise2D = createNoise2D();
 ```
 
 **Uso en TensorField:**
+
 - `enableGlobalNoise()` - aplicar ruido global
 - `inParks()` - ruido local en parques
 - Noise magnitude controla desviación de la dirección base
@@ -291,6 +448,7 @@ geom.intersects(other);
 ```
 
 **Uso principal:**
+
 - `shrink()` en PolygonFinder - buffer negativo
 - `divide()` - cortar polígonos
 - `insidePolygon()` - point in polygon
@@ -887,9 +1045,9 @@ interface CitiesStore {
 
 ---
 
-## Fase 8 — Infrastructure: Worker
+## Fase 8 — Infrastructure: Worker ✓ COMPLETADA
 
-- [ ] **8.1** `infrastructure/workers/mapGenerator.worker.ts`
+- [x] **8.1** `infrastructure/workers/mapGenerator.worker.ts` ✓ IMPLEMENTADO
   - Top-level imports (ES modules)
   - Error handlers: self.onerror, self.onunhandledrejection
   - Protocolo:
@@ -900,120 +1058,395 @@ interface CitiesStore {
     type WorkerOutput =
       | { type: 'ready' }
       | { type: 'progress'; phase: GenerationPhase; pct: number }
-      | { type: 'done'; map2D: SerializedMapData; buildings: SerializedBuildingData[] }
+      | { type: 'done'; result: SerializedGenerationResult }
       | { type: 'error'; message: string };
     ```
-  - CRÍTICO: Enviar `{ type: 'ready' }` al final del módulo
-  - Serialización: Vector2 → { x, y }
-  - Progress: Llamar callback en cada fase (ver GENERATION_PHASES)
-  - **Tests:**
-    - Worker responde con 'ready' al cargar
-    - generate produce resultado determinista
-    - Progress messages enviados en cada fase
+  - CRÍTICO: Enviar `{ type: 'ready' }` al final del módulo ✓
+  - Serialización: Vector2 → { x, y } ✓
+  - Progress: Llamar callback en cada fase ✓
+  - Cancelación: AbortController para cancelar generación ✓
+  - **Tests:** ✓ 15 tests pasando (serialization)
+
+- [x] **8.2** `infrastructure/workers/serialization.ts` ✓ IMPLEMENTADO
+  - serializeVector2 / deserializeVector2
+  - serializeVector2Array / deserializeVector2Array
+  - serializeVector2Array2D / deserializeVector2Array2D
+  - serializeRoads / deserializeRoads
+  - serializeMapData / deserializeMapData
+  - serializeGenerationResult / deserializeGenerationResult
+
+**Archivos creados:**
+
+```
+packages/cities/src/infrastructure/workers/
+├── mapGenerator.worker.ts
+├── serialization.ts
+├── serialization.test.ts
+└── index.ts
+```
 
 ---
 
-## Fase 9 — Presentation: Hooks y Componentes
+## Fase 9 — Presentation: Hooks y Componentes (EN PROGRESO)
 
-- [ ] **9.1** `presentation/hooks/useMapGeneration.ts`
+- [x] **9.0** `infrastructure/stores/citiesStore.ts` ✓ IMPLEMENTADO
+  - Zustand store con persist middleware
+  - Estado: seed, viewMode, colorSchemeId, generation, mapData, buildings, selection
+  - Persist: solo UI preferences (partialize)
+  - **Tests:** ✓ 10 tests pasando
+
+- [x] **9.1** `presentation/hooks/useMapGeneration.ts` ✓ IMPLEMENTADO
   - Hook que gestiona el worker
-  - Estado: `GenerationStatus = { state: 'idle' | 'generating' | 'done' | 'error' }`
-  - Retorna: `{ status, generate, cancel }`
-  - Manejo de pendientes: Si worker no está ready, guardar params en ref y enviar cuando ready
-  - **Tests:**
-    - generate() inicia worker
-    - status se actualiza con progress
-    - cancel() termina worker
+  - Patrón de useDownload: status idle/generating/done/error
+  - pendingParamsRef para queue de params
+  - Integración con citiesStore
+  - **Tests:** ✓ 6 tests pasando
 
-- [ ] **9.2** `presentation/components/MapCanvas/MapCanvas.tsx`
-  - Props: `data: GeneratedMapData, buildings: BuildingData[], onBuildingHover?, onBuildingClick?`
-  - Usa: DomainController, CanvasWrapper, CanvasRenderer
-  - ResizeObserver para ajustar tamaño
-  - requestAnimationFrame loop
-  - Hover sobre edificio → callback
-  - Click → selección
-  - **Tests:**
-    - Renderiza sin errores con datos
-    - Resize no regenera, solo ajusta viewport
-    - Zoom (scroll) y pan (drag) funcionan
+- [x] **9.2** `presentation/components/ProgressOverlay/ProgressOverlay.tsx` ✓ IMPLEMENTADO
+  - Mantine Overlay + Progress
+  - Muestra fase actual (label de GENERATION_PHASES)
+  - Progress bar animado
 
-- [ ] **9.3** `presentation/components/MapCanvas3D/MapCanvas3D.tsx`
-  - Usa: @react-three/fiber, @react-three/drei
-  - Props: `mapData: GeneratedMapData, buildings: BuildingData[]`
-  - Scene:
-    - PlaneGeometry para tierra (con heightmap texture)
-    - ShapeGeometry para seaPolygon (color seaColour)
-    - ShapeGeometry para parks (color grassColour)
-    - BuildingMeshBuilder para cada edificio con MeshStandardMaterial (color plano)
-    - AmbientLight + DirectionalLight con sombras
-    - OrbitControls
-  - **Tests:**
-    - Renderiza scene sin errores
-    - Edificios tienen geometría válida
+- [x] **9.3** `presentation/components/InfoSidebar/` ✓ IMPLEMENTADO
+  - InfoSidebar.tsx: ScrollArea + Stack + Badge
+  - BuildingInfo.tsx: Muestra atributos de edificio
 
-- [ ] **9.4** `presentation/components/DebugCanvas/DebugCanvas.tsx` (NUEVO)
-  - Props: `tensorField: TensorField, options: DebugRenderOptions`
-  - Usa: DebugRenderer
-  - Toggle switches para: showTensors, showCenters, showGridLines
-  - **Tests:**
-    - Renderiza sin errores
-    - Toggles activan/desactivan visualizaciones
+- [x] **9.4** `presentation/components/MapCanvas/MapCanvas.tsx` ✓ IMPLEMENTADO
+  - DomainController + CanvasWrapper + CanvasRenderer
+  - ResizeObserver para responsive
+  - Mouse handlers: click/hover building detection
+  - pointInPolygon helper para detección
 
-- [ ] **9.5** `presentation/components/InfoSidebar/InfoSidebar.tsx` (NUEVO)
-  - Usa Mantine: ScrollArea, Accordion, Text, Badge
-  - Estructura:
-    ```
-    ScrollArea w={280}
-    └── Stack p="md"
-        ├── Accordion "City Statistics"
-        │   └── CityStats component
-        ├── Accordion "Selected Building"
-        │   └── BuildingInfo component
-        └── Hover info (compact)
-    ```
-  - **Tests:**
-    - Renderiza sidebar con datos
-    - Click en edificio actualiza selected info
+- [ ] **9.5** `presentation/components/MapCanvas3D/MapCanvas3D.tsx`
+  - @react-three/fiber + @react-three/drei
+  - BuildingMeshBuilder para meshes
 
-- [ ] **9.6** `presentation/components/InfoSidebar/BuildingInfo.tsx`
-  - Muestra: height, roofType, atributos completos
-  - Usa AttributeList para mostrar atributos dinámicos
-  - **Tests:**
-    - Muestra todos los atributos del building
+- [ ] **9.6** `presentation/components/DebugCanvas/DebugCanvas.tsx`
+  - DebugRenderer + toggle switches
 
-- [ ] **9.7** `presentation/components/InfoSidebar/AttributeList.tsx`
-  - Props: `attributes: BuildingAttributes, compact?: boolean`
-  - Renderiza cada atributo con formato (key: value)
-  - Badges para booleanos
-  - **Tests:**
-    - Renderiza todos los atributos
-    - Format de nombres (camelCase → Title Case)
+**Archivos creados:**
 
-- [ ] **9.8** `presentation/components/DebugSidebar/DebugSidebar.tsx` (NUEVO)
-  - Usa Mantine: Accordion, NumberInput, Switch, Button
-  - Secciones:
-    - Tensor Field: seed input, Smooth switch, Apply/Reset buttons
-    - Visualization: showTensors, showCenters, showGridLines switches
-  - **Tests:**
-    - Toggles actualizan store
-    - Buttons disparan acciones
-
-- [ ] **9.9** `presentation/components/ProgressOverlay/ProgressOverlay.tsx` (NUEVO)
-  - Props: `phase: GenerationPhase, progress: number`
-  - Usa Mantine: Overlay, Stack, Text, Progress
-  - Muestra fase actual (label) + Progress bar
-  - **Tests:**
-    - Renderiza con fase y progreso
-    - Progress value = progress \* 100
-
-- [ ] **9.10** `presentation/components/BuildingTooltip/BuildingTooltip.tsx`
-  - Tooltip en hover con info básica: height, roofType, neighborhoodId
-  - **Tests:**
-    - Muestra info del building hovered
+```
+packages/cities/src/
+├── infrastructure/stores/
+│   ├── citiesStore.ts ✓
+│   ├── citiesStore.test.ts ✓
+│   └── index.ts ✓
+└── presentation/
+    ├── hooks/
+    │   ├── useMapGeneration.ts ✓
+    │   └── useMapGeneration.test.ts ✓
+    ├── components/
+    │   ├── ProgressOverlay/
+    │   │   └── ProgressOverlay.tsx ✓
+    │   ├── InfoSidebar/
+    │   │   ├── InfoSidebar.tsx ✓
+    │   │   └── BuildingInfo.tsx ✓
+    │   └── MapCanvas/
+    │       └── MapCanvas.tsx ✓
+     └── index.ts ✓
+```
 
 ---
 
-## Fase 10 — Integration
+## 9C — Canvas Interaction: Scroll & Pan (PENDIENTE)
+
+> **Objetivo:** Añadir interacción básica con el canvas: zoom con rueda del ratón y pan con drag.
+
+### Análisis
+
+Comparado con `MapGenerator/src/ts/ui/domain_controller.ts` y `drag_controller.ts`:
+
+| Funcionalidad | MapGenerator | CitiesApp |
+|---------------|--------------|-----------|
+| Scroll wheel zoom | `domain_controller.ts:39-51` | ❌ Falta |
+| Drag to pan | `drag_controller.ts` | ❌ Falta |
+| Cursor feedback | `getCursor()` | ❌ Falta |
+| isScrolling detection | `isScrolling` property | ❌ Falta |
+
+### Archivos a crear/modificar
+
+| Archivo | Acción | Descripción |
+|---------|-------|-------------|
+| `presentation/hooks/useCanvasInteraction.ts` | Crear | Hook para zoom + pan + cursor |
+| `presentation/components/MapCanvas/MapCanvas.tsx` | Modificar | Añadir event handlers |
+
+### 9C.1 `useCanvasInteraction.ts`
+
+```typescript
+interface UseCanvasInteractionOptions {
+  controller: DomainController;
+  onZoomChange?: (zoom: number) => void;
+  onPanChange?: (origin: Vector2) => void;
+}
+
+interface UseCanvasInteractionReturn {
+  // Refs
+  containerRef: React.RefObject<HTMLDivElement>;
+  // State
+  isDragging: boolean;
+  isScrolling: boolean;
+  cursor: 'grab' | 'grabbing' | 'default';
+  // Actions
+  resetView: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+}
+
+export function useCanvasInteraction(options: UseCanvasInteractionOptions): UseCanvasInteractionReturn
+```
+
+**Implementación:**
+
+1. **Scroll wheel zoom:**
+   - `wheel` event listener con `passive: false`
+   - Zoom speed: `ZOOM_SPEED = 0.96`
+   - Clamp zoom a `0.3 - 20`
+   - Zoom hacia cursor: `zoomAtPoint(screenPoint, newZoom)`
+   - Debounce para `isScrolling` (100ms)
+
+2. **Drag to pan:**
+   - `mousedown` → `isDragging = true`, cursor = 'grabbing'
+   - `mousemove` → `pan(delta)`
+   - `mouseup` → `isDragging = false`, cursor = 'grab'
+   - Touch support para mobile
+
+3. **Cursor management:**
+   - Default: `'grab'`
+   - Dragging: `'grabbing'`
+   - Scrolling: mantener cursor anterior
+
+### 9C.2 Modificaciones a MapCanvas.tsx
+
+```typescript
+const { containerRef, isDragging, isScrolling, cursor, resetView } = useCanvasInteraction({
+  controller: rendererRef.current?.controller,
+});
+
+// Añadir cursor al container
+<div
+  ref={containerRef}
+  style={{ cursor, ... }}
+/>
+```
+
+### Tests
+
+- [ ] Scroll wheel zoom in/out
+- [ ] Zoom hacia cursor
+- [ ] Drag to pan
+- [ ] Touch pan (mobile)
+- [ ] Cursor feedback
+
+---
+
+## 9D — ColorScheme Fixes (COMPLETADO)
+
+> **Problema:** Buildings no se visualizaban porque `buildingColour` por defecto era igual a `bgColour`.
+> **Solución:** Aplicar colores visibles por defecto y escalar road widths con zoom.
+
+### Cambios realizados
+
+| Archivo | Cambio |
+|---------|--------|
+| `domain/entities/ColourScheme.ts` | `default` scheme: añadir `buildingColour: '#e0e0e0'`, `buildingStroke: '#aaaaaa'` |
+| `domain/entities/ColourScheme.ts` | `applyDefaults()`: oscurecer `bgColour` para `buildingColour` |
+| `infrastructure/adapters/CanvasRenderer.ts` | Road widths escalados por zoom: `(width * zoom)` |
+| `infrastructure/adapters/CanvasRenderer.ts` | Road outline widths: `(outlineSize + width) * zoom` |
+| `infrastructure/adapters/CanvasRenderer.ts` | Buildings siempre visibles (sin condición de zoom) |
+| `infrastructure/adapters/CanvasRenderer.ts` | Coastline stroke: `30 * zoom` |
+
+### Verificación
+
+- [x] Buildings visibles con color contrastante
+- [x] Roads se ensanchan al hacer zoom
+- [x] Tests pasan (243 tests)
+
+---
+
+## 9E — RoughStyle (OPCIONAL, FUTURO)
+
+> **Objetivo:** Añadir estilo "sketch" con roughjs.
+
+### Análisis
+
+`MapGenerator/src/ts/ui/style.ts` tiene `RoughCanvasWrapper`:
+
+```typescript
+// RoughStyle usa roughjs para efecto sketch
+class RoughCanvasWrapper extends CanvasWrapper {
+  setOptions(options: RoughOptions) { ... }
+  drawPolygon(polygon: Vector[]) { ... } // Efecto sketch
+}
+```
+
+### Dependencias
+
+```bash
+bun add roughjs
+```
+
+### Archivos a crear
+
+| Archivo | Descripción |
+|---------|-------------|
+| `infrastructure/adapters/RoughCanvasWrapper.ts` | Wrapper para roughjs |
+| `domain/entities/ColourScheme.ts` | Añadir esquemas adicionales |
+
+### Prioridad
+
+**Baja** - Requiere dependencia adicional y el estilo default funciona bien.
+
+---
+
+## 9F — Heightmap Mode (OPCIONAL, FUTURO)
+
+> **Objetivo:** Renderizar buildings coloreados por altura para exportación.
+
+### Análisis
+
+`MapGenerator/src/ts/ui/style.ts:202-210`:
+
+```typescript
+// Heightmap mode: color basado en altura
+if (this.heightmap) {
+  for (const b of this.buildingModels) {
+    const parsedRgb = Util.parseCSSColor(this.colourScheme.bgColour)
+      .map(v => Math.min(255, v + (b.height * 3.5)));
+    canvas.setFillStyle(`rgb(${parsedRgb[0]},${parsedRgb[1]},${parsedRgb[2]})`);
+    canvas.drawPolygon(b.lotScreen);
+  }
+}
+```
+
+### Implementación
+
+1. Añadir `heightmap: boolean` a `ColourScheme`
+2. Añadir flag en `CanvasRenderer.drawBuildings()`
+3. En 3D, aplicar heightmap como textura
+
+### Prioridad
+
+**Baja** - Requiere integración con 3D.
+
+---
+
+## 9G — Frame Overlay (PENDIENTE)
+
+> **Objetivo:** Añadir borde decorativo con título opcional.
+
+### Análisis
+
+Ya implementado parcialmente en `CanvasRenderer.drawFrame()`:
+
+```typescript
+// Frame border
+this.canvas.setStrokeStyle(scheme.frameColour ?? '#000');
+this.canvas.setLineWidth(frameWidth);
+this.canvas.ctx.strokeRect(frameWidth/2, frameWidth/2, ...);
+
+// Frame text
+if (scheme.frameTextColour && scheme.frameColour) {
+  this.canvas.drawText('City Map', new Vector2(20, 20), { ... });
+}
+```
+
+### Pendiente
+
+- [ ] Añadir opción para activar/desactivar frame
+- [ ] Personalizar título (ej: usar `seed` como nombre de ciudad)
+- [ ] Añadir controles en `InfoSidebar`
+
+---
+
+## 9H — Debug Tensor Field Interaction (FUTURO)
+
+> **Objetivo:** Permitir arrastrar centros de tensor fields en DebugView.
+
+### Análisis
+
+`MapGenerator/src/ts/ui/drag_controller.ts`:
+
+- Registra "draggables" (tensor field centers)
+- Detecta cuál está más cerca del cursor
+- Permite moverlos con el ratón
+- Actualiza tensor field en tiempo real
+
+### Dependencias
+
+- `interactjs` para drag handling
+- O implementación manual con mouse events
+
+### Prioridad
+
+**Media** - Útil para debug pero no crítico.
+
+---
+
+## 9I — 3D View (PENDIENTE)
+
+> **Objetivo:** Vista 3D con Three.js + @react-three/fiber.
+
+### Archivos a crear
+
+| Archivo | Descripción |
+|---------|-------------|
+| `presentation/components/MapCanvas3D/MapCanvas3D.tsx` | Componente React Three Fiber |
+| `infrastructure/adapters/BuildingMeshBuilder.ts` | ✓ YA IMPLEMENTADO |
+
+### Dependencias
+
+```json
+{
+  "peerDependencies": {
+    "three": ">=0.160.0",
+    "@react-three/fiber": ">=8.0.0",
+    "@react-three/drei": ">=9.0.0"
+  }
+}
+```
+
+### Implementación
+
+1. Canvas con `@react-three/fiber`
+2. OrtographicCamera con controles de zoom/pan
+3. Meshes desde `BuildingMeshBuilder.build()`
+4. Heightmap texture desde `BuildingMeshBuilder.generateHeightmapTexture()`
+
+### Prioridad
+
+**Media** - Ya tenemos `BuildingMeshBuilder`, falta el componente React.
+
+---
+
+## 9J — STL/OBJ Export (FUTURO)
+
+> **Objetivo:** Exportar ciudad como archivos 3D para printing.
+
+### Análisis
+
+`MapGenerator/src/ts/model_generator.ts`:
+
+- Usa `three-csg-ts` para boolean operations
+- Crea meshes separados: ground, sea, coastline, river, roads, blocks, buildings
+- Empaqueta en ZIP con estructura `model/*.stl`
+
+### Dependencias
+
+```bash
+bun add three-csg-ts jszip
+```
+
+### Archivos a crear
+
+| Archivo | Descripción |
+|---------|-------------|
+| `infrastructure/adapters/STLExporter.ts` | Exportador a STL |
+| `presentation/components/ExportButton/ExportButton.tsx` | UI para exportar |
+
+### Prioridad
+
+**Baja** - Exportación 3D es feature avanzada.
 
 - [ ] **10.1** `infrastructure/stores/citiesStore.ts`
   - Zustand store con persist middleware
@@ -1281,3 +1714,99 @@ function getRecommendedFields(width: number, height: number): BasisField[] {
 | 2026-04-11 | Plan | Añadido ProgressOverlay con fases detalladas                       |
 | 2026-04-11 | Plan | Añadido DebugRenderer para visualización de tensores               |
 | 2026-04-11 | Plan | Actualizado Zustand store con persistencia selectiva               |
+| 2026-04-12 | Fix  | Bugfix: ProgressOverlay no mostraba durante generación             |
+| 2026-04-12 | Fix  | Bugfix: Error "Unexpected numItems value: 0" en isect              |
+| 2026-04-12 | Fix  | Bugfix: Canvas no renderizaba en generaciones posteriores          |
+
+---
+
+## Bugs Encontrados y Soluciones
+
+### Bug 1: ProgressOverlay no se mostraba durante generación
+
+**Síntoma:** La app arrancaba con "Generation failed" aunque estaba generando.
+
+**Causa:** En `useMapGeneration.ts`, la llamada `setGenerationError(null)` establecía el status como 'error' porque la función del store siempre ponía status='error'.
+
+**Solución:** Eliminar la llamada a `setGenerationError(null)` al inicio de `generate()`.
+
+**Archivo:** `packages/cities/src/presentation/hooks/useMapGeneration.ts`
+
+---
+
+### Bug 2: Error "Unexpected numItems value: 0"
+
+**Síntoma:** Error de isect al generar ciudades con el PRNG de THREE.MathUtils.
+
+**Causa:** El cambio de Mulberry32 a THREE.MathUtils.seededRandom (Park-Miller) producía secuencias de números diferentes, resultando en 0 streamlines generadas.
+
+**Solución:** Mantener Mulberry32 como PRNG (más estable para este caso de uso).
+
+**Archivo:** `packages/cities/src/application/services/SeededRandom.ts`
+
+---
+
+### Bug 3: Canvas no renderizaba en generaciones posteriores
+
+**Síntoma:** La primera ciudad renderizaba correctamente, pero las siguientes mostraban canvas vacío.
+
+**Causa:** El canvas React no se reinicializaba correctamente cuando el componente se remontaba con `key={seed}`.
+
+**Solución:** Crear el elemento canvas manualmente en un useEffect en lugar de usar `<canvas>` en JSX. Esto asegura:
+
+- Creación del canvas después del mount
+- Cleanup adecuado al desmontar
+- ResizeObserver para manejar cambios de tamaño
+
+**Archivo:** `packages/cities/src/presentation/components/MapCanvas/MapCanvas.tsx`
+
+**Cambios clave:**
+
+```typescript
+// Antes: Canvas en JSX
+<canvas ref={canvasRef} style={{ display: 'block' }} />
+
+// Ahora: Canvas creado manualmente
+useEffect(() => {
+  const canvas = document.createElement('canvas');
+  container.appendChild(canvas);
+  canvasRef.current = canvas;
+
+  // Cleanup
+  return () => {
+    container.removeChild(canvas);
+    rendererRef.current = null;
+  };
+}, [initRenderer]);
+```
+
+---
+
+## Decisiones DRY Implementadas
+
+### MathUtils.clamp en DomainController
+
+**Antes:**
+
+```typescript
+this._zoom = Math.max(ZOOM_LIMITS.min, Math.min(ZOOM_LIMITS.max, value));
+```
+
+**Después:**
+
+```typescript
+import { MathUtils } from 'three';
+this._zoom = MathUtils.clamp(value, ZOOM_LIMITS.min, ZOOM_LIMITS.max);
+```
+
+**Archivo:** `packages/cities/src/infrastructure/adapters/DomainController.ts`
+
+---
+
+### Import al inicio del archivo
+
+**Antes:** `import { RK4Integrator }` al final de `MapGenerationService.ts`
+
+**Después:** Import movido al inicio con los demás imports
+
+**Archivo:** `packages/cities/src/application/services/MapGenerationService.ts`

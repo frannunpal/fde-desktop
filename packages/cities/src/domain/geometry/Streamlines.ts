@@ -62,7 +62,10 @@ export class StreamlineGenerator {
 
   protected majorGrid: GridStorage;
   protected minorGrid: GridStorage;
-  protected paramsSq: StreamlineParams;
+  protected paramsSq!: StreamlineParams;
+
+  /** Random number generator - defaults to Math.random */
+  protected random: () => number;
 
   /** Samples to skip when checking self-collision */
   protected nStreamlineStep: number;
@@ -84,13 +87,21 @@ export class StreamlineGenerator {
 
   /**
    * Create a streamline generator
+   * @param integrator Field integrator (RK4 recommended)
+   * @param origin World origin
+   * @param worldDimensions World dimensions
+   * @param params Streamline parameters
+   * @param random PRNG function (defaults to Math.random for backwards compatibility)
    */
   constructor(
     protected integrator: FieldIntegrator,
     protected origin: Vector2,
     protected worldDimensions: Vector2,
     protected params: StreamlineParams,
+    random?: () => number,
   ) {
+    this.random = random ?? Math.random;
+
     // Enforce test < sep
     params.dtest = Math.min(params.dtest, params.dsep);
 
@@ -187,7 +198,7 @@ export class StreamlineGenerator {
   protected getBestNextPoint(
     point: Vector2,
     previousPoint: Vector2,
-    streamline: Vector2[],
+    _streamline: Vector2[],
   ): Vector2 | null {
     const nearbyPoints = this.majorGrid.getNearbyPoints(point, this.params.dlookahead);
     nearbyPoints.push(...this.minorGrid.getNearbyPoints(point, this.params.dlookahead));
@@ -209,7 +220,9 @@ export class StreamlineGenerator {
         break;
       }
 
-      const angleBetween = Math.abs(Math.atan2(direction.y, direction.x) - Math.atan2(differenceVector.y, differenceVector.x));
+      const angleBetween = Math.abs(
+        Math.atan2(direction.y, direction.x) - Math.atan2(differenceVector.y, differenceVector.x),
+      );
 
       if (angleBetween < this.params.joinangle && distanceToSample < closestDistance) {
         closestDistance = distanceToSample;
@@ -218,7 +231,9 @@ export class StreamlineGenerator {
     }
 
     if (closestSample !== null) {
-      closestSample = closestSample.clone().add(direction.clone().setLength(this.params.simplifyTolerance * 4));
+      closestSample = closestSample
+        .clone()
+        .add(direction.clone().setLength(this.params.simplifyTolerance * 4));
     }
 
     return closestSample;
@@ -256,7 +271,7 @@ export class StreamlineGenerator {
   }
 
   /**
-   * Create all streamlines at once
+   * Create all streamlines with chunking to keep UI responsive
    */
   async createAllStreamlines(animate = false): Promise<void> {
     return new Promise<void>(resolve => {
@@ -264,13 +279,34 @@ export class StreamlineGenerator {
       this.streamlinesDone = false;
 
       if (!animate) {
-        let major = true;
-        while (this.createStreamline(major)) {
-          major = !major;
-        }
-        this.resolve();
+        this.createNextStreamlineChunk(true, 0).then(() => {
+          this.joinDanglingStreamlines();
+          resolve();
+        });
       }
-    }).then(() => this.joinDanglingStreamlines());
+    });
+  }
+
+  /**
+   * Create streamlines in chunks with yields
+   */
+  private async createNextStreamlineChunk(major: boolean, count: number): Promise<void> {
+    const MAX_PER_TICK = 10;
+
+    for (let i = 0; i < MAX_PER_TICK; i++) {
+      if (!this.createStreamline(major)) {
+        if (major) {
+          return this.createNextStreamlineChunk(false, 0);
+        }
+        return;
+      }
+      major = !major;
+    }
+
+    if (count < 1000) {
+      await new Promise(r => setTimeout(r, 0));
+      return this.createNextStreamlineChunk(major, count + MAX_PER_TICK);
+    }
   }
 
   /**
@@ -312,17 +348,18 @@ export class StreamlineGenerator {
 
   protected setParamsSq(): void {
     this.paramsSq = { ...this.params };
+    const record = this.paramsSq as unknown as Record<string, number>;
     for (const p in this.paramsSq) {
       if (typeof this.paramsSq[p as keyof StreamlineParams] === 'number') {
-        (this.paramsSq as Record<string, number>)[p] **= 2;
+        record[p] **= 2;
       }
     }
   }
 
   protected samplePoint(): Vector2 {
     return new Vector2(
-      Math.random() * this.worldDimensions.x + this.origin.x,
-      Math.random() * this.worldDimensions.y + this.origin.y,
+      this.random() * this.worldDimensions.x + this.origin.x,
+      this.random() * this.worldDimensions.y + this.origin.y,
     );
   }
 
@@ -442,7 +479,7 @@ export class StreamlineGenerator {
     let count = 0;
     let pointsEscaped = false;
 
-    const collideBoth = Math.random() < this.params.collideEarly;
+    const collideBoth = this.random() < this.params.collideEarly;
 
     const d = this.integrator.integrate(seed, major);
 
@@ -473,7 +510,9 @@ export class StreamlineGenerator {
       this.streamlineIntegrationStep(forwardParams, major, collideBoth);
       this.streamlineIntegrationStep(backwardParams, major, collideBoth);
 
-      const sqDistanceBetweenPoints = forwardParams.previousPoint.distanceToSquared(backwardParams.previousPoint);
+      const sqDistanceBetweenPoints = forwardParams.previousPoint.distanceToSquared(
+        backwardParams.previousPoint,
+      );
 
       if (!pointsEscaped && sqDistanceBetweenPoints > this.paramsSq.dcirclejoin) {
         pointsEscaped = true;

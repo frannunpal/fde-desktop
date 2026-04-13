@@ -2,7 +2,7 @@
  * Tests for Tensor class
  */
 
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { Tensor } from './Tensor';
 import { Vector2 } from 'three';
 

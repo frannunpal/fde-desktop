@@ -2,7 +2,7 @@
  * Tests for RegionalProfile
  */
 
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import {
   REGIONAL_PROFILES,
   getProfile,

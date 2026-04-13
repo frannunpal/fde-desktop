@@ -11,8 +11,8 @@
  * @see MapGenerator/src/ts/ui/domain_controller.ts
  */
 
-import { Vector2 } from 'three';
-import { ZOOM_LIMITS } from '@/domain/constants';
+import { Vector2, MathUtils } from 'three';
+import { ZOOM_LIMITS } from '../../domain/constants';
 
 /**
  * Controller for coordinate transformations between world and screen space.
@@ -49,7 +49,7 @@ export class DomainController {
   }
 
   set zoom(value: number) {
-    this._zoom = Math.max(ZOOM_LIMITS.min, Math.min(ZOOM_LIMITS.max, value));
+    this._zoom = MathUtils.clamp(value, ZOOM_LIMITS.min, ZOOM_LIMITS.max);
   }
 
   /**

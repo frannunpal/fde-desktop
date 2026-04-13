@@ -2,7 +2,7 @@
  * Tests for BasisField classes
  */
 
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { Vector2 } from 'three';
 import { GridBasisField, RadialBasisField, FieldType } from './BasisField';
 

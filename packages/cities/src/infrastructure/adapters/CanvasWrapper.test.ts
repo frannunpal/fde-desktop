@@ -2,21 +2,16 @@
  * CanvasWrapper Tests
  *
  * Note: Tests verify the wrapper interface works correctly.
- * Canvas-specific behavior is mocked - focus on logic, not rendering.
+ * Uses jsdom canvas which provides real 2D context.
  */
 
-import { describe, it, expect, beforeEach, beforeAll } from 'bun:test';
+import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
 import { Vector2 } from 'three';
 import { CanvasWrapper } from './CanvasWrapper';
-import { setupDomEnvironment } from '@/test-utils/dom-mock';
 
 describe('CanvasWrapper', () => {
   let canvas: HTMLCanvasElement;
   let wrapper: CanvasWrapper;
-
-  beforeAll(() => {
-    setupDomEnvironment();
-  });
 
   beforeEach(() => {
     canvas = document.createElement('canvas');

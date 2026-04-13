@@ -13,6 +13,7 @@
  */
 
 import { Vector2 } from 'three';
+
 import {
   TensorField,
   DEFAULT_NOISE_PARAMS,
@@ -20,20 +21,21 @@ import {
   StreamlineGenerator,
   Graph,
   PolygonFinder,
-  PolygonUtil,
   type WaterParams,
   type StreamlineParams,
   type PolygonParams,
 } from '../../domain/geometry';
-import { DRAW_INFLATE_AMOUNT, GENERATION_PHASES } from '../../domain/constants';
-import { createBuilding, type Building, type RegionalProfile, type NeighborhoodStyle } from '../../domain/entities';
+import { DRAW_INFLATE_AMOUNT } from '../../domain/constants';
+import { createBuilding } from '../../domain/entities';
+import type { Building } from '../../domain/entities';
 import { SeededRandom } from './SeededRandom';
 import { AttributeRegistry, PREDEFINED_SCHEMAS } from './AttributeGenerator';
 import { RegionalStyleService } from './RegionalStyleService';
+import { yieldToMain } from './yield';
+import { RK4Integrator } from '../../domain/geometry/Integrator';
 import type {
   GenerationParams,
   GenerationResult,
-  GeneratedMapData,
   GeneratedRoads,
   ProgressCallback,
   GenerationPhase,
@@ -120,17 +122,31 @@ export class MapGenerationService implements IMapGenerator {
     );
 
     // Phase: Tensor field
+
     progress('tensor-field', 0.1);
+
     this.tensorField = new TensorField(DEFAULT_NOISE_PARAMS, rng.next.bind(rng));
+
     this.addTensorFields(this.tensorField, params, rng);
 
-    // Create integrator
-    const integrator = new EulerIntegrator(this.tensorField, { dstep: DEFAULT_STREAMLINE_PARAMS.dstep });
+    // Create integrator (RK4 is more accurate for curved tensor fields)
+    const integrator = new RK4Integrator(this.tensorField, {
+      dstep: DEFAULT_STREAMLINE_PARAMS.dstep,
+    });
 
     // Phase: Coastline
     progress('coastline', 0.2);
+
     const coastParams = this.getWaterParams(params, pathIterations, true);
-    const waterGen = new WaterGenerator(integrator, origin, new Vector2(inflatedWidth, inflatedHeight), coastParams, this.tensorField);
+
+    const waterGen = new WaterGenerator(
+      integrator,
+      origin,
+      new Vector2(inflatedWidth, inflatedHeight),
+      coastParams,
+      this.tensorField,
+      rng.next.bind(rng), // Pass PRNG for determinism
+    );
 
     if (params.coastline?.enabled !== false) {
       waterGen.createCoast();
@@ -138,42 +154,61 @@ export class MapGenerationService implements IMapGenerator {
 
     // Phase: River
     progress('river', 0.25);
-    if (params.river?.enabled) {
-      waterGen.createRiver();
-    }
 
     // Phase: Main roads
     progress('main-roads', 0.4);
+
     const mainParams = this.getStreamlineParams(DEFAULT_MAIN_ROAD_PARAMS, pathIterations);
+
     const mainRoads = new StreamlineGenerator(
       integrator,
       origin,
       new Vector2(inflatedWidth, inflatedHeight),
       mainParams,
+      rng.next.bind(rng), // Pass PRNG for determinism
     );
+
     await mainRoads.createAllStreamlines();
+
+    await yieldToMain();
 
     // Phase: Major roads
     progress('major-roads', 0.5);
+
     const majorParams = this.getStreamlineParams(DEFAULT_MAJOR_ROAD_PARAMS, pathIterations);
+
     const majorRoads = new StreamlineGenerator(
       integrator,
       origin,
       new Vector2(inflatedWidth, inflatedHeight),
       majorParams,
+      rng.next.bind(rng), // Pass PRNG for determinism
     );
+
     majorRoads.addExistingStreamlines(mainRoads);
+
     await majorRoads.createAllStreamlines();
+
+    await yieldToMain();
 
     // Phase: Minor roads
     progress('minor-roads', 0.6);
+
     const minorParams = this.getStreamlineParams(DEFAULT_MINOR_ROAD_PARAMS, pathIterations);
+
     const minorRoads = new StreamlineGenerator(
       integrator,
       origin,
       new Vector2(inflatedWidth, inflatedHeight),
       minorParams,
+      rng.next.bind(rng), // Pass PRNG for determinism
     );
+
+    await mainRoads.createAllStreamlines();
+
+    majorRoads.addExistingStreamlines(mainRoads);
+    await majorRoads.createAllStreamlines();
+
     minorRoads.addExistingStreamlines(mainRoads);
     minorRoads.addExistingStreamlines(majorRoads);
     await minorRoads.createAllStreamlines();
@@ -192,27 +227,33 @@ export class MapGenerationService implements IMapGenerator {
     // Phase: Blocks
     progress('blocks', 0.7);
     const buildingParams = { ...DEFAULT_BUILDING_PARAMS, ...params.buildings };
-    const polygonFinder = new PolygonFinder(graph.nodes, buildingParams, this.tensorField, rng.next.bind(rng));
+    const polygonFinder = new PolygonFinder(
+      graph.nodes,
+      buildingParams,
+      this.tensorField,
+      rng.next.bind(rng),
+    );
     polygonFinder.findPolygons();
 
     // Phase: Shrink
     progress('shrink', 0.75);
     await polygonFinder.shrink();
+    await yieldToMain();
 
     // Phase: Divide
     progress('divide', 0.8);
     await polygonFinder.divide();
+    await yieldToMain();
 
     // Phase: Buildings
     progress('buildings', 0.85);
     const buildingFootprints = polygonFinder.polygons;
 
     // Assign regional profiles
-    const assignments = this.regionalStyleService.assignProfiles(
-      buildingFootprints,
-      rng,
-      { width: params.width, height: params.height },
-    );
+    const assignments = this.regionalStyleService.assignProfiles(buildingFootprints, rng, {
+      width: params.width,
+      height: params.height,
+    });
 
     // Phase: Attributes
     progress('attributes', 0.95);
@@ -316,7 +357,10 @@ export class MapGenerationService implements IMapGenerator {
 
     // 1 Radial field at center
     tensorField.addRadial(
-      new Vector2(width / 2 + (rng.next() - 0.5) * width * 0.2, height / 2 + (rng.next() - 0.5) * height * 0.2),
+      new Vector2(
+        width / 2 + (rng.next() - 0.5) * width * 0.2,
+        height / 2 + (rng.next() - 0.5) * height * 0.2,
+      ),
       Math.min(width, height) * 0.5,
       -5 + rng.next() * 10,
     );
@@ -325,7 +369,11 @@ export class MapGenerationService implements IMapGenerator {
   /**
    * Get water parameters
    */
-  private getWaterParams(params: GenerationParams, pathIterations: number, isCoast: boolean): WaterParams {
+  private getWaterParams(
+    params: GenerationParams,
+    pathIterations: number,
+    _isCoast: boolean,
+  ): WaterParams {
     const base: StreamlineParams = {
       ...DEFAULT_STREAMLINE_PARAMS,
       pathIterations,
@@ -365,7 +413,9 @@ export class MapGenerationService implements IMapGenerator {
   /**
    * Create progress tracker
    */
-  private createProgressTracker(callback?: ProgressCallback): (phase: GenerationPhase, progress: number) => void {
+  private createProgressTracker(
+    callback?: ProgressCallback,
+  ): (phase: GenerationPhase, progress: number) => void {
     return (phase: GenerationPhase, progress: number) => {
       if (callback) {
         callback(phase, progress);
@@ -389,5 +439,4 @@ export class MapGenerationService implements IMapGenerator {
   }
 }
 
-// Import EulerIntegrator
-import { EulerIntegrator } from '../../domain/geometry/Integrator';
+// Import RK4Integrator (more accurate for curved tensor fields)

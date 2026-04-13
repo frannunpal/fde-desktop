@@ -14,8 +14,8 @@
 import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
-import { TensorField } from '@/domain/geometry/TensorField';
-import { TENSOR_LINE_DIAMETER } from '@/domain/constants';
+import { TensorField } from '../../domain/geometry/TensorField';
+import { TENSOR_LINE_DIAMETER } from '../../domain/constants';
 
 /**
  * Options for debug rendering.
@@ -57,7 +57,7 @@ export class DebugRenderer {
     private readonly controller: DomainController,
     private readonly canvas: CanvasWrapper,
     private readonly tensorField: TensorField,
-    private readonly options: DebugRenderOptions = DEFAULT_DEBUG_OPTIONS
+    private readonly options: DebugRenderOptions = DEFAULT_DEBUG_OPTIONS,
   ) {}
 
   // ============================================================================
@@ -178,7 +178,12 @@ export class DebugRenderer {
       const center = this.controller.worldToScreen(field.centre);
       // Draw square
       this.canvas.ctx.beginPath();
-      this.canvas.ctx.rect(center.x - fieldSize / 2, center.y - fieldSize / 2, fieldSize, fieldSize);
+      this.canvas.ctx.rect(
+        center.x - fieldSize / 2,
+        center.y - fieldSize / 2,
+        fieldSize,
+        fieldSize,
+      );
       this.canvas.ctx.fill();
       this.canvas.ctx.stroke();
     }

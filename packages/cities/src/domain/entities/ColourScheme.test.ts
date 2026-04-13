@@ -2,7 +2,7 @@
  * Tests for ColourScheme
  */
 
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { COLOUR_SCHEMES, getColourScheme, getSchemeIds, applyDefaults } from './ColourScheme';
 
 describe('ColourScheme', () => {
@@ -47,9 +47,11 @@ describe('ColourScheme', () => {
       expect(scheme.mainWidth).toBeDefined();
     });
 
-    it('cascades buildingColour from bgColour', () => {
+    it('computes buildingColour as darker than bgColour if not set', () => {
       const scheme = getColourScheme('default');
-      expect(scheme.buildingColour).toBe(scheme.bgColour);
+      // buildingColour is now computed as a darker version of bgColour for visibility
+      expect(scheme.buildingColour).toBeDefined();
+      expect(scheme.buildingColour).not.toBe(scheme.bgColour);
     });
 
     it('cascades grassColour from bgColour if not set', () => {

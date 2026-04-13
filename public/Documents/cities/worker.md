@@ -1,312 +1,128 @@
-# Cities — Web Worker Implementation
+# Cities — Generation Architecture
 
-> Cómo funciona el Web Worker para la generación procedural y cómo debuggearlo.
+> This document describes how the city generation works. For the previous Web Worker implementation, see [architecture.md](architecture.md).
 
 ---
 
 ## Overview
 
-La generación de ciudades es computacionalmente intensiva. Para mantener la UI responsiva, toda la generación corre en un Web Worker separado del hilo principal.
+City generation is computationally intensive. To keep the UI responsive while running on the main thread, we use **non-blocking chunking** with periodic `yieldToMain()` calls.
 
 ```
-┌──────────────────┐     postMessage      ┌──────────────────┐
-│   Main Thread     │ ◄─────────────────► │   Web Worker     │
-│                  │                      │                  │
-│  CitiesApp       │   {type:'generate'} │  mapGenerator.   │
-│  useMapGeneration│ ──────────────────► │    worker.ts    │
-│                  │                      │                  │
-│  React state     │   {type:'progress'} │  MapGeneration   │
-│  Canvas/Three.js │ ◄─────────────────  │    Service       │
-└──────────────────┘   {type:'done'}      └──────────────────┘
+┌──────────────────┐                     ┌──────────────────────────┐
+│   Main Thread    │                     │  MapGenerationService    │
+│                  │                     │                          │
+│  CitiesApp       │ ─── generate() ───► │  1. TensorField          │
+│  useMapGeneration│                     │  2. WaterGenerator      │
+│                  │ ◄── onProgress ──── │  3. Streamlines          │
+│  UI updates      │                     │  4. Graph               │
+│                  │ ◄── result ─────────│  5. PolygonFinder        │
+└──────────────────┘                     │  6. Buildings           │
+                                         └──────────────────────────┘
 ```
 
 ---
 
-## Critical: Module Loading Race Condition
+## Non-Blocking Generation
 
-**El problema principal**: Workers con ES modules necesitan tiempo para cargar sus dependencias antes de poder recibir mensajes.
+### yieldToMain Helper
 
-**Solución**: El worker envía un mensaje `{ type: 'ready' }` cuando termina de cargar:
+The `yield.ts` utility yields control back to the browser to allow UI updates:
 
 ```typescript
-// mapGenerator.worker.ts
+// application/services/yield.ts
+export function yieldToMain(): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(resolve, 0);
+  });
+}
+```
 
-// 1. Top-level await para cargar módulos
-import('../../domain/entities/Vector2');
-import('../../domain/geometry/TensorField');
-import { MapGenerationService } from '../../application/services/MapGenerationService';
+### Integration in MapGenerationService
 
-// 2. Setup del handler
-self.onmessage = async event => {
-  // ... handle messages
+Each generation phase calls `yieldToMain()` and triggers the progress callback:
+
+```typescript
+// MapGenerationService.ts
+async generate(params: GenerationParams, onProgress?: ProgressCallback): Promise<GenerationResult> {
+  // Phase 1: Tensor field
+  await this.createTensorField(params, onProgress);
+  await yieldToMain();
+  onProgress?.('tensor-field', 0.1);
+
+  // Phase 2: Main roads
+  await this.generateRoads('main', params, onProgress);
+  await yieldToMain();
+  onProgress?.('main-roads', 0.4);
+
+  // Phase 3: Major roads
+  await this.generateRoads('major', params, onProgress);
+  await yieldToMain();
+  onProgress?.('major-roads', 0.5);
+
+  // ... continues through all phases
+}
+```
+
+### Progress Callback
+
+```typescript
+type ProgressCallback = (phase: GenerationPhase, progress: number) => void;
+
+// Generation phases with weights
+const GENERATION_PHASES = {
+  initializing: { weight: 0.0, label: 'Initializing...' },
+  'tensor-field': { weight: 0.1, label: 'Creating tensor field...' },
+  coastline: { weight: 0.2, label: 'Generating coastline...' },
+  river: { weight: 0.25, label: 'Generating river...' },
+  'main-roads': { weight: 0.4, label: 'Tracing main roads...' },
+  'major-roads': { weight: 0.5, label: 'Tracing major roads...' },
+  'minor-roads': { weight: 0.6, label: 'Tracing minor roads...' },
+  intersections: { weight: 0.65, label: 'Finding intersections...' },
+  blocks: { weight: 0.7, label: 'Finding blocks...' },
+  shrink: { weight: 0.75, label: 'Shrinking lots...' },
+  divide: { weight: 0.8, label: 'Subdividing lots...' },
+  buildings: { weight: 0.85, label: 'Creating buildings...' },
+  attributes: { weight: 0.95, label: 'Assigning attributes...' },
+  complete: { weight: 1.0, label: 'Complete!' },
 };
-
-// 3. Señal de ready
-self.postMessage({ type: 'ready' });
-```
-
-**Hook espera el ready message**:
-
-```typescript
-// useMapGeneration.ts
-useEffect(() => {
-  const worker = new Worker(url, { type: 'module' });
-
-  worker.onmessage = event => {
-    if (event.data.type === 'ready') {
-      workerReadyRef.current = true;
-      // Ejecutar generate pendiente si existe
-      if (pendingGenerateRef.current) {
-        worker.postMessage({ type: 'generate', params: pendingGenerateRef.current });
-        pendingGenerateRef.current = null;
-      }
-    }
-    // ... handle other messages
-  };
-}, []);
 ```
 
 ---
 
-## Worker Creation
+## useMapGeneration Hook
 
-### Opción actual: Vite Worker con ES Modules
-
-```typescript
-// useMapGeneration.ts
-const worker = new Worker(
-  new URL('../../infrastructure/workers/mapGenerator.worker.ts', import.meta.url),
-  { type: 'module' },
-);
-```
-
-**Por qué `{ type: 'module' }`:**
-
-1. El worker usa imports ES modules
-2. Vite necesita saber que debe procesar imports dinámicos
-3. Sin esto, el worker carga pero no ejecuta su código
-
-### Vite Configuration
+The hook manages generation directly (no worker communication):
 
 ```typescript
-// vite.config.ts
-export default defineConfig({
-  worker: {
-    format: 'es', // Worker usa ES modules
-  },
-  // ...
-});
-```
-
----
-
-## Worker File Structure
-
-```typescript
-// mapGenerator.worker.ts
-
-// 1. Top-level await para imports (OBLIGATORIO)
-import('../../domain/entities/Vector2');
-import('../../domain/geometry/TensorField');
-import { MapGenerationService } from '../../application/services/MapGenerationService';
-
-// 2. Error handlers globales
-self.onerror = e => {
-  console.error('[Worker] Error:', e);
-  return false;
-};
-
-self.onunhandledrejection = e => {
-  console.error('[Worker] Unhandled rejection:', e);
-};
-
-// 3. Handler principal
-self.onmessage = async event => {
-  const { type, params, id } = event.data;
-
-  if (type === 'generate') {
-    try {
-      const service = new MapGenerationService();
-      const result = await service.generate(params, (phase, pct) => {
-        self.postMessage({ type: 'progress', id, phase, pct });
-      });
-
-      // Serializar Vector2 a plain objects
-      const serialized = {
-        roads: {
-          main: result.map2D.roads.main.map(line => line.map(v => ({ x: v.x, y: v.y }))),
-          // ...
-        },
-        buildings: result.buildings.map(b => ({
-          id: b.id,
-          footprint: b.footprint.map(v => ({ x: v.x, y: v.y })),
-          // ...
-        })),
-      };
-
-      self.postMessage({ type: 'done', id, ...serialized });
-    } catch (error) {
-      self.postMessage({ type: 'error', id, message: error.message });
-    }
-  }
-};
-
-// 4. Señal de ready (CRITICAL)
-self.postMessage({ type: 'ready' });
-```
-
----
-
-## Message Protocol
-
-### Input Messages
-
-```typescript
-// Iniciar generación
-interface GenerateMessage {
-  type: 'generate';
-  params: GenerationParams;
-  id: number; // Para correlacionar requests
-}
-
-// Cancelar generación
-interface CancelMessage {
-  type: 'cancel';
-}
-
-// Ping (testing)
-interface PingMessage {
-  type: 'ping';
-  id: number;
-}
-```
-
-### Output Messages
-
-```typescript
-// Worker listo para recibir mensajes
-interface ReadyMessage {
-  type: 'ready';
-}
-
-// Progreso
-interface ProgressMessage {
-  type: 'progress';
-  id: number;
-  phase: GenerationPhase;
-  pct: number; // 0.0 to 1.0
-}
-
-// Completado
-interface DoneMessage {
-  type: 'done';
-  id: number;
-  map2D: SerializedMapData;
-  buildings: SerializedBuildingData[];
-}
-
-// Error
-interface ErrorMessage {
-  type: 'error';
-  id: number;
-  message: string;
-}
-```
-
----
-
-## Serialization
-
-**Problem:** `Vector2` classes can't be passed through `postMessage` (only JSON-serializable data).
-
-**Solution:** Serialize to plain objects before sending:
-
-```typescript
-// Worker: Vector2 → plain object
-interface SerializedVector2 {
-  x: number;
-  y: number;
-}
-
-function serializeVector2(v: Vector2): SerializedVector2 {
-  return { x: v.x, y: v.y };
-}
-
-// Main thread: plain object → Vector2
-function deserializeVector2(data: { x: number; y: number }): Vector2 {
-  return new Vector2(data.x, data.y);
-}
-```
-
----
-
-## React Hook: useMapGeneration
-
-```typescript
+// presentation/hooks/useMapGeneration.ts
 export function useMapGeneration() {
   const [status, setStatus] = useState<GenerationStatus>({ state: 'idle' });
-  const workerRef = useRef<Worker | null>(null);
-  const workerReadyRef = useRef(false);
-  const pendingGenerateRef = useRef<GenerationParams | null>(null);
+  const generationService = useMemo(() => new MapGenerationService(), []);
 
-  // Setup worker and wait for ready
-  useEffect(() => {
-    const worker = new Worker(url, { type: 'module' });
+  const generate = useCallback(
+    async (params: GenerationParams) => {
+      setStatus({ state: 'generating', phase: 'initializing', pct: 0 });
 
-    worker.onerror = e => {
-      setStatus({ state: 'error', message: `${e.filename}:${e.lineno} - ${e.message}` });
-    };
+      try {
+        const result = await generationService.generate(params, (phase, pct) => {
+          setStatus({ state: 'generating', phase, pct });
+        });
 
-    worker.onmessage = event => {
-      const data = event.data;
-
-      switch (data.type) {
-        case 'ready':
-          workerReadyRef.current = true;
-          if (pendingGenerateRef.current) {
-            worker.postMessage({ type: 'generate', params: pendingGenerateRef.current });
-            pendingGenerateRef.current = null;
-          }
-          break;
-        case 'progress':
-          setStatus({ state: 'generating', phase: data.phase, pct: data.pct });
-          break;
-        case 'done':
-          setStatus({
-            state: 'done',
-            map2D: deserializeMapData(data.map2D),
-            buildings: data.buildings,
-          });
-          break;
-        case 'error':
-          setStatus({ state: 'error', message: data.message });
-          break;
+        setStatus({
+          state: 'done',
+          mapData: result.mapData,
+          buildings: result.buildings,
+        });
+      } catch (error) {
+        setStatus({ state: 'error', message: error.message });
       }
-    };
+    },
+    [generationService],
+  );
 
-    workerRef.current = worker;
-
-    return () => {
-      worker.terminate();
-      workerRef.current = null;
-      workerReadyRef.current = false;
-    };
-  }, []);
-
-  const generate = useCallback((params: GenerationParams) => {
-    setStatus({ state: 'generating', phase: 'coastline', pct: 0 });
-
-    const worker = workerRef.current;
-    if (!worker) {
-      setStatus({ state: 'error', message: 'Worker not initialized' });
-      return;
-    }
-
-    if (workerReadyRef.current) {
-      worker.postMessage({ type: 'generate', params });
-    } else {
-      pendingGenerateRef.current = params;
-    }
+  const cancel = useCallback(() => {
+    // Not implemented yet - could use AbortController
   }, []);
 
   return { status, generate, cancel };
@@ -315,167 +131,144 @@ export function useMapGeneration() {
 
 ---
 
-## Debugging Guide
+## Why No Web Worker?
 
-### 1. Worker no carga
+### Previous Problem
 
-**Síntoma**: No aparecen logs del worker en consola.
+The original implementation tried to use a Web Worker:
 
-**Verificar**:
+1. **ES Module Loading**: Workers with `{ type: 'module' }` need time to load dependencies
+2. **Three.js in Worker**: Three.js doesn't work well in Workers due to DOM dependencies
+3. **Message Serialization**: Vector2 classes can't be passed through `postMessage`, requiring complex serialization
 
-```typescript
-// Worker: primer log
-console.log('[Worker] === MODULE LOADED ===');
+### Current Solution
 
-// Main thread: esperar ready
-worker.onmessage = e => {
-  if (e.data.type === 'ready') console.log('Worker ready!');
-};
-```
+Running on the main thread with yields provides the same responsiveness:
 
-### 2. Worker no ejecuta onmessage
+- No module loading issues
+- Direct access to Three.js (for geometry operations)
+- No serialization needed (Vector2 stays as THREE.Vector2)
+- Simpler architecture
 
-**Causa común**: Race condition - mensaje enviado antes de que el worker cargue.
+### Performance
 
-**Fix**: Esperar `{ type: 'ready' }` antes de enviar mensajes.
-
-### 3. Mensajes no llegan
-
-**Causa**: Datos no serializables (clases, funciones).
-
-**Fix**: Serializar a plain objects:
-
-```typescript
-// ❌ No
-postMessage({ roads: vector2Array }); // Vector2[][]
-
-// ✓ Sí
-postMessage({ roads: vector2Array.map(line => line.map(v => ({ x: v.x, y: v.y }))) });
-```
-
-### 4. Ver el código compilado del worker
-
-```bash
-curl 'http://localhost:5173/packages/cities/src/infrastructure/workers/mapGenerator.worker.ts?worker_file&type=module'
-```
-
-### 5. Console filtering
-
-Para ver solo logs del worker:
-
-- DevTools > Console
-- Filter: `[Worker]` o `[useMapGeneration]`
+For typical city sizes (800x600), the generation takes 1-3 seconds. The yields ensure the UI updates every ~100-200ms, providing smooth progress feedback.
 
 ---
 
-## Performance Considerations
+## Generation Phases Detail
 
-### Why Web Worker?
+| Phase           | Description                               | Approx Time |
+| --------------- | ----------------------------------------- | ----------- |
+| `initializing`  | Setup PRNG, validate params               | <10ms       |
+| `tensor-field`  | Create Grid + Radial basis fields + noise | 50-100ms    |
+| `coastline`     | Generate coastline from streamlines       | 100-200ms   |
+| `river`         | Optional river generation                 | 50-100ms    |
+| `main-roads`    | Major arterial roads                      | 200-400ms   |
+| `major-roads`   | Secondary roads                           | 200-400ms   |
+| `minor-roads`   | Local streets                             | 300-600ms   |
+| `intersections` | Detect road crossings                     | 50-100ms    |
+| `blocks`        | Find city blocks from cycles              | 100-200ms   |
+| `shrink`        | Buffer negative for footprints            | 50-100ms    |
+| `divide`        | Recursive subdivision                     | 100-200ms   |
+| `buildings`     | Create Building entities                  | 50-100ms    |
+| `attributes`    | Assign attributes with seeds              | 50-100ms    |
 
-La generación puede tomar varios segundos:
+Total: ~1-3 seconds depending on complexity.
 
-- Tensor field computation
-- Streamline tracing (RK4 integration)
-- Graph construction
-- Polygon finding
-- Building generation with attributes
+---
 
-Sin worker, la UI se congelaría completamente.
+## Debugging
 
-### Message Size Optimization
+### View Progress in Real-Time
 
-Worker messages usan structured clone algorithm (expensive for large data).
+The `ProgressOverlay` component shows current phase and progress:
+
+```tsx
+{
+  status.state === 'generating' && <ProgressOverlay phase={status.phase} progress={status.pct} />;
+}
+```
+
+### Debug View
+
+The debug view (`viewMode: 'debug'`) shows the tensor field visualization:
+
+- **Tensors**: Cross glyphs showing major/minor eigenvectors
+- **Centers**: Field center positions (squares for grid, circles for radial)
+- **Grid Lines**: Connections between field centers
+
+Toggle these in the citiesStore via `debugShowTensors`, `debugShowCenters`, `debugShowGridLines`.
+
+### Console Debugging
+
+Add console logs in MapGenerationService:
 
 ```typescript
-// ❌ No: Enviar Vector2 instances
-postMessage({ roads: roads }); // Vector2[][]
-
-// ✓ Sí: Serializar primero
-postMessage({ roads: serializeVector2ArrayOfArrays(roads) }); // {x, y}[][]
+console.log(`[Generation] ${phase} - ${(pct * 100).toFixed(1)}%`);
 ```
 
 ---
 
-## Testing Workers
+## Testing Generation
 
-### Unit Tests (sin Worker)
-
-Test the service directly:
+### Unit Tests
 
 ```typescript
 import { MapGenerationService } from './MapGenerationService';
 
 test('generates deterministic cities', async () => {
   const service = new MapGenerationService();
+
   const result1 = await service.generate({ seed: 'test', width: 100, height: 100 });
   const result2 = await service.generate({ seed: 'test', width: 100, height: 100 });
 
+  // Same seed → same buildings
   expect(result1.buildings.length).toBe(result2.buildings.length);
 });
 ```
 
-### Integration Tests (con Worker Mock)
-
-Test the hook with a mock worker:
+### Progress Callback Tests
 
 ```typescript
-// useMapGeneration.test.ts
-const mockWorker = {
-  postMessage: vi.fn(),
-  onmessage: null as MessageHandler | null,
-  onerror: null as ErrorHandler | null,
-  terminate: vi.fn(),
-};
+test('calls progress callback for each phase', async () => {
+  const service = new MapGenerationService();
+  const progressCalls: Array<{ phase: string; pct: number }> = [];
 
-vi.stubGlobal(
-  'Worker',
-  vi.fn(() => mockWorker),
-);
+  await service.generate({ seed: 'test', width: 100, height: 100 }, (phase, pct) =>
+    progressCalls.push({ phase, pct }),
+  );
 
-const { result } = renderHook(() => useMapGeneration());
-
-// Wait for worker to be ready
-act(() => {
-  mockWorker.onmessage?.({ data: { type: 'ready' } } as MessageEvent);
+  expect(progressCalls.length).toBeGreaterThan(5);
+  expect(progressCalls[0].phase).toBe('tensor-field');
+  expect(progressCalls[progressCalls.length - 1].phase).toBe('complete');
 });
-
-// Trigger generation
-act(() => result.current.generate({ seed: 'test', width: 800, height: 600 }));
-
-// Verify message sent
-expect(mockWorker.postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'generate' }));
-
-// Simulate worker response
-act(() => {
-  mockWorker.onmessage?.({
-    data: { type: 'done', map2D: mockMapData, buildings: [] },
-  } as MessageEvent);
-});
-
-// Verify state updated
-expect(result.current.status.state).toBe('done');
 ```
 
 ---
 
-## Common Issues
+## Migration: Worker → Main Thread
 
-### Issue: Worker logs not appearing
-
-**Fix**: Verificar que:
-
-1. `{ type: 'module' }` está en `new Worker(url, { type: 'module' })`
-2. `vite.config.ts` tiene `worker: { format: 'es' }`
-3. El worker envía `{ type: 'ready' }` al final
-
-### Issue: postMessage fails silently
-
-**Fix**: Serializar a JSON antes de enviar:
+If you have old code that expects the Worker protocol:
 
 ```typescript
-postMessage(JSON.parse(JSON.stringify(data)));
+// Old code (Worker)
+worker.onmessage = e => {
+  if (e.data.type === 'progress') updateProgress(e.data);
+  if (e.data.type === 'done') handleDone(e.data);
+};
+
+// New code (direct)
+const { status, generate } = useMapGeneration();
+
+generate(params);
+// status.generation.phase and status.generation.progress update automatically
 ```
 
-### Issue: Worker sends ready but never responds
+The hook provides the same state interface:
 
-**Fix**: Verificar que el worker tiene `self.onmessage` asignado antes del `postMessage({ type: 'ready' })`.
+| Worker Message                     | Hook State                              |
+| ---------------------------------- | --------------------------------------- |
+| `{ type: 'progress', phase, pct }` | `{ state: 'generating', phase, pct }`   |
+| `{ type: 'done', result }`         | `{ state: 'done', mapData, buildings }` |
+| `{ type: 'error', message }`       | `{ state: 'error', message }`           |

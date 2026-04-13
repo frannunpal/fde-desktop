@@ -7,7 +7,9 @@
  * @see ACTION_PLAN.md - Fase 4
  */
 
-import * as jsts from 'jsts';
+// jsts doesn't have proper ESM exports - import from dist directly
+// @ts-ignore - jsts UMD bundle
+import jsts from 'jsts/dist/jsts.min.js';
 import * as PolyK from 'polyk';
 import { Vector2 } from 'three';
 
@@ -15,7 +17,14 @@ import { Vector2 } from 'three';
  * Utility class for polygon operations
  */
 export class PolygonUtil {
-  private static geometryFactory = new jsts.geom.GeometryFactory();
+  private static _geometryFactory: jsts.geom.GeometryFactory | null = null;
+
+  private static getGeometryFactory(): jsts.geom.GeometryFactory {
+    if (!this._geometryFactory) {
+      this._geometryFactory = new jsts.geom.GeometryFactory();
+    }
+    return this._geometryFactory;
+  }
 
   /**
    * Slice rectangle by line, return smallest polygon
@@ -59,6 +68,9 @@ export class PolygonUtil {
     worldDimensions: Vector2,
     line: Vector2[],
   ): Vector2[] {
+    // Guard: JSTS requires at least 2 points for LineString
+    if (line.length < 2) return [];
+
     const jstsLine = PolygonUtil.lineToJts(line);
     const bounds = [
       origin,
@@ -89,7 +101,9 @@ export class PolygonUtil {
 
     if (!smallestPoly) return [];
 
-    return smallestPoly.getCoordinates().map(c => new Vector2(c.x, c.y));
+    return smallestPoly
+      .getCoordinates()
+      .map((c: { x: number; y: number }) => new Vector2(c.x, c.y));
   }
 
   /**
@@ -128,7 +142,10 @@ export class PolygonUtil {
     let perimeter = 0;
 
     for (let i = 0; i < p.length; i++) {
-      const sideLength = p[i].clone().sub(p[(i + 1) % p.length]).length();
+      const sideLength = p[i]
+        .clone()
+        .sub(p[(i + 1) % p.length])
+        .length();
       perimeter += sideLength;
 
       if (sideLength > longestSideLength) {
@@ -149,10 +166,7 @@ export class PolygonUtil {
     // Between 0.4 and 0.6
     const deviation = (random?.() ?? Math.random()) * 0.2 + 0.4;
 
-    const averagePoint = longestSide[0]
-      .clone()
-      .add(longestSide[1])
-      .multiplyScalar(deviation);
+    const averagePoint = longestSide[0].clone().add(longestSide[1]).multiplyScalar(deviation);
 
     const differenceVector = longestSide[0].clone().sub(longestSide[1]);
     const perpVector = new Vector2(differenceVector.y, -differenceVector.x)
@@ -189,18 +203,26 @@ export class PolygonUtil {
    * Shrink or expand polygon using jsts buffer
    */
   static resizeGeometry(geometry: Vector2[], spacing: number, isPolygon = true): Vector2[] {
+    // Guard: JSTS requires valid geometry
+    if (geometry.length < 2) return [];
+    if (isPolygon && geometry.length < 3) return [];
+
     try {
       const jstsGeometry = isPolygon
         ? PolygonUtil.polygonToJts(geometry)
         : PolygonUtil.lineToJts(geometry);
 
-      const resized = jstsGeometry.buffer(spacing, undefined, (jsts as any).operation.buffer.BufferParameters.CAP_FLAT);
+      const resized = jstsGeometry.buffer(
+        spacing,
+        8,
+        (jsts as any).operation.buffer.BufferParameters.CAP_FLAT,
+      );
 
       if (!resized.isSimple()) {
         return [];
       }
 
-      return resized.getCoordinates().map(c => new Vector2(c.x, c.y));
+      return resized.getCoordinates().map((c: { x: number; y: number }) => new Vector2(c.x, c.y));
     } catch {
       return [];
     }
@@ -258,7 +280,7 @@ export class PolygonUtil {
    */
   private static lineToJts(line: Vector2[]): jsts.geom.LineString {
     const coords = line.map(v => new jsts.geom.Coordinate(v.x, v.y));
-    return PolygonUtil.geometryFactory.createLineString(coords);
+    return PolygonUtil.getGeometryFactory().createLineString(coords);
   }
 
   /**
@@ -267,8 +289,8 @@ export class PolygonUtil {
   private static polygonToJts(polygon: Vector2[]): jsts.geom.Polygon {
     const geoInput = polygon.map(v => new jsts.geom.Coordinate(v.x, v.y));
     geoInput.push(geoInput[0]); // Close the ring
-    return PolygonUtil.geometryFactory.createPolygon(
-      PolygonUtil.geometryFactory.createLinearRing(geoInput),
+    return PolygonUtil.getGeometryFactory().createPolygon(
+      PolygonUtil.getGeometryFactory().createLinearRing(geoInput),
       [],
     );
   }

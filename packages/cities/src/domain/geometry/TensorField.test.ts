@@ -2,7 +2,7 @@
  * Tests for TensorField
  */
 
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
 import { TensorField, DEFAULT_NOISE_PARAMS } from './TensorField';
 

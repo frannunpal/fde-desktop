@@ -2,10 +2,10 @@
  * DomainController Tests
  */
 
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
-import { ZOOM_LIMITS } from '@/domain/constants';
+import { ZOOM_LIMITS } from '../../domain/constants';
 
 describe('DomainController', () => {
   let controller: DomainController;

@@ -9,7 +9,7 @@
  */
 
 import { Vector2 } from 'three';
-import { type Node, Graph } from './Graph';
+import { type Node } from './Graph';
 import { PolygonUtil } from './PolygonUtil';
 import type { TensorField } from './TensorField';
 

@@ -73,6 +73,8 @@ export const COLOUR_SCHEMES: Record<string, ColourScheme> = {
     minorRoadColour: '#aaaaaa',
     majorRoadColour: '#888888',
     mainRoadColour: '#666666',
+    buildingColour: '#e0e0e0', // Light grey - visible on white background
+    buildingStroke: '#aaaaaa', // Medium grey outline
   },
 
   apple: {
@@ -260,14 +262,16 @@ export function applyDefaults(scheme: ColourScheme): ColourScheme {
 
   // Cascade defaults
   result.bgColourIn = result.bgColourIn ?? result.bgColour;
-  result.buildingColour = result.buildingColour ?? result.bgColour;
+  // Building color: if not set, darken bgColour slightly to make buildings visible
+  result.buildingColour = result.buildingColour ?? darkenColor(result.bgColour, 25);
   result.grassColour = result.grassColour ?? result.bgColour;
   result.minorRoadOutline = result.minorRoadOutline ?? result.minorRoadColour;
   result.majorRoadColour = result.majorRoadColour ?? result.minorRoadColour;
   result.majorRoadOutline = result.majorRoadOutline ?? result.minorRoadOutline;
   result.mainRoadColour = result.mainRoadColour ?? result.majorRoadColour;
   result.mainRoadOutline = result.mainRoadOutline ?? result.majorRoadOutline;
-  result.buildingStroke = result.buildingStroke ?? result.buildingColour;
+  // Building stroke: if not set, use a darker version of buildingColour for outline
+  result.buildingStroke = result.buildingStroke ?? darkenColor(result.buildingColour, 30);
   result.frameColour = result.frameColour ?? result.bgColour;
   result.frameTextColour = result.frameTextColour ?? result.minorRoadOutline;
 

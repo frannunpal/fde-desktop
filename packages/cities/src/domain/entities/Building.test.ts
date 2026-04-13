@@ -2,7 +2,7 @@
  * Tests for Building entity
  */
 
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { Vector2 } from 'three';
 import {
   createBuilding,
@@ -76,10 +76,7 @@ describe('Building', () => {
     it('serializeBuilding converts Vector2 arrays to plain objects', () => {
       const building = createBuilding(
         'test-4',
-        [
-          new Vector2(0, 0),
-          new Vector2(10, 5),
-        ],
+        [new Vector2(0, 0), new Vector2(10, 5)],
         30,
         'flat',
       );
@@ -93,7 +90,10 @@ describe('Building', () => {
     it('deserializeBuilding reconstructs Vector2 arrays', () => {
       const serialized = {
         id: 'test-5',
-        footprint: [{ x: 0, y: 0 }, { x: 10, y: 10 }],
+        footprint: [
+          { x: 0, y: 0 },
+          { x: 10, y: 10 },
+        ],
         height: 40,
         roofType: 'hipped' as RoofType,
         attributes: {
