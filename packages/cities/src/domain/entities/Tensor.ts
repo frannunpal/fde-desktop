@@ -31,7 +31,10 @@ export class Tensor {
    * @param r - Magnitude (0 = no direction, 1 = unit tensor)
    * @param matrix - [cos(2θ), sin(2θ)] representation
    */
-  constructor(public r: number, private matrix: [number, number]) {
+  constructor(
+    public r: number,
+    private matrix: [number, number],
+  ) {
     this._theta = this.calculateTheta();
     this.thetaNeedsRecalc = false;
   }
@@ -179,8 +182,10 @@ export class Tensor {
    * Check if this tensor equals another
    */
   equals(tensor: Tensor): boolean {
-    return this.r === tensor.r &&
-           this.matrix[0] === tensor.matrix[0] &&
-           this.matrix[1] === tensor.matrix[1];
+    return (
+      this.r === tensor.r &&
+      this.matrix[0] === tensor.matrix[0] &&
+      this.matrix[1] === tensor.matrix[1]
+    );
   }
 }

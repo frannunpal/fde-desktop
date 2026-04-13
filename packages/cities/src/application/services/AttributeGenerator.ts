@@ -29,7 +29,12 @@ export const PREDEFINED_SCHEMAS: AttributeSchema[] = [
   { id: 'residents', type: 'number', generator: 'range', params: { min: 1, max: 500 } },
   { id: 'manager', type: 'string', generator: 'name' },
   { id: 'ipAddress', type: 'string', generator: 'coherentIp' },
-  { id: 'securityLevel', type: 'enum', generator: 'weighted', params: { values: ['low', 'medium', 'high', 'critical'], weights: [0.2, 0.5, 0.25, 0.05] } },
+  {
+    id: 'securityLevel',
+    type: 'enum',
+    generator: 'weighted',
+    params: { values: ['low', 'medium', 'high', 'critical'], weights: [0.2, 0.5, 0.25, 0.05] },
+  },
   { id: 'buildingCode', type: 'string', generator: 'code' },
   { id: 'neighborhoodId', type: 'string', generator: 'zone' },
 ];

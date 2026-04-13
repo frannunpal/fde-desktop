@@ -30,31 +30,15 @@ export type {
 } from './domain/entities/Building';
 
 // Domain entities - Runtime functions
-export {
-  createBuilding,
-  serializeBuilding,
-  deserializeBuilding,
-} from './domain/entities/Building';
+export { createBuilding, serializeBuilding, deserializeBuilding } from './domain/entities/Building';
 
-export type {
-  RegionalProfile,
-} from './domain/entities/RegionalProfile';
+export type { RegionalProfile } from './domain/entities/RegionalProfile';
 
-export {
-  REGIONAL_PROFILES,
-  getProfile,
-  getProfileIds,
-} from './domain/entities/RegionalProfile';
+export { REGIONAL_PROFILES, getProfile, getProfileIds } from './domain/entities/RegionalProfile';
 
-export type {
-  ColourScheme,
-} from './domain/entities/ColourScheme';
+export type { ColourScheme } from './domain/entities/ColourScheme';
 
-export {
-  COLOUR_SCHEMES,
-  getColourScheme,
-  applyDefaults,
-} from './domain/entities/ColourScheme';
+export { COLOUR_SCHEMES, getColourScheme, applyDefaults } from './domain/entities/ColourScheme';
 
 export { Tensor } from './domain/entities/Tensor';
 export type { Tensor as TensorType } from './domain/entities/Tensor';
@@ -111,16 +95,17 @@ export type {
 export { DomainController } from './infrastructure/adapters/DomainController';
 export { CanvasWrapper } from './infrastructure/adapters/CanvasWrapper';
 export { CanvasRenderer } from './infrastructure/adapters/CanvasRenderer';
-export {
-  DebugRenderer,
-  DEFAULT_DEBUG_OPTIONS,
-} from './infrastructure/adapters/DebugRenderer';
+export { DebugRenderer, DEFAULT_DEBUG_OPTIONS } from './infrastructure/adapters/DebugRenderer';
 export type { DebugRenderOptions } from './infrastructure/adapters/DebugRenderer';
 export { BuildingMeshBuilder } from './infrastructure/adapters/BuildingMeshBuilder';
 
 // Infrastructure stores
 export { useCitiesStore } from './infrastructure/stores/citiesStore';
-export type { CitiesState, CitiesActions, GenerationState } from './infrastructure/stores/citiesStore';
+export type {
+  CitiesState,
+  CitiesActions,
+  GenerationState,
+} from './infrastructure/stores/citiesStore';
 
 // Presentation hooks
 export { useMapGeneration } from './presentation/hooks/useMapGeneration';

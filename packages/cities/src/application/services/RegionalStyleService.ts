@@ -132,8 +132,11 @@ export class RegionalStyleService {
       this.createZones(params, rng);
     }
 
-    const assignments: Array<{ footprint: Vector2[]; profile: RegionalProfile; centroid: Vector2 }> =
-      [];
+    const assignments: Array<{
+      footprint: Vector2[];
+      profile: RegionalProfile;
+      centroid: Vector2;
+    }> = [];
 
     for (const footprint of buildingFootprints) {
       const centroid = this.getCentroid(footprint);

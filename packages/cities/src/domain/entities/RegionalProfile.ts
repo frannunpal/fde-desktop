@@ -100,8 +100,8 @@ export const REGIONAL_PROFILES: Record<NeighborhoodStyle, RegionalProfile> = {
     },
     roofWeights: {
       flat: 0.15,
-      gabled: 0.60,
-      hipped: 0.20,
+      gabled: 0.6,
+      hipped: 0.2,
       mansard: 0.05,
     },
     lot: {
@@ -153,8 +153,8 @@ export const REGIONAL_PROFILES: Record<NeighborhoodStyle, RegionalProfile> = {
     roofWeights: {
       flat: 0.15,
       gabled: 0.15,
-      hipped: 0.60,
-      mansard: 0.10,
+      hipped: 0.6,
+      mansard: 0.1,
     },
     lot: {
       minArea: 100,

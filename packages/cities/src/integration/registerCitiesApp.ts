@@ -28,9 +28,8 @@ export const CitiesAppEntry: AppEntry = {
  */
 export function getCitiesAppRegistry(): AppRegistryEntry {
   return {
-    loader: () => import('./CitiesApp').then((m) => ({ default: m.CitiesApp })),
-    menuBarLoader: () =>
-      import('./CitiesAppMenuBar').then((m) => ({ default: m.CitiesAppMenuBar })),
+    loader: () => import('./CitiesApp').then(m => ({ default: m.CitiesApp })),
+    menuBarLoader: () => import('./CitiesAppMenuBar').then(m => ({ default: m.CitiesAppMenuBar })),
     isLazy: true,
     appName: 'Cities',
     ...CitiesAppEntry,
@@ -54,7 +53,7 @@ export function getCitiesAppRegistry(): AppRegistryEntry {
  * ```
  */
 export function registerCitiesApp(
-  registry: Record<string, AppRegistryEntry>
+  registry: Record<string, AppRegistryEntry>,
 ): Record<string, AppRegistryEntry> {
   return {
     ...registry,

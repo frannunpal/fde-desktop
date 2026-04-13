@@ -159,7 +159,7 @@ export class TensorField {
    */
   getGridFields(): GridBasisField[] {
     return this.basisFields.filter(
-      (field): field is GridBasisField => field instanceof GridBasisField
+      (field): field is GridBasisField => field instanceof GridBasisField,
     );
   }
 
@@ -168,7 +168,7 @@ export class TensorField {
    */
   getRadialFields(): RadialBasisField[] {
     return this.basisFields.filter(
-      (field): field is RadialBasisField => field instanceof RadialBasisField
+      (field): field is RadialBasisField => field instanceof RadialBasisField,
     );
   }
 
@@ -250,11 +250,7 @@ export class TensorField {
    * @param noiseSize - Scale of noise features
    * @param noiseAngle - Maximum angle deviation (degrees)
    */
-  private getRotationalNoise(
-    point: Vector2,
-    noiseSize: number,
-    noiseAngle: number,
-  ): number {
+  private getRotationalNoise(point: Vector2, noiseSize: number, noiseAngle: number): number {
     const noiseValue = this.noise2D(point.x / noiseSize, point.y / noiseSize);
     // noise2D returns -1 to 1, scale to angle
     return (noiseValue * noiseAngle * Math.PI) / 180;
@@ -275,8 +271,7 @@ export class TensorField {
         yj = polygon[j].y;
 
       const intersect =
-        yi > point.y !== yj > point.y &&
-        point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi;
+        yi > point.y !== yj > point.y && point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi;
 
       if (intersect) inside = !inside;
     }

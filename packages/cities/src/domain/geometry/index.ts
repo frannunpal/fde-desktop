@@ -3,7 +3,14 @@
  */
 
 export { GridStorage } from './GridStorage';
-export { BasisField, GridBasisField, RadialBasisField, FieldType, createGridField, createRadialField } from './BasisField';
+export {
+  BasisField,
+  GridBasisField,
+  RadialBasisField,
+  FieldType,
+  createGridField,
+  createRadialField,
+} from './BasisField';
 export { TensorField, DEFAULT_NOISE_PARAMS } from './TensorField';
 export type { NoiseParams } from './TensorField';
 export { FieldIntegrator, EulerIntegrator, RK4Integrator, createIntegrator } from './Integrator';

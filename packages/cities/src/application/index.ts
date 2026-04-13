@@ -3,7 +3,11 @@
  */
 
 export { SeededRandom } from './services/SeededRandom';
-export { AttributeGenerator, AttributeRegistry, PREDEFINED_SCHEMAS } from './services/AttributeGenerator';
+export {
+  AttributeGenerator,
+  AttributeRegistry,
+  PREDEFINED_SCHEMAS,
+} from './services/AttributeGenerator';
 export type { AttributeSchema } from './services/AttributeGenerator';
 export { RegionalStyleService } from './services/RegionalStyleService';
 export type { Zone } from './services/RegionalStyleService';

@@ -7,14 +7,8 @@
  */
 
 import { type FC, useState, useCallback } from 'react';
-import {
-  Group,
-  TextInput,
-  SegmentedControl,
-  ActionIcon,
-  Tooltip,
-} from '@mantine/core';
-import { FcRefresh, FcCancel } from 'react-icons/fc';
+import { Group, TextInput, SegmentedControl, ActionIcon, Tooltip } from '@mantine/core';
+import { FcRefresh, FcCancel, FcDownload } from 'react-icons/fc';
 import { useCitiesStore } from '../infrastructure/stores/citiesStore';
 import { useMapGeneration } from '../presentation/hooks/useMapGeneration';
 
@@ -27,13 +21,15 @@ import { useMapGeneration } from '../presentation/hooks/useMapGeneration';
  */
 export const CitiesAppMenuBar: FC = () => {
   const { status, generate, cancel } = useMapGeneration();
-  const seed = useCitiesStore((s) => s.seed);
-  const viewMode = useCitiesStore((s) => s.viewMode);
-  const setViewMode = useCitiesStore((s) => s.setViewMode);
+  const seed = useCitiesStore(s => s.seed);
+  const viewMode = useCitiesStore(s => s.viewMode);
+  const setViewMode = useCitiesStore(s => s.setViewMode);
 
   const [inputSeed, setInputSeed] = useState(seed);
 
   const isGenerating = status === 'generating';
+  const isDone = status === 'done';
+  const canExport = isDone && viewMode === '2d';
 
   const handleGenerate = useCallback(() => {
     if (isGenerating) return;
@@ -46,8 +42,20 @@ export const CitiesAppMenuBar: FC = () => {
         handleGenerate();
       }
     },
-    [handleGenerate]
+    [handleGenerate],
   );
+
+  const handleExportPng = useCallback(() => {
+    // Find the 2D canvas specifically using data-testid
+    const canvas = document.querySelector('[data-testid="map-canvas-2d"]') as HTMLCanvasElement | null;
+    if (!canvas) return;
+
+    // Create download link
+    const link = document.createElement('a');
+    link.download = `${seed}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }, [seed]);
 
   return (
     <Group gap="xs" align="center">
@@ -55,7 +63,7 @@ export const CitiesAppMenuBar: FC = () => {
       <TextInput
         placeholder="City seed"
         value={inputSeed}
-        onChange={(e) => setInputSeed(e.currentTarget.value)}
+        onChange={e => setInputSeed(e.currentTarget.value)}
         onKeyDown={handleKeyDown}
         disabled={isGenerating}
         size="xs"
@@ -77,10 +85,23 @@ export const CitiesAppMenuBar: FC = () => {
         </Tooltip>
       )}
 
+      {/* Export PNG button - only active in 2D view when done */}
+      <Tooltip label={canExport ? 'Export as PNG' : 'Available in 2D view'}>
+        <ActionIcon
+          variant="light"
+          color={canExport ? 'green' : 'gray'}
+          onClick={handleExportPng}
+          disabled={!canExport}
+          size="lg"
+        >
+          <FcDownload size={16} />
+        </ActionIcon>
+      </Tooltip>
+
       {/* View mode switcher */}
       <SegmentedControl
         value={viewMode}
-        onChange={(value) => setViewMode(value as '2d' | '3d' | 'debug')}
+        onChange={value => setViewMode(value as '2d' | '3d' | 'debug')}
         data={[
           { label: '2D', value: '2d' },
           { label: '3D', value: '3d' },

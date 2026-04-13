@@ -206,10 +206,6 @@ export function createGridField(
 /**
  * Create a radial field from config
  */
-export function createRadialField(
-  centre: Vector2,
-  size: number,
-  decay: number,
-): RadialBasisField {
+export function createRadialField(centre: Vector2, size: number, decay: number): RadialBasisField {
   return new RadialBasisField(centre, size, decay);
 }

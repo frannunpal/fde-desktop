@@ -14,6 +14,8 @@ import { useMapGeneration } from '../presentation/hooks/useMapGeneration';
 import { useCitiesStore } from '../infrastructure/stores/citiesStore';
 import { ProgressOverlay } from '../presentation/components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../presentation/components/MapCanvas/MapCanvas';
+import { MapCanvas3D } from '../presentation/components/MapCanvas3D/MapCanvas3D';
+import { DebugCanvas } from '../presentation/components/DebugCanvas/DebugCanvas';
 import { InfoSidebar } from '../presentation/components/InfoSidebar/InfoSidebar';
 
 // ============================================================================
@@ -93,33 +95,13 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
           />
         )}
 
-        {/* 3D view placeholder */}
+        {/* 3D view - Three.js with OrbitControls */}
         {status === 'done' && mapData && viewMode === '3d' && (
-          <Box
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-            }}
-          >
-            3D View (TODO)
-          </Box>
+          <MapCanvas3D key={seed} onBuildingClick={handleBuildingClick} />
         )}
 
-        {/* Debug view placeholder */}
-        {status === 'done' && mapData && viewMode === 'debug' && (
-          <Box
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-            }}
-          >
-            Debug View (TODO)
-          </Box>
-        )}
+        {/* Debug view - tensor field visualization */}
+        {status === 'done' && mapData && viewMode === 'debug' && <DebugCanvas key={seed} />}
 
         {/* Error state */}
         {status === 'error' && (

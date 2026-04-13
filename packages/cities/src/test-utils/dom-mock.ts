@@ -115,7 +115,7 @@ function createCanvasElement(): HTMLCanvasElement {
 }
 
 function createMockContext2D(
-  getCanvas: () => { width: number; height: number; style: CSSStyleDeclaration }
+  getCanvas: () => { width: number; height: number; style: CSSStyleDeclaration },
 ): CanvasRenderingContext2D {
   const state = {
     fillStyle: '#000000',
@@ -187,7 +187,7 @@ function createMockContext2D(
       _radius: number,
       _startAngle: number,
       _endAngle: number,
-      _counterclockwise?: boolean
+      _counterclockwise?: boolean,
     ) => {},
     rect: (_x: number, _y: number, _w: number, _h: number) => {},
     fill: () => {},
@@ -211,10 +211,9 @@ function createMockContext2D(
       _r0: number,
       _x1: number,
       _y1: number,
-      _r1: number
+      _r1: number,
     ) => ({}) as CanvasGradient,
-    createPattern: (_image: CanvasImageSource, _repetition: string) =>
-      null as CanvasPattern | null,
+    createPattern: (_image: CanvasImageSource, _repetition: string) => null as CanvasPattern | null,
     clip: () => {},
     isPointInPath: (_x: number, _y: number) => false,
     drawImage: () => {},

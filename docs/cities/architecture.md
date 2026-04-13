@@ -574,24 +574,6 @@ bun run typecheck
 bun run lint
 ```
 
----
-
-## Implementation Summary
-
-| Phase    | Status      | Description                                                                                                   |
-| -------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| Phase 1  | ✅ Complete | Domain fundamentals (Tensor, Building, RegionalProfile, ColourScheme, constants)                              |
-| Phase 2  | ✅ Complete | Domain geometry (TensorField, BasisField, GridStorage, Integrator)                                            |
-| Phase 3  | ✅ Complete | Streamlines (road generation with RK4)                                                                        |
-| Phase 4  | ✅ Complete | Graph + PolygonFinder (intersections, city blocks)                                                            |
-| Phase 5  | ✅ Complete | WaterGenerator (coastline, river)                                                                             |
-| Phase 6  | ✅ Complete | Application services (MapGenerationService, SeededRandom, AttributeGenerator, RegionalStyleService)           |
-| Phase 7  | ✅ Complete | Infrastructure adapters (DomainController, CanvasWrapper, CanvasRenderer, DebugRenderer, BuildingMeshBuilder) |
-| Phase 8  | ✅ Complete | Non-blocking generation (yieldToMain, removed Worker)                                                         |
-| Phase 9  | ✅ Complete | Presentation (MapCanvas, MapCanvas3D, DebugCanvas, InfoSidebar, ProgressOverlay, hooks)                       |
-| Phase 10 | ✅ Complete | Integration (CitiesApp, CitiesAppMenuBar, citiesStore, registerCitiesApp)                                     |
-| Phase 11 | ✅ Complete | Tests & Quality (191 tests passing)                                                                           |
-
 **Key changes from original architecture:**
 
 - No Web Worker (uses yieldToMain instead)

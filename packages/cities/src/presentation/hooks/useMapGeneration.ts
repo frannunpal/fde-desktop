@@ -80,7 +80,8 @@ export function useMapGeneration(): UseMapGenerationReturn {
         });
 
         console.log('[useMapGen] Done, buildings:', result.buildings.length);
-        setGenerationDone(result.map2D, result.buildings);
+        const tensorField = service.getTensorField();
+        setGenerationDone(result.map2D, result.buildings, tensorField);
       } catch (err) {
         console.error('[useMapGen] Error:', err);
         const message = err instanceof Error ? err.message : 'Generation failed';

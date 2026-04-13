@@ -11,6 +11,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Building } from '../../domain/entities';
+import type { TensorField } from '../../domain/geometry/TensorField';
 import type { GeneratedMapData, GenerationPhase } from '../../application/interfaces/IMapGenerator';
 
 // ============================================================================
@@ -45,6 +46,7 @@ export interface CitiesState {
   generation: GenerationState;
   mapData: GeneratedMapData | null;
   buildings: Building[];
+  tensorField: TensorField | null; // For debug view
   selectedBuildingId: string | null;
   hoveredBuildingId: string | null;
 }
@@ -67,7 +69,12 @@ export interface CitiesActions {
   setGenerationStatus: (status: GenerationState['status']) => void;
   setGenerationPhase: (phase: GenerationPhase, progress: number) => void;
   setGenerationError: (error: string | null) => void;
-  setGenerationDone: (mapData: GeneratedMapData, buildings: Building[]) => void;
+  setGenerationDone: (
+    mapData: GeneratedMapData,
+    buildings: Building[],
+    tensorField: TensorField | null,
+  ) => void;
+  setTensorField: (tensorField: TensorField | null) => void;
   resetGeneration: () => void;
 
   // Building selection
@@ -104,6 +111,7 @@ const DEFAULT_STATE: CitiesState = {
   generation: DEFAULT_GENERATION,
   mapData: null,
   buildings: [],
+  tensorField: null,
   selectedBuildingId: null,
   hoveredBuildingId: null,
 };
@@ -143,20 +151,24 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           generation: { ...state.generation, status: 'error', error },
         })),
 
-      setGenerationDone: (mapData, buildings) =>
+      setGenerationDone: (mapData, buildings, tensorField) =>
         set({
           generation: { status: 'done', phase: 'complete', progress: 1, error: null },
           mapData,
           buildings,
+          tensorField,
           selectedBuildingId: null,
           hoveredBuildingId: null,
         }),
+
+      setTensorField: (tensorField: TensorField | null) => set({ tensorField }),
 
       resetGeneration: () =>
         set({
           generation: DEFAULT_GENERATION,
           mapData: null,
           buildings: [],
+          tensorField: null,
           selectedBuildingId: null,
           hoveredBuildingId: null,
         }),

@@ -262,7 +262,7 @@ export class CanvasWrapper {
       color?: string;
       align?: CanvasTextAlign;
       baseline?: CanvasTextBaseline;
-    } = {}
+    } = {},
   ): void {
     const { font = '12px sans-serif', color = '#000', align = 'left', baseline = 'top' } = options;
 

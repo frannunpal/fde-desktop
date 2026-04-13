@@ -215,7 +215,9 @@ export class WaterGenerator extends StreamlineGenerator {
     const road2Simple = this.simplifyStreamline(road2);
 
     // Align roads
-    if (road1[0].distanceToSquared(road2[0]) < road1[0].distanceToSquared(road2[road2.length - 1])) {
+    if (
+      road1[0].distanceToSquared(road2[0]) < road1[0].distanceToSquared(road2[road2.length - 1])
+    ) {
       road2Simple.reverse();
     }
 
@@ -238,7 +240,11 @@ export class WaterGenerator extends StreamlineGenerator {
    * Get sea polygon from polyline intersection
    */
   private getSeaPolygon(polyline: Vector2[]): Vector2[] {
-    return PolygonUtil.lineRectanglePolygonIntersection(this.origin, this.worldDimensions, polyline);
+    return PolygonUtil.lineRectanglePolygonIntersection(
+      this.origin,
+      this.worldDimensions,
+      polyline,
+    );
   }
 
   /**
@@ -273,21 +279,22 @@ export class WaterGenerator extends StreamlineGenerator {
 
     // Extend start
     streamline.unshift(
-      streamline[0]
-        .clone()
-        .add(streamline[0].clone().sub(streamline[1]).setLength(this.params.dstep * 5)),
+      streamline[0].clone().add(
+        streamline[0]
+          .clone()
+          .sub(streamline[1])
+          .setLength(this.params.dstep * 5),
+      ),
     );
 
     // Extend end
     streamline.push(
-      streamline[streamline.length - 1]
-        .clone()
-        .add(
-          streamline[streamline.length - 1]
-            .clone()
-            .sub(streamline[streamline.length - 2])
-            .setLength(this.params.dstep * 5),
-        ),
+      streamline[streamline.length - 1].clone().add(
+        streamline[streamline.length - 1]
+          .clone()
+          .sub(streamline[streamline.length - 2])
+          .setLength(this.params.dstep * 5),
+      ),
     );
 
     return streamline;

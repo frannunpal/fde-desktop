@@ -230,7 +230,10 @@ export class PolygonFinder {
   private recursiveWalk(visited: Node[], count = 0): Node[] | null {
     if (count >= this.params.maxLength) return null;
 
-    const nextNode = this.getRightmostNode(visited[visited.length - 2], visited[visited.length - 1]);
+    const nextNode = this.getRightmostNode(
+      visited[visited.length - 2],
+      visited[visited.length - 1],
+    );
     if (nextNode === null) return null;
 
     const visitedIndex = visited.indexOf(nextNode);

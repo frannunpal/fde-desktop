@@ -242,44 +242,62 @@ export class CanvasRenderer {
    * Draw pseudo-3D building sides.
    * Uses perspective projection to create depth effect.
    *
+   * Based on MapGenerator/src/ts/ui/buildings.ts:55-62
+   * - Proyecta CADA VÉRTICE del footprint hacia arriba
+   * - Ordena sides por distancia al centro (z-order correcto)
+   *
    * @param footprint - Screen-space building footprint
    * @param height - Building height in world units
    */
   private drawBuildingSides(footprint: Vector2[], height: number, zoom: number): void {
     if (footprint.length < 3) return;
 
-    const d = 1000 / zoom; // "Camera" distance
-    const h = height * 0.3; // Scale factor for screen height
-    const scale = d / (d - h);
+    // Perspective parameters (from original MapGenerator)
+    const d = 1000 / zoom; // "Camera" distance from viewport
+    const h = height * 0.3; // Scaled height for screen
+    const scale = d / (d - h); // Perspective scale factor
 
-    // Set side color
-    this.canvas.setFillStyle(this.scheme.buildingSideColour!);
+    // Project each vertex upward
+    const roof: Vector2[] = footprint.map(v => {
+      // Direction is up-left from screen (isometric-like projection)
+      const dirX = -0.7; // Normalized direction x component
+      const dirY = -0.7; // Normalized direction y component
+      const offset = h * scale;
+      return new Vector2(v.x + dirX * offset, v.y + dirY * offset);
+    });
 
-    // Draw each side as a quad
+    // Build sides as quads
+    const sides: Array<{ avgDist: number; vertices: Vector2[] }> = [];
+
     for (let i = 0; i < footprint.length; i++) {
-      const p1 = footprint[i];
-      const p2 = footprint[(i + 1) % footprint.length];
+      const next = (i + 1) % footprint.length;
 
-      // Calculate perspective-projected top edge
-      const centerX = (p1.x + p2.x) / 2;
-      const centerY = (p1.y + p2.y) / 2;
+      // Quad: [lot[i], lot[next], roof[next], roof[i]]
+      const vertices = [footprint[i], footprint[next], roof[next], roof[i]];
 
-      // Project points upward from center
-      const p1Top = new Vector2(
-        centerX + (p1.x - centerX) * scale,
-        centerY + (p1.y - centerY) * scale - h * scale,
-      );
-      const p2Top = new Vector2(
-        centerX + (p2.x - centerX) * scale,
-        centerY + (p2.y - centerY) * scale - h * scale,
-      );
+      // Average distance from center for z-ordering
+      const centerX = (footprint[i].x + footprint[next].x) / 2;
+      const centerY = (footprint[i].y + footprint[next].y) / 2;
+      const avgDist = Math.sqrt(centerX * centerX + centerY * centerY);
 
-      // Draw side quad
+      sides.push({ avgDist, vertices });
+    }
+
+    // Sort by distance (farthest first for correct z-order)
+    sides.sort((a, b) => b.avgDist - a.avgDist);
+
+    // Draw sides with side color (darker than fill)
+    const sideColor = this.scheme.buildingSideColour ?? this.scheme.buildingColour;
+    if (!sideColor) return;
+
+    this.canvas.setFillStyle(sideColor);
+
+    for (const side of sides) {
       this.canvas.beginPath();
-      this.canvas.moveTo(p1);
-      this.canvas.lineTo(p2);
-      this.canvas.lineTo(p2Top);
-      this.canvas.lineTo(p1Top);
+      this.canvas.moveTo(side.vertices[0]);
+      this.canvas.lineTo(side.vertices[1]);
+      this.canvas.lineTo(side.vertices[2]);
+      this.canvas.lineTo(side.vertices[3]);
       this.canvas.closePath();
       this.canvas.fill();
     }

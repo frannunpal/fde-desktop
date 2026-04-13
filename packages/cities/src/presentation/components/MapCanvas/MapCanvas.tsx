@@ -17,6 +17,7 @@ import { CanvasRenderer } from '../../../infrastructure/adapters/CanvasRenderer'
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
 import { COLOUR_SCHEMES } from '../../../domain/entities';
 import { useCanvasInteraction } from '../../hooks/useCanvasInteraction';
+import { PolygonUtil } from '../../../domain/geometry/PolygonUtil';
 
 // ============================================================================
 // Props
@@ -146,7 +147,6 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
     onPanChange: () => reRender(),
   });
 
-
   // Mouse handlers for building interaction
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
@@ -164,7 +164,7 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
 
       // Find building under cursor (simple point-in-polygon check)
       for (const building of buildings) {
-        if (pointInPolygon(worldPoint, building.footprint)) {
+        if (PolygonUtil.insidePolygon(worldPoint, building.footprint)) {
           onBuildingHover(building.id);
           return;
         }
@@ -189,7 +189,7 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
       const worldPoint = controllerRef.current.screenToWorld(new Vector2(x, y));
 
       for (const building of buildings) {
-        if (pointInPolygon(worldPoint, building.footprint)) {
+        if (PolygonUtil.insidePolygon(worldPoint, building.footprint)) {
           onBuildingClick(building.id);
           return;
         }
@@ -210,37 +210,7 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
       onMouseMove={handleMouseMove}
       onClick={handleClick}
     >
-      <canvas
-        ref={canvasRef}
-        style={{ display: 'block', width: '100%', height: '100%' }}
-      />
+      <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} data-testid="map-canvas-2d" />
     </div>
   );
 };
-
-// ============================================================================
-// Helpers
-// ============================================================================
-
-/**
- * Check if point is inside polygon (ray casting)
- */
-function pointInPolygon(point: Vector2, polygon: Vector2[]): boolean {
-  if (polygon.length < 3) return false;
-
-  let inside = false;
-
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i].x;
-    const yi = polygon[i].y;
-    const xj = polygon[j].x;
-    const yj = polygon[j].y;
-
-    const intersect =
-      yi > point.y !== yj > point.y && point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi;
-
-    if (intersect) inside = !inside;
-  }
-
-  return inside;
-}

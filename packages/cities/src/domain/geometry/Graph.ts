@@ -60,11 +60,7 @@ export class Graph {
   public nodes: Node[] = [];
   public intersections: Vector2[] = [];
 
-  constructor(
-    streamlines: Vector2[][],
-    dstep: number,
-    deleteDangling = false,
-  ) {
+  constructor(streamlines: Vector2[][], dstep: number, deleteDangling = false) {
     const intersections = this.detectIntersections(streamlines);
 
     const qt = quadtree<Node>()
@@ -179,7 +175,7 @@ export class Graph {
     for (let i = 0; i <= steps; i++) {
       const currentPoint = start.clone().add(differenceVector.clone().multiplyScalar(i / steps));
 
-      let nodesToAdd: Node[] = [];
+      const nodesToAdd: Node[] = [];
       let closestNode = qt.find(currentPoint.x, currentPoint.y, radius + step / 2);
 
       while (closestNode) {

@@ -101,6 +101,23 @@ export default defineConfig({
         trace: 'retain-on-failure',
       },
     },
+    {
+      name: 'chromium-visual-cities',
+      testMatch: '**/*.visual.spec.ts',
+      testDir: './tests/visual/cities',
+      fullyParallel: true,
+      workers: 2,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 720 },
+        colorScheme: 'light',
+        launchOptions: {
+          args: ['--font-render-hinting=none', '--disable-lcd-text'],
+        },
+        video: 'retain-on-failure',
+        trace: 'retain-on-failure',
+      },
+    },
   ],
 
   webServer: {

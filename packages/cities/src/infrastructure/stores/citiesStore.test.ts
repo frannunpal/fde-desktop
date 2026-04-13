@@ -20,6 +20,7 @@ describe('citiesStore', () => {
       expect(state.generation.status).toBe('idle');
       expect(state.mapData).toBeNull();
       expect(state.buildings).toEqual([]);
+      expect(state.tensorField).toBeNull();
     });
   });
 
@@ -79,6 +80,28 @@ describe('citiesStore', () => {
 
       const gen = useCitiesStore.getState().generation;
       expect(gen.status).toBe('idle');
+    });
+
+    it('should set generation done with tensorField', () => {
+      const mockMapData = {
+        roads: { main: [], major: [], minor: [] },
+        coastline: [],
+        seaPolygon: [],
+        riverPolygon: [],
+        parks: [],
+      };
+      const mockBuildings: any[] = [
+        { id: 'b1', footprint: [], height: 10, roofType: 'flat', attributes: {} },
+      ];
+      const mockTensorField = {} as any; // Mock tensor field
+
+      useCitiesStore.getState().setGenerationDone(mockMapData, mockBuildings, mockTensorField);
+
+      const state = useCitiesStore.getState();
+      expect(state.generation.status).toBe('done');
+      expect(state.mapData).toBe(mockMapData);
+      expect(state.buildings).toBe(mockBuildings);
+      expect(state.tensorField).toBe(mockTensorField);
     });
   });
 

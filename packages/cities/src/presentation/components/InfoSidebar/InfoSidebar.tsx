@@ -8,10 +8,21 @@
  */
 
 import { type FC, useMemo, useState } from 'react';
-import { ScrollArea, Stack, Text, Badge, Group, Divider, Collapse, ActionIcon, Box } from '@mantine/core';
+import {
+  ScrollArea,
+  Stack,
+  Text,
+  Badge,
+  Group,
+  Divider,
+  Collapse,
+  ActionIcon,
+  Box,
+} from '@mantine/core';
 import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers } from 'react-icons/fa';
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
+import { useShallow } from 'zustand/react/shallow';
 
 // ============================================================================
 // Helpers
@@ -66,11 +77,7 @@ const CollapsibleSection: FC<CollapsibleSectionProps> = ({
 
   return (
     <Box>
-      <Group
-        gap="xs"
-        onClick={() => setOpened(!opened)}
-        style={{ cursor: 'pointer' }}
-      >
+      <Group gap="xs" onClick={() => setOpened(!opened)} style={{ cursor: 'pointer' }}>
         <ActionIcon variant="subtle" size="xs">
           {opened ? <FaChevronDown /> : <FaChevronRight />}
         </ActionIcon>
@@ -96,12 +103,17 @@ const CollapsibleSection: FC<CollapsibleSectionProps> = ({
  * Sidebar with city statistics and selected building info.
  */
 export const InfoSidebar: FC = () => {
-  const buildings = useCitiesStore(s => s.buildings);
-  const mapData = useCitiesStore(s => s.mapData);
-  const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
-  const hoveredBuildingId = useCitiesStore(s => s.hoveredBuildingId);
-  const seed = useCitiesStore(s => s.seed);
-  const viewMode = useCitiesStore(s => s.viewMode);
+  // Memoized store selector to prevent unnecessary re-renders
+  const { buildings, mapData, selectedBuildingId, hoveredBuildingId, seed, viewMode } = useCitiesStore(
+    useShallow(s => ({
+      buildings: s.buildings,
+      mapData: s.mapData,
+      selectedBuildingId: s.selectedBuildingId,
+      hoveredBuildingId: s.hoveredBuildingId,
+      seed: s.seed,
+      viewMode: s.viewMode,
+    })),
+  );
 
   const selectedBuilding = buildings.find(b => b.id === selectedBuildingId);
   const hoveredBuilding = buildings.find(b => b.id === hoveredBuildingId);
@@ -115,22 +127,31 @@ export const InfoSidebar: FC = () => {
     const avgHeight = Math.round(buildings.reduce((sum, b) => sum + b.height, 0) / totalBuildings);
 
     // Roof type distribution
-    const roofTypes = buildings.reduce((acc, b) => {
-      acc[b.roofType] = (acc[b.roofType] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const roofTypes = buildings.reduce(
+      (acc, b) => {
+        acc[b.roofType] = (acc[b.roofType] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
 
     // Security level distribution
-    const securityLevels = buildings.reduce((acc, b) => {
-      acc[b.attributes.securityLevel] = (acc[b.attributes.securityLevel] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const securityLevels = buildings.reduce(
+      (acc, b) => {
+        acc[b.attributes.securityLevel] = (acc[b.attributes.securityLevel] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
 
     // Neighborhoods
-    const neighborhoods = buildings.reduce((acc, b) => {
-      acc[b.attributes.neighborhoodId] = (acc[b.attributes.neighborhoodId] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const neighborhoods = buildings.reduce(
+      (acc, b) => {
+        acc[b.attributes.neighborhoodId] = (acc[b.attributes.neighborhoodId] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
 
     return {
       totalBuildings,
@@ -194,50 +215,64 @@ export const InfoSidebar: FC = () => {
 
         {/* Map Statistics */}
         {mapStats && (
-          <CollapsibleSection
-            title="Map"
-            icon={<FaMap size={14} />}
-            defaultOpen
-          >
+          <CollapsibleSection title="Map" icon={<FaMap size={14} />} defaultOpen>
             <Stack gap={4}>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Main Roads:</Text>
+                <Text size="xs" c="dimmed">
+                  Main Roads:
+                </Text>
                 <Text size="xs">{mapStats.mainRoads}</Text>
               </Group>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Major Roads:</Text>
+                <Text size="xs" c="dimmed">
+                  Major Roads:
+                </Text>
                 <Text size="xs">{mapStats.majorRoads}</Text>
               </Group>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Minor Roads:</Text>
+                <Text size="xs" c="dimmed">
+                  Minor Roads:
+                </Text>
                 <Text size="xs">{mapStats.minorRoads}</Text>
               </Group>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Total Segments:</Text>
+                <Text size="xs" c="dimmed">
+                  Total Segments:
+                </Text>
                 <Text size="xs">{mapStats.totalRoadSegments}</Text>
               </Group>
               <Divider my={4} />
               {mapStats.coastlineLength > 0 && (
                 <Group justify="space-between">
-                  <Text size="xs" c="dimmed">Coastline:</Text>
+                  <Text size="xs" c="dimmed">
+                    Coastline:
+                  </Text>
                   <Text size="xs">{mapStats.coastlineLength} units</Text>
                 </Group>
               )}
               {mapStats.seaArea > 0 && (
                 <Group justify="space-between">
-                  <Text size="xs" c="dimmed">Sea Area:</Text>
+                  <Text size="xs" c="dimmed">
+                    Sea Area:
+                  </Text>
                   <Text size="xs">{mapStats.seaArea.toLocaleString()} units²</Text>
                 </Group>
               )}
               {mapStats.riverLength > 0 && (
                 <Group justify="space-between">
-                  <Text size="xs" c="dimmed">River:</Text>
+                  <Text size="xs" c="dimmed">
+                    River:
+                  </Text>
                   <Text size="xs">{mapStats.riverLength} units</Text>
                 </Group>
               )}
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Parks:</Text>
-                <Text size="xs">{mapStats.parkCount} ({mapStats.parkArea.toLocaleString()} units²)</Text>
+                <Text size="xs" c="dimmed">
+                  Parks:
+                </Text>
+                <Text size="xs">
+                  {mapStats.parkCount} ({mapStats.parkArea.toLocaleString()} units²)
+                </Text>
               </Group>
             </Stack>
           </CollapsibleSection>
@@ -247,32 +282,38 @@ export const InfoSidebar: FC = () => {
 
         {/* Building Statistics */}
         {buildingStats && (
-          <CollapsibleSection
-            title="Buildings"
-            icon={<FaBuilding size={14} />}
-            defaultOpen
-          >
+          <CollapsibleSection title="Buildings" icon={<FaBuilding size={14} />} defaultOpen>
             <Stack gap={4}>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Total:</Text>
+                <Text size="xs" c="dimmed">
+                  Total:
+                </Text>
                 <Text size="xs">{buildingStats.totalBuildings}</Text>
               </Group>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Avg Height:</Text>
+                <Text size="xs" c="dimmed">
+                  Avg Height:
+                </Text>
                 <Text size="xs">{buildingStats.avgHeight}m</Text>
               </Group>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Neighborhoods:</Text>
+                <Text size="xs" c="dimmed">
+                  Neighborhoods:
+                </Text>
                 <Text size="xs">{buildingStats.neighborhoodCount}</Text>
               </Group>
 
               <Divider my={4} />
 
               {/* Roof Types */}
-              <Text size="xs" fw={500}>Roof Types</Text>
+              <Text size="xs" fw={500}>
+                Roof Types
+              </Text>
               {Object.entries(buildingStats.roofTypes).map(([type, count]) => (
                 <Group key={type} justify="space-between" pl="xs">
-                  <Text size="xs" c="dimmed">{type}:</Text>
+                  <Text size="xs" c="dimmed">
+                    {type}:
+                  </Text>
                   <Text size="xs">{count}</Text>
                 </Group>
               ))}
@@ -280,10 +321,14 @@ export const InfoSidebar: FC = () => {
               <Divider my={4} />
 
               {/* Security Levels */}
-              <Text size="xs" fw={500}>Security Levels</Text>
+              <Text size="xs" fw={500}>
+                Security Levels
+              </Text>
               {Object.entries(buildingStats.securityLevels).map(([level, count]) => (
                 <Group key={level} justify="space-between" pl="xs">
-                  <Text size="xs" c="dimmed">{level}:</Text>
+                  <Text size="xs" c="dimmed">
+                    {level}:
+                  </Text>
                   <Text size="xs">{count}</Text>
                 </Group>
               ))}
@@ -293,23 +338,26 @@ export const InfoSidebar: FC = () => {
 
         {/* Population */}
         {buildingStats && (
-          <CollapsibleSection
-            title="Population"
-            icon={<FaUsers size={14} />}
-          >
+          <CollapsibleSection title="Population" icon={<FaUsers size={14} />}>
             <Stack gap={4}>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Total Residents:</Text>
+                <Text size="xs" c="dimmed">
+                  Total Residents:
+                </Text>
                 <Text size="xs">{buildingStats.totalResidents.toLocaleString()}</Text>
               </Group>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Avg per Building:</Text>
+                <Text size="xs" c="dimmed">
+                  Avg per Building:
+                </Text>
                 <Text size="xs">
                   {Math.round(buildingStats.totalResidents / buildingStats.totalBuildings)}
                 </Text>
               </Group>
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">Neighborhoods:</Text>
+                <Text size="xs" c="dimmed">
+                  Neighborhoods:
+                </Text>
                 <Text size="xs">{buildingStats.neighborhoodCount}</Text>
               </Group>
             </Stack>
