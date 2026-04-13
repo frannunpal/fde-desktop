@@ -6,7 +6,8 @@
  *
  * @remarks
  * Used in DebugView mode to visualize the underlying tensor field structure.
- * Cross glyphs show tensor direction (major = red, minor = blue).
+ * Cross glyphs show tensor direction (white lines).
+ * Field centers shown as red markers.
  *
  * @see MapGenerator/src/ts/ui/tensor_field_gui.ts
  */
@@ -15,7 +16,7 @@ import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
 import { TensorField } from '../../domain/geometry/TensorField';
-import { TENSOR_LINE_DIAMETER } from '../../domain/constants';
+import { TENSOR_LINE_DIAMETER, DEBUG_THEME } from '../../domain/constants';
 
 /**
  * Options for debug rendering.
@@ -68,9 +69,9 @@ export class DebugRenderer {
    * Render the tensor field debug visualization.
    */
   draw(): void {
-    // Clear canvas with dark background
+    // Clear canvas with debug theme background
     this.canvas.clearCanvas();
-    this.canvas.setFillStyle('#1a1a1a');
+    this.canvas.setFillStyle(DEBUG_THEME.bgColour);
     this.canvas.drawRectangle(0, 0, this.canvas.width, this.canvas.height);
 
     // Draw grid lines first (behind everything)
@@ -95,7 +96,7 @@ export class DebugRenderer {
 
   /**
    * Draw tensor field as a grid of cross glyphs.
-   * Each glyph shows major (red) and minor (blue) eigenvectors.
+   * Each glyph shows major and minor eigenvectors as white lines.
    */
   private drawTensorField(): void {
     const spacing = this.options.tensorSpacing;
@@ -133,15 +134,13 @@ export class DebugRenderer {
     // Scale lines based on magnitude
     const scale = tensor.r;
 
-    // Draw major eigenvector (red)
-    this.canvas.setStrokeStyle('#ff0000');
-    this.canvas.setLineWidth(1.5);
+    // Draw major eigenvector (white)
+    this.canvas.setStrokeStyle(DEBUG_THEME.tensorColour);
+    this.canvas.setLineWidth(DEBUG_THEME.tensorLineWidth);
     this.drawEigenvectorLine(screenPoint, major, halfLine * scale);
 
-    // Draw minor eigenvector (blue)
-    this.canvas.setStrokeStyle('#0000ff');
-    this.canvas.setLineWidth(1);
-    this.drawEigenvectorLine(screenPoint, minor, halfLine * scale * 0.5);
+    // Draw minor eigenvector (white, same scale)
+    this.drawEigenvectorLine(screenPoint, minor, halfLine * scale);
   }
 
   /**
@@ -163,15 +162,13 @@ export class DebugRenderer {
 
   /**
    * Draw field centers for all basis fields.
-   * Grid fields = red squares, Radial fields = blue circles.
+   * Both grid and radial fields use the same centreColour.
    */
   private drawFieldCenters(): void {
-    const fieldSize = 10;
+    const fieldSize = DEBUG_THEME.centreSize;
 
     // Grid fields as squares
-    this.canvas.setFillStyle('#ff000080');
-    this.canvas.setStrokeStyle('#ff0000');
-    this.canvas.setLineWidth(1);
+    this.canvas.setFillStyle(DEBUG_THEME.centreColour);
 
     const gridFields = this.tensorField.getGridFields();
     for (const field of gridFields) {
@@ -185,13 +182,9 @@ export class DebugRenderer {
         fieldSize,
       );
       this.canvas.ctx.fill();
-      this.canvas.ctx.stroke();
     }
 
     // Radial fields as circles
-    this.canvas.setFillStyle('#0000ff80');
-    this.canvas.setStrokeStyle('#0000ff');
-
     const radialFields = this.tensorField.getRadialFields();
     for (const field of radialFields) {
       const center = this.controller.worldToScreen(field.centre);
@@ -207,8 +200,8 @@ export class DebugRenderer {
    * Draw grid lines connecting field centers.
    */
   private drawGridLines(): void {
-    this.canvas.setStrokeStyle('#ffffff20');
-    this.canvas.setLineWidth(0.5);
+    this.canvas.setStrokeStyle(DEBUG_THEME.gridLineColour);
+    this.canvas.setLineWidth(DEBUG_THEME.gridLineWidth);
 
     const gridFields = this.tensorField.getGridFields();
     const radialFields = this.tensorField.getRadialFields();

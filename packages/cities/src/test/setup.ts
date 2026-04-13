@@ -8,6 +8,21 @@ Object.defineProperty(globalThis, 'localStorage', {
   writable: true,
 });
 
+// Mock matchMedia for Mantine components
+Object.defineProperty(window, 'matchMedia', {
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }),
+  writable: true,
+});
+
 Object.defineProperty(globalThis, 'navigator', {
   value: {
     language: 'en-US',

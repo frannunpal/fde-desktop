@@ -7,10 +7,11 @@
  */
 
 import { type FC, useState, useCallback } from 'react';
-import { Group, TextInput, SegmentedControl, ActionIcon, Tooltip } from '@mantine/core';
+import { Group, TextInput, SegmentedControl, ActionIcon, Tooltip, Select } from '@mantine/core';
 import { useFcIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../infrastructure/stores/citiesStore';
 import { useMapGeneration } from '../presentation/hooks/useMapGeneration';
+import { COLOUR_SCHEMES, getSchemeIds } from '../domain/entities';
 
 // ============================================================================
 // Component
@@ -22,8 +23,11 @@ import { useMapGeneration } from '../presentation/hooks/useMapGeneration';
 export const CitiesAppMenuBar: FC = () => {
   const { status, generate, cancel } = useMapGeneration();
   const seed = useCitiesStore(s => s.seed);
+  const setSeed = useCitiesStore(s => s.setSeed);
   const viewMode = useCitiesStore(s => s.viewMode);
   const setViewMode = useCitiesStore(s => s.setViewMode);
+  const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
+  const setColorSchemeId = useCitiesStore(s => s.setColorSchemeId);
 
   const [inputSeed, setInputSeed] = useState(seed);
 
@@ -38,8 +42,9 @@ export const CitiesAppMenuBar: FC = () => {
 
   const handleGenerate = useCallback(() => {
     if (isGenerating) return;
+    setSeed(inputSeed); // Sync with store so sidebar shows correct seed
     generate({ seed: inputSeed, width: 800, height: 600 });
-  }, [inputSeed, isGenerating, generate]);
+  }, [inputSeed, isGenerating, generate, setSeed]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -104,6 +109,16 @@ export const CitiesAppMenuBar: FC = () => {
           {downloadIcon}
         </ActionIcon>
       </Tooltip>
+
+      {/* Theme selector */}
+      <Select
+        value={colorSchemeId}
+        onChange={value => value && setColorSchemeId(value)}
+        data={getSchemeIds().map(id => ({ value: id, label: COLOUR_SCHEMES[id].name }))}
+        size="xs"
+        style={{ width: 150 }}
+        comboboxProps={{ withinPortal: false }}
+      />
 
       {/* View mode switcher */}
       <SegmentedControl

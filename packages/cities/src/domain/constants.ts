@@ -133,3 +133,26 @@ export const GENERATION_PHASES = {
 } as const;
 
 export type GenerationPhase = keyof typeof GENERATION_PHASES;
+
+/**
+ * Debug view color theme
+ * Matches MapGenerator original (tensor_field_gui.ts:111-133)
+ *
+ * @see MapGenerator/src/ts/ui/tensor_field_gui.ts
+ */
+export const DEBUG_THEME = {
+  /** Canvas background */
+  bgColour: 'black',
+  /** Tensor cross glyph color (both major and minor eigenvectors) */
+  tensorColour: 'white',
+  /** Line width for tensor crosses */
+  tensorLineWidth: 1,
+  /** Field center point color (both grid and radial) */
+  centreColour: 'red',
+  /** Size of center point markers in pixels */
+  centreSize: 7,
+  /** Grid line color between field centers */
+  gridLineColour: 'rgba(255,255,255,0.125)',
+  /** Grid line width */
+  gridLineWidth: 0.5,
+} as const;

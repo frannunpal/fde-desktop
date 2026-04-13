@@ -496,25 +496,41 @@ The store uses `persist` middleware from Zustand with `partialize` to only persi
 
 ## Color Schemes
 
-13 predefined color schemes for map rendering:
+13 predefined color schemes for map rendering, with **exact values from MapGenerator original**:
 
 ```typescript
 const COLOUR_SCHEMES = {
-  Default: { bgColour, seaColour, grassColour, ... },
-  Apple: { ... },
-  AppleDark: { ... },
-  Assassin: { ... },
-  Drawn: { ... },
-  Drawn2: { ... },
-  Google: { ... },
-  GoogleNoZoom: { ... },
-  Heightmap: { ... },
-  Paper: { ... },
-  SubtleGrey: { ... },
-  UltraLight: { ... },
-  Wy: { ... },
+  default: { bgColour: 'rgb(236,229,219)', seaColour: '#a9d9fe', grassColour: '#c5e8c5', ... },
+  apple: { bgColour: 'rgb(248,245,238)', zoomBuildings: true, outlineSize: 2, ... },
+  appleDark: { bgColour: 'rgb(43,45,47)', outlineSize: 1, ... },
+  // ... 10 more schemes
 };
 ```
+
+**Theme selector:** A dropdown in MenuBar allows switching between schemes. The selected scheme persists in localStorage via Zustand's `persist` middleware.
+
+**Flow:** `MenuBar selects scheme` → `citiesStore.setColorSchemeId()` → `MapCanvas/MapCanvas3D` re-renders with new colors.
+
+---
+
+## Debug Theme
+
+Debug view uses a consistent color scheme defined in `DEBUG_THEME`:
+
+```typescript
+// packages/cities/src/domain/constants.ts
+export const DEBUG_THEME = {
+  bgColour: 'black',           // Canvas background
+  tensorColour: 'white',       // Tensor cross glyphs
+  tensorLineWidth: 1,           // Cross line width
+  centreColour: 'red',          // Field center markers
+  centreSize: 7,                // Center marker size in pixels
+  gridLineColour: 'rgba(255,255,255,0.125)', // Grid lines between centers
+  gridLineWidth: 0.5,           // Grid line width
+} as const;
+```
+
+**Debug Controls:** In debug mode, the InfoSidebar shows toggles for tensors, centers, grid lines, and a spacing slider.
 
 ---
 

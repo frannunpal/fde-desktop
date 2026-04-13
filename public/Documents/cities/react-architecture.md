@@ -338,6 +338,7 @@ export { MapCanvas } from './presentation/components/MapCanvas';
 export { MapCanvas3D } from './presentation/components/MapCanvas3D';
 export { DebugCanvas } from './presentation/components/DebugCanvas';
 export { InfoSidebar } from './presentation/components/InfoSidebar';
+export { DebugControls } from './presentation/components/InfoSidebar/DebugControls';
 export { ProgressOverlay } from './presentation/components/ProgressOverlay';
 
 // Hooks
@@ -383,3 +384,29 @@ export type {
 ```
 
 Three.js es peer dependency. Si no está disponible, la vista 3D no funcionará pero la 2D sí.
+
+---
+
+## Theming Flow
+
+El sistema de themes conecta MenuBar, Store y Renderers:
+
+```
+┌─────────────────┐     ┌──────────────┐     ┌─────────────────┐
+│ CitiesAppMenuBar│────▶│ citiesStore  │────▶│ MapCanvas       │
+│ (Select theme)  │     │ .setColorSch-│     │ (re-render on   │
+│                 │     │ emeId()      │     │  colorSchemeId  │
+│                 │     │              │     │  change)        │
+└─────────────────┘     └──────┬───────┘     └─────────────────┘
+                               │
+                               ▼
+                        ┌─────────────────┐
+                        │ MapCanvas3D     │
+                        │ (derives colors │
+                        │  from scheme)   │
+                        └─────────────────┘
+```
+
+**Persistencia:** `colorSchemeId` se guarda en localStorage automáticamente via Zustand `persist` middleware.
+
+**Debug Controls:** En modo debug, `DebugControls` permite togglear visualización de tensores, centros y grid lines.

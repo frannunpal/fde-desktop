@@ -22,6 +22,7 @@ import {
 import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers } from 'react-icons/fa';
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
+import { DebugControls } from './DebugControls';
 import { useShallow } from 'zustand/react/shallow';
 
 // ============================================================================
@@ -67,7 +68,7 @@ interface CollapsibleSectionProps {
   children: React.ReactNode;
 }
 
-const CollapsibleSection: FC<CollapsibleSectionProps> = ({
+export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   title,
   icon,
   defaultOpen = false,
@@ -211,6 +212,11 @@ export const InfoSidebar: FC = () => {
             </Badge>
           )}
         </Group>
+
+        <Divider />
+
+        {/* Debug Controls - only visible in debug mode */}
+        {viewMode === 'debug' && mapData && <DebugControls />}
 
         <Divider />
 

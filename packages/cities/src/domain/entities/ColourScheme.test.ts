@@ -23,10 +23,10 @@ describe('ColourScheme', () => {
     });
 
     it('colors are valid CSS colors', () => {
-      // Color format validation (basic)
+      // Color format validation (basic) - supports hex, rgb(), rgba(), hsl(), hsla(), and named colors
       Object.values(COLOUR_SCHEMES).forEach(scheme => {
-        expect(scheme.bgColour).toMatch(/^(#[a-fA-F0-9]+|rgb|rgba|hsl|hsla|[a-z]+)$/);
-        expect(scheme.seaColour).toMatch(/^(#[a-fA-F0-9]+|rgb|rgba|hsl|hsla|[a-z]+)$/);
+        expect(scheme.bgColour).toMatch(/^(#[a-fA-F0-9]+|rgb\(.*\)|rgba\(.*\)|hsl\(.*\)|hsla\(.*\)|[a-z]+)$/);
+        expect(scheme.seaColour).toMatch(/^(#[a-fA-F0-9]+|rgb\(.*\)|rgba\(.*\)|hsl\(.*\)|hsla\(.*\)|[a-z]+)$/);
       });
     });
   });
@@ -54,10 +54,10 @@ describe('ColourScheme', () => {
       expect(scheme.buildingColour).not.toBe(scheme.bgColour);
     });
 
-    it('cascades grassColour from bgColour if not set', () => {
+    it('grassColour is set in default scheme (exact value from MapGenerator)', () => {
       const scheme = getColourScheme('default');
-      // Default doesn't have grassColour set, so it cascades
-      expect(scheme.grassColour).toBe(scheme.bgColour);
+      // Default now has explicit grassColour from MapGenerator original
+      expect(scheme.grassColour).toBe('#c5e8c5');
     });
 
     it('majorRoadColour is defined in default scheme', () => {
@@ -150,9 +150,9 @@ describe('ColourScheme', () => {
       expect(apple.grassColour).not.toBe(apple.bgColour);
     });
 
-    it('heightmap scheme has black background', () => {
+    it('heightmap scheme has dark background', () => {
       const heightmap = getColourScheme('heightmap');
-      expect(heightmap.bgColour).toBe('#000000');
+      expect(heightmap.bgColour).toBe('rgb(30,30,30)');
     });
 
     it('googleNoZoom disables zoom buildings', () => {
@@ -162,7 +162,8 @@ describe('ColourScheme', () => {
 
     it('dark schemes have dark backgrounds', () => {
       const dark = getColourScheme('appleDark');
-      expect(dark.bgColour).toMatch(/^#[0-4]/);
+      // appleDark uses rgb() format with low values (43,45,47)
+      expect(dark.bgColour).toMatch(/^(#[0-4]|rgb\([0-4])/);
     });
   });
 });
