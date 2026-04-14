@@ -12,6 +12,7 @@ import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
 import { useMapGeneration } from '../presentation/hooks/useMapGeneration';
 import { useCitiesStore } from '../infrastructure/stores/citiesStore';
+import { registerGenerateCallback } from '../infrastructure/stores/generateCallbackRef';
 import { ProgressOverlay } from '../presentation/components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../presentation/components/MapCanvas/MapCanvas';
 import { MapCanvas3D } from '../presentation/components/MapCanvas3D/MapCanvas3D';
@@ -35,12 +36,36 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
   const setViewMode = useCitiesStore(s => s.setViewMode);
   const setSeed = useCitiesStore(s => s.setSeed);
   const mapData = useCitiesStore(s => s.mapData);
+  const roadsConfig = useCitiesStore(s => s.roadsConfig);
+  const coastlineConfig = useCitiesStore(s => s.coastlineConfig);
+  const riverConfig = useCitiesStore(s => s.riverConfig);
+  const parksConfig = useCitiesStore(s => s.parksConfig);
+  const buildingsConfig = useCitiesStore(s => s.buildingsConfig);
+
+  const generationParams = useCallback(
+    () => ({
+      seed,
+      width: 800,
+      height: 600,
+      roads: roadsConfig,
+      coastline: coastlineConfig,
+      river: riverConfig,
+      parks: parksConfig,
+      buildings: buildingsConfig,
+    }),
+    [seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig],
+  );
+
+  // Register the generate callback so child components can trigger generation without prop drilling
+  useEffect(() => {
+    registerGenerateCallback(() => generate(generationParams()));
+  });
 
   // Notify ready and expose actions to menu bar
   useEffect(() => {
     notifyReady?.({
       actions: {
-        generate: () => generate({ seed, width: 800, height: 600 }),
+        generate: () => generate(generationParams()),
         cancel,
         setSeed,
         setViewMode,
@@ -48,12 +73,12 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
       status,
       viewMode,
     });
-  }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, seed]);
+  }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, generationParams]);
 
   // Generate initial city on mount
   useEffect(() => {
     if ((status === 'idle' || status === 'error') && !mapData) {
-      generate({ seed, width: 800, height: 600 });
+      generate(generationParams());
     }
   }, []); // Only on mount
 
@@ -117,7 +142,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
           >
             <p>Generation failed</p>
             {error && <p style={{ color: 'red', fontSize: '12px' }}>{error}</p>}
-            <button onClick={() => generate({ seed, width: 800, height: 600 })}>Retry</button>
+            <button onClick={() => generate(generationParams())}>Retry</button>
           </Box>
         )}
       </Box>

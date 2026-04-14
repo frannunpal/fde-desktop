@@ -269,31 +269,28 @@ export class WaterGenerator extends StreamlineGenerator {
   }
 
   /**
-   * Extend streamline beyond edges
+   * Extend streamline beyond edges.
+   * Guards against zero-length direction vectors (identical consecutive points)
+   * which would cause setLength() to produce NaN.
    */
   private extendStreamline(streamline: Vector2[]): Vector2[] {
-    // Guard: need at least 2 points to extend
     if (streamline.length < 2) return [];
 
-    // Extend start
-    streamline.unshift(
-      streamline[0].clone().add(
-        streamline[0]
-          .clone()
-          .sub(streamline[1])
-          .setLength(this.params.dstep * 5),
-      ),
-    );
+    const extendAmount = this.params.dstep * 5;
 
-    // Extend end
-    streamline.push(
-      streamline[streamline.length - 1].clone().add(
-        streamline[streamline.length - 1]
-          .clone()
-          .sub(streamline[streamline.length - 2])
-          .setLength(this.params.dstep * 5),
-      ),
-    );
+    // Extend start: find first pair of distinct points for direction
+    const startDir = streamline[0].clone().sub(streamline[1]);
+    if (startDir.lengthSq() > 0) {
+      streamline.unshift(streamline[0].clone().add(startDir.setLength(extendAmount)));
+    }
+
+    // Extend end: find last pair of distinct points for direction
+    const last = streamline[streamline.length - 1];
+    const secondLast = streamline[streamline.length - 2];
+    const endDir = last.clone().sub(secondLast);
+    if (endDir.lengthSq() > 0) {
+      streamline.push(last.clone().add(endDir.setLength(extendAmount)));
+    }
 
     return streamline;
   }

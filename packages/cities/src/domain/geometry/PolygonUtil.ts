@@ -68,8 +68,10 @@ export class PolygonUtil {
     worldDimensions: Vector2,
     line: Vector2[],
   ): Vector2[] {
-    // Guard: JSTS requires at least 2 points for LineString
-    if (line.length < 2) return [];
+    // Filter NaN/Inf before any JSTS operation
+    const clean = line.filter(v => isFinite(v.x) && isFinite(v.y));
+    if (clean.length < 2) return [];
+    line = clean;
 
     const jstsLine = PolygonUtil.lineToJts(line);
     const bounds = [
@@ -276,10 +278,20 @@ export class PolygonUtil {
   }
 
   /**
-   * Convert line to JSTS LineString
+   * Convert line to JSTS LineString, filtering out NaN/Infinite coordinates.
+   * NaN can appear when extendStreamline encounters two identical consecutive points
+   * (setLength(n) on a zero-length vector returns NaN).
    */
   private static lineToJts(line: Vector2[]): jsts.geom.LineString {
-    const coords = line.map(v => new jsts.geom.Coordinate(v.x, v.y));
+    const clean = line.filter(v => isFinite(v.x) && isFinite(v.y));
+    if (clean.length < 2) {
+      // Return a degenerate LineString that JSTS can still handle without throwing
+      const fallback = line.filter(v => !isNaN(v.x) && !isNaN(v.y));
+      const coords = (fallback.length >= 2 ? fallback : [new Vector2(0, 0), new Vector2(0, 0)])
+        .map(v => new jsts.geom.Coordinate(v.x, v.y));
+      return PolygonUtil.getGeometryFactory().createLineString(coords);
+    }
+    const coords = clean.map(v => new jsts.geom.Coordinate(v.x, v.y));
     return PolygonUtil.getGeometryFactory().createLineString(coords);
   }
 

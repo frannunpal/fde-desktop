@@ -166,7 +166,10 @@ export class MapGenerationService implements IMapGenerator {
     // Phase: Main roads
     progress('main-roads', 0.4);
 
-    const mainParams = this.getStreamlineParams(DEFAULT_MAIN_ROAD_PARAMS, pathIterations);
+    const mainParams = this.getStreamlineParams(
+      { ...DEFAULT_MAIN_ROAD_PARAMS, ...params.roads?.main },
+      pathIterations,
+    );
 
     const mainRoads = new StreamlineGenerator(
       integrator,
@@ -183,7 +186,10 @@ export class MapGenerationService implements IMapGenerator {
     // Phase: Major roads
     progress('major-roads', 0.5);
 
-    const majorParams = this.getStreamlineParams(DEFAULT_MAJOR_ROAD_PARAMS, pathIterations);
+    const majorParams = this.getStreamlineParams(
+      { ...DEFAULT_MAJOR_ROAD_PARAMS, ...params.roads?.major },
+      pathIterations,
+    );
 
     const majorRoads = new StreamlineGenerator(
       integrator,
@@ -199,8 +205,17 @@ export class MapGenerationService implements IMapGenerator {
 
     await yieldToMain();
 
-    // Define building params early (used for parks and buildings)
-    const buildingParams: PolygonParams = { ...DEFAULT_BUILDING_PARAMS, ...params.buildings };
+    // Define building params early, clamped to safe ranges.
+    // shrinkSpacing >= 20 causes negative-buffer polygons to vanish entirely.
+    // maxLength < 5 causes recursiveWalk to reject all valid blocks.
+    const rawBuildings = { ...DEFAULT_BUILDING_PARAMS, ...params.buildings };
+    const buildingParams: PolygonParams = {
+      ...rawBuildings,
+      maxLength: Math.max(5, rawBuildings.maxLength ?? 20),
+      minArea: Math.max(5, rawBuildings.minArea ?? 50),
+      shrinkSpacing: Math.min(20, Math.max(0.5, rawBuildings.shrinkSpacing ?? 4)),
+      chanceNoDivide: Math.min(1, Math.max(0, rawBuildings.chanceNoDivide ?? 0.05)),
+    };
 
     // Prepare park generator
     const parkConfig: ParkConfig = {
@@ -249,7 +264,10 @@ export class MapGenerationService implements IMapGenerator {
     // Phase: Minor roads
     progress('minor-roads', 0.6);
 
-    const minorParams = this.getStreamlineParams(DEFAULT_MINOR_ROAD_PARAMS, pathIterations);
+    const minorParams = this.getStreamlineParams(
+      { ...DEFAULT_MINOR_ROAD_PARAMS, ...params.roads?.minor },
+      pathIterations,
+    );
 
     const minorRoads = new StreamlineGenerator(
       integrator,
@@ -465,23 +483,29 @@ export class MapGenerationService implements IMapGenerator {
         noiseSize: params.river?.noise?.size ?? 100,
         noiseAngle: params.river?.noise?.angle ?? 45,
       },
-      riverBankSize: params.river?.bankSize ?? 10,
-      riverSize: params.river?.size ?? 5,
+      // riverSize must be > riverBankSize (WaterGenerator uses riverSize - riverBankSize)
+      riverBankSize: Math.max(0.5, params.river?.bankSize ?? 10),
+      riverSize: Math.max((params.river?.bankSize ?? 10) + 1, params.river?.size ?? 5),
     };
   }
 
   /**
-   * Get streamline parameters with overrides
+   * Get streamline parameters with overrides, clamping to safe ranges.
+   *
+   * Critical invariants:
+   *  - dsep >= 5 (smaller values cause infinite loops in getSeed())
+   *  - dtest <= dsep (StreamlineGenerator auto-corrects, but be explicit)
+   *  - dlookahead >= 1
    */
   private getStreamlineParams(
     overrides: Partial<StreamlineParams>,
     pathIterations: number,
   ): StreamlineParams {
-    return {
-      ...DEFAULT_STREAMLINE_PARAMS,
-      ...overrides,
-      pathIterations,
-    };
+    const raw = { ...DEFAULT_STREAMLINE_PARAMS, ...overrides, pathIterations };
+    const dsep = Math.max(5, raw.dsep);
+    const dtest = Math.min(Math.max(1, raw.dtest), dsep);
+    const dlookahead = Math.max(1, raw.dlookahead ?? dsep * 2);
+    return { ...raw, dsep, dtest, dlookahead };
   }
 
   /**

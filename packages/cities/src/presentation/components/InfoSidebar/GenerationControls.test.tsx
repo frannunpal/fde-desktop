@@ -95,11 +95,11 @@ describe('GenerationControls', () => {
     expect(screen.getByText('Buildings')).toBeTruthy();
   });
 
-  it('renders Reset to defaults button', () => {
+  it('renders Generate button', () => {
     // Arrange & Act
     renderWithMantine(<GenerationControls />);
 
     // Assert
-    expect(screen.getByText('Reset to defaults')).toBeTruthy();
+    expect(screen.getByText('Generate')).toBeTruthy();
   });
 });

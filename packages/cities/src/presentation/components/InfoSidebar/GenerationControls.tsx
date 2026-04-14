@@ -23,10 +23,17 @@ import {
   CopyButton,
   ActionIcon,
 } from '@mantine/core';
-import { FaCopy, FaCheck, FaRedo, FaCog } from 'react-icons/fa';
+import { FaCopy, FaCheck, FaRedo, FaCog, FaPlay } from 'react-icons/fa';
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
+import { callGenerate } from '../../../infrastructure/stores/generateCallbackRef';
 import { CollapsibleSection } from './InfoSidebar';
-import type { RoadsConfig, CoastlineConfig, RiverConfig, ParksConfig, BuildingsConfig } from '../../../application/interfaces/IMapGenerator';
+import type {
+  RoadsConfig,
+  CoastlineConfig,
+  RiverConfig,
+  ParksConfig,
+  BuildingsConfig,
+} from '../../../application/interfaces/IMapGenerator';
 import type { StreamlineParams } from '../../../domain/geometry';
 
 // ============================================================================
@@ -43,7 +50,15 @@ interface NumberFieldProps {
   precision?: number;
 }
 
-const NumberField: FC<NumberFieldProps> = ({ label, value, onChange, min, max, step = 1, precision = 0 }) => (
+const NumberField: FC<NumberFieldProps> = ({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  precision = 0,
+}) => (
   <Group justify="space-between" align="center" gap="xs">
     <Text size="xs" c="dimmed" style={{ flex: 1 }}>
       {label}
@@ -76,7 +91,9 @@ interface WaterSectionProps {
 const WaterSection: FC<WaterSectionProps> = ({ coastline, river, onCoastline, onRiver }) => (
   <CollapsibleSection title="Water" icon={<FaCog size={12} />}>
     <Stack gap="xs">
-      <Text size="xs" fw={500} c="dimmed">Coastline</Text>
+      <Text size="xs" fw={500} c="dimmed">
+        Coastline
+      </Text>
       <Switch
         label="Enabled"
         checked={coastline.enabled}
@@ -86,7 +103,12 @@ const WaterSection: FC<WaterSectionProps> = ({ coastline, river, onCoastline, on
       <Switch
         label="Noise"
         checked={coastline.noise.enabled}
-        onChange={e => onCoastline({ ...coastline, noise: { ...coastline.noise, enabled: e.currentTarget.checked } })}
+        onChange={e =>
+          onCoastline({
+            ...coastline,
+            noise: { ...coastline.noise, enabled: e.currentTarget.checked },
+          })
+        }
         size="xs"
       />
       <NumberField
@@ -105,7 +127,9 @@ const WaterSection: FC<WaterSectionProps> = ({ coastline, river, onCoastline, on
       />
 
       <Divider my={4} />
-      <Text size="xs" fw={500} c="dimmed">River</Text>
+      <Text size="xs" fw={500} c="dimmed">
+        River
+      </Text>
       <Switch
         label="Enabled"
         checked={river.enabled}
@@ -115,7 +139,9 @@ const WaterSection: FC<WaterSectionProps> = ({ coastline, river, onCoastline, on
       <Switch
         label="Noise"
         checked={river.noise.enabled}
-        onChange={e => onRiver({ ...river, noise: { ...river.noise, enabled: e.currentTarget.checked } })}
+        onChange={e =>
+          onRiver({ ...river, noise: { ...river.noise, enabled: e.currentTarget.checked } })
+        }
         size="xs"
       />
       <NumberField
@@ -167,21 +193,21 @@ const RoadParamsSection: FC<RoadParamsSectionProps> = ({ title, params, onChange
         label="dsep"
         value={params.dsep}
         onChange={v => onChange({ ...params, dsep: v })}
-        min={1}
-        max={1000}
+        min={5}
+        max={500}
       />
       <NumberField
         label="dtest"
         value={params.dtest}
         onChange={v => onChange({ ...params, dtest: v })}
         min={1}
-        max={500}
+        max={400}
       />
       <NumberField
         label="dlookahead"
         value={params.dlookahead}
         onChange={v => onChange({ ...params, dlookahead: v })}
-        min={1}
+        min={10}
         max={1000}
       />
     </Stack>
@@ -286,21 +312,23 @@ const BuildingsSection: FC<BuildingsSectionProps> = ({ buildings, onChange }) =>
         value={buildings.maxLength}
         onChange={v => onChange({ ...buildings, maxLength: v })}
         min={5}
-        max={200}
+        max={100}
       />
       <NumberField
         label="Min Area"
         value={buildings.minArea}
         onChange={v => onChange({ ...buildings, minArea: v })}
         min={5}
-        max={1000}
+        max={5000}
       />
       <NumberField
         label="Shrink Spacing"
         value={buildings.shrinkSpacing}
         onChange={v => onChange({ ...buildings, shrinkSpacing: v })}
-        min={1}
-        max={50}
+        min={0.5}
+        max={20}
+        step={0.5}
+        precision={1}
       />
       <NumberField
         label="No-Divide Chance"
@@ -340,9 +368,11 @@ export const GenerationControls: FC = () => {
       {/* Seed indicator */}
       <Group gap="xs" align="center">
         <Tooltip
-          label={seedDerivedFromParams
-            ? 'Seed derived from current parameters — share this seed to reproduce the same generation'
-            : 'Seed typed manually — editing params will replace it with a derived seed'}
+          label={
+            seedDerivedFromParams
+              ? 'Seed derived from current parameters — share this seed to reproduce the same generation'
+              : 'Seed typed manually — editing params will replace it with a derived seed'
+          }
           multiline
           w={220}
         >
@@ -350,7 +380,13 @@ export const GenerationControls: FC = () => {
             variant={seedDerivedFromParams ? 'filled' : 'outline'}
             color={seedDerivedFromParams ? 'violet' : 'gray'}
             size="sm"
-            style={{ cursor: 'default', fontFamily: 'monospace', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}
+            style={{
+              cursor: 'default',
+              fontFamily: 'monospace',
+              maxWidth: 140,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
           >
             {seed}
           </Badge>
@@ -358,12 +394,7 @@ export const GenerationControls: FC = () => {
 
         <CopyButton value={seed} timeout={1500}>
           {({ copied, copy }) => (
-            <ActionIcon
-              size="xs"
-              variant="subtle"
-              color={copied ? 'green' : 'gray'}
-              onClick={copy}
-            >
+            <ActionIcon size="xs" variant="subtle" color={copied ? 'green' : 'gray'} onClick={copy}>
               {copied ? <FaCheck size={10} /> : <FaCopy size={10} />}
             </ActionIcon>
           )}
@@ -374,6 +405,18 @@ export const GenerationControls: FC = () => {
             <FaRedo size={10} />
           </ActionIcon>
         </Tooltip>
+
+        <Button
+          size="xs"
+          variant="filled"
+          color="violet"
+          leftSection={<FaPlay size={9} />}
+          onClick={callGenerate}
+          disabled={false}
+          ml="auto"
+        >
+          Generate
+        </Button>
       </Group>
 
       <Text size="xs" c="dimmed">
@@ -396,17 +439,6 @@ export const GenerationControls: FC = () => {
       <ParksSection parks={parksConfig} onChange={setParksConfig} />
 
       <BuildingsSection buildings={buildingsConfig} onChange={setBuildingsConfig} />
-
-      <Button
-        size="xs"
-        variant="outline"
-        fullWidth
-        leftSection={<FaRedo size={10} />}
-        onClick={resetGenerationParams}
-        mt="xs"
-      >
-        Reset to defaults
-      </Button>
     </Stack>
   );
 };

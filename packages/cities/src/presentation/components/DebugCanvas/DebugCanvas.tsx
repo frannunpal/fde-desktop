@@ -123,7 +123,8 @@ export const DebugCanvas: FC = () => {
       rendererRef.current = null;
       setIsReady(false);
     };
-  }, [tensorField]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Update options when debug toggles change
   useEffect(() => {

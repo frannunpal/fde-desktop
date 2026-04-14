@@ -95,12 +95,14 @@ export function useMapGeneration(): UseMapGenerationReturn {
    */
   const generate = useCallback(
     async (params: GenerationParams) => {
-      // Resetear cualquier estado anterior
-      resetGeneration();
-
-      if (status === 'generating') {
+      // Read current status at call time to avoid stale closure
+      const currentStatus = useCitiesStore.getState().generation.status;
+      if (currentStatus === 'generating') {
         return;
       }
+
+      // Reset any previous state
+      resetGeneration();
 
       console.log('[useMapGen] Starting generation, params:', params);
       setGenerationStatus('generating');
@@ -155,7 +157,6 @@ export function useMapGeneration(): UseMapGenerationReturn {
       }
     },
     [
-      status,
       resetGeneration,
       setGenerationStatus,
       setGenerationPhase,
@@ -165,7 +166,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
   );
 
   const cancel = useCallback(() => {
-    if (status !== 'generating') {
+    if (useCitiesStore.getState().generation.status !== 'generating') {
       return;
     }
 
@@ -174,7 +175,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
     }
 
     resetGeneration();
-  }, [status, resetGeneration]);
+  }, [resetGeneration]);
 
   return {
     status,
