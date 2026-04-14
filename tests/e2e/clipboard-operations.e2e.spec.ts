@@ -59,11 +59,11 @@ test.describe('Clipboard Operations E2E Tests', () => {
   test.describe('Cut File Operations', () => {
     test('can cut and paste a file (move)', async ({ page }) => {
       const desktop = page.locator('[data-testid="desktop-area"]');
-      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
+      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]');
       await expect(pdfIcon).toBeVisible();
 
       const initialDesktopCount = await page
-        .locator('[role="button"][aria-label="CV_2026_English.pdf"]')
+        .locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]')
         .count();
 
       await pdfIcon.click({ button: 'right' });
@@ -83,7 +83,7 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await page.waitForTimeout(1000);
 
       const finalCount = await page
-        .locator('[role="button"][aria-label="CV_2026_English.pdf"]')
+        .locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]')
         .count();
       expect(finalCount).toBe(initialDesktopCount);
     });
@@ -192,7 +192,7 @@ test.describe('Clipboard Operations E2E Tests', () => {
 
   test.describe('Replace Confirmation', () => {
     test('shows replace confirmation when pasting file with same name', async ({ page }) => {
-      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
+      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]');
       await expect(pdfIcon).toBeVisible();
 
       await pdfIcon.click({ button: 'right' });

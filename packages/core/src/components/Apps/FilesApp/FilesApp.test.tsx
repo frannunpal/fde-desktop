@@ -25,12 +25,12 @@ const mockFsNodes = [
   },
   {
     id: 'file-cv',
-    name: 'CV_2026_English.pdf',
+    name: 'CV_2026_EN_v4.pdf',
     type: 'file' as const,
     parentId: 'folder-desktop',
     content: '',
     mimeType: 'application/pdf',
-    url: 'Desktop/CV_2026_English.pdf',
+    url: 'Desktop/CV_2026_EN_v4.pdf',
     createdAt: new Date(),
     updatedAt: new Date(),
   },
@@ -158,7 +158,7 @@ describe('FilesApp', () => {
     rerender(<FilesApp />);
 
     // Assert
-    expect(screen.getByLabelText('Open file CV_2026_English.pdf')).toBeInTheDocument();
+    expect(screen.getByLabelText('Open file CV_2026_EN_v4.pdf')).toBeInTheDocument();
   });
 
   it('should call openContextMenu with nodeId on right-click of a file list item', () => {
@@ -168,7 +168,7 @@ describe('FilesApp', () => {
     rerender(<FilesApp />);
 
     // Act
-    fireEvent.contextMenu(screen.getByLabelText('Open file CV_2026_English.pdf'));
+    fireEvent.contextMenu(screen.getByLabelText('Open file CV_2026_EN_v4.pdf'));
 
     // Assert
     expect(mockStore.openContextMenu).toHaveBeenCalledWith(
@@ -202,13 +202,13 @@ describe('FilesApp', () => {
     rerender(<FilesApp />);
 
     // Act
-    fireEvent.doubleClick(screen.getByLabelText('Open file CV_2026_English.pdf'));
+    fireEvent.doubleClick(screen.getByLabelText('Open file CV_2026_EN_v4.pdf'));
 
     // Assert
     expect(mockStore.openWindow).toHaveBeenCalledWith(
       expect.objectContaining({
         content: 'pdf',
-        contentData: { src: 'Desktop/CV_2026_English.pdf' },
+        contentData: { src: 'Desktop/CV_2026_EN_v4.pdf' },
       }),
     );
   });
