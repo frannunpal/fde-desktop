@@ -49,6 +49,8 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
   const mapData = useCitiesStore(s => s.mapData);
   const buildings = useCitiesStore(s => s.buildings);
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
+  const sunAngle = useCitiesStore(s => s.sunAngle);
+  const sunElevation = useCitiesStore(s => s.sunElevation);
 
   // Re-render when data changes
   const reRender = useCallback(() => {
@@ -79,7 +81,10 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
     const controller = new DomainController(width, height);
     const wrapper = new CanvasWrapper(canvas, width, height);
     const scheme = COLOUR_SCHEMES[colorSchemeId] ?? COLOUR_SCHEMES['default'];
-    const renderer = new CanvasRenderer(controller, wrapper, scheme);
+    const renderer = new CanvasRenderer(controller, wrapper, scheme, {
+      angle: sunAngle,
+      elevation: sunElevation,
+    });
 
     controllerRef.current = controller;
     wrapperRef.current = wrapper;
@@ -129,10 +134,13 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
     if (!controllerRef.current || !wrapperRef.current || !mapData) return;
 
     const scheme = COLOUR_SCHEMES[colorSchemeId] ?? COLOUR_SCHEMES['default'];
-    const renderer = new CanvasRenderer(controllerRef.current, wrapperRef.current, scheme);
+    const renderer = new CanvasRenderer(controllerRef.current, wrapperRef.current, scheme, {
+      angle: sunAngle,
+      elevation: sunElevation,
+    });
     rendererRef.current = renderer;
     renderer.draw(mapData, buildings);
-  }, [colorSchemeId, mapData, buildings]);
+  }, [colorSchemeId, mapData, buildings, sunAngle, sunElevation]);
 
   // Re-render when mapData or buildings change
   useEffect(() => {

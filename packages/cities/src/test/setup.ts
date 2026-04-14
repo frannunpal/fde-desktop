@@ -4,7 +4,7 @@
  * Configures mocks and environment for Vitest tests.
  */
 
-import { beforeEach } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 import { createLocalStorageMock } from './__mocks__/localStorage.mock';
 
 // Setup localStorage mock BEFORE any imports that might use it

@@ -13,8 +13,9 @@
  * 5. River
  * 6. Road outlines (wide strokes, scaled by zoom)
  * 7. Road inlines (actual colors, scaled by zoom)
- * 8. Buildings
- * 9. Building sides (pseudo-3D, when zoom >= 2.5)
+ * 8. Building shadows (when sunElevation > 0)
+ * 9. Buildings
+ * 10. Building sides (pseudo-3D, when zoom >= 2.5)
  *
  * @see MapGenerator/src/ts/ui/style.ts (DefaultStyle)
  */
@@ -26,10 +27,21 @@ import { ColourScheme, Building, applyDefaults } from '../../domain/entities';
 import type { GeneratedMapData } from '../../application/interfaces/IMapGenerator';
 
 /**
+ * Sun parameters for shadow calculation
+ */
+export interface SunParams {
+  /** Azimuth angle in degrees (0=North, 90=East, 180=South, 270=West) */
+  angle: number;
+  /** Elevation angle in degrees (0=horizon, 90=zenith) */
+  elevation: number;
+}
+
+/**
  * Renderer for 2D map visualization with optional pseudo-3D buildings.
  */
 export class CanvasRenderer {
   private readonly scheme: ColourScheme;
+  private sunParams: SunParams;
 
   /**
    * Create a new CanvasRenderer.
@@ -37,14 +49,24 @@ export class CanvasRenderer {
    * @param controller - Domain controller for coordinate transforms
    * @param canvas - Canvas wrapper for drawing operations
    * @param colourScheme - Color scheme for rendering (defaults applied)
+   * @param sunParams - Optional sun parameters for shadow calculation
    */
   constructor(
     private readonly controller: DomainController,
     private readonly canvas: CanvasWrapper,
     colourScheme: ColourScheme,
+    sunParams?: SunParams,
   ) {
     // Apply default cascade to ensure all colors are defined
     this.scheme = applyDefaults(colourScheme);
+    this.sunParams = sunParams ?? { angle: 225, elevation: 45 };
+  }
+
+  /**
+   * Update sun parameters (triggers re-render if needed)
+   */
+  setSunParams(params: SunParams): void {
+    this.sunParams = params;
   }
 
   // ============================================================================
@@ -232,6 +254,14 @@ export class CanvasRenderer {
   private drawBuildings(buildings: Building[], zoom: number): void {
     const scheme = this.scheme;
 
+    // Draw shadows first (if sun is above horizon)
+    if (this.sunParams.elevation > 0) {
+      for (const building of buildings) {
+        const screenFootprint = this.toScreen(building.footprint);
+        this.drawBuildingShadow(screenFootprint, building.height, zoom);
+      }
+    }
+
     for (const building of buildings) {
       const screenFootprint = this.toScreen(building.footprint);
 
@@ -261,6 +291,7 @@ export class CanvasRenderer {
   /**
    * Draw pseudo-3D building sides.
    * Uses perspective projection to create depth effect.
+   * Direction is derived from sun position.
    *
    * Based on MapGenerator/src/ts/ui/buildings.ts:55-62
    * - Proyecta CADA VÉRTICE del footprint hacia arriba
@@ -272,6 +303,14 @@ export class CanvasRenderer {
   private drawBuildingSides(footprint: Vector2[], height: number, zoom: number): void {
     if (footprint.length < 3) return;
 
+    // Calculate direction from sun angle
+    const rad = (this.sunParams.angle * Math.PI) / 180;
+    // Sun direction: 0° = North, 90° = East, 180° = South, 270° = West
+    // Screen coordinates: North = -Y, East = +X
+    // So angle 0 (North) maps to dirY = -1, angle 90 (East) maps to dirX = 1
+    const dirX = Math.sin(rad);  // East component
+    const dirY = -Math.cos(rad); // North component (negative Y in screen space)
+
     // Perspective parameters (from original MapGenerator)
     const d = 1000 / zoom; // "Camera" distance from viewport
     const h = height * 0.3; // Scaled height for screen
@@ -279,9 +318,6 @@ export class CanvasRenderer {
 
     // Project each vertex upward
     const roof: Vector2[] = footprint.map(v => {
-      // Direction is up-left from screen (isometric-like projection)
-      const dirX = -0.7; // Normalized direction x component
-      const dirY = -0.7; // Normalized direction y component
       const offset = h * scale;
       return new Vector2(v.x + dirX * offset, v.y + dirY * offset);
     });
@@ -321,6 +357,52 @@ export class CanvasRenderer {
       this.canvas.closePath();
       this.canvas.fill();
     }
+  }
+
+  /**
+   * Draw building shadow projected from sun direction.
+   * Shadow is drawn as a semi-transparent polygon offset from the building.
+   *
+   * @param footprint - Screen-space building footprint
+   * @param height - Building height in world units
+   * @param zoom - Current zoom level
+   */
+  private drawBuildingShadow(footprint: Vector2[], height: number, zoom: number): void {
+    if (footprint.length < 3) return;
+
+    const { angle, elevation } = this.sunParams;
+
+    // Calculate shadow direction and offset
+    const rad = (angle * Math.PI) / 180;
+    // Elevation factor: 0 = horizon (max shadow), 90 = zenith (no shadow)
+    const elevFactor = 1 - elevation / 90;
+
+    // Shadow offset proportional to building height
+    // At elevation 0, shadow is very long; at elevation 90, no shadow
+    const shadowLength = height * 0.5 * elevFactor * Math.min(zoom, 3);
+
+    // Direction: opposite to sun direction
+    const dirX = -Math.sin(rad);
+    const dirY = Math.cos(rad); // Screen Y is inverted
+
+    // Create shadow polygon by offsetting each vertex
+    const shadowPolygon = footprint.map(v =>
+      new Vector2(v.x + dirX * shadowLength, v.y + dirY * shadowLength)
+    );
+
+    // Draw shadow as semi-transparent polygon
+    this.canvas.setFillStyle('rgba(0, 0, 0, 0.15)');
+    this.canvas.beginPath();
+    this.canvas.moveTo(footprint[0]);
+    for (let i = 1; i < footprint.length; i++) {
+      this.canvas.lineTo(footprint[i]);
+    }
+    // Connect to shadow vertices
+    for (let i = shadowPolygon.length - 1; i >= 0; i--) {
+      this.canvas.lineTo(shadowPolygon[i]);
+    }
+    this.canvas.closePath();
+    this.canvas.fill();
   }
 
   // ============================================================================

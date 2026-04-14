@@ -21,6 +21,7 @@ import type {
   CoastlineConfig,
   RiverConfig,
 } from '../../application/interfaces/IMapGenerator';
+import { seedToCoordinates } from '../../application/services/GeoCoordinates';
 
 // ============================================================================
 // Generation Params Defaults
@@ -94,6 +95,15 @@ export interface GenerationState {
 }
 
 /**
+ * Generation history entry
+ */
+export interface GenerationHistoryEntry {
+  seed: string;
+  timestamp: number;
+  derivedFromParams: boolean;
+}
+
+/**
  * Full store state
  */
 export interface CitiesState {
@@ -120,6 +130,19 @@ export interface CitiesState {
    */
   seedDerivedFromParams: boolean;
 
+  /** History of generated seeds (max 20 entries, FIFO) */
+  generationHistory: GenerationHistoryEntry[];
+
+  /** Geographic coordinates derived from seed or set by user */
+  geoCoordinates: { lat: number; lon: number } | null;
+  /** True if user manually edited coordinates */
+  geoCoordinatesOverride: boolean;
+
+  /** Sun azimuth angle (0-360°, 0=North, 90=East, 180=South, 270=West) */
+  sunAngle: number;
+  /** Sun elevation angle (0-90°, 0=horizon, 90=zenith) */
+  sunElevation: number;
+
   // Runtime state
   generation: GenerationState;
   mapData: GeneratedMapData | null;
@@ -127,6 +150,8 @@ export interface CitiesState {
   tensorField: TensorField | null;
   selectedBuildingId: string | null;
   hoveredBuildingId: string | null;
+  /** Currently highlighted neighborhood for visual feedback */
+  highlightedNeighborhoodId: string | null;
 }
 
 /**
@@ -169,6 +194,20 @@ export interface CitiesActions {
   selectBuilding: (id: string | null) => void;
   hoverBuilding: (id: string | null) => void;
 
+  // Neighborhood highlight
+  highlightNeighborhood: (id: string | null) => void;
+
+  // Geographic coordinates
+  setGeoCoordinates: (coords: { lat: number; lon: number }) => void;
+  resetGeoCoordinates: () => void;
+
+  // Sun position
+  setSunAngle: (angle: number) => void;
+  setSunElevation: (elevation: number) => void;
+
+  // History
+  clearHistory: () => void;
+
   // Reset
   reset: () => void;
 }
@@ -195,6 +234,11 @@ const DEFAULT_STATE: CitiesState = {
   debugShowGridLines: false,
   tensorSpacing: 50,
   seedDerivedFromParams: false,
+  generationHistory: [],
+  geoCoordinates: null,
+  geoCoordinatesOverride: false,
+  sunAngle: 225, // SW, dramatic lighting
+  sunElevation: 45,
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -210,6 +254,7 @@ const DEFAULT_STATE: CitiesState = {
   tensorField: null,
   selectedBuildingId: null,
   hoveredBuildingId: null,
+  highlightedNeighborhoodId: null,
 };
 
 // ============================================================================
@@ -295,13 +340,34 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         })),
 
       setGenerationDone: (mapData, buildings, tensorField) =>
-        set({
-          generation: { status: 'done', phase: 'complete', progress: 1, error: null },
-          mapData,
-          buildings,
-          tensorField,
-          selectedBuildingId: null,
-          hoveredBuildingId: null,
+        set(state => {
+          // Add current generation to history (max 20 entries, FIFO)
+          const newHistoryEntry: GenerationHistoryEntry = {
+            seed: state.seed,
+            timestamp: Date.now(),
+            derivedFromParams: state.seedDerivedFromParams,
+          };
+          const filteredHistory = state.generationHistory.filter(
+            h => h.seed !== state.seed
+          );
+          const updatedHistory = [newHistoryEntry, ...filteredHistory].slice(0, 20);
+
+          // Derive geo coordinates from seed if not overridden by user
+          const geoCoordinates = state.geoCoordinatesOverride
+            ? state.geoCoordinates
+            : seedToCoordinates(state.seed);
+
+          return {
+            generation: { status: 'done', phase: 'complete', progress: 1, error: null },
+            mapData,
+            buildings,
+            tensorField,
+            selectedBuildingId: null,
+            hoveredBuildingId: null,
+            highlightedNeighborhoodId: null,
+            generationHistory: updatedHistory,
+            geoCoordinates,
+          };
         }),
 
       setTensorField: (tensorField: TensorField | null) => set({ tensorField }),
@@ -319,6 +385,22 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       // Building selection
       selectBuilding: (selectedBuildingId: string | null) => set({ selectedBuildingId }),
       hoverBuilding: (hoveredBuildingId: string | null) => set({ hoveredBuildingId }),
+
+      // Neighborhood highlight
+      highlightNeighborhood: (highlightedNeighborhoodId: string | null) => set({ highlightedNeighborhoodId }),
+
+      // Geographic coordinates
+      setGeoCoordinates: (geoCoordinates: { lat: number; lon: number }) =>
+        set({ geoCoordinates, geoCoordinatesOverride: true }),
+
+      resetGeoCoordinates: () => set({ geoCoordinates: null, geoCoordinatesOverride: false }),
+
+      // Sun position
+      setSunAngle: (sunAngle: number) => set({ sunAngle }),
+      setSunElevation: (sunElevation: number) => set({ sunElevation }),
+
+      // History
+      clearHistory: () => set({ generationHistory: [] }),
 
       // Reset
       reset: () => set(DEFAULT_STATE),
@@ -353,6 +435,11 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         riverConfig: state.riverConfig,
         parksConfig: state.parksConfig,
         buildingsConfig: state.buildingsConfig,
+        generationHistory: state.generationHistory,
+        geoCoordinates: state.geoCoordinates,
+        geoCoordinatesOverride: state.geoCoordinatesOverride,
+        sunAngle: state.sunAngle,
+        sunElevation: state.sunElevation,
       }),
     },
   ),

@@ -8,15 +8,18 @@
 
 import { type FC, useMemo, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, MapControls, FlyControls, GizmoHelper, GizmoViewport, Html } from '@react-three/drei';
+import { OrbitControls, MapControls, FlyControls, GizmoHelper, GizmoViewport } from '@react-three/drei';
 import { Color, Vector3 } from 'three';
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
 import { BuildingMeshBuilder } from '../../../infrastructure/adapters/BuildingMeshBuilder';
+import { MapMeshBuilder } from '../../../infrastructure/adapters/MapMeshBuilder';
 import { COLOUR_SCHEMES } from '../../../domain/entities';
-import type { Building } from '../../../domain/entities';
+import type { Building, ColourScheme } from '../../../domain/entities';
+import type { GeneratedMapData } from '../../../application/interfaces/IMapGenerator';
 
 // Singleton mesh builder (stable across renders)
 const meshBuilder = new BuildingMeshBuilder();
+const terrainBuilder = new MapMeshBuilder();
 
 // ============================================================================
 // Types
@@ -37,10 +40,13 @@ const CAMERA_MODE_LABELS: Record<CameraMode, string> = {
 interface BuildingMeshProps {
   building: Building;
   color: Color;
+  isSelected: boolean;
+  isHovered: boolean;
   onClick?: (buildingId: string) => void;
+  onHover?: (buildingId: string | null) => void;
 }
 
-const BuildingMesh: FC<BuildingMeshProps> = ({ building, color, onClick }) => {
+const BuildingMesh: FC<BuildingMeshProps> = ({ building, color, isSelected, isHovered, onClick, onHover }) => {
   const geometry = useMemo(() => {
     try {
       return meshBuilder.build(building.footprint, building.height, building.roofType);
@@ -49,6 +55,23 @@ const BuildingMesh: FC<BuildingMeshProps> = ({ building, color, onClick }) => {
       return null;
     }
   }, [building.id, building.footprint, building.height, building.roofType]);
+
+  // Compute highlight color based on selection/hover state
+  const highlightColor = useMemo(() => {
+    if (isSelected) {
+      // Saturate by 1.4x for selection
+      const hsl = { h: 0, s: 0, l: 0 };
+      color.getHSL(hsl);
+      return new Color().setHSL(hsl.h, Math.min(hsl.s * 1.4, 1), hsl.l);
+    }
+    if (isHovered) {
+      // Saturate by 1.15x for hover
+      const hsl = { h: 0, s: 0, l: 0 };
+      color.getHSL(hsl);
+      return new Color().setHSL(hsl.h, Math.min(hsl.s * 1.15, 1), hsl.l);
+    }
+    return color;
+  }, [color, isSelected, isHovered]);
 
   if (!geometry) return null;
 
@@ -59,9 +82,96 @@ const BuildingMesh: FC<BuildingMeshProps> = ({ building, color, onClick }) => {
         e.stopPropagation();
         onClick?.(building.id);
       }}
+      onPointerOver={e => {
+        e.stopPropagation();
+        onHover?.(building.id);
+      }}
+      onPointerOut={() => {
+        onHover?.(null);
+      }}
     >
-      <meshLambertMaterial color={color} />
+      <meshLambertMaterial color={highlightColor} />
     </mesh>
+  );
+};
+
+// ============================================================================
+// Terrain Meshes Component
+// ============================================================================
+
+interface TerrainMeshesProps {
+  mapData: GeneratedMapData | null;
+  scheme: ColourScheme;
+}
+
+const TerrainMeshes: FC<TerrainMeshesProps> = ({ mapData, scheme }) => {
+  const meshes = useMemo(() => {
+    if (!mapData) return null;
+
+    return {
+      sea: mapData.seaPolygon.length >= 3
+        ? terrainBuilder.buildSeaMesh(mapData.seaPolygon)
+        : null,
+      river: mapData.riverPolygon.length >= 3
+        ? terrainBuilder.buildRiverMesh(mapData.riverPolygon)
+        : null,
+      parks: terrainBuilder.buildParksMeshes(mapData.parks),
+      roads: {
+        main: terrainBuilder.buildRoadMesh(mapData.roads.main, 8, 0.01),
+        major: terrainBuilder.buildRoadMesh(mapData.roads.major, 5, 0.01),
+        minor: terrainBuilder.buildRoadMesh(mapData.roads.minor, 2, 0.01),
+      },
+    };
+  }, [mapData]);
+
+  if (!meshes) return null;
+
+  const seaColor = new Color(scheme.seaColour);
+  const grassColor = new Color(scheme.grassColour ?? scheme.bgColour);
+  const mainRoadColor = new Color(scheme.mainRoadColour ?? '#555555');
+  const majorRoadColor = new Color(scheme.majorRoadColour ?? '#777777');
+  const minorRoadColor = new Color(scheme.minorRoadColour ?? '#999999');
+
+  return (
+    <>
+      {/* Sea - lowest layer */}
+      {meshes.sea && (
+        <mesh geometry={meshes.sea}>
+          <meshLambertMaterial color={seaColor} />
+        </mesh>
+      )}
+
+      {/* Parks */}
+      {meshes.parks.map((geom, i) => (
+        <mesh key={`park-${i}`} geometry={geom}>
+          <meshLambertMaterial color={grassColor} />
+        </mesh>
+      ))}
+
+      {/* River - above sea */}
+      {meshes.river && (
+        <mesh geometry={meshes.river}>
+          <meshLambertMaterial color="#1a5276" />
+        </mesh>
+      )}
+
+      {/* Roads - highest terrain layer */}
+      {meshes.roads.main && (
+        <mesh geometry={meshes.roads.main}>
+          <meshLambertMaterial color={mainRoadColor} />
+        </mesh>
+      )}
+      {meshes.roads.major && (
+        <mesh geometry={meshes.roads.major}>
+          <meshLambertMaterial color={majorRoadColor} />
+        </mesh>
+      )}
+      {meshes.roads.minor && (
+        <mesh geometry={meshes.roads.minor}>
+          <meshLambertMaterial color={minorRoadColor} />
+        </mesh>
+      )}
+    </>
   );
 };
 
@@ -108,7 +218,7 @@ const CameraControls: FC<CameraControlsProps> = ({ mode, target }) => {
 };
 
 // ============================================================================
-// HUD (rendered inside the Canvas via Html from drei)
+// HUD (rendered OUTSIDE Canvas to prevent camera movement issues)
 // ============================================================================
 
 interface HudProps {
@@ -118,62 +228,57 @@ interface HudProps {
 
 const Hud: FC<HudProps> = ({ mode, onModeChange }) => {
   return (
-    <Html
-      // Anchor to top-left of canvas, no transform, always on top
-      fullscreen
-      style={{ pointerEvents: 'none' }}
+    <div
+      style={{
+        position: 'absolute',
+        top: 10,
+        left: 10,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        pointerEvents: 'auto',
+        zIndex: 10,
+      }}
     >
-      <div
+      {/* Mode badge */}
+      <span
         style={{
-          position: 'absolute',
-          top: 10,
-          left: 10,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          pointerEvents: 'auto',
+          background: 'rgba(0,0,0,0.55)',
+          color: '#fff',
+          fontSize: 11,
+          fontFamily: 'monospace',
+          padding: '3px 8px',
+          borderRadius: 4,
+          letterSpacing: 1,
+          userSelect: 'none',
         }}
       >
-        {/* Mode badge */}
-        <span
-          style={{
-            background: 'rgba(0,0,0,0.55)',
-            color: '#fff',
-            fontSize: 11,
-            fontFamily: 'monospace',
-            padding: '3px 8px',
-            borderRadius: 4,
-            letterSpacing: 1,
-            userSelect: 'none',
-          }}
-        >
-          {CAMERA_MODE_LABELS[mode].toUpperCase()}
-        </span>
+        {CAMERA_MODE_LABELS[mode].toUpperCase()}
+      </span>
 
-        {/* Mode selector */}
-        <select
-          value={mode}
-          onChange={e => onModeChange(e.target.value as CameraMode)}
-          style={{
-            background: 'rgba(0,0,0,0.55)',
-            color: '#fff',
-            border: '1px solid rgba(255,255,255,0.25)',
-            borderRadius: 4,
-            fontSize: 11,
-            fontFamily: 'monospace',
-            padding: '3px 6px',
-            cursor: 'pointer',
-            outline: 'none',
-          }}
-        >
-          {(Object.keys(CAMERA_MODE_LABELS) as CameraMode[]).map(m => (
-            <option key={m} value={m} style={{ background: '#222', color: '#fff' }}>
-              {CAMERA_MODE_LABELS[m]}
-            </option>
-          ))}
-        </select>
-      </div>
-    </Html>
+      {/* Mode selector */}
+      <select
+        value={mode}
+        onChange={e => onModeChange(e.target.value as CameraMode)}
+        style={{
+          background: 'rgba(0,0,0,0.55)',
+          color: '#fff',
+          border: '1px solid rgba(255,255,255,0.25)',
+          borderRadius: 4,
+          fontSize: 11,
+          fontFamily: 'monospace',
+          padding: '3px 6px',
+          cursor: 'pointer',
+          outline: 'none',
+        }}
+      >
+        {(Object.keys(CAMERA_MODE_LABELS) as CameraMode[]).map(m => (
+          <option key={m} value={m} style={{ background: '#222', color: '#fff' }}>
+            {CAMERA_MODE_LABELS[m]}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 };
 
@@ -183,22 +288,45 @@ const Hud: FC<HudProps> = ({ mode, onModeChange }) => {
 
 interface SceneProps {
   buildings: Building[];
-  buildingColor: Color;
-  groundColor: Color;
+  mapData: GeneratedMapData | null;
+  scheme: ColourScheme;
+  selectedBuildingId: string | null;
+  hoveredBuildingId: string | null;
   cameraMode: CameraMode;
-  onCameraModeChange: (mode: CameraMode) => void;
+  sunAngle: number;
+  sunElevation: number;
   onBuildingClick?: (buildingId: string) => void;
+  onBuildingHover?: (buildingId: string | null) => void;
 }
 
 const Scene: FC<SceneProps> = ({
   buildings,
-  buildingColor,
-  groundColor,
+  mapData,
+  scheme,
+  selectedBuildingId,
+  hoveredBuildingId,
   cameraMode,
-  onCameraModeChange,
+  sunAngle,
+  sunElevation,
   onBuildingClick,
+  onBuildingHover,
 }) => {
   const { camera } = useThree();
+
+  const buildingColor = useMemo(() => new Color(scheme.buildingColour ?? '#cccccc'), [scheme.buildingColour]);
+  const groundColor = useMemo(() => new Color(scheme.bgColour ?? '#333333'), [scheme.bgColour]);
+
+  // Compute sun light position from angle and elevation
+  const sunPosition = useMemo(() => {
+    const rad = (sunAngle * Math.PI) / 180;
+    const elevRad = (sunElevation * Math.PI) / 180;
+    const distance = 500;
+    return new Vector3(
+      Math.sin(rad) * Math.cos(elevRad) * distance,
+      Math.sin(elevRad) * distance,
+      Math.cos(rad) * Math.cos(elevRad) * distance
+    );
+  }, [sunAngle, sunElevation]);
 
   // Compute bounding box center of all building footprints (world space)
   const { centerOffset, groundSize } = useMemo(() => {
@@ -238,13 +366,22 @@ const Scene: FC<SceneProps> = ({
     <>
       {/* Lighting */}
       <ambientLight intensity={0.6} />
-      <directionalLight position={[100, 200, 100]} intensity={0.8} />
+      <directionalLight
+        position={[sunPosition.x, sunPosition.y, sunPosition.z]}
+        intensity={0.8}
+        castShadow
+      />
 
       {/* Ground plane */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[groundSize, groundSize]} />
         <meshLambertMaterial color={groundColor} />
       </mesh>
+
+      {/* Terrain (sea, river, parks, roads) — offset group to center at origin */}
+      <group position={centerOffset}>
+        <TerrainMeshes mapData={mapData} scheme={scheme} />
+      </group>
 
       {/* Buildings — offset group to center at origin */}
       <group position={centerOffset}>
@@ -253,7 +390,10 @@ const Scene: FC<SceneProps> = ({
             key={building.id}
             building={building}
             color={buildingColor}
+            isSelected={building.id === selectedBuildingId}
+            isHovered={building.id === hoveredBuildingId}
             onClick={onBuildingClick}
+            onHover={onBuildingHover}
           />
         ))}
       </group>
@@ -268,9 +408,6 @@ const Scene: FC<SceneProps> = ({
           labelColor="white"
         />
       </GizmoHelper>
-
-      {/* HUD overlay */}
-      <Hud mode={cameraMode} onModeChange={onCameraModeChange} />
     </>
   );
 };
@@ -289,27 +426,40 @@ export interface MapCanvas3DProps {
 
 export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
   const buildings = useCitiesStore(s => s.buildings);
+  const mapData = useCitiesStore(s => s.mapData);
+  const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
+  const hoveredBuildingId = useCitiesStore(s => s.hoveredBuildingId);
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
+  const sunAngle = useCitiesStore(s => s.sunAngle);
+  const sunElevation = useCitiesStore(s => s.sunElevation);
+  const hoverBuilding = useCitiesStore(s => s.hoverBuilding);
   const [cameraMode, setCameraMode] = useState<CameraMode>('orbit');
 
   const scheme = COLOUR_SCHEMES[colorSchemeId] ?? COLOUR_SCHEMES['default'];
 
-  const buildingColor = useMemo(() => new Color(scheme.buildingColour ?? '#cccccc'), [scheme.buildingColour]);
-  const groundColor = useMemo(() => new Color(scheme.bgColour ?? '#333333'), [scheme.bgColour]);
-
   return (
-    <Canvas
-      camera={{ position: [0, 400, 400], fov: 45 }}
-      style={{ width: '100%', height: '100%' }}
-    >
-      <Scene
-        buildings={buildings}
-        buildingColor={buildingColor}
-        groundColor={groundColor}
-        cameraMode={cameraMode}
-        onCameraModeChange={setCameraMode}
-        onBuildingClick={onBuildingClick}
-      />
-    </Canvas>
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {/* HUD overlay - OUTSIDE Canvas to prevent camera movement issues */}
+      <Hud mode={cameraMode} onModeChange={setCameraMode} />
+
+      <Canvas
+        camera={{ position: [0, 400, 400], fov: 45 }}
+        style={{ width: '100%', height: '100%' }}
+        shadows
+      >
+        <Scene
+          buildings={buildings}
+          mapData={mapData}
+          scheme={scheme}
+          selectedBuildingId={selectedBuildingId}
+          hoveredBuildingId={hoveredBuildingId}
+          cameraMode={cameraMode}
+          sunAngle={sunAngle}
+          sunElevation={sunElevation}
+          onBuildingClick={onBuildingClick}
+          onBuildingHover={hoverBuilding}
+        />
+      </Canvas>
+    </div>
   );
 };

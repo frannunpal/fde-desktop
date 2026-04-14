@@ -13,6 +13,7 @@ import {
   deserializePaths,
   serializePoints,
   deserializePoints,
+  sanitizeGenerationParams,
 } from './Serialization';
 
 describe('Serialization', () => {
@@ -209,5 +210,132 @@ describe('Serialization', () => {
       const deserialized = deserializePoints(serialized);
       expect(deserialized).toHaveLength(0);
     });
+  });
+});
+
+describe('sanitizeGenerationParams', () => {
+  it('should clamp dsep values to minimum 5', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      roads: {
+        minor: { dsep: 1 }, // Too low
+      },
+    });
+
+    expect(params.roads?.minor?.dsep).toBe(5);
+  });
+
+  it('should preserve valid dsep values', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      roads: {
+        main: { dsep: 400 },
+      },
+    });
+
+    expect(params.roads?.main?.dsep).toBe(400);
+  });
+
+  it('should ensure riverSize > riverBankSize', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      river: {
+        enabled: true,
+        bankSize: 10,
+        size: 3, // Smaller than bankSize
+      },
+    });
+
+    // size should be adjusted to be > bankSize
+    expect(params.river?.size).toBeGreaterThan(params.river?.bankSize ?? 0);
+  });
+
+  it('should clamp shrinkSpacing to valid range', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      buildings: {
+        shrinkSpacing: 50, // Too high
+      },
+    });
+
+    expect(params.buildings?.shrinkSpacing).toBeLessThanOrEqual(20);
+  });
+
+  it('should clamp maxLength to minimum 5', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      buildings: {
+        maxLength: 2, // Too low
+      },
+    });
+
+    expect(params.buildings?.maxLength).toBeGreaterThanOrEqual(5);
+  });
+
+  it('should clamp minArea to minimum 5', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      buildings: {
+        minArea: 1, // Too low
+      },
+    });
+
+    expect(params.buildings?.minArea).toBeGreaterThanOrEqual(5);
+  });
+
+  it('should clamp width and height to safe range', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'test',
+      width: 50,  // Too small
+      height: 5000, // Too large
+    });
+
+    expect(params.width).toBeGreaterThanOrEqual(100);
+    expect(params.height).toBeLessThanOrEqual(2000);
+  });
+
+  it('should clamp chanceNoDivide to 0-1 range', () => {
+    const params1 = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      buildings: {
+        chanceNoDivide: -0.5,
+      },
+    });
+
+    const params2 = sanitizeGenerationParams({
+      seed: 'test',
+      width: 500,
+      height: 500,
+      buildings: {
+        chanceNoDivide: 1.5,
+      },
+    });
+
+    expect(params1.buildings?.chanceNoDivide).toBe(0);
+    expect(params2.buildings?.chanceNoDivide).toBe(1);
+  });
+
+  it('should preserve seed unchanged', () => {
+    const params = sanitizeGenerationParams({
+      seed: 'my-city-seed',
+      width: 500,
+      height: 500,
+    });
+
+    expect(params.seed).toBe('my-city-seed');
   });
 });

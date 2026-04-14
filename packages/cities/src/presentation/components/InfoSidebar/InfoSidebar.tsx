@@ -19,11 +19,15 @@ import {
   ActionIcon,
   Box,
 } from '@mantine/core';
-import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers } from 'react-icons/fa';
+import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers, FaCity } from 'react-icons/fa';
 import { useCitiesStore } from '../../../infrastructure/stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
 import { DebugControls } from './DebugControls';
 import { GenerationControls } from './GenerationControls';
+import { GenerationHistory } from './GenerationHistory';
+import { NeighborhoodList } from './NeighborhoodList';
+import { SunControls } from './SunControls';
+import { LocationControls } from './LocationControls';
 import { useShallow } from 'zustand/react/shallow';
 
 // ============================================================================
@@ -224,6 +228,17 @@ export const InfoSidebar: FC = () => {
           <GenerationControls />
         </CollapsibleSection>
 
+        {/* Generation History */}
+        <GenerationHistory />
+
+        {/* Sun & Shadows */}
+        <SunControls />
+
+        <Divider />
+
+        {/* Location (if generated) */}
+        {mapData && <LocationControls />}
+
         <Divider />
 
         {/* Map Statistics */}
@@ -346,6 +361,13 @@ export const InfoSidebar: FC = () => {
                 </Group>
               ))}
             </Stack>
+          </CollapsibleSection>
+        )}
+
+        {/* Neighborhoods List */}
+        {buildingStats && buildingStats.neighborhoodCount > 0 && (
+          <CollapsibleSection title="Neighborhoods" icon={<FaCity size={14} />}>
+            <NeighborhoodList />
           </CollapsibleSection>
         )}
 

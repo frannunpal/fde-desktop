@@ -7,7 +7,7 @@
  * @see docs/cities/worker.md
  */
 
-import { wrap, proxy, releaseProxy } from 'comlink';
+import { wrap, proxy } from 'comlink';
 import type { GenerationParams, ProgressCallback } from '../../application/interfaces/IMapGenerator';
 import type { SerializedGenerationResult } from '../../domain/types/Serialization';
 import { deserializePaths, deserializePoints } from '../../domain/types/Serialization';

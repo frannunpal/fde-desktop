@@ -263,3 +263,79 @@ export function getTransferables(
 
   return buffers;
 }
+
+// ============ Parameter Validation ============
+
+/**
+ * Sanitize generation parameters to ensure safe values.
+ * Clamps values to prevent crashes or infinite loops.
+ *
+ * Key constraints:
+ * - dsep < 5 causes exponential streamline growth
+ * - riverSize must be > riverBankSize
+ * - shrinkSpacing >= 20 causes negative-buffer polygons to vanish
+ * - maxLength < 5 causes recursiveWalk to reject all valid blocks
+ */
+export function sanitizeGenerationParams(params: {
+  seed: string;
+  width: number;
+  height: number;
+  roads?: {
+    main?: { dsep?: number; dtest?: number; dlookahead?: number };
+    major?: { dsep?: number; dtest?: number; dlookahead?: number };
+    minor?: { dsep?: number; dtest?: number; dlookahead?: number };
+  };
+  river?: {
+    enabled?: boolean;
+    bankSize?: number;
+    size?: number;
+    noise?: { enabled?: boolean; size?: number; angle?: number };
+  };
+  buildings?: {
+    maxLength?: number;
+    minArea?: number;
+    shrinkSpacing?: number;
+    chanceNoDivide?: number;
+  };
+  parks?: {
+    enabled?: boolean;
+    numBigParks?: number;
+    numSmallParks?: number;
+    minParkArea?: number;
+  };
+}): typeof params {
+  return {
+    ...params,
+    width: Math.max(100, Math.min(2000, params.width)),
+    height: Math.max(100, Math.min(2000, params.height)),
+    roads: {
+      main: params.roads?.main ? {
+        ...params.roads.main,
+        dsep: Math.max(5, params.roads.main.dsep ?? 400),
+      } : undefined,
+      major: params.roads?.major ? {
+        ...params.roads.major,
+        dsep: Math.max(5, params.roads.major.dsep ?? 100),
+      } : undefined,
+      minor: params.roads?.minor ? {
+        ...params.roads.minor,
+        dsep: Math.max(5, params.roads.minor.dsep ?? 20),
+      } : undefined,
+    },
+    river: params.river ? {
+      ...params.river,
+      bankSize: Math.max(0.5, params.river.bankSize ?? 10),
+      size: Math.max((params.river.bankSize ?? 10) + 1, params.river.size ?? 5),
+    } : undefined,
+    buildings: params.buildings ? {
+      maxLength: Math.max(5, params.buildings.maxLength ?? 20),
+      minArea: Math.max(5, params.buildings.minArea ?? 50),
+      shrinkSpacing: Math.min(20, Math.max(0.5, params.buildings.shrinkSpacing ?? 4)),
+      chanceNoDivide: Math.min(1, Math.max(0, params.buildings.chanceNoDivide ?? 0.05)),
+    } : undefined,
+    parks: params.parks ? {
+      ...params.parks,
+      minParkArea: Math.max(10, params.parks.minParkArea ?? 50),
+    } : undefined,
+  };
+}

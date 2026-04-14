@@ -105,11 +105,20 @@ export class MapGenerationService implements IMapGenerator {
     params: GenerationParams,
     onProgress?: ProgressCallback,
   ): Promise<GenerationResult> {
+    const { signal } = params;
     const rng = new SeededRandom(params.seed);
     const progress = this.createProgressTracker(onProgress);
 
+    // Helper to check for cancellation
+    const checkCancelled = () => {
+      if (signal?.aborted) {
+        throw new DOMException('Generation cancelled', 'AbortError');
+      }
+    };
+
     // Phase: Initializing
     progress('initializing', 0);
+    checkCancelled();
 
     // Calculate path iterations dynamically
     const maxDim = Math.max(params.width, params.height);
@@ -182,6 +191,7 @@ export class MapGenerationService implements IMapGenerator {
     await mainRoads.createAllStreamlines();
 
     await yieldToMain();
+    checkCancelled();
 
     // Phase: Major roads
     progress('major-roads', 0.5);
@@ -204,6 +214,7 @@ export class MapGenerationService implements IMapGenerator {
     await majorRoads.createAllStreamlines();
 
     await yieldToMain();
+    checkCancelled();
 
     // Define building params early, clamped to safe ranges.
     // shrinkSpacing >= 20 causes negative-buffer polygons to vanish entirely.
@@ -259,6 +270,7 @@ export class MapGenerationService implements IMapGenerator {
       );
 
       await yieldToMain();
+      checkCancelled();
     }
 
     // Phase: Minor roads
@@ -313,6 +325,7 @@ export class MapGenerationService implements IMapGenerator {
       );
 
       await yieldToMain();
+      checkCancelled();
     }
 
     // Phase: Blocks
@@ -329,11 +342,13 @@ export class MapGenerationService implements IMapGenerator {
     progress('shrink', 0.75);
     await polygonFinder.shrink();
     await yieldToMain();
+    checkCancelled();
 
     // Phase: Divide
     progress('divide', 0.8);
     await polygonFinder.divide();
     await yieldToMain();
+    checkCancelled();
 
     // Phase: Buildings
     progress('buildings', 0.85);

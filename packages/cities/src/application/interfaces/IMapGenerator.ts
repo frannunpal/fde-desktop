@@ -105,6 +105,8 @@ export interface GenerationParams {
   buildings?: BuildingsConfig;
   /** Parks settings */
   parks?: ParksConfig;
+  /** AbortSignal for cancellation */
+  signal?: AbortSignal;
 }
 
 /**
