@@ -141,9 +141,14 @@ class MockPolygon {
     const coords = this.coords;
     let inside = false;
     for (let i = 0, j = coords.length - 1; i < coords.length; j = i++) {
-      const xi = coords[i].x, yi = coords[i].y;
-      const xj = coords[j].x, yj = coords[j].y;
-      if (((yi > point.y) !== (yj > point.y)) && (point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi)) {
+      const xi = coords[i].x,
+        yi = coords[i].y;
+      const xj = coords[j].x,
+        yj = coords[j].y;
+      if (
+        yi > point.y !== yj > point.y &&
+        point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi
+      ) {
         inside = !inside;
       }
     }

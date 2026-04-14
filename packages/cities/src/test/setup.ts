@@ -4,7 +4,7 @@
  * Configures mocks and environment for Vitest tests.
  */
 
-import { beforeEach, vi } from 'vitest';
+import { beforeEach } from 'vitest';
 import { createLocalStorageMock } from './__mocks__/localStorage.mock';
 
 // Setup localStorage mock BEFORE any imports that might use it
@@ -57,71 +57,75 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
 }
 
 // Canvas 2D context mock
-const createCanvas2DContextMock = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => ({
-  canvas,
-  fillStyle: '',
-  strokeStyle: '',
-  lineWidth: 1,
-  globalAlpha: 1,
-  font: '',
-  textAlign: 'left' as CanvasTextAlign,
-  textBaseline: 'top' as CanvasTextBaseline,
-  clearRect() {},
-  fillRect() {},
-  strokeRect() {},
-  beginPath() {},
-  closePath() {},
-  moveTo() {},
-  lineTo() {},
-  arc() {},
-  fill() {},
-  stroke() {},
-  fillText() {},
-  strokeText() {},
-  drawImage() {},
-  createLinearGradient() {
-    return {} as CanvasGradient;
-  },
-  createRadialGradient() {
-    return {} as CanvasGradient;
-  },
-  createPattern() {
-    return null;
-  },
-  getImageData() {
-    return { data: new Uint8ClampedArray(0), width: 0, height: 0 } as ImageData;
-  },
-  putImageData() {},
-  save() {},
-  restore() {},
-  translate() {},
-  scale() {},
-  rotate() {},
-  transform() {},
-  setTransform() {},
-  resetTransform() {},
-  globalCompositeOperation: 'source-over',
-  imageSmoothingEnabled: true,
-  shadowColor: '',
-  shadowBlur: 0,
-  shadowOffsetX: 0,
-  shadowOffsetY: 0,
-  measureText(text: string) {
-    return { width: text.length * 8 };
-  },
-  clip() {},
-  isPointInPath() {
-    return false;
-  },
-  isPointInStroke() {
-    return false;
-  },
-  rect(x: number, y: number, w: number, h: number) {
-    (this as CanvasRenderingContext2D).fillRect(x, y, w, h);
-  },
-}) as CanvasRenderingContext2D;
+const createCanvas2DContextMock = (canvas: HTMLCanvasElement): CanvasRenderingContext2D =>
+  ({
+    canvas,
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+    font: '',
+    textAlign: 'left' as CanvasTextAlign,
+    textBaseline: 'top' as CanvasTextBaseline,
+    clearRect() {},
+    fillRect() {},
+    strokeRect() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    fill() {},
+    stroke() {},
+    fillText() {},
+    strokeText() {},
+    drawImage() {},
+    createLinearGradient() {
+      return {} as CanvasGradient;
+    },
+    createRadialGradient() {
+      return {} as CanvasGradient;
+    },
+    createPattern() {
+      return null;
+    },
+    getImageData() {
+      return { data: new Uint8ClampedArray(0), width: 0, height: 0 } as ImageData;
+    },
+    putImageData() {},
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    rotate() {},
+    transform() {},
+    setTransform() {},
+    resetTransform() {},
+    globalCompositeOperation: 'source-over',
+    imageSmoothingEnabled: true,
+    shadowColor: '',
+    shadowBlur: 0,
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
+    measureText(text: string) {
+      return { width: text.length * 8 };
+    },
+    clip() {},
+    isPointInPath() {
+      return false;
+    },
+    isPointInStroke() {
+      return false;
+    },
+    rect(x: number, y: number, w: number, h: number) {
+      (this as CanvasRenderingContext2D).fillRect(x, y, w, h);
+    },
+  }) as CanvasRenderingContext2D;
 
-if (typeof HTMLCanvasElement !== 'undefined' && !HTMLCanvasElement.prototype.getContext.toString().includes('2d')) {
+if (
+  typeof HTMLCanvasElement !== 'undefined' &&
+  !HTMLCanvasElement.prototype.getContext.toString().includes('2d')
+) {
   HTMLCanvasElement.prototype.getContext = function (
     contextType: string,
   ): CanvasRenderingContext2D | null {

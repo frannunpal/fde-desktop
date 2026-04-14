@@ -49,15 +49,16 @@ City generation now runs in a **Web Worker** using **Comlink** for RPC-style com
 async function generate(params, onProgress) {
   await yieldToMain();
   onProgress('tensor-field', 0.1);
-  
+
   await yieldToMain();
   onProgress('roads', 0.4);
-  
+
   // ... more phases
 }
 ```
 
 **Problems:**
+
 - UI still blocked between yields (1-3 seconds total)
 - FPS drops during generation
 - No true parallelism
@@ -70,6 +71,7 @@ const result = await worker.generate(params, Comlink.proxy(onProgress));
 ```
 
 **Benefits:**
+
 - Main thread completely free
 - UI stays at 60fps
 - Progress updates in real-time
@@ -79,7 +81,7 @@ const result = await worker.generate(params, Comlink.proxy(onProgress));
 
 ## Architecture Components
 
-### 1. Serialization Layer (`domain/types/Serialization.ts`)
+### 1. Serialization Layer (`Domain/ValueObjects/Serialization.ts`)
 
 THREE.Vector2 cannot be transferred via postMessage (class instances). We serialize to Float64Array for zero-copy transfer:
 
@@ -121,11 +123,11 @@ export function deserializePaths(shapeData: ShapeData): Vector2[][] {
 
 **Transfer Cost:** ~50-100ms for large cities (negligible).
 
-### 2. Worker Entry Point (`infrastructure/workers/mapGenerator.worker.ts`)
+### 2. Worker Entry Point (`Infrastructure/Workers/mapGenerator.worker.ts`)
 
 ```typescript
 import { expose } from 'comlink';
-import { MapGenerationService } from '../../application/services/MapGenerationService';
+import { MapGenerationService } from '../../Application/UseCases/MapGenerationService';
 
 const service = new MapGenerationService();
 
@@ -134,20 +136,20 @@ const workerApi = {
     const result = await service.generate(params, onProgress);
     return serializeResult(result);
   },
-  
+
   cancel() {
     // TODO: implement with AbortController
   },
-  
+
   isReady() {
     return true;
-  }
+  },
 };
 
 expose(workerApi);
 ```
 
-### 3. Worker Proxy (`infrastructure/workers/MapGenerationWorkerProxy.ts`)
+### 3. Worker Proxy (`Infrastructure/Workers/MapGenerationWorkerProxy.ts`)
 
 ```typescript
 import { wrap, proxy } from 'comlink';
@@ -157,10 +159,9 @@ export class MapGenerationWorkerProxy {
   private workerInstance: Worker | null = null;
 
   async init() {
-    this.workerInstance = new Worker(
-      new URL('./mapGenerator.worker.ts', import.meta.url),
-      { type: 'module' }
-    );
+    this.workerInstance = new Worker(new URL('./mapGenerator.worker.ts', import.meta.url), {
+      type: 'module',
+    });
     this.worker = wrap<MapGeneratorWorker>(this.workerInstance);
   }
 
@@ -176,7 +177,7 @@ export class MapGenerationWorkerProxy {
 }
 ```
 
-### 4. Hook (`presentation/hooks/useMapGeneration.ts`)
+### 4. Hook (`Presentation/Hooks/useMapGeneration.ts`)
 
 ```typescript
 export function useMapGeneration(): UseMapGenerationReturn {
@@ -189,7 +190,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
       workerRef.current = worker;
       setUsingWorker(worker.isWorkerAvailable());
     });
-    
+
     return () => worker.terminate();
   }, []);
 
@@ -199,7 +200,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
       const result = await workerRef.current.generate(params, onProgress);
       if (result) return result;
     }
-    
+
     // Fallback to main thread
     const service = new MapGenerationService();
     return service.generate(params, onProgress);
@@ -256,13 +257,13 @@ Main Thread                          Worker Thread
 
 ## Performance Comparison
 
-| Metric | Main Thread | Web Worker |
-|--------|-------------|------------|
-| UI blocking | 1-3 seconds | 0ms |
-| FPS during generation | 0-10 fps | 60 fps |
-| Generation time | 1-3 seconds | 1-3 seconds |
-| Memory overhead | ~50MB | ~70MB |
-| Serialization overhead | N/A | ~50-100ms |
+| Metric                 | Main Thread | Web Worker  |
+| ---------------------- | ----------- | ----------- |
+| UI blocking            | 1-3 seconds | 0ms         |
+| FPS during generation  | 0-10 fps    | 60 fps      |
+| Generation time        | 1-3 seconds | 1-3 seconds |
+| Memory overhead        | ~50MB       | ~70MB       |
+| Serialization overhead | N/A         | ~50-100ms   |
 
 ---
 
@@ -283,13 +284,13 @@ TypeScript types are included. No additional configuration needed.
 ### Unit Tests for Serialization
 
 ```typescript
-// domain/types/Serialization.test.ts
+// Domain/ValueObjects/Serialization.test.ts
 describe('Serialization', () => {
   it('round-trips Vector2 arrays', () => {
     const paths = [[new Vector2(1, 2), new Vector2(3, 4)]];
     const serialized = serializePaths(paths);
     const deserialized = deserializePaths(serialized);
-    
+
     expect(deserialized[0][0].x).toBe(1);
     expect(deserialized[0][0].y).toBe(2);
   });
@@ -298,7 +299,7 @@ describe('Serialization', () => {
     const paths = [[new Vector2(0.123456789, 0.987654321)]];
     const serialized = serializePaths(paths);
     const deserialized = deserializePaths(serialized);
-    
+
     expect(deserialized[0][0].x).toBeCloseTo(0.123456789, 15);
   });
 });
@@ -310,14 +311,14 @@ describe('Serialization', () => {
 // Worker integration test
 test('worker generates same result as main thread', async () => {
   const params = { seed: 'test-worker', width: 100, height: 100 };
-  
+
   const mainService = new MapGenerationService();
   const mainResult = await mainService.generate(params);
-  
+
   const worker = getMapGenerationWorker();
   await worker.init();
   const workerResult = await worker.generate(params);
-  
+
   expect(workerResult.buildings.length).toBe(mainResult.buildings.length);
 });
 ```
@@ -365,6 +366,7 @@ await worker.generate(params, Comlink.proxy(onProgress));
 ### Fallback triggered unexpectedly
 
 Check browser console for:
+
 ```
 [MapGenerationWorker] Workers not available, will fall back to main thread
 ```
@@ -389,13 +391,13 @@ await generate(params); // Uses worker or falls back
 
 The hook provides the same interface:
 
-| Old Property | New Property |
-|--------------|---------------|
-| `status.state` | `status` |
-| `status.phase` | `phase` |
-| `status.progress` | `progress` |
-| `status.error` | `error` |
-| ✅ New | `usingWorker` |
+| Old Property      | New Property  |
+| ----------------- | ------------- |
+| `status.state`    | `status`      |
+| `status.phase`    | `phase`       |
+| `status.progress` | `progress`    |
+| `status.error`    | `error`       |
+| ✅ New            | `usingWorker` |
 
 ---
 

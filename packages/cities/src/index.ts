@@ -14,7 +14,7 @@
  */
 
 // Integration with desktop - registry only (components loaded via lazy imports)
-export { getCitiesAppRegistry, CitiesAppEntry } from './integration';
+export { getCitiesAppRegistry, CitiesAppEntry } from './Integration';
 
 // Domain entities - Types only
 export type {
@@ -24,33 +24,33 @@ export type {
   NeighborhoodStyle,
   BuildingAttributes,
   SerializedBuilding,
-} from './domain/entities/Building';
+} from './Domain/Entities/Building';
 
 // Domain entities - Runtime functions
-export { createBuilding, serializeBuilding, deserializeBuilding } from './domain/entities/Building';
+export { createBuilding, serializeBuilding, deserializeBuilding } from './Domain/Entities/Building';
 
-export type { RegionalProfile } from './domain/entities/RegionalProfile';
+export type { RegionalProfile } from './Domain/Entities/RegionalProfile';
 
-export { REGIONAL_PROFILES, getProfile, getProfileIds } from './domain/entities/RegionalProfile';
+export { REGIONAL_PROFILES, getProfile, getProfileIds } from './Domain/Entities/RegionalProfile';
 
-export type { ColourScheme } from './domain/entities/ColourScheme';
+export type { ColourScheme } from './Domain/Entities/ColourScheme';
 
-export { COLOUR_SCHEMES, getColourScheme, applyDefaults } from './domain/entities/ColourScheme';
+export { COLOUR_SCHEMES, getColourScheme, applyDefaults } from './Domain/Entities/ColourScheme';
 
-export { Tensor } from './domain/entities/Tensor';
-export type { Tensor as TensorType } from './domain/entities/Tensor';
+export { Tensor } from './Domain/Entities/Tensor';
+export type { Tensor as TensorType } from './Domain/Entities/Tensor';
 
 // Domain geometry (avoiding Zone conflict)
-export { TensorField, DEFAULT_NOISE_PARAMS } from './domain/geometry/TensorField';
-export type { NoiseParams } from './domain/geometry/TensorField';
-export { GridBasisField, RadialBasisField, BasisField } from './domain/geometry/BasisField';
-export type { FieldType } from './domain/geometry/BasisField';
-export { GridStorage } from './domain/geometry/GridStorage';
-export { StreamlineGenerator } from './domain/geometry/Streamlines';
-export { Graph, Node } from './domain/geometry/Graph';
-export type { Node as NodeType } from './domain/geometry/Graph';
-export { PolygonFinder } from './domain/geometry/PolygonFinder';
-export { WaterGenerator } from './domain/geometry/WaterGenerator';
+export { TensorField, DEFAULT_NOISE_PARAMS } from './Domain/Geometry/TensorField';
+export type { NoiseParams } from './Domain/Geometry/TensorField';
+export { GridBasisField, RadialBasisField, BasisField } from './Domain/Geometry/BasisField';
+export type { FieldType } from './Domain/Geometry/BasisField';
+export { GridStorage } from './Domain/Geometry/GridStorage';
+export { StreamlineGenerator } from './Domain/Geometry/Streamlines';
+export { Graph, Node } from './Domain/Geometry/Graph';
+export type { Node as NodeType } from './Domain/Geometry/Graph';
+export { PolygonFinder } from './Domain/Geometry/PolygonFinder';
+export { WaterGenerator } from './Domain/Geometry/WaterGenerator';
 
 // Domain constants (avoiding GenerationPhase conflict)
 export {
@@ -64,18 +64,18 @@ export {
   DEFAULT_BUILDING_PARAMS,
   ZOOM_LIMITS,
   DEFAULT_WORLD_DIMENSIONS,
-} from './domain/constants';
+} from './Domain/Constants';
 
-export type { GenerationPhase as CitiesGenerationPhase } from './domain/constants';
+export type { GenerationPhase as CitiesGenerationPhase } from './Domain/Constants';
 
 // Application services
-export { MapGenerationService } from './application/services/MapGenerationService';
-export { SeededRandom } from './application/services/SeededRandom';
+export { MapGenerationService } from './Application/UseCases/MapGenerationService';
+export { SeededRandom } from './Application/UseCases/SeededRandom';
 export {
   AttributeRegistry,
   PREDEFINED_SCHEMAS,
   type AttributeSchema,
-} from './application/services/AttributeGenerator';
+} from './Application/UseCases/AttributeGenerator';
 
 // Application interfaces
 export type {
@@ -86,30 +86,30 @@ export type {
   ProgressCallback,
   IMapGenerator,
   GenerationPhase,
-} from './application/interfaces/IMapGenerator';
+} from './Application/Ports/IMapGenerator';
 
 // Infrastructure adapters
-export { DomainController } from './infrastructure/adapters/DomainController';
-export { CanvasWrapper } from './infrastructure/adapters/CanvasWrapper';
-export { CanvasRenderer } from './infrastructure/adapters/CanvasRenderer';
-export { DebugRenderer, DEFAULT_DEBUG_OPTIONS } from './infrastructure/adapters/DebugRenderer';
-export type { DebugRenderOptions } from './infrastructure/adapters/DebugRenderer';
-export { BuildingMeshBuilder } from './infrastructure/adapters/BuildingMeshBuilder';
+export { DomainController } from './Infrastructure/Adapters/DomainController';
+export { CanvasWrapper } from './Infrastructure/Adapters/CanvasWrapper';
+export { CanvasRenderer } from './Infrastructure/Adapters/CanvasRenderer';
+export { DebugRenderer, DEFAULT_DEBUG_OPTIONS } from './Infrastructure/Adapters/DebugRenderer';
+export type { DebugRenderOptions } from './Infrastructure/Adapters/DebugRenderer';
+export { BuildingMeshBuilder } from './Infrastructure/Adapters/BuildingMeshBuilder';
 
 // Infrastructure stores
-export { useCitiesStore } from './infrastructure/stores/citiesStore';
+export { useCitiesStore } from './Infrastructure/Stores/citiesStore';
 export type {
   CitiesState,
   CitiesActions,
   GenerationState,
-} from './infrastructure/stores/citiesStore';
+} from './Infrastructure/Stores/citiesStore';
 
 // Presentation hooks
-export { useMapGeneration } from './presentation/hooks/useMapGeneration';
-export type { UseMapGenerationReturn } from './presentation/hooks/useMapGeneration';
+export { useMapGeneration } from './Presentation/Hooks/useMapGeneration';
+export type { UseMapGenerationReturn } from './Presentation/Hooks/useMapGeneration';
 
 // Presentation components
-export { ProgressOverlay } from './presentation/components/ProgressOverlay/ProgressOverlay';
-export { InfoSidebar } from './presentation/components/InfoSidebar/InfoSidebar';
-export { BuildingInfo } from './presentation/components/InfoSidebar/BuildingInfo';
-export { MapCanvas } from './presentation/components/MapCanvas/MapCanvas';
+export { ProgressOverlay } from './Presentation/Components/ProgressOverlay/ProgressOverlay';
+export { InfoSidebar } from './Presentation/Components/InfoSidebar/InfoSidebar';
+export { BuildingInfo } from './Presentation/Components/InfoSidebar/BuildingInfo';
+export { MapCanvas } from './Presentation/Components/MapCanvas/MapCanvas';
