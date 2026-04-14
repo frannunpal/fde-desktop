@@ -45,6 +45,10 @@ const defaultQueryClient = new QueryClient({
   },
 });
 
+// Initialize core registry synchronously at module load
+// This ensures apps can be resolved before first render
+initCoreRegistry();
+
 export interface FdeDesktopProps {
   children?: React.ReactNode;
   fallback?: React.ReactNode;
@@ -329,7 +333,6 @@ export function FdeDesktop({
 
     const init = async (): Promise<void> => {
       try {
-        initCoreRegistry();
         if (appEntries) {
           registerCustomApps(appEntries);
         }
@@ -361,7 +364,7 @@ export function FdeDesktop({
           registerComponents(enhancedApps);
         }
       } catch (err) {
-        console.error('[FdeDesktop] Failed to initialize core registry:', err);
+        console.error('[FdeDesktop] Failed to initialize app registry:', err);
       }
 
       if (!fileSystem) {

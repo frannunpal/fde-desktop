@@ -16,6 +16,7 @@ export { useAppReady } from './Window/useAppReady';
 export type { AppReadyContextValue } from './Window/useAppReady';
 export {
   initRegistry,
+  initCoreRegistry,
   getAppComponent,
   getMenuBarBuilder,
   getMenuBarComponent,
