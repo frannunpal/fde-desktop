@@ -73,6 +73,9 @@
         "simplify-js": "^1.2.4",
       },
       "devDependencies": {
+        "@theatre/core": "^0.7.0",
+        "@theatre/r3f": "^0.7.0",
+        "@theatre/studio": "^0.7.0",
         "@types/bun": "latest",
         "@types/d3-quadtree": "^3.0.1",
         "@types/jsts": "^0.17.1",
@@ -520,6 +523,14 @@
     "@testing-library/react": ["@testing-library/react@16.3.2", "", { "dependencies": { "@babel/runtime": "^7.12.5" }, "peerDependencies": { "@testing-library/dom": "^10.0.0", "@types/react": "^18.0.0 || ^19.0.0", "@types/react-dom": "^18.0.0 || ^19.0.0", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-XU5/SytQM+ykqMnAnvB2umaJNIOsLF3PVv//1Ew4CTcpz0/BRyy/af40qqrt7SjKpDdT1saBMc42CUok5gaw+g=="],
 
     "@testing-library/user-event": ["@testing-library/user-event@14.6.1", "", { "peerDependencies": { "@testing-library/dom": ">=7.21.4" } }, "sha512-vq7fv0rnt+QTXgPxr5Hjc210p6YKq2kmdziLgnsZGgLJ9e6VAShx1pACLuRjd/AS/sr7phAR58OIIpf0LlmQNw=="],
+
+    "@theatre/core": ["@theatre/core@0.7.2", "", { "dependencies": { "@theatre/dataverse": "0.7.2" } }, "sha512-IDQa/6WY7mIJAtsSd4EgNcM0IUZkl+FrqZ8DdYiCVTFap9ARDNmrngJOeFjJOsnnaHlc5GdEB/jj7fsjbIrAzQ=="],
+
+    "@theatre/dataverse": ["@theatre/dataverse@0.7.2", "", { "dependencies": { "lodash-es": "^4.17.21" } }, "sha512-YyfoyX7EyhFUY2OM5fsM0LPrs1SdgLwpiTMkkvTIoZLdOwvQhstjYq4Yz/8ZncJlRoTWvakfmgvCaBN+QuBYxg=="],
+
+    "@theatre/r3f": ["@theatre/r3f@0.7.2", "", { "peerDependencies": { "@react-three/fiber": "^8.13.6", "@theatre/core": "*", "@theatre/studio": "*", "react": ">=17.0.2", "react-dom": ">=17.0.2", "three": ">=0.155.0" } }, "sha512-HpBA40F5WMFlUITQjBNX+O2WzwKTx6aRbxkl2iB2UDtq7aqxr1L3beBXL/s7uJIFiT51JNOuw5Mvwf3ZeO+KCQ=="],
+
+    "@theatre/studio": ["@theatre/studio@0.7.2", "", { "dependencies": { "@theatre/dataverse": "0.7.2" }, "peerDependencies": { "@theatre/core": "*" } }, "sha512-p6LTKzJWVlcHkpGzIlNHh9AkGbB3E+0q9Pjxv+OJoTDe1IK+CMKW695Wp+1//lB4vfC9qShe4z/p+Zaj1q8KtA=="],
 
     "@tiptap/core": ["@tiptap/core@3.22.0", "", { "peerDependencies": { "@tiptap/pm": "^3.22.0" } }, "sha512-EA/XFbvvz0yRyccqrgOwB9RQe6+uJ8NszjLKH9+3xPE2/+Sa2imax0IqWl7YOXkWihdQVrlpP+EpQF9APKx3jg=="],
 

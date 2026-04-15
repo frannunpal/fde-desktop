@@ -47,6 +47,9 @@
     "@fde-desktop/fde-core": "*"
   },
   "devDependencies": {
+    "@theatre/core": "^0.7.0",
+    "@theatre/r3f": "^0.7.0",
+    "@theatre/studio": "^0.7.0",
     "@types/bun": "latest",
     "@types/d3-quadtree": "^3.0.1",
     "@types/jsts": "^0.17.1",

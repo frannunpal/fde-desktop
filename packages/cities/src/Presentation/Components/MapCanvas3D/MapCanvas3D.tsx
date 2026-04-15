@@ -35,6 +35,7 @@ import type { GeneratedMapData } from '../../../Application/Ports/IMapGenerator'
 import { PerfOverlay } from './PerfOverlay';
 import { InstancedBuildings } from './InstancedBuildings';
 import { BuildingHighlights } from './BuildingHighlight';
+import { TheatreEditorProvider, useTheatreValues } from './TheatreEditor';
 
 const terrainBuilder = new MapMeshBuilder();
 
@@ -207,7 +208,7 @@ const Hud: FC<HudProps> = ({ mode, onModeChange, onResetCamera }) => (
       ))}
     </select>
     <button onClick={onResetCamera} style={HUD_BTN} title="Reset camera">
-      ⌂
+      ⬆️
     </button>
   </div>
 );
@@ -226,6 +227,7 @@ interface SceneProps {
   sunAngle: number;
   sunElevation: number;
   environmentPreset: string;
+  showTheatreEditor: boolean;
   onBuildingClick?: (buildingId: string) => void;
   onBuildingHover?: (buildingId: string | null) => void;
   resetCameraRef: React.RefObject<(() => void) | null>;
@@ -242,6 +244,8 @@ const Scene: FC<SceneProps> = ({
   sunAngle,
   sunElevation,
   environmentPreset,
+  // showTheatreEditor is passed to satisfy SceneProps but Theatre activation
+  // is handled internally by useTheatreValues via isDev + sheet singleton
   onBuildingClick,
   onBuildingHover,
   resetCameraRef,
@@ -252,6 +256,13 @@ const Scene: FC<SceneProps> = ({
   useEffect(() => {
     if (glRef) glRef.current = gl;
   }, [gl, glRef]);
+
+  // Theatre.js live values — non-null only when editor is active in DEV
+  const theatreValues = useTheatreValues(sunAngle, sunElevation);
+  const ambientIntensity = theatreValues?.ambientIntensity ?? 0.6;
+  const directionalIntensity = theatreValues?.directionalIntensity ?? 0.8;
+  const effectiveSunAngle = theatreValues?.sunAngle ?? sunAngle;
+  const effectiveSunElevation = theatreValues?.sunElevation ?? sunElevation;
 
   const buildingColorHex = scheme.buildingColour ?? '#cccccc';
   const groundColor = useMemo(() => new Color(scheme.bgColour ?? '#e8e4df'), [scheme.bgColour]);
@@ -265,17 +276,17 @@ const Scene: FC<SceneProps> = ({
     [buildings, hoveredBuildingId],
   );
 
-  // Sun light position from angle + elevation
+  // Sun light position — uses Theatre values when editor active, store values otherwise
   const sunPosition = useMemo(() => {
-    const rad = (sunAngle * Math.PI) / 180;
-    const elevRad = (sunElevation * Math.PI) / 180;
+    const rad = (effectiveSunAngle * Math.PI) / 180;
+    const elevRad = (effectiveSunElevation * Math.PI) / 180;
     const dist = 500;
     return new Vector3(
       Math.cos(rad) * Math.cos(elevRad) * dist,
       Math.sin(rad) * Math.cos(elevRad) * dist,
       Math.sin(elevRad) * dist,
     );
-  }, [sunAngle, sunElevation]);
+  }, [effectiveSunAngle, effectiveSunElevation]);
 
   // Bounding box center using ALL map data (terrain + buildings) so that
   // a single centerOffset aligns everything correctly.
@@ -335,12 +346,26 @@ const Scene: FC<SceneProps> = ({
 
   return (
     <>
-      <ambientLight intensity={0.6} />
+      <ambientLight intensity={ambientIntensity} />
       <directionalLight
         position={[sunPosition.x, sunPosition.y, sunPosition.z]}
-        intensity={0.8}
+        intensity={directionalIntensity}
         castShadow
-      />
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+      >
+        <orthographicCamera
+          attach="shadow-camera"
+          args={[
+            -groundSize / 2,
+            groundSize / 2,
+            groundSize / 2,
+            -groundSize / 2,
+            0.1,
+            groundSize * 2,
+          ]}
+        />
+      </directionalLight>
 
       {/* Sky based on sun position */}
       <Sky
@@ -422,6 +447,7 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
   const sunElevation = useCitiesStore(s => s.sunElevation);
   const environmentPreset = useCitiesStore(s => s.environmentPreset);
   const showPerfOverlay = useCitiesStore(s => s.showPerfOverlay);
+  const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
   const hoverBuilding = useCitiesStore(s => s.hoverBuilding);
 
   const [cameraMode, setCameraMode] = useState<CameraMode>('orbit');
@@ -431,44 +457,47 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
   const scheme = COLOUR_SCHEMES[colorSchemeId] ?? COLOUR_SCHEMES['default'];
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <Hud
-        mode={cameraMode}
-        onModeChange={setCameraMode}
-        onResetCamera={() => resetCameraRef.current?.()}
-      />
+    <TheatreEditorProvider active={showTheatreEditor}>
+      <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+        <Hud
+          mode={cameraMode}
+          onModeChange={setCameraMode}
+          onResetCamera={() => resetCameraRef.current?.()}
+        />
 
-      {showPerfOverlay && <PerfOverlay gl={glRef.current} />}
+        {showPerfOverlay && <PerfOverlay gl={glRef.current} />}
 
-      {/* Camera initial position set in Scene.useMemo when buildings load.
-          up=[0,0,1] so Z is visually "up" — correct for XY=map plane, Z=height.
-          far=10000 ensures the entire city is visible from distance. */}
-      <Canvas
-        camera={{ position: [0, -500, 600], fov: 45, up: [0, 0, 1], far: 10000 }}
-        style={{ width: '100%', height: '100%' }}
-        dpr={[1, 2]}
-        shadows
-      >
-        {/* Preload all assets (including environment HDRIs) for smooth transitions */}
-        <Preload all />
-        <Suspense fallback={null}>
-          <Scene
-            buildings={buildings}
-            mapData={mapData}
-            scheme={scheme}
-            selectedBuildingId={selectedBuildingId}
-            hoveredBuildingId={hoveredBuildingId}
-            cameraMode={cameraMode}
-            sunAngle={sunAngle}
-            sunElevation={sunElevation}
-            environmentPreset={environmentPreset}
-            onBuildingClick={onBuildingClick}
-            onBuildingHover={hoverBuilding}
-            resetCameraRef={resetCameraRef}
-            glRef={glRef}
-          />
-        </Suspense>
-      </Canvas>
-    </div>
+        {/* Camera initial position set in Scene.useMemo when buildings load.
+            up=[0,0,1] so Z is visually "up" — correct for XY=map plane, Z=height.
+            far=10000 ensures the entire city is visible from distance. */}
+        <Canvas
+          camera={{ position: [0, -500, 600], fov: 45, up: [0, 0, 1], far: 10000 }}
+          style={{ width: '100%', height: '100%' }}
+          dpr={[1, 2]}
+          shadows
+        >
+          {/* Preload all assets (including environment HDRIs) for smooth transitions */}
+          <Preload all />
+          <Suspense fallback={null}>
+            <Scene
+              buildings={buildings}
+              mapData={mapData}
+              scheme={scheme}
+              selectedBuildingId={selectedBuildingId}
+              hoveredBuildingId={hoveredBuildingId}
+              cameraMode={cameraMode}
+              sunAngle={sunAngle}
+              sunElevation={sunElevation}
+              environmentPreset={environmentPreset}
+              showTheatreEditor={showTheatreEditor}
+              onBuildingClick={onBuildingClick}
+              onBuildingHover={hoverBuilding}
+              resetCameraRef={resetCameraRef}
+              glRef={glRef}
+            />
+          </Suspense>
+        </Canvas>
+      </div>
+    </TheatreEditorProvider>
   );
 };

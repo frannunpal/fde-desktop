@@ -86,6 +86,9 @@ function copyDocsPlugin() {
 export default defineConfig({
   base: '/',
   plugins: [react(), manifestShaPlugin(), copyDocsPlugin()],
+  optimizeDeps: {
+    include: ['@theatre/studio', '@theatre/core', '@theatre/r3f'],
+  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

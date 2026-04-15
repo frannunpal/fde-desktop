@@ -28,6 +28,8 @@ export const CitiesAppMenuBar: FC = () => {
   const setViewMode = useCitiesStore(s => s.setViewMode);
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
   const setColorSchemeId = useCitiesStore(s => s.setColorSchemeId);
+  const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
+  const setShowTheatreEditor = useCitiesStore(s => s.setShowTheatreEditor);
 
   const [inputSeed, setInputSeed] = useState(seed);
 
@@ -131,6 +133,20 @@ export const CitiesAppMenuBar: FC = () => {
         ]}
         size="xs"
       />
+
+      {/* Theatre.js editor toggle - dev only */}
+      {import.meta.env.DEV && (
+        <Tooltip label={showTheatreEditor ? 'Hide Theatre.js editor' : 'Show Theatre.js editor'}>
+          <ActionIcon
+            variant="light"
+            color={showTheatreEditor ? 'orange' : 'gray'}
+            onClick={() => setShowTheatreEditor(!showTheatreEditor)}
+            size="lg"
+          >
+            EDITOR
+          </ActionIcon>
+        </Tooltip>
+      )}
     </Group>
   );
 };

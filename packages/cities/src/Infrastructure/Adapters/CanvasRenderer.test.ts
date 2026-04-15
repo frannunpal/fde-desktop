@@ -232,6 +232,65 @@ describe('CanvasRenderer', () => {
     });
   });
 
+  describe('relativeLuminance', () => {
+    it('should return ~1 for white (255,255,255)', () => {
+      expect(CanvasRenderer.relativeLuminance(255, 255, 255)).toBeCloseTo(1, 2);
+    });
+
+    it('should return 0 for black (0,0,0)', () => {
+      expect(CanvasRenderer.relativeLuminance(0, 0, 0)).toBe(0);
+    });
+
+    it('should return value in (0,1) for grey', () => {
+      const lum = CanvasRenderer.relativeLuminance(128, 128, 128);
+      expect(lum).toBeGreaterThan(0);
+      expect(lum).toBeLessThan(1);
+    });
+  });
+
+  describe('highlightColor', () => {
+    it('should darken a light color (#cccccc) toward black', () => {
+      // #cccccc = rgb(204,204,204) — high luminance, should darken
+      const result = CanvasRenderer.highlightColor('#cccccc', 0.3);
+      // Extract rgb values
+      const match = result.match(/rgb\((\d+),(\d+),(\d+)\)/);
+      expect(match).not.toBeNull();
+      const r = parseInt(match![1]);
+      const g = parseInt(match![2]);
+      const b = parseInt(match![3]);
+      // Should be darker than 204
+      expect(r).toBeLessThan(204);
+      expect(g).toBeLessThan(204);
+      expect(b).toBeLessThan(204);
+    });
+
+    it('should lighten a dark color (#333333) toward white', () => {
+      // #333333 = rgb(51,51,51) — low luminance, should lighten
+      const result = CanvasRenderer.highlightColor('#333333', 0.3);
+      const match = result.match(/rgb\((\d+),(\d+),(\d+)\)/);
+      expect(match).not.toBeNull();
+      const r = parseInt(match![1]);
+      expect(r).toBeGreaterThan(51);
+    });
+
+    it('should return input unchanged for non-hex colors', () => {
+      expect(CanvasRenderer.highlightColor('red', 0.3)).toBe('red');
+    });
+
+    it('produces a dark stroke for hover on light buildings', () => {
+      // Simulate the contrastStroke logic used in drawBuildings
+      const baseColor = '#cccccc';
+      const m = baseColor.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i)!;
+      const baseR = parseInt(m[1], 16);
+      const baseG = parseInt(m[2], 16);
+      const baseB = parseInt(m[3], 16);
+      const lum = CanvasRenderer.relativeLuminance(baseR, baseG, baseB);
+      const contrastStroke = lum > 0.35 ? '#000000' : '#ffffff';
+      // #cccccc is light → should produce black stroke, not white
+      expect(contrastStroke).toBe('#000000');
+    });
+  });
+
   describe('convexHull (via shadow rendering)', () => {
     it('should render building shadow without throwing', () => {
       const rendererWithSun = new CanvasRenderer(controller, wrapper, scheme, { angle: 225, elevation: 30 });

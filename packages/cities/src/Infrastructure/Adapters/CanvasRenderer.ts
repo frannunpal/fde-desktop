@@ -286,6 +286,16 @@ export class CanvasRenderer {
     // Draw building fills (after sides for correct z-order)
     this.canvas.setLineWidth(1);
     const baseColor = scheme.buildingColour ?? scheme.bgColour;
+
+    // Pre-compute contrast stroke colors based on base building luminance
+    const baseRgb = baseColor.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    const baseR = baseRgb ? parseInt(baseRgb[1], 16) : 128;
+    const baseG = baseRgb ? parseInt(baseRgb[2], 16) : 128;
+    const baseB = baseRgb ? parseInt(baseRgb[3], 16) : 128;
+    const baseLum = CanvasRenderer.relativeLuminance(baseR, baseG, baseB);
+    const contrastStroke = baseLum > 0.35 ? '#000000' : '#ffffff';
+    const contrastStrokeAlpha = baseLum > 0.35 ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.8)';
+
     for (const building of buildings) {
       const screenFootprint = this.toScreen(building.footprint);
 
@@ -293,9 +303,9 @@ export class CanvasRenderer {
       const isSelected = building.id === selectedId;
       const isHovered = building.id === hoveredId;
       const fillColor = isSelected
-        ? this.lightenColor(baseColor, 0.35)
+        ? CanvasRenderer.highlightColor(baseColor, 0.4)
         : isHovered
-          ? this.lightenColor(baseColor, 0.18)
+          ? CanvasRenderer.highlightColor(baseColor, 0.22)
           : baseColor;
 
       this.canvas.setFillStyle(fillColor);
@@ -308,31 +318,52 @@ export class CanvasRenderer {
         this.canvas.drawPolygon(screenFootprint, false, true);
       }
 
-      // Additional highlight stroke for hovered/selected
+      // Additional highlight stroke for hovered/selected — contrast-aware
       if (isSelected) {
-        this.canvas.setStrokeStyle('#ffffff');
-        this.canvas.setLineWidth(2);
+        this.canvas.setStrokeStyle(contrastStroke);
+        this.canvas.setLineWidth(2.5);
         this.canvas.drawPolygon(screenFootprint, false, true);
       } else if (isHovered) {
-        this.canvas.setStrokeStyle('rgba(255,255,255,0.6)');
-        this.canvas.setLineWidth(1.5);
+        this.canvas.setStrokeStyle(contrastStrokeAlpha);
+        this.canvas.setLineWidth(2);
         this.canvas.drawPolygon(screenFootprint, false, true);
       }
     }
   }
 
   /**
-   * Lighten a hex color by blending it towards white.
-   *
-   * @param hex - CSS color string (hex or named)
-   * @param amount - 0..1, where 1 = pure white
+   * Compute relative luminance from sRGB components (0–255).
+   * Per WCAG 2.1 spec — used to decide whether to darken or lighten on hover/select.
    */
-  private lightenColor(hex: string, amount: number): string {
+  static relativeLuminance(r: number, g: number, b: number): number {
+    const toLinear = (c: number): number => {
+      const s = c / 255;
+      return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  }
+
+  /**
+   * Highlight a hex color with contrast-aware adjustment.
+   *
+   * Light colors (luminance > 0.35) are darkened toward black.
+   * Dark colors (luminance ≤ 0.35) are lightened toward white.
+   *
+   * @param hex - CSS hex color string (#rrggbb)
+   * @param amount - 0..1 blend strength
+   */
+  static highlightColor(hex: string, amount: number): string {
     const m = hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
     if (!m) return hex;
     const r = parseInt(m[1], 16);
     const g = parseInt(m[2], 16);
     const b = parseInt(m[3], 16);
+    const lum = CanvasRenderer.relativeLuminance(r, g, b);
+    if (lum > 0.35) {
+      // Light color: darken toward black
+      return `rgb(${Math.round(r * (1 - amount))},${Math.round(g * (1 - amount))},${Math.round(b * (1 - amount))})`;
+    }
+    // Dark color: lighten toward white
     return `rgb(${Math.round(r + (255 - r) * amount)},${Math.round(g + (255 - g) * amount)},${Math.round(b + (255 - b) * amount)})`;
   }
 

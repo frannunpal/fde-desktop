@@ -33,8 +33,12 @@
       "@infrastructure/*": ["src/Infrastructure/*"],
       "@presentation/*": ["src/Presentation/*"],
       "@shared/*": ["src/Shared/*"],
-      "@fde-desktop/cities/integration/CitiesApp": ["packages/cities/src/integration/CitiesApp.tsx"],
-      "@fde-desktop/cities/integration/CitiesAppMenuBar": ["packages/cities/src/integration/CitiesAppMenuBar.tsx"]
+      "@fde-desktop/cities/Integration/CitiesApp": [
+        "packages/cities/src/Integration/CitiesApp.tsx"
+      ],
+      "@fde-desktop/cities/Integration/CitiesAppMenuBar": [
+        "packages/cities/src/Integration/CitiesAppMenuBar.tsx"
+      ]
     }
   },
   "include": ["src"],

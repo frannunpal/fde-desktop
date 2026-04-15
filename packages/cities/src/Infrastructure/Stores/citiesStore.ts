@@ -147,6 +147,8 @@ export interface CitiesState {
   environmentPreset: string;
   /** Show performance overlay in 3D view */
   showPerfOverlay: boolean;
+  /** Show Theatre.js visual editor — dev-only, NOT persisted */
+  showTheatreEditor: boolean;
 
   // Runtime state
   generation: GenerationState;
@@ -213,6 +215,7 @@ export interface CitiesActions {
   // Environment
   setEnvironmentPreset: (preset: string) => void;
   setShowPerfOverlay: (show: boolean) => void;
+  setShowTheatreEditor: (v: boolean) => void;
 
   // History
   clearHistory: () => void;
@@ -250,6 +253,7 @@ const DEFAULT_STATE: CitiesState = {
   sunElevation: 45,
   environmentPreset: 'city',
   showPerfOverlay: false,
+  showTheatreEditor: false,
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -442,6 +446,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       // Environment
       setEnvironmentPreset: (environmentPreset: string) => set({ environmentPreset }),
       setShowPerfOverlay: (showPerfOverlay: boolean) => set({ showPerfOverlay }),
+      setShowTheatreEditor: (showTheatreEditor: boolean) => set({ showTheatreEditor }),
 
       // History
       clearHistory: () => set({ generationHistory: [] }),

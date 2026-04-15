@@ -12,14 +12,15 @@
  * This avoids StrictMode double-mount GPU leaks and context loss.
  */
 
-import { type FC, useMemo, useEffect } from 'react';
-import { useThree } from '@react-three/fiber';
+import { type FC, useMemo, useEffect, useRef } from 'react';
+import { useThree, useFrame } from '@react-three/fiber';
 import {
   InstancedMesh,
   BoxGeometry,
   Matrix4,
   MeshStandardMaterial,
   Vector3,
+  Vector2,
   Quaternion,
 } from 'three';
 import type { Building } from '../../../Domain/Entities';
@@ -149,7 +150,16 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
   onInstanceClick,
   onInstanceHover,
 }) => {
-  const { scene } = useThree();
+  const { scene, gl, camera, raycaster } = useThree();
+
+  // Ref to the imperatively-created mesh so raycasting effects can access it
+  const meshRef = useRef<InstancedMesh | null>(null);
+  // Track last hovered id to avoid firing on every frame
+  const currentHoverIdRef = useRef<string | null>(null);
+  // Pointer position in NDC [-1,1] updated on pointermove
+  const pointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Frame counter for throttling hover raycasts
+  const frameCountRef = useRef(0);
 
   const validBuildings = useMemo(
     () => buildings.filter(isValidBuilding),
@@ -169,6 +179,8 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
     const material = new MeshStandardMaterial({ color: colorHex, roughness: 0.7, metalness: 0.1 });
     const mesh = new InstancedMesh(geometry, material, validBuildings.length);
     mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
 
     const matrix = new Matrix4();
     const position = new Vector3();
@@ -205,8 +217,10 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
     mesh.position.copy(centerOffset);
 
     scene.add(mesh);
+    meshRef.current = mesh;
 
     return () => {
+      meshRef.current = null;
       scene.remove(mesh);
       mesh.geometry.dispose();
       if (Array.isArray(mesh.material)) {
@@ -216,6 +230,58 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
       }
     };
   }, [scene, validBuildings, colorHex, centerOffset, buildingIdLookup, onInstanceClick, onInstanceHover]);
+
+  // Track pointer position in NDC for raycasting
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const onMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      pointerRef.current = {
+        x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        y: -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      };
+    };
+    canvas.addEventListener('pointermove', onMove);
+    return () => canvas.removeEventListener('pointermove', onMove);
+  }, [gl.domElement]);
+
+  // Click raycasting
+  useEffect(() => {
+    if (!onInstanceClick) return;
+    const canvas = gl.domElement;
+    const onClick = () => {
+      if (!meshRef.current) return;
+      raycaster.setFromCamera(new Vector2(pointerRef.current.x, pointerRef.current.y), camera);
+      const hits = raycaster.intersectObject(meshRef.current);
+      if (hits.length > 0 && hits[0].instanceId != null) {
+        const id = buildingIdLookup[hits[0].instanceId];
+        if (id) onInstanceClick(id);
+      }
+    };
+    canvas.addEventListener('click', onClick);
+    return () => canvas.removeEventListener('click', onClick);
+  }, [gl.domElement, camera, raycaster, onInstanceClick, buildingIdLookup]);
+
+  // Hover raycasting — throttled to every 3 frames (~20 checks/s at 60fps)
+  useFrame(() => {
+    frameCountRef.current++;
+    if (frameCountRef.current % 3 !== 0) return;
+    if (!meshRef.current || !onInstanceHover) return;
+
+    raycaster.setFromCamera(new Vector2(pointerRef.current.x, pointerRef.current.y), camera);
+    const hits = raycaster.intersectObject(meshRef.current);
+
+    if (hits.length > 0 && hits[0].instanceId != null) {
+      const id = buildingIdLookup[hits[0].instanceId] ?? null;
+      if (id !== currentHoverIdRef.current) {
+        currentHoverIdRef.current = id;
+        onInstanceHover(id);
+      }
+    } else if (currentHoverIdRef.current !== null) {
+      currentHoverIdRef.current = null;
+      onInstanceHover(null);
+    }
+  });
 
   // No JSX output — mesh lives imperatively in the scene
   return null;

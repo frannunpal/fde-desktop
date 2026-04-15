@@ -5,6 +5,9 @@ import { resolve } from 'path';
 export default defineConfig({
   base: './',
   plugins: [react()],
+  optimizeDeps: {
+    include: ['@theatre/studio', '@theatre/core', '@theatre/r3f'],
+  },
   build: {
     outDir: 'electron/dist',
     emptyOutDir: true,
