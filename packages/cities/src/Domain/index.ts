@@ -1,4 +1,4 @@
 export * from './Entities';
 export * from './Geometry';
-export * from './Constants';
+export * from '../Shared/Constants';
 export * from './ValueObjects';

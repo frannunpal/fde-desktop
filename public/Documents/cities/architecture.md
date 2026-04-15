@@ -12,35 +12,36 @@ Cities es un generador procedural de ciudades 2D/3D integrado en fde-desktop. Ut
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        PRESENTATION                             │
-│  React components (MapCanvas, MapCanvas3D, DebugCanvas,        │
-│                   InfoSidebar, ProgressOverlay)                │
+│                        Presentation                             │
+│  Components (MapCanvas, MapCanvas3D, DebugCanvas,              │
+│                   InfoSidebar, ProgressOverlay)                 │
 │  Hooks (useMapGeneration, useCanvasInteraction)                │
 └─────────────────────────┬───────────────────────────────────────┘
                            │
 ┌─────────────────────────▼───────────────────────────────────────┐
-│                      APPLICATION                                │
-│  Services (MapGenerationService, SeededRandom,                 │
-│            AttributeGenerator, RegionalStyleService, yield)     │
-│  Interfaces (IMapGenerator, GenerationParams)                  │
+│                      Application                                 │
+│  UseCases (MapGenerationService, SeededRandom,                  │
+│            AttributeGenerator, RegionalStyleService, yield)      │
+│  Ports (IMapGenerator, GenerationParams)                         │
 └─────────────────────────┬───────────────────────────────────────┘
                            │
 ┌─────────────────────────▼───────────────────────────────────────┐
-│                         DOMAIN                                  │
-│  Entities (Tensor, Building, RegionalProfile, ColourScheme)    │
-│  Geometry (TensorField, BasisField, Streamlines, Integrator,   │
-│            Graph, PolygonFinder, WaterGenerator, ParkGenerator,│
-│            GridStorage, PolygonUtil)                            │
-│  ⚠️ Usa THREE.Vector2 directamente (no entidad propia)         │
+│                         Domain                                   │
+│  Entities (Tensor, Building, RegionalProfile, ColourScheme)     │
+│  Geometry (TensorField, BasisField, Streamlines, Integrator,    │
+│            Graph, PolygonFinder, WaterGenerator, ParkGenerator, │
+│            GridStorage, PolygonUtil)                             │
+│  ValueObjects (Serialization — Vector2 ↔ Float64Array)         │
+│  Constants (GENERATION_PHASES, ZOOM_LIMITS, DEBUG_THEME, etc.) │
+│  ⚠️ Usa THREE.Vector2 directamente (no entidad propia)          │
 └─────────────────────────────────────────────────────────────────┘
                            │
 ┌─────────────────────────▼───────────────────────────────────────┐
-│                     INFRASTRUCTURE                              │
-│  Adapters (DomainController, CanvasWrapper, CanvasRenderer,    │
-│            DebugRenderer, BuildingMeshBuilder)                 │
-│  Workers (mapGenerator.worker - Web Worker con Comlink)        │
-│  Stores (citiesStore - Zustand con persist)                    │
-│  Serialization (utils para Vector2 → Float64Array)           │
+│                     Infrastructure                               │
+│  Adapters (DomainController, CanvasWrapper, CanvasRenderer,     │
+│            DebugRenderer, BuildingMeshBuilder, MapMeshBuilder) │
+│  Workers (mapGenerator.worker - Web Worker con Comlink)         │
+│  Stores (citiesStore - Zustand con persist)                     │
 └─────────────────────────────────────────────────────────────────┘
 ---
 
@@ -49,14 +50,14 @@ Cities es un generador procedural de ciudades 2D/3D integrado en fde-desktop. Ut
 ```
 
 packages/cities/src/
-├── domain/ # Pure logic, no external dependencies
-│ ├── entities/
+├── Domain/ # Pure logic, no external dependencies
+│ ├── Entities/
 │ │ ├── Tensor.ts # Tensor for procedural generation
 │ │ ├── Building.ts # Building entity + attributes
 │ │ ├── ColourScheme.ts # Color themes for rendering
 │ │ ├── RegionalProfile.ts # Regional style profiles
 │ │ └── index.ts
-│ ├── geometry/
+│ ├── Geometry/
 │ │ ├── TensorField.ts # Procedural tensor field
 │ │ ├── BasisField.ts # Grid and radial basis fields
 │ │ ├── Streamlines.ts # Road generation from tensor field
@@ -68,13 +69,17 @@ packages/cities/src/
 │ │ ├── ParkGenerator.ts # Park generation (big/small)
 │ │ ├── GridStorage.ts # Spatial hash (d3-quadtree)
 │ │ └── index.ts
-│ ├── constants.ts # Constants (GENERATION_PHASES, etc.)
+│ ├── ValueObjects/
+│ │ ├── Serialization.ts # Vector2 ↔ Float64Array conversion
+│ │ └── index.ts
+│ ├── Constants/
+│ │ └── index.ts # GENERATION_PHASES, ZOOM_LIMITS, DEBUG_THEME, etc.
 │ └── index.ts
 │
-├── application/ # Use cases, coordinates domain
-│ ├── interfaces/
+├── Application/ # Use cases, coordinates domain
+│ ├── Ports/
 │ │ └── IMapGenerator.ts # Port: generation interface
-│ ├── services/
+│ ├── UseCases/
 │ │ ├── MapGenerationService.ts # Main orchestration service
 │ │ ├── SeededRandom.ts # Deterministic PRNG (Mulberry32)
 │ │ ├── AttributeGenerator.ts # Building attribute generators
@@ -82,101 +87,52 @@ packages/cities/src/
 │ │ └── yield.ts # yieldToMain() for non-blocking
 │ └── index.ts
 │
-├── infrastructure/ # Adapters, external concerns
-│ ├── adapters/
+├── Infrastructure/ # Adapters, external concerns
+│ ├── Adapters/
 │ │ ├── DomainController.ts # Pan/zoom, coordinate transforms
 │ │ ├── CanvasWrapper.ts # Canvas 2D drawing operations
 │ │ ├── CanvasRenderer.ts # 2D map rendering
 │ │ ├── DebugRenderer.ts # Tensor field visualization
 │ │ ├── BuildingMeshBuilder.ts # 3D mesh generation (Three.js)
+│ │ ├── MapMeshBuilder.ts # 3D terrain mesh generation
 │ │ └── index.ts
-│ ├── workers/
+│ ├── Workers/
 │ │ ├── mapGenerator.worker.ts # Web Worker for generation
 │ │ ├── MapGenerationWorkerProxy.ts # Comlink proxy for main thread
 │ │ └── index.ts
-│ ├── stores/
+│ ├── Stores/
 │ │ ├── citiesStore.ts # Zustand state management (persist)
 │ │ └── index.ts
 │ └── index.ts
 │
-├── domain/types/ # Serialization utilities
-│ ├── Serialization.ts # Vector2 ↔ Float64Array conversion
-│ └── index.ts
-│
-├── presentation/ # React UI
-│ ├── components/
+├── Presentation/ # React UI
+│ ├── Components/
 │ │ ├── MapCanvas/ # 2D canvas view with pan/zoom
 │ │ ├── MapCanvas3D/ # 3D Three.js view (Three.js + drei)
 │ │ ├── DebugCanvas/ # Tensor field debug view
 │ │ ├── InfoSidebar/ # Building info panel
 │ │ ├── ProgressOverlay/ # Generation progress UI
 │ │ └── index.ts
-│ ├── hooks/
+│ ├── Hooks/
 │ │ ├── useMapGeneration.ts # Generation orchestration
 │ │ └── index.ts
 │ └── index.ts
 │
-├── integration/ # Entry points
+├── Integration/ # Entry points
 │ ├── CitiesApp.tsx # Main app component
 │ ├── CitiesAppMenuBar.tsx # Menu bar with seed/vista controls
 │ ├── registerCitiesApp.ts # Registration function
 │ └── index.ts
 │
+├── Shared/ # Shared utilities (cross-layer)
+│ ├── Constants/
+│ ├── Types/
+│ ├── Utils/
+│ └── index.ts
+│
 └── index.ts # Public exports
 
-```
-
-packages/cities/src/
-├── domain/ # Pure logic, no external dependencies
-│ ├── entities/
-│ │ ├── Vector2.ts # 2D vector with operations
-│ │ ├── Tensor.ts # Tensor for procedural generation
-│ │ ├── ColourScheme.ts # Color themes for rendering
-│ │ └── BuildingData.ts # Building entity + attribute schemas
-│ └── geometry/
-│ ├── TensorField.ts # Procedural tensor field
-│ ├── BasisField.ts # Grid and radial basis fields
-│ ├── Streamlines.ts # Road generation from tensor field
-│ ├── Integrator.ts # RK4/Euler integration
-│ ├── Graph.ts # Road network graph
-│ ├── PolygonFinder.ts # City block detection
-│ ├── WaterGenerator.ts # Coastline/river generation
-│ └── GridStorage.ts # Spatial hash for collision detection
-│
-├── application/ # Use cases, coordinates domain
-│ ├── interfaces/
-│ │ └── IMapGenerator.ts # Port: generation interface
-│ └── services/
-│ ├── MapGenerationService.ts # Main orchestration service
-│ ├── SeededRandom.ts # Deterministic PRNG (Mulberry32)
-│ └── AttributeGenerator.ts # Building attribute generators
-│
-├── infrastructure/ # Adapters, external concerns
-│ ├── adapters/
-│ │ ├── DomainController.ts # Pan/zoom, coordinate transforms
-│ │ ├── CanvasWrapper.ts # Canvas 2D drawing operations
-│ │ ├── DragController.ts # Interact.js drag handling
-│ │ ├── MapRenderer.ts # 2D map rendering
-│ │ └── BuildingMeshBuilder.ts # 3D mesh generation (Three.js)
-│ ├── workers/
-│ │ └── mapGenerator.worker.ts # Web Worker for generation
-│ └── stores/
-│ └── citiesStore.ts # Zustand state management
-│
-├── presentation/ # React UI
-│ ├── components/
-│ │ ├── MapCanvas.tsx # 2D canvas view
-│ │ ├── MapCanvas3D.tsx # 3D Three.js view
-│ │ └── MapSidebar.tsx # Mantine sidebar
-│ └── hooks/
-│ └── useMapGeneration.ts # Worker communication hook
-│
-└── integration/ # Entry points
-├── CitiesApp.tsx # Main app component
-├── CitiesAppMenuBar.tsx # Menu bar
-└── registerCitiesApp.ts # Registration function
-
-```
+````
 
 ---
 
@@ -194,7 +150,7 @@ const params: GenerationParams = {
 };
 
 const result = await service.generate(params);
-```
+````
 
 **Implementation:**
 
@@ -511,15 +467,15 @@ const COLOUR_SCHEMES = {
 Debug view uses a consistent color scheme defined in `DEBUG_THEME`:
 
 ```typescript
-// packages/cities/src/domain/constants.ts
+// packages/cities/src/Domain/Constants/index.ts
 export const DEBUG_THEME = {
-  bgColour: 'black',           // Canvas background
-  tensorColour: 'white',       // Tensor cross glyphs
-  tensorLineWidth: 1,           // Cross line width
-  centreColour: 'red',          // Field center markers
-  centreSize: 7,                // Center marker size in pixels
+  bgColour: 'black', // Canvas background
+  tensorColour: 'white', // Tensor cross glyphs
+  tensorLineWidth: 1, // Cross line width
+  centreColour: 'red', // Field center markers
+  centreSize: 7, // Center marker size in pixels
   gridLineColour: 'rgba(255,255,255,0.125)', // Grid lines between centers
-  gridLineWidth: 0.5,           // Grid line width
+  gridLineWidth: 0.5, // Grid line width
 } as const;
 ```
 
@@ -568,10 +524,10 @@ type ViewMode = '2d' | '3d' | 'debug';
 ## Testing Strategy
 
 ```
-domain/         → Pure unit tests (no mocks needed, uses THREE.Vector2)
-application/    → Service tests with yieldToMain mocking
-infrastructure/ → Adapter tests with canvas mocks
-presentation/   → React Testing Library + jsdom
+Domain/          → Pure unit tests (no mocks needed, uses THREE.Vector2)
+Application/     → UseCase tests with yieldToMain mocking
+Infrastructure/  → Adapter tests with canvas mocks
+Presentation/    → React Testing Library + jsdom
 ```
 
 Run tests:

@@ -196,8 +196,16 @@ export class MapMeshBuilder {
 
   /**
    * Create a BufferGeometry from raw vertices and indices.
+   * Validates for NaN values before creating geometry.
    */
   private createGeometryFromVertices(vertices: number[], indices: number[]): BufferGeometry {
+    // Validate for NaN/Infinity
+    const hasInvalidValues = vertices.some(v => !isFinite(v)) || indices.some(i => !isFinite(i));
+    if (hasInvalidValues) {
+      console.warn('[MapMeshBuilder] Invalid vertices or indices (NaN/Infinity), returning empty geometry');
+      return this.createEmptyGeometry();
+    }
+
     const geometry = new BufferGeometry();
     const positionArray = new Float32Array(vertices);
 

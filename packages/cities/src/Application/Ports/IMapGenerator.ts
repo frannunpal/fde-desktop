@@ -65,6 +65,8 @@ export interface BuildingsConfig {
   minArea?: number;
   shrinkSpacing?: number;
   chanceNoDivide?: number;
+  /** Maximum subdivision depth (prevents memory explosion, default: 4) */
+  maxDivisions?: number;
 }
 
 /**

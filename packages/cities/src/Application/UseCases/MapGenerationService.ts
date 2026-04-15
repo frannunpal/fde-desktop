@@ -27,7 +27,7 @@ import {
   type PolygonParams,
   type ParkConfig,
 } from '../../Domain/Geometry';
-import { DRAW_INFLATE_AMOUNT } from '../../Domain/Constants';
+import { DRAW_INFLATE_AMOUNT } from '../../Shared/Constants';
 import { createBuilding } from '../../Domain/Entities';
 import type { Building } from '../../Domain/Entities';
 import { SeededRandom } from './SeededRandom';
@@ -83,6 +83,7 @@ const DEFAULT_BUILDING_PARAMS: PolygonParams = {
   minArea: 50,
   shrinkSpacing: 4,
   chanceNoDivide: 0.05,
+  maxDivisions: 4,
 };
 
 /**
@@ -219,6 +220,7 @@ export class MapGenerationService implements IMapGenerator {
     // Define building params early, clamped to safe ranges.
     // shrinkSpacing >= 20 causes negative-buffer polygons to vanish entirely.
     // maxLength < 5 causes recursiveWalk to reject all valid blocks.
+    // maxDivisions limits recursive subdivision depth to prevent memory issues.
     const rawBuildings = { ...DEFAULT_BUILDING_PARAMS, ...params.buildings };
     const buildingParams: PolygonParams = {
       ...rawBuildings,
@@ -226,6 +228,7 @@ export class MapGenerationService implements IMapGenerator {
       minArea: Math.max(5, rawBuildings.minArea ?? 50),
       shrinkSpacing: Math.min(20, Math.max(0.5, rawBuildings.shrinkSpacing ?? 4)),
       chanceNoDivide: Math.min(1, Math.max(0, rawBuildings.chanceNoDivide ?? 0.05)),
+      maxDivisions: Math.min(10, Math.max(1, rawBuildings.maxDivisions ?? 4)),
     };
 
     // Prepare park generator

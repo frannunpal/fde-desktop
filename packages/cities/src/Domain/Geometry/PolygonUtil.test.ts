@@ -149,6 +149,44 @@ describe('PolygonUtil', () => {
       const result = PolygonUtil.subdividePolygon(largePolygon, 50, () => 0.5);
       expect(result).toBeDefined();
     });
+
+    it('should respect maxDepth parameter (depth 0 = no subdivision)', () => {
+      const largePolygon = [
+        new Vector2(0, 0),
+        new Vector2(100, 0),
+        new Vector2(100, 100),
+        new Vector2(0, 100),
+      ];
+      const result = PolygonUtil.subdividePolygon(largePolygon, 10, () => 0.5, 0);
+      // maxDepth=0 means no subdivision, should return original polygon
+      expect(result).toHaveLength(1);
+      expect(result[0]).toEqual(largePolygon);
+    });
+
+    it('should respect maxDepth parameter (depth 1 = at most 2 sub-polygons)', () => {
+      const largePolygon = [
+        new Vector2(0, 0),
+        new Vector2(100, 0),
+        new Vector2(100, 100),
+        new Vector2(0, 100),
+      ];
+      const result = PolygonUtil.subdividePolygon(largePolygon, 10, () => 0.5, 1);
+      // maxDepth=1 means at most 2 sub-polygons (one split)
+      expect(result.length).toBeLessThanOrEqual(2);
+    });
+
+    it('should limit subdivisions with low maxDepth', () => {
+      const largePolygon = [
+        new Vector2(0, 0),
+        new Vector2(200, 0),
+        new Vector2(200, 200),
+        new Vector2(0, 200),
+      ];
+      const resultDepth2 = PolygonUtil.subdividePolygon(largePolygon, 10, () => 0.5, 2);
+      const resultDepth4 = PolygonUtil.subdividePolygon(largePolygon, 10, () => 0.5, 4);
+      // Lower maxDepth should produce fewer or equal subdivisions
+      expect(resultDepth2.length).toBeLessThanOrEqual(resultDepth4.length);
+    });
   });
 
   describe('resizeGeometry', () => {

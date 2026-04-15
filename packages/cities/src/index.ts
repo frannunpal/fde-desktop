@@ -64,9 +64,9 @@ export {
   DEFAULT_BUILDING_PARAMS,
   ZOOM_LIMITS,
   DEFAULT_WORLD_DIMENSIONS,
-} from './Domain/Constants';
+} from './Shared/Constants';
 
-export type { GenerationPhase as CitiesGenerationPhase } from './Domain/Constants';
+export type { GenerationPhase as CitiesGenerationPhase } from './Shared/Constants';
 
 // Application services
 export { MapGenerationService } from './Application/UseCases/MapGenerationService';

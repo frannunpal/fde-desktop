@@ -37,12 +37,14 @@ describe('BuildingMeshBuilder', () => {
       expect(geometry.attributes.position).toBeDefined();
     });
 
-    it('should throw for invalid footprint', () => {
+    it('should return empty geometry for invalid footprint', () => {
       const invalidFootprint = [new Vector2(0, 0), new Vector2(10, 0)];
 
-      expect(() => builder.buildWalls(invalidFootprint, 10)).toThrow(
-        'Footprint must have at least 3 points',
-      );
+      const geometry = builder.buildWalls(invalidFootprint, 10);
+
+      // Invalid footprint should return empty geometry
+      expect(geometry).toBeDefined();
+      expect(geometry.attributes.position.count).toBe(0);
     });
 
     it('should not produce NaN vertices', () => {

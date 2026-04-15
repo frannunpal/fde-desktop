@@ -21,8 +21,10 @@ export const userAppEntries: AppEntry[] = [
     fcIcon: 'FiLinkedin',
     iconColor: '#0A66C2',
     singleWindow: true,
-    defaultWidth: 1100,
+    defaultWidth: 900,
     defaultHeight: 700,
+    minWidth: 600,
+    minHeight: 500,
   },
   {
     id: 'github',
@@ -137,12 +139,12 @@ export const userApps: Record<string, AppRegistryEntry> = {
   },
   cities: {
     loader: () =>
-      import(/* webpackChunkName: "cities-app" */ '@fde-desktop/cities/integration/CitiesApp').then(
+      import(/* webpackChunkName: "cities-app" */ '@fde-desktop/cities/Integration/CitiesApp').then(
         m => ({ default: m.CitiesApp }),
       ),
     menuBarLoader: () =>
       import(
-        /* webpackChunkName: "cities-menubar" */ '@fde-desktop/cities/integration/CitiesAppMenuBar'
+        /* webpackChunkName: "cities-menubar" */ '@fde-desktop/cities/Integration/CitiesAppMenuBar'
       ).then(m => ({ default: m.CitiesAppMenuBar })),
     isLazy: true,
     appName: 'Cities',

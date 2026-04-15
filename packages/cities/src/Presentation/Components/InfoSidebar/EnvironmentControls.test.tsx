@@ -3,15 +3,18 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { EnvironmentControls } from './EnvironmentControls';
 
 const mockSetEnvironmentPreset = vi.fn();
+const mockSetShowPerfOverlay = vi.fn();
 
 let mockState = {
   environmentPreset: 'city',
   setEnvironmentPreset: mockSetEnvironmentPreset,
+  showPerfOverlay: false,
+  setShowPerfOverlay: mockSetShowPerfOverlay,
 };
 
 vi.mock('../../../Infrastructure/Stores/citiesStore', () => ({
@@ -27,6 +30,8 @@ describe('EnvironmentControls', () => {
     mockState = {
       environmentPreset: 'city',
       setEnvironmentPreset: mockSetEnvironmentPreset,
+      showPerfOverlay: false,
+      setShowPerfOverlay: mockSetShowPerfOverlay,
     };
   });
 
@@ -47,5 +52,17 @@ describe('EnvironmentControls', () => {
     // CollapsibleSection starts open (defaultOpen), Select is rendered
     const combobox = screen.getByRole('combobox');
     expect(combobox).toBeTruthy();
+  });
+
+  it('should render the performance overlay toggle', () => {
+    renderWithMantine(<EnvironmentControls />);
+    expect(screen.getByText('Show Performance')).toBeTruthy();
+  });
+
+  it('should toggle performance overlay when switch is clicked', () => {
+    renderWithMantine(<EnvironmentControls />);
+    const switchInput = screen.getByRole('switch');
+    fireEvent.click(switchInput);
+    expect(mockSetShowPerfOverlay).toHaveBeenCalledWith(true);
   });
 });

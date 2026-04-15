@@ -129,8 +129,18 @@ export class PolygonUtil {
 
   /**
    * Recursively divide polygon by its longest side
+   * @param p - Polygon to divide
+   * @param minArea - Minimum lot area (subdivision stops below this)
+   * @param random - Random number generator for variation
+   * @param maxDepth - Maximum recursion depth (prevents memory explosion)
+   * @returns Array of subdivided polygons
    */
-  static subdividePolygon(p: Vector2[], minArea: number, random?: () => number): Vector2[][] {
+  static subdividePolygon(
+    p: Vector2[],
+    minArea: number,
+    random?: () => number,
+    maxDepth: number = 4,
+  ): Vector2[][] {
     const area = PolygonUtil.calcPolygonArea(p);
     if (area < 0.5 * minArea) {
       return [];
@@ -161,7 +171,8 @@ export class PolygonUtil {
       return [];
     }
 
-    if (area < 2 * minArea) {
+    // Stop if area is small enough OR max depth reached
+    if (area < 2 * minArea || maxDepth <= 0) {
       return [p];
     }
 
@@ -191,7 +202,12 @@ export class PolygonUtil {
 
       for (const s of sliced) {
         divided.push(
-          ...PolygonUtil.subdividePolygon(PolygonUtil.polygonArrayToPolygon(s), minArea, random),
+          ...PolygonUtil.subdividePolygon(
+            PolygonUtil.polygonArrayToPolygon(s),
+            minArea,
+            random,
+            maxDepth - 1, // Decrement depth
+          ),
         );
       }
 

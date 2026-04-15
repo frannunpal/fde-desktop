@@ -25,6 +25,8 @@ export interface PolygonParams {
   shrinkSpacing: number;
   /** Chance to skip subdivision */
   chanceNoDivide: number;
+  /** Maximum subdivision depth (prevents excessive memory usage) */
+  maxDivisions: number;
 }
 
 /**
@@ -173,7 +175,12 @@ export class PolygonFinder {
       return true;
     }
 
-    const divided = PolygonUtil.subdividePolygon(polygon, this.params.minArea, this.random);
+    const divided = PolygonUtil.subdividePolygon(
+      polygon,
+      this.params.minArea,
+      this.random,
+      this.params.maxDivisions ?? 4, // Default to 4 levels max
+    );
     if (divided.length > 0) {
       this._dividedPolygons.push(...divided);
       return true;

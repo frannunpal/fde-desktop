@@ -12,7 +12,7 @@
  */
 
 import { Vector2, MathUtils } from 'three';
-import { ZOOM_LIMITS } from '../../Domain/Constants';
+import { ZOOM_LIMITS } from '../../Shared/Constants';
 
 /**
  * Controller for coordinate transformations between world and screen space.

@@ -9,7 +9,7 @@
 import { type FC } from 'react';
 import { Stack, Text, Progress, Overlay, Box } from '@mantine/core';
 import type { GenerationPhase } from '../../../Application/Ports/IMapGenerator';
-import { GENERATION_PHASES } from '../../../Domain/Constants';
+import { GENERATION_PHASES } from '../../../Shared/Constants';
 
 // ============================================================================
 // Props

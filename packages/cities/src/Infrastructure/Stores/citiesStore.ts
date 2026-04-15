@@ -57,7 +57,8 @@ export const DEFAULT_BUILDINGS_CONFIG: BuildingsConfig = {
   maxLength: 20,
   minArea: 50,
   shrinkSpacing: 4,
-  chanceNoDivide: 0.05,
+  chanceNoDivide: 0.5, // 50% chance to skip subdivision → fewer, larger buildings
+  maxDivisions: 3, // Limit recursion depth to prevent memory issues
 };
 
 /**
@@ -144,6 +145,8 @@ export interface CitiesState {
   sunElevation: number;
   /** HDR environment preset for 3D view (drei Environment presets) */
   environmentPreset: string;
+  /** Show performance overlay in 3D view */
+  showPerfOverlay: boolean;
 
   // Runtime state
   generation: GenerationState;
@@ -209,6 +212,7 @@ export interface CitiesActions {
 
   // Environment
   setEnvironmentPreset: (preset: string) => void;
+  setShowPerfOverlay: (show: boolean) => void;
 
   // History
   clearHistory: () => void;
@@ -245,6 +249,7 @@ const DEFAULT_STATE: CitiesState = {
   sunAngle: 225, // SW, dramatic lighting
   sunElevation: 45,
   environmentPreset: 'city',
+  showPerfOverlay: false,
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -436,6 +441,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       // Environment
       setEnvironmentPreset: (environmentPreset: string) => set({ environmentPreset }),
+      setShowPerfOverlay: (showPerfOverlay: boolean) => set({ showPerfOverlay }),
 
       // History
       clearHistory: () => set({ generationHistory: [] }),
@@ -479,6 +485,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         sunAngle: state.sunAngle,
         sunElevation: state.sunElevation,
         environmentPreset: state.environmentPreset,
+        showPerfOverlay: state.showPerfOverlay,
       }),
     },
   ),

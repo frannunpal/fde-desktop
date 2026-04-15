@@ -39,22 +39,42 @@ export class BuildingMeshBuilder {
    *
    * @param footprint - Building footprint as Vector2 polygon
    * @param height - Extrusion height
-   * @returns BufferGeometry for the walls
+   * @returns BufferGeometry for the walls (or empty geometry if invalid)
    */
   buildWalls(footprint: Vector2[], height: number): BufferGeometry {
-    if (footprint.length < 3) {
-      throw new Error('Footprint must have at least 3 points');
+    // Validate input
+    if (!footprint || footprint.length < 3) {
+      console.warn('[BuildingMeshBuilder] Invalid footprint (too few points)');
+      return this.createEmptyGeometry();
     }
 
-    const shape = this.polygonToShape(footprint);
-    const geometry = new ExtrudeGeometry(shape, {
-      depth: height,
-      bevelEnabled: false,
-    });
+    // Validate height
+    if (!isFinite(height) || height <= 0) {
+      console.warn('[BuildingMeshBuilder] Invalid height:', height);
+      return this.createEmptyGeometry();
+    }
 
-    // No rotation — coordinate system matches original MapGenerator:
-    // X/Y = map plane, Z = height (extrusion direction)
-    return geometry;
+    // Validate footprint points
+    const hasInvalidPoints = footprint.some(p => !isFinite(p.x) || !isFinite(p.y));
+    if (hasInvalidPoints) {
+      console.warn('[BuildingMeshBuilder] Footprint contains NaN/Infinity values');
+      return this.createEmptyGeometry();
+    }
+
+    try {
+      const shape = this.polygonToShape(footprint);
+      const geometry = new ExtrudeGeometry(shape, {
+        depth: height,
+        bevelEnabled: false,
+      });
+
+      // No rotation — coordinate system matches original MapGenerator:
+      // X/Y = map plane, Z = height (extrusion direction)
+      return geometry;
+    } catch (err) {
+      console.warn('[BuildingMeshBuilder] Failed to build walls:', err);
+      return this.createEmptyGeometry();
+    }
   }
 
   /**
@@ -328,8 +348,18 @@ export class BuildingMeshBuilder {
 
   /**
    * Create a BufferGeometry from raw vertices and indices.
+   * Validates for NaN values before creating geometry.
    */
   private createGeometryFromVertices(vertices: number[], indices: number[]): BufferGeometry {
+    // Validate for NaN/Infinity
+    const hasInvalidValues = vertices.some(v => !isFinite(v)) || indices.some(i => !isFinite(i));
+    if (hasInvalidValues) {
+      console.warn('[BuildingMeshBuilder] Invalid vertices or indices (NaN/Infinity), returning empty geometry');
+      const emptyGeo = new BufferGeometry();
+      emptyGeo.setAttribute('position', new BufferAttribute(new Float32Array(0), 3));
+      return emptyGeo;
+    }
+
     const geometry = new BufferGeometry();
 
     const positionArray = new Float32Array(vertices);
@@ -350,5 +380,14 @@ export class BuildingMeshBuilder {
 
     const sum = points.reduce((acc, p) => acc.add(p), new Vector2(0, 0));
     return sum.divideScalar(points.length);
+  }
+
+  /**
+   * Create an empty geometry (placeholder for invalid input).
+   */
+  private createEmptyGeometry(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(0), 3));
+    return geometry;
   }
 }

@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Vector2, MathUtils } from 'three';
 import { DomainController } from '../../Infrastructure/Adapters/DomainController';
-import { ZOOM_LIMITS } from '../../Domain/Constants';
+import { ZOOM_LIMITS } from '../../Shared/Constants';
 
 /**
  * Zoom speed multiplier (same as MapGenerator)

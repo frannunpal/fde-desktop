@@ -9,7 +9,7 @@ Cómo usar la librería desde React: desde el caso más simple hasta el control 
 | Nivel                   | Qué importas                                  | Cuándo usarlo                            |
 | ----------------------- | --------------------------------------------- | ---------------------------------------- |
 | **Plug & play**         | Automático en `userApps`                      | La app ya está registrada por defecto    |
-| **App con seed**        | `useOpenApp()` con contentData               | Abres la app pasando un nombre de ciudad |
+| **App con seed**        | `useOpenApp()` con contentData                | Abres la app pasando un nombre de ciudad |
 | **Componentes sueltos** | `MapCanvas`, `MapCanvas3D`, `DebugCanvas`     | Embedes el visor en tu propia UI         |
 | **Generación directa**  | `MapGenerationService`                        | Generas datos sin UI                     |
 | **Control total**       | `TensorField`, `Streamlines`, `PolygonFinder` | Algoritmo personalizado                  |
@@ -327,34 +327,28 @@ generate({ seed: 'my-city', width: 800, height: 600 });
 ## Tipos exportados
 
 ```typescript
-// Géneros
-export { MapGenerationService } from './application/services/MapGenerationService';
-export { SeededRandom } from './application/services/SeededRandom';
-export { AttributeGenerator } from './application/services/AttributeGenerator';
-export { PREDEFINED_SCHEMAS } from './application/services/AttributeGenerator';
+export { MapGenerationService } from './Application/UseCases/MapGenerationService';
+export { SeededRandom } from './Application/UseCases/SeededRandom';
+export { AttributeGenerator } from './Application/UseCases/AttributeGenerator';
+export { PREDEFINED_SCHEMAS } from './Application/UseCases/AttributeGenerator';
 
-// Componentes
-export { MapCanvas } from './presentation/components/MapCanvas';
-export { MapCanvas3D } from './presentation/components/MapCanvas3D';
-export { DebugCanvas } from './presentation/components/DebugCanvas';
-export { InfoSidebar } from './presentation/components/InfoSidebar';
-export { DebugControls } from './presentation/components/InfoSidebar/DebugControls';
-export { ProgressOverlay } from './presentation/components/ProgressOverlay';
+export { MapCanvas } from './Presentation/Components/MapCanvas';
+export { MapCanvas3D } from './Presentation/Components/MapCanvas3D';
+export { DebugCanvas } from './Presentation/Components/DebugCanvas';
+export { InfoSidebar } from './Presentation/Components/InfoSidebar';
+export { DebugControls } from './Presentation/Components/InfoSidebar/DebugControls';
+export { ProgressOverlay } from './Presentation/Components/ProgressOverlay';
 
-// Hooks
-export { useMapGeneration } from './presentation/hooks/useMapGeneration';
+export { useMapGeneration } from './Presentation/Hooks/useMapGeneration';
 
-// Stores
-export { useCitiesStore } from './infrastructure/stores/citiesStore';
+export { useCitiesStore } from './Infrastructure/Stores/citiesStore';
 
-// Adapters
-export { DomainController } from './infrastructure/adapters/DomainController';
-export { CanvasWrapper } from './infrastructure/adapters/CanvasWrapper';
-export { CanvasRenderer } from './infrastructure/adapters/CanvasRenderer';
-export { DebugRenderer } from './infrastructure/adapters/DebugRenderer';
-export { BuildingMeshBuilder } from './infrastructure/adapters/BuildingMeshBuilder';
+export { DomainController } from './Infrastructure/Adapters/DomainController';
+export { CanvasWrapper } from './Infrastructure/Adapters/CanvasWrapper';
+export { CanvasRenderer } from './Infrastructure/Adapters/CanvasRenderer';
+export { DebugRenderer } from './Infrastructure/Adapters/DebugRenderer';
+export { BuildingMeshBuilder } from './Infrastructure/Adapters/BuildingMeshBuilder';
 
-// Types
 export type {
   GenerationParams,
   GenerationResult,
@@ -365,7 +359,7 @@ export type {
   ColourScheme,
   RegionalProfile,
   NeighborhoodStyle,
-} from './domain/entities';
+} from './Domain/Entities';
 ```
 
 ---

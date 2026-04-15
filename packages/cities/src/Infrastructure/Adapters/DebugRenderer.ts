@@ -16,7 +16,7 @@ import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
 import { TensorField } from '../../Domain/Geometry/TensorField';
-import { TENSOR_LINE_DIAMETER, DEBUG_THEME } from '../../Domain/Constants';
+import { TENSOR_LINE_DIAMETER, DEBUG_THEME } from '../../Shared/Constants';
 
 /**
  * Options for debug rendering.
