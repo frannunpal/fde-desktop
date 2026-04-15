@@ -50,11 +50,18 @@ export class ParkGenerator {
   private bigParks: Vector2[][] = [];
   private smallParks: Vector2[][] = [];
 
+  private tensorField: TensorField;
+  private random: () => number;
+  private config: ParkConfig;
   constructor(
-    private tensorField: TensorField,
-    private random: () => number,
-    private config: ParkConfig = DEFAULT_PARK_CONFIG,
-  ) {}
+    tensorField: TensorField,
+    random: () => number,
+    config: ParkConfig = DEFAULT_PARK_CONFIG,
+  ) {
+    this.tensorField = tensorField;
+    this.random = random;
+    this.config = config;
+  }
 
   /**
    * Get all parks (big + small)

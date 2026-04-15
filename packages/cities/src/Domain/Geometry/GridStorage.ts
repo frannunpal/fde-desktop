@@ -36,11 +36,9 @@ export class GridStorage {
    * @param origin - Origin point (typically 0,0)
    * @param dsep - Minimum separation distance between points
    */
-  constructor(
-    worldDimensions: Vector2,
-    origin: Vector2,
-    private dsep: number,
-  ) {
+  private dsep: number;
+  constructor(worldDimensions: Vector2, origin: Vector2, dsep: number) {
+    this.dsep = dsep;
     this.bounds = {
       min: origin.clone(),
       max: origin.clone().add(worldDimensions),

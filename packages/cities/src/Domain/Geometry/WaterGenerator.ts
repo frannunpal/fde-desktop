@@ -51,15 +51,19 @@ export class WaterGenerator extends StreamlineGenerator {
   private _riverPolygon: Vector2[] = [];
   private _riverSecondaryRoad: Vector2[] = [];
 
+  protected override params: WaterParams;
+  private tensorField: TensorField;
   constructor(
     integrator: FieldIntegrator,
     origin: Vector2,
     worldDimensions: Vector2,
-    protected override params: WaterParams,
-    private tensorField: TensorField,
+    params: WaterParams,
+    tensorField: TensorField,
     random?: () => number,
   ) {
     super(integrator, origin, worldDimensions, params, random);
+    this.params = params;
+    this.tensorField = tensorField;
   }
 
   get coastline(): Vector2[] {

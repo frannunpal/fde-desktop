@@ -23,7 +23,8 @@
 import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
-import { ColourScheme, Building, applyDefaults } from '../../Domain/Entities';
+import type { ColourScheme, Building } from '../../Domain/Entities';
+import { applyDefaults } from '../../Domain/Entities';
 import type { GeneratedMapData } from '../../Application/Ports/IMapGenerator';
 
 /**
@@ -40,23 +41,19 @@ export interface SunParams {
  * Renderer for 2D map visualization with optional pseudo-3D buildings.
  */
 export class CanvasRenderer {
+  private readonly controller: DomainController;
+  private readonly canvas: CanvasWrapper;
   private readonly scheme: ColourScheme;
   private sunParams: SunParams;
 
-  /**
-   * Create a new CanvasRenderer.
-   *
-   * @param controller - Domain controller for coordinate transforms
-   * @param canvas - Canvas wrapper for drawing operations
-   * @param colourScheme - Color scheme for rendering (defaults applied)
-   * @param sunParams - Optional sun parameters for shadow calculation
-   */
   constructor(
-    private readonly controller: DomainController,
-    private readonly canvas: CanvasWrapper,
+    controller: DomainController,
+    canvas: CanvasWrapper,
     colourScheme: ColourScheme,
     sunParams?: SunParams,
   ) {
+    this.controller = controller;
+    this.canvas = canvas;
     // Apply default cascade to ensure all colors are defined
     this.scheme = applyDefaults(colourScheme);
     this.sunParams = sunParams ?? { angle: 225, elevation: 45 };

@@ -35,7 +35,12 @@ import type { GeneratedMapData } from '../../../Application/Ports/IMapGenerator'
 import { PerfOverlay } from './PerfOverlay';
 import { InstancedBuildings } from './InstancedBuildings';
 import { BuildingHighlights } from './BuildingHighlight';
-import { TheatreEditorProvider, useTheatreValues } from './TheatreEditor';
+import {
+  TheatreEditorProvider,
+  TheatreEditorSheetProvider,
+  useTheatreValues,
+} from './TheatreEditor';
+import { getDefaultValues } from './theatreSchema';
 
 const terrainBuilder = new MapMeshBuilder();
 
@@ -258,9 +263,11 @@ const Scene: FC<SceneProps> = ({
   }, [gl, glRef]);
 
   // Theatre.js live values — non-null only when editor is active in DEV
-  const theatreValues = useTheatreValues(sunAngle, sunElevation);
-  const ambientIntensity = theatreValues?.ambientIntensity ?? 0.6;
-  const directionalIntensity = theatreValues?.directionalIntensity ?? 0.8;
+  const theatreValues = useTheatreValues();
+  const theatreDefaults = getDefaultValues();
+  const ambientIntensity = theatreValues?.ambientIntensity ?? theatreDefaults.ambientIntensity;
+  const directionalIntensity =
+    theatreValues?.directionalIntensity ?? theatreDefaults.directionalIntensity;
   const effectiveSunAngle = theatreValues?.sunAngle ?? sunAngle;
   const effectiveSunElevation = theatreValues?.sunElevation ?? sunElevation;
 
@@ -332,7 +339,6 @@ const Scene: FC<SceneProps> = ({
       centerOffset: new Vector3(-cx, -cy, 0),
       groundSize: gs,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapData, buildings.length > 0 ? buildings[0].id : null]);
 
   const cameraTarget = useMemo(() => new Vector3(0, 0, 0), []);
@@ -457,7 +463,10 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
   const scheme = COLOUR_SCHEMES[colorSchemeId] ?? COLOUR_SCHEMES['default'];
 
   return (
-    <TheatreEditorProvider active={showTheatreEditor}>
+    <>
+      {/* Theatre UI control - OUTSIDE Canvas, controls panel visibility */}
+      <TheatreEditorProvider />
+
       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
         <Hud
           mode={cameraMode}
@@ -475,29 +484,33 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
           style={{ width: '100%', height: '100%' }}
           dpr={[1, 2]}
           shadows
+          gl={{ preserveDrawingBuffer: true }}
         >
           {/* Preload all assets (including environment HDRIs) for smooth transitions */}
           <Preload all />
-          <Suspense fallback={null}>
-            <Scene
-              buildings={buildings}
-              mapData={mapData}
-              scheme={scheme}
-              selectedBuildingId={selectedBuildingId}
-              hoveredBuildingId={hoveredBuildingId}
-              cameraMode={cameraMode}
-              sunAngle={sunAngle}
-              sunElevation={sunElevation}
-              environmentPreset={environmentPreset}
-              showTheatreEditor={showTheatreEditor}
-              onBuildingClick={onBuildingClick}
-              onBuildingHover={hoverBuilding}
-              resetCameraRef={resetCameraRef}
-              glRef={glRef}
-            />
-          </Suspense>
+          {/* TheatreEditorSheetProvider - SheetProvider context for R3F Theatre */}
+          <TheatreEditorSheetProvider>
+            <Suspense fallback={null}>
+              <Scene
+                buildings={buildings}
+                mapData={mapData}
+                scheme={scheme}
+                selectedBuildingId={selectedBuildingId}
+                hoveredBuildingId={hoveredBuildingId}
+                cameraMode={cameraMode}
+                sunAngle={sunAngle}
+                sunElevation={sunElevation}
+                environmentPreset={environmentPreset}
+                showTheatreEditor={showTheatreEditor}
+                onBuildingClick={onBuildingClick}
+                onBuildingHover={hoverBuilding}
+                resetCameraRef={resetCameraRef}
+                glRef={glRef}
+              />
+            </Suspense>
+          </TheatreEditorSheetProvider>
         </Canvas>
       </div>
-    </TheatreEditorProvider>
+    </>
   );
 };

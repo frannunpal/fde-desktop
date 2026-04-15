@@ -46,20 +46,22 @@ export const DEFAULT_DEBUG_OPTIONS: DebugRenderOptions = {
  * Renderer for tensor field debug visualization.
  */
 export class DebugRenderer {
-  /**
-   * Create a new DebugRenderer.
-   *
-   * @param controller - Domain controller for coordinate transforms
-   * @param canvas - Canvas wrapper for drawing operations
-   * @param tensorField - Tensor field to visualize
-   * @param options - Rendering options
-   */
+  private readonly controller: DomainController;
+  private readonly canvas: CanvasWrapper;
+  private readonly tensorField: TensorField;
+  private readonly options: DebugRenderOptions;
+
   constructor(
-    private readonly controller: DomainController,
-    private readonly canvas: CanvasWrapper,
-    private readonly tensorField: TensorField,
-    private readonly options: DebugRenderOptions = DEFAULT_DEBUG_OPTIONS,
-  ) {}
+    controller: DomainController,
+    canvas: CanvasWrapper,
+    tensorField: TensorField,
+    options: DebugRenderOptions = DEFAULT_DEBUG_OPTIONS,
+  ) {
+    this.controller = controller;
+    this.canvas = canvas;
+    this.tensorField = tensorField;
+    this.options = options;
+  }
 
   // ============================================================================
   // Main Render Method

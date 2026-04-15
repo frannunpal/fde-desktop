@@ -13,10 +13,12 @@ import { Tensor } from '../Entities/Tensor';
 /**
  * Field type enumeration
  */
-export const enum FieldType {
-  Grid,
-  Radial,
-}
+export const FieldType = {
+  Grid: 'Grid',
+  Radial: 'Radial',
+} as const;
+
+export type FieldType = (typeof FieldType)[keyof typeof FieldType];
 
 /**
  * Abstract base class for tensor field components
@@ -30,12 +32,12 @@ export abstract class BasisField {
    * @param size - Influence radius
    * @param decay - How quickly influence falls off (negative = inverse)
    */
-  constructor(
-    centre: Vector2,
-    protected _size: number,
-    protected _decay: number,
-  ) {
+  protected _size: number;
+  protected _decay: number;
+  constructor(centre: Vector2, _size: number, _decay: number) {
     this._centre = centre.clone();
+    this._size = _size;
+    this._decay = _decay;
   }
 
   /** Get center point */
@@ -126,13 +128,10 @@ export class GridBasisField extends BasisField {
    * @param decay - Weight decay factor
    * @param theta - Direction angle in radians (0 = horizontal)
    */
-  constructor(
-    centre: Vector2,
-    size: number,
-    decay: number,
-    private _theta: number,
-  ) {
+  private _theta: number;
+  constructor(centre: Vector2, size: number, decay: number, _theta: number) {
     super(centre, size, decay);
+    this._theta = _theta;
   }
 
   /** Get direction angle */

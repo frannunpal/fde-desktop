@@ -22,7 +22,7 @@ export const SunControls: FC = () => {
   const formatAngle = (value: number): string => {
     const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     const index = Math.round(value / 45) % 8;
-    return `${value}° (${directions[index]})`;
+    return `${Math.round(value)}° (${directions[index]})`;
   };
 
   const presetAngles = [
@@ -52,7 +52,7 @@ export const SunControls: FC = () => {
             <Text size="xs" c="dimmed">
               Elevation
             </Text>
-            <Text size="xs">{sunElevation}°</Text>
+            <Text size="xs">{Math.round(sunElevation)}°</Text>
           </Group>
           <Slider
             value={sunElevation}

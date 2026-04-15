@@ -24,7 +24,7 @@ import {
   FloatType,
   BufferAttribute,
 } from 'three';
-import { RoofType } from '../../Domain/Entities/Building';
+import type { RoofType } from '../../Domain/Entities/Building';
 
 /**
  * Builder for 3D building meshes.
@@ -354,7 +354,9 @@ export class BuildingMeshBuilder {
     // Validate for NaN/Infinity
     const hasInvalidValues = vertices.some(v => !isFinite(v)) || indices.some(i => !isFinite(i));
     if (hasInvalidValues) {
-      console.warn('[BuildingMeshBuilder] Invalid vertices or indices (NaN/Infinity), returning empty geometry');
+      console.warn(
+        '[BuildingMeshBuilder] Invalid vertices or indices (NaN/Infinity), returning empty geometry',
+      );
       const emptyGeo = new BufferGeometry();
       emptyGeo.setAttribute('position', new BufferAttribute(new Float32Array(0), 3));
       return emptyGeo;

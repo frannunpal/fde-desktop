@@ -10,6 +10,14 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./Integration/CitiesApp": {
+      "import": "./dist/Integration/CitiesApp.js",
+      "types": "./dist/Integration/CitiesApp.d.ts"
+    },
+    "./Integration/CitiesAppMenuBar": {
+      "import": "./dist/Integration/CitiesAppMenuBar.js",
+      "types": "./dist/Integration/CitiesAppMenuBar.d.ts"
     }
   },
   "files": [

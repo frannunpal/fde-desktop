@@ -73,10 +73,9 @@ export class TensorField {
    * @param noiseParams - Noise configuration
    * @param seed - Random seed for noise (optional)
    */
-  constructor(
-    public noiseParams: NoiseParams = DEFAULT_NOISE_PARAMS,
-    seed?: () => number,
-  ) {
+  public noiseParams: NoiseParams;
+  constructor(noiseParams: NoiseParams = DEFAULT_NOISE_PARAMS, seed?: () => number) {
+    this.noiseParams = noiseParams;
     // Create noise with optional PRNG
     this.noise2D = createNoise2D(seed);
   }

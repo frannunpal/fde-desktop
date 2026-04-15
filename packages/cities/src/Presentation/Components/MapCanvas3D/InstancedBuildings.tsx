@@ -161,15 +161,9 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
   // Frame counter for throttling hover raycasts
   const frameCountRef = useRef(0);
 
-  const validBuildings = useMemo(
-    () => buildings.filter(isValidBuilding),
-    [buildings],
-  );
+  const validBuildings = useMemo(() => buildings.filter(isValidBuilding), [buildings]);
 
-  const buildingIdLookup = useMemo(
-    () => validBuildings.map(b => b.id),
-    [validBuildings],
-  );
+  const buildingIdLookup = useMemo(() => validBuildings.map(b => b.id), [validBuildings]);
 
   useEffect(() => {
     if (validBuildings.length === 0) return;
@@ -198,12 +192,13 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
       // Set rotation from footprint orientation (rotate around Z axis)
       quaternion.setFromAxisAngle(new Vector3(0, 0, 1), obb.angle);
 
-      if (!isFinite(position.x) ||
-          !isFinite(position.y) ||
-          !isFinite(position.z) ||
-          !isFinite(scale.x) ||
-          !isFinite(scale.y) ||
-          !isFinite(scale.z)
+      if (
+        !isFinite(position.x) ||
+        !isFinite(position.y) ||
+        !isFinite(position.z) ||
+        !isFinite(scale.x) ||
+        !isFinite(scale.y) ||
+        !isFinite(scale.z)
       ) {
         matrix.identity();
       } else {
@@ -229,7 +224,15 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
         mesh.material.dispose();
       }
     };
-  }, [scene, validBuildings, colorHex, centerOffset, buildingIdLookup, onInstanceClick, onInstanceHover]);
+  }, [
+    scene,
+    validBuildings,
+    colorHex,
+    centerOffset,
+    buildingIdLookup,
+    onInstanceClick,
+    onInstanceHover,
+  ]);
 
   // Track pointer position in NDC for raycasting
   useEffect(() => {

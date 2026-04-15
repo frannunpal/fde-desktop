@@ -202,7 +202,9 @@ export class MapMeshBuilder {
     // Validate for NaN/Infinity
     const hasInvalidValues = vertices.some(v => !isFinite(v)) || indices.some(i => !isFinite(i));
     if (hasInvalidValues) {
-      console.warn('[MapMeshBuilder] Invalid vertices or indices (NaN/Infinity), returning empty geometry');
+      console.warn(
+        '[MapMeshBuilder] Invalid vertices or indices (NaN/Infinity), returning empty geometry',
+      );
       return this.createEmptyGeometry();
     }
 

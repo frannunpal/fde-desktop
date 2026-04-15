@@ -83,7 +83,8 @@ export const PerfOverlay: FC<PerfOverlayProps> = ({ gl }) => {
           const renderer = context.getParameter(context.RENDERER);
 
           // Estimate memory (Chrome only)
-          const perfMemory = (performance as unknown as { memory?: { usedJSHeapSize?: number } }).memory;
+          const perfMemory = (performance as unknown as { memory?: { usedJSHeapSize?: number } })
+            .memory;
           const memoryMB = perfMemory?.usedJSHeapSize
             ? Math.round(perfMemory.usedJSHeapSize / 1024 / 1024)
             : 0;
@@ -172,9 +173,12 @@ export function usePerfGlCapture() {
   const glRef = useState<WebGLRenderer | null>(null);
   const [gl, setGl] = glRef;
 
-  const onGlReady = useCallback((renderer: WebGLRenderer) => {
-    setGl(renderer);
-  }, [setGl]);
+  const onGlReady = useCallback(
+    (renderer: WebGLRenderer) => {
+      setGl(renderer);
+    },
+    [setGl],
+  );
 
   return { gl, onGlReady };
 }

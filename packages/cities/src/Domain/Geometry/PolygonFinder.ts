@@ -42,14 +42,20 @@ export class PolygonFinder {
   private toDivide: Vector2[][] = [];
   private resolveDivide: () => void = () => {};
 
+  private nodes: Node[];
+  private params: PolygonParams;
+  private tensorField: TensorField;
   private random: () => number;
 
   constructor(
-    private nodes: Node[],
-    private params: PolygonParams,
-    private tensorField: TensorField,
+    nodes: Node[],
+    params: PolygonParams,
+    tensorField: TensorField,
     random?: () => number,
   ) {
+    this.nodes = nodes;
+    this.params = params;
+    this.tensorField = tensorField;
     this.random = random ?? Math.random;
   }
 

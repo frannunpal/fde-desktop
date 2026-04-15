@@ -31,10 +31,11 @@ export class Tensor {
    * @param r - Magnitude (0 = no direction, 1 = unit tensor)
    * @param matrix - [cos(2θ), sin(2θ)] representation
    */
-  constructor(
-    public r: number,
-    private matrix: [number, number],
-  ) {
+  public r: number;
+  private matrix: [number, number];
+  constructor(r: number, matrix: [number, number]) {
+    this.r = r;
+    this.matrix = matrix;
     this._theta = this.calculateTheta();
     this.thetaNeedsRecalc = false;
   }

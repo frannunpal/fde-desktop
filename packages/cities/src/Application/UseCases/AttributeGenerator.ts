@@ -43,10 +43,9 @@ export const PREDEFINED_SCHEMAS: AttributeSchema[] = [
  * Generates deterministic attributes for buildings
  */
 export class AttributeGenerator {
-  constructor(
-    private schemas: AttributeSchema[],
-    profiles: Record<NeighborhoodStyle, RegionalProfile>,
-  ) {
+  private schemas: AttributeSchema[];
+  constructor(schemas: AttributeSchema[], profiles: Record<NeighborhoodStyle, RegionalProfile>) {
+    this.schemas = schemas;
     // profiles are used by generateCoherentIp implicitly through the profile parameter
     void profiles;
   }

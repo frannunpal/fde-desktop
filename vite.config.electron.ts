@@ -46,6 +46,16 @@ export default defineConfig({
       '@infrastructure': resolve(__dirname, 'src/Infrastructure'),
       '@presentation': resolve(__dirname, 'src/Presentation'),
       '@shared': resolve(__dirname, 'src/Shared'),
+      '@fde-desktop/fde-core': resolve(__dirname, 'packages/core/src/index.ts'),
+      '@fde-desktop/cities': resolve(__dirname, 'packages/cities/src'),
+      '@fde-desktop/cities/Integration/CitiesApp': resolve(
+        __dirname,
+        'packages/cities/src/Integration/CitiesApp.tsx',
+      ),
+      '@fde-desktop/cities/Integration/CitiesAppMenuBar': resolve(
+        __dirname,
+        'packages/cities/src/Integration/CitiesAppMenuBar.tsx',
+      ),
     },
   },
 });

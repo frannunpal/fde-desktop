@@ -35,10 +35,12 @@ export class Node {
   public segments = new Set<Segment>();
   public adj: Node[] = [];
 
-  constructor(
-    public value: Vector2,
-    public neighbors = new Set<Node>(),
-  ) {}
+  public value: Vector2;
+  public neighbors: Set<Node>;
+  constructor(value: Vector2, neighbors: Set<Node> = new Set<Node>()) {
+    this.value = value;
+    this.neighbors = neighbors;
+  }
 
   addSegment(segment: Segment): void {
     this.segments.add(segment);

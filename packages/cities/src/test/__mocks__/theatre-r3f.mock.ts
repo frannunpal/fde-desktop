@@ -6,3 +6,5 @@ import type { FC, ReactNode } from 'react';
 
 export const SheetProvider: FC<{ sheet: unknown; children: ReactNode }> = ({ children }) =>
   children as React.ReactElement;
+
+export { default } from './theatre-r3f-dist/extension';

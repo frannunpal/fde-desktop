@@ -22,7 +22,10 @@ export interface IntegratorParams {
  * Abstract field integrator
  */
 export abstract class FieldIntegrator {
-  constructor(protected field: TensorField) {}
+  protected field: TensorField;
+  constructor(field: TensorField) {
+    this.field = field;
+  }
 
   /**
    * Integrate one step from a point
@@ -53,11 +56,10 @@ export abstract class FieldIntegrator {
  * Simple but less accurate for curved fields
  */
 export class EulerIntegrator extends FieldIntegrator {
-  constructor(
-    field: TensorField,
-    private params: IntegratorParams,
-  ) {
+  private params: IntegratorParams;
+  constructor(field: TensorField, params: IntegratorParams) {
     super(field);
+    this.params = params;
   }
 
   /**
@@ -74,11 +76,10 @@ export class EulerIntegrator extends FieldIntegrator {
  * More accurate for curved fields
  */
 export class RK4Integrator extends FieldIntegrator {
-  constructor(
-    field: TensorField,
-    private params: IntegratorParams,
-  ) {
+  private params: IntegratorParams;
+  constructor(field: TensorField, params: IntegratorParams) {
     super(field);
+    this.params = params;
   }
 
   /**

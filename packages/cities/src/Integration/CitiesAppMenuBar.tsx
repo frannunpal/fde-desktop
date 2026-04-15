@@ -7,7 +7,15 @@
  */
 
 import { type FC, useState, useCallback } from 'react';
-import { Group, TextInput, SegmentedControl, ActionIcon, Tooltip, Select } from '@mantine/core';
+import {
+  Group,
+  TextInput,
+  SegmentedControl,
+  ActionIcon,
+  Tooltip,
+  Select,
+  Switch,
+} from '@mantine/core';
 import { useFcIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
@@ -136,16 +144,13 @@ export const CitiesAppMenuBar: FC = () => {
 
       {/* Theatre.js editor toggle - dev only */}
       {import.meta.env.DEV && (
-        <Tooltip label={showTheatreEditor ? 'Hide Theatre.js editor' : 'Show Theatre.js editor'}>
-          <ActionIcon
-            variant="light"
-            color={showTheatreEditor ? 'orange' : 'gray'}
-            onClick={() => setShowTheatreEditor(!showTheatreEditor)}
-            size="lg"
-          >
-            EDITOR
-          </ActionIcon>
-        </Tooltip>
+        <Switch
+          size="xs"
+          labelPosition="left"
+          label="Editor"
+          checked={showTheatreEditor}
+          onChange={event => setShowTheatreEditor(event.currentTarget.checked)}
+        />
       )}
     </Group>
   );

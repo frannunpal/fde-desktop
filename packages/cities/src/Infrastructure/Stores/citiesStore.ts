@@ -139,10 +139,14 @@ export interface CitiesState {
   /** True if user manually edited coordinates */
   geoCoordinatesOverride: boolean;
 
-  /** Sun azimuth angle (0-360°, 0=North, 90=East, 180=South, 270=West) */
+  /** Sun azimuth angle (0-360°, 0=North, 90=East, 180=South, 270=West) — defaults must match theatreSchema.getDefaultValues() */
   sunAngle: number;
-  /** Sun elevation angle (0-90°, 0=horizon, 90=zenith) */
+  /** Sun elevation angle (0-90°, 0=horizon, 90=zenith) — defaults must match theatreSchema.getDefaultValues() */
   sunElevation: number;
+  /** Ambient light intensity (0-3) — defaults must match theatreSchema.getDefaultValues() */
+  ambientIntensity: number;
+  /** Directional (sun) light intensity (0-3) — defaults must match theatreSchema.getDefaultValues() */
+  directionalIntensity: number;
   /** HDR environment preset for 3D view (drei Environment presets) */
   environmentPreset: string;
   /** Show performance overlay in 3D view */
@@ -211,6 +215,8 @@ export interface CitiesActions {
   // Sun position
   setSunAngle: (angle: number) => void;
   setSunElevation: (elevation: number) => void;
+  setAmbientIntensity: (intensity: number) => void;
+  setDirectionalIntensity: (intensity: number) => void;
 
   // Environment
   setEnvironmentPreset: (preset: string) => void;
@@ -251,6 +257,8 @@ const DEFAULT_STATE: CitiesState = {
   geoCoordinatesOverride: false,
   sunAngle: 225, // SW, dramatic lighting
   sunElevation: 45,
+  ambientIntensity: 0.6,
+  directionalIntensity: 0.8,
   environmentPreset: 'city',
   showPerfOverlay: false,
   showTheatreEditor: false,
@@ -442,6 +450,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       // Sun position
       setSunAngle: (sunAngle: number) => set({ sunAngle }),
       setSunElevation: (sunElevation: number) => set({ sunElevation }),
+      setAmbientIntensity: (ambientIntensity: number) => set({ ambientIntensity }),
+      setDirectionalIntensity: (directionalIntensity: number) => set({ directionalIntensity }),
 
       // Environment
       setEnvironmentPreset: (environmentPreset: string) => set({ environmentPreset }),
@@ -489,6 +499,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         geoCoordinatesOverride: state.geoCoordinatesOverride,
         sunAngle: state.sunAngle,
         sunElevation: state.sunElevation,
+        ambientIntensity: state.ambientIntensity,
+        directionalIntensity: state.directionalIntensity,
         environmentPreset: state.environmentPreset,
         showPerfOverlay: state.showPerfOverlay,
       }),

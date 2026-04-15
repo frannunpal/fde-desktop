@@ -93,13 +93,22 @@ export class StreamlineGenerator {
    * @param params Streamline parameters
    * @param random PRNG function (defaults to Math.random for backwards compatibility)
    */
+  protected integrator: FieldIntegrator;
+  protected origin: Vector2;
+  protected worldDimensions: Vector2;
+  protected params: StreamlineParams;
+
   constructor(
-    protected integrator: FieldIntegrator,
-    protected origin: Vector2,
-    protected worldDimensions: Vector2,
-    protected params: StreamlineParams,
+    integrator: FieldIntegrator,
+    origin: Vector2,
+    worldDimensions: Vector2,
+    params: StreamlineParams,
     random?: () => number,
   ) {
+    this.integrator = integrator;
+    this.origin = origin;
+    this.worldDimensions = worldDimensions;
+    this.params = params;
     this.random = random ?? Math.random;
 
     // Enforce test < sep
