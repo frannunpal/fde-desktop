@@ -281,12 +281,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
         include:
           - os: ubuntu-latest
             platform: linux
           - os: windows-latest
             platform: win
+          - os: macos-latest
+            platform: mac
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -306,11 +307,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Collect zips
+      - name: Collect artifacts
         shell: bash
         run: |
           mkdir -p dist-zips
-          find release -name "*.zip" -exec cp {} dist-zips/ \;
+          find release -type f \( -name "*.zip" -o -name "*.dmg" \) -exec cp {} dist-zips/ \;
 
       - name: Wait for release to be created
         run: |
@@ -331,9 +332,9 @@ jobs:
       - name: Upload to release on public repo
         run: |
           VERSION="${{ needs.bump-version.outputs.version }}"
-          for zip in dist-zips/*.zip; do
-            echo "Uploading $zip to release v$VERSION"
-            gh release upload "v$VERSION" "$zip" --repo frannunpal/frannunpal.github.io --clobber
+          for artifact in dist-zips/*; do
+            echo "Uploading $artifact to release v$VERSION"
+            gh release upload "v$VERSION" "$artifact" --repo frannunpal/frannunpal.github.io --clobber
           done
         env:
           GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
@@ -342,7 +343,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.platform }}-v${{ needs.bump-version.outputs.version }}
-          path: dist-zips/*.zip
+          path: dist-zips/*
           retention-days: 7
 
   create-release:
