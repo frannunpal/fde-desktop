@@ -7,7 +7,7 @@ import DropFileMenu from './DropFileMenu';
 
 const mockMoveNode = vi.fn();
 const mockCopyNode = vi.fn();
-const mockFindExistingNode = vi.fn(() => undefined);
+const mockFindExistingNode = vi.fn<() => FSNode | undefined>(() => undefined);
 const mockShowReplaceConfirm = vi.fn();
 const mockHideReplaceConfirm = vi.fn();
 const mockHandleReplaceConfirm = vi.fn();
@@ -70,7 +70,7 @@ describe('DropFileMenu', () => {
 
   it('returns null when sourceNode is null', () => {
     // Act
-    renderMenu({ ...defaultProps, sourceNode: null });
+    renderMenu({ ...defaultProps, sourceNode: null as unknown as FSNode });
 
     // Assert
     expect(screen.queryByTestId('drop-file-menu')).toBeNull();

@@ -20,12 +20,6 @@ function App() {
       appEntries={userAppEntries}
       defaultWallpaper={defaultWallpaper}
       initialApp="welcome"
-      prefetchLoaders={[
-        {
-          id: 'dos-emulator',
-          loader: () => import('@presentation/Components/Apps/DosEmulatorApp/DosEmulatorApp'),
-        },
-      ]}
     />
   );
 }

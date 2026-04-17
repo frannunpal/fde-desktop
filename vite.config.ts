@@ -123,7 +123,7 @@ export default defineConfig({
         sourcemap: false,
         manualChunks(id) {
           // ═══════════════════════════════════════════════════════════════════
-          // VENDOR CHUNKS - Check these FIRST before app-specific chunks
+          // VENDOR CHUNKS
           // ═══════════════════════════════════════════════════════════════════
 
           // xterm is large (~300KB), used only in Docker Terminal app
@@ -160,7 +160,7 @@ export default defineConfig({
           }
 
           // ═══════════════════════════════════════════════════════════════════
-          // APP CHUNKS - Check these AFTER vendor chunks
+          // APP CHUNKS
           // ═══════════════════════════════════════════════════════════════════
 
           if (id.includes('/Apps/NotesApp/')) {
@@ -184,11 +184,16 @@ export default defineConfig({
           if (id.includes('/Apps/TerminalApp/')) {
             return 'app-terminal';
           }
-          if (id.includes('/Apps/LinkekinApp/')) {
+          // ExternalLinkApp is a simple component, keep it separate from shared code
+          if (id.includes('/Shared/ExternalLinkApp/')) {
             return 'ExternalLinkApp';
           }
+          // Linkedin and Github apps both use ExternalLinkApp - group them together
+          if (id.includes('/Apps/LinkekinApp/')) {
+            return 'external-link-apps';
+          }
           if (id.includes('/Apps/GithubApp/')) {
-            return 'ExternalLinkApp';
+            return 'external-link-apps';
           }
         },
       },

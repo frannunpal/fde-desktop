@@ -161,6 +161,7 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
   const makeItem = (overrides: Partial<DragItemData> = {}): DragItemData => ({
     id: 'file-img',
     type: 'file',
+    sourceId: 'desktop',
     sourceType: 'desktop',
     name: 'photo.png',
     ...overrides,
@@ -271,7 +272,7 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
     });
 
     // Act
-    handler({ id: 'file-pdf', type: 'file', sourceType: 'desktop', name: 'doc.pdf' }, makeTarget(), { x: 100, y: 100 });
+    handler({ id: 'file-pdf', type: 'file', sourceId: 'desktop', sourceType: 'desktop', name: 'doc.pdf' }, makeTarget(), { x: 100, y: 100 });
 
     // Assert
     expect(closeWindow).not.toHaveBeenCalled();
@@ -294,7 +295,7 @@ describe('handleGlobalDrop — filesystem-folder drop (bug 1)', () => {
       showDesktopDropMenu: vi.fn(),
     });
 
-    const item: DragItemData = { id: 'file-1', type: 'file', sourceType: 'desktop', name: 'file.txt' };
+    const item: DragItemData = { id: 'file-1', type: 'file', sourceId: 'desktop', sourceType: 'desktop', name: 'file.txt' };
     const target: DropTarget = { id: 'folder-docs', type: 'filesystem-folder', name: 'Documents', accepts: ['file'] };
 
     // Act
@@ -322,7 +323,7 @@ describe('handleGlobalDrop — filesystem-folder drop (bug 1)', () => {
       showDesktopDropMenu,
     });
 
-    const item: DragItemData = { id: 'file-1', type: 'file', sourceType: 'files', name: 'file.txt' };
+    const item: DragItemData = { id: 'file-1', type: 'file', sourceId: 'files-app', sourceType: 'filesystem-folder', name: 'file.txt' };
     const target: DropTarget = { id: 'desktop-folder', type: 'desktop', name: 'Desktop', accepts: ['file'] };
 
     // Act
@@ -350,7 +351,7 @@ describe('handleGlobalDrop — filesystem-folder drop (bug 1)', () => {
       showDesktopDropMenu,
     });
 
-    const item: DragItemData = { id: 'file-1', type: 'file', sourceType: 'desktop', name: 'file.txt' };
+    const item: DragItemData = { id: 'file-1', type: 'file', sourceId: 'desktop', sourceType: 'desktop', name: 'file.txt' };
     const target: DropTarget = { id: 'desktop-folder', type: 'desktop', name: 'Desktop', accepts: ['file'] };
 
     // Act

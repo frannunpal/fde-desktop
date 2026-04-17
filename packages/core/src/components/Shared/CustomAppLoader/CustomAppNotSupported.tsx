@@ -1,17 +1,19 @@
 import { type FC } from 'react';
 import { Center, Stack, Text } from '@mantine/core';
-import { FcInfo } from 'react-icons/fc';
+import { useFcIconElement } from '../../../hooks/useDynamicIcon';
 
 export interface CustomAppNotSupportedProps {
   appId: string;
 }
 
 export const CustomAppNotSupported: FC<CustomAppNotSupportedProps> = ({ appId }) => {
+  const Icon = useFcIconElement('FcInfo', { size: 48 });
+
   return (
     <Center style={{ width: '100%', height: '100%' }}>
       <Stack align="center" gap="lg" p="xl" maw={400}>
         <Text size="3rem">
-          <FcInfo />
+          {Icon}
         </Text>
         <Text size="lg" fw={700} ta="center">
           Custom Apps Not Available

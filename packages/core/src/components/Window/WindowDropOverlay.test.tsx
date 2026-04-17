@@ -2,7 +2,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { renderWithMantine } from '../../test/Utils/renderWithMantine';
-import type { Mock } from 'vitest';
 
 const { mockUseWindowDropZone, mockGetContentData } = vi.hoisted(() => ({
   mockUseWindowDropZone: vi.fn(),
@@ -156,7 +155,9 @@ describe('WindowDropOverlay', () => {
 
   it('passes currentFolderId from contentData to useWindowDropZone', () => {
     // Arrange
-    mockGetContentData.mockReturnValue({ currentFolderId: 'folder-xyz' });
+    mockGetContentData.mockReturnValue({ currentFolderId: 'folder-xyz' } as ReturnType<
+      typeof mockGetContentData
+    >);
     mockUseWindowDropZone.mockReturnValue({ ...defaultDropZone, isDragging: false });
 
     // Act
@@ -170,7 +171,9 @@ describe('WindowDropOverlay', () => {
 
   it('applies --animation-duration CSS variable from settingsStore', () => {
     // Arrange
-    (useSettingsStore as Mock).mockReturnValue(0.5);
+    vi.mocked(useSettingsStore).mockReturnValue(
+      0.5 as unknown as ReturnType<typeof useSettingsStore>,
+    );
     mockUseWindowDropZone.mockReturnValue({ ...defaultDropZone, isDragging: true });
 
     // Act

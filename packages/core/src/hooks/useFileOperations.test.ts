@@ -4,6 +4,7 @@ import { renderHook, act } from '@testing-library/react';
 import type { FSNode } from '../types/FileSystemTypes';
 import type { FileNode } from '../interfaces/FileNode';
 import type { FolderNode } from '../interfaces/FolderNode';
+import { createMockFileNode, createMockFolderNode } from '../test/Utils/testFactories';
 
 const mockMove = vi.fn();
 const mockCreateFile = vi.fn();
@@ -38,29 +39,6 @@ vi.mock('../stores/desktopStore', () => ({
 }));
 
 let mockFsNodes: FSNode[] = [];
-
-const makeFileNode = (overrides: Partial<FileNode> = {}): FileNode => ({
-  id: 'file-1',
-  name: 'photo.jpg',
-  type: 'file',
-  parentId: 'folder-src',
-  mimeType: 'image/jpeg',
-  content: '',
-  url: undefined,
-  createdAt: new Date().toISOString(),
-  ...overrides,
-});
-
-const makeFolderNode = (overrides: Partial<FolderNode> = {}): FolderNode => ({
-  id: 'folder-1',
-  name: 'Documents',
-  type: 'folder',
-  parentId: null,
-  iconName: undefined,
-  iconColor: undefined,
-  createdAt: new Date().toISOString(),
-  ...overrides,
-});
 
 describe('useFileOperations', () => {
   beforeEach(async () => {
