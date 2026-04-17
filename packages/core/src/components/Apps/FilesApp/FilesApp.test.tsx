@@ -362,4 +362,35 @@ describe('FilesApp', () => {
     // Assert
     expect(mockStore.openWindow).not.toHaveBeenCalled();
   });
+
+  it('does NOT render a drop-file-menu element inside the FilesApp (menu is lifted to FdeDesktopContent)', () => {
+    // This verifies the architectural change from this session: the DropFileMenu
+    // is no longer rendered inside FilesApp. It is rendered at the top level
+    // (FdeDesktopContent) to avoid CSS transform positioning bugs.
+    render(<FilesApp />, { wrapper });
+
+    // Assert — no drop-file-menu rendered inside FilesApp
+    expect(screen.queryByTestId('drop-file-menu')).toBeNull();
+  });
+
+  it('does NOT consume pendingFsDrop directly (that responsibility moved to FdeDesktopContent)', () => {
+    // usePendingFsDropConsumer was removed from FilesApp.
+    // We verify FilesApp renders without error even when pendingFsDrop is in the store,
+    // and that no setPendingFsDrop call happens from inside FilesApp.
+    const setPendingFsDrop = vi.fn();
+    mockStore.fsNodes = mockFsNodes;
+    // Inject both pendingFsDrop and a spy — the existing vi.mock intercepts all calls
+    Object.assign(mockStore, {
+      pendingFsDrop: { nodeId: 'file-cv', targetFolderId: 'folder-documents', position: { x: 100, y: 200 } },
+      setPendingFsDrop,
+    });
+
+    render(<FilesApp />, { wrapper });
+
+    // FilesApp should NOT have called setPendingFsDrop
+    expect(setPendingFsDrop).not.toHaveBeenCalled();
+
+    // Cleanup
+    Object.assign(mockStore, { pendingFsDrop: undefined, setPendingFsDrop: vi.fn() });
+  });
 });

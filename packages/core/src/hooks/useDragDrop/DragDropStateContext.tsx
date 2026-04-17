@@ -3,6 +3,7 @@ import {
   useMemo,
   useState,
   useCallback,
+  useRef,
   useEffect,
   type FC,
   type ReactNode,
@@ -22,7 +23,8 @@ export interface DragDropProviderProps {
 export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, onCancel }) => {
   const [activeItem, setActiveItem] = useState<DragItemData | null>(null);
   const [overTarget, setOverTarget] = useState<DropTarget | null>(null);
-  const [dropPosition, setDropPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Track drop position via pointerup — captures the exact coordinates where the mouse was released.
+  const dropPositionRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const pointerSensor = useSensor(PointerSensor, {
     activationConstraint: {
@@ -33,12 +35,13 @@ export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, 
   useEffect(() => {
     if (!activeItem) return;
 
-    const handlePointerMove = (e: PointerEvent) => {
-      setDropPosition({ x: e.clientX, y: e.clientY });
+    const handlePointerUp = (e: PointerEvent) => {
+      dropPositionRef.current = { x: e.clientX, y: e.clientY };
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
-    return () => window.removeEventListener('pointermove', handlePointerMove);
+    // capture:true so we get the event before dnd-kit consumes it
+    window.addEventListener('pointerup', handlePointerUp, { capture: true });
+    return () => window.removeEventListener('pointerup', handlePointerUp, { capture: true });
   }, [activeItem]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -62,13 +65,14 @@ export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event;
+      const position = dropPositionRef.current;
 
       if (over && active.data.current) {
         const item = active.data.current as DragItemData;
         const target = over.data.current as DropTarget;
 
         if (target.accepts.includes(item.type)) {
-          onDrop(item, target, dropPosition);
+          onDrop(item, target, position);
         }
       } else if (!over && onCancel) {
         onCancel();
@@ -77,7 +81,7 @@ export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, 
       setActiveItem(null);
       setOverTarget(null);
     },
-    [onDrop, onCancel, dropPosition],
+    [onDrop, onCancel],
   );
 
   const value = useMemo(() => ({ activeItem, overTarget }), [activeItem, overTarget]);

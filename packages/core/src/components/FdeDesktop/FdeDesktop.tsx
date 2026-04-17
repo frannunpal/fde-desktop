@@ -16,6 +16,7 @@ import { WindowButtonRegistryProvider } from '../../hooks/useWindowButtonRegistr
 import { DragDropProvider, DragOverlayComponent } from '../../hooks/useDragDrop';
 import type { DragItemData, DropTarget } from '../../hooks/useDragDrop';
 import { useDropMenu } from '../../hooks/useDropMenu';
+import { usePendingFsDropConsumer } from '../../hooks/usePendingFsDropConsumer';
 import Desktop from '../Desktop/Desktop';
 import Taskbar from '../Taskbar/Taskbar';
 import Window from '../Window/Window';
@@ -102,13 +103,15 @@ function FdeDesktopContent({
   const filesCurrentFolderId = useDesktopStore(state => state.filesCurrentFolderId);
   const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
   const setPendingFsDrop = useDesktopStore(state => state.setPendingFsDrop);
-  const updateWindowContentData = useDesktopStore(state => state.updateWindowContentData);
+  const closeWindow = useDesktopStore(state => state.closeWindow);
   const openApp = useOpenApp();
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
   const { showDropMenu: showDesktopDropMenu, DropMenuElement: DesktopDropMenuElement } =
     useDropMenu({ desktopMode: true });
+  const { showDropMenu: showFilesDropMenu, DropMenuElement: FilesDropMenuElement } = useDropMenu();
+  usePendingFsDropConsumer(filesCurrentFolderId, showFilesDropMenu);
 
   useSystemTheme();
   useAppUpdate();
@@ -237,11 +240,17 @@ function FdeDesktopContent({
         const result = getAppIdForMime(fileNode);
         if (!result) return;
 
-        // Actualizar la ventana target en lugar de abrir una nueva
+        // Close the target window and reopen it with new contentData at the same position/size.
+        // Apps initialise from contentData on mount, so a remount is the reliable way to update them.
         const windowId = target.id.replace('window-drop-', '');
         const existingWindow = windows.find(w => w.id === windowId && w.isOpen);
         if (existingWindow && result.appId === targetAppId) {
-          updateWindowContentData(existingWindow.id, result.contentData);
+          closeWindow(existingWindow.id);
+          openApp(result.appId, {
+            contentData: result.contentData,
+            position: { x: existingWindow.x, y: existingWindow.y },
+            size: { width: existingWindow.width, height: existingWindow.height },
+          });
         } else {
           openApp(result.appId, { contentData: result.contentData });
         }
@@ -271,9 +280,9 @@ function FdeDesktopContent({
       fsNodes,
       windows,
       setPendingFsDrop,
+      closeWindow,
       openApp,
       desktopFolderId,
-      updateWindowContentData,
       showDesktopDropMenu,
     ],
   );
@@ -315,6 +324,7 @@ function FdeDesktopContent({
       />
       <DragOverlayComponent />
       {DesktopDropMenuElement}
+      {FilesDropMenuElement}
     </DragDropProvider>
   );
 }

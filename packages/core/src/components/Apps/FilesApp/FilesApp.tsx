@@ -7,8 +7,6 @@ import { useNotifications } from '../../../hooks/useNotifications';
 import { getAppIdForMime } from '../../../utils/getAppIdForMime';
 import { buildBreadcrumbs } from '../../../utils/buildBreadcrumbs';
 import { useDroppableArea, ACCEPTED_TYPES } from '../../../hooks/useDragDrop';
-import { useDropMenu } from '../../../hooks/useDropMenu';
-import { usePendingFsDropConsumer } from '../../../hooks/usePendingFsDropConsumer';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import FolderTree from './components/FolderTree';
 import FileList from './components/FileList';
@@ -25,10 +23,6 @@ const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const [currentFolderId, setCurrentFolderIdLocal] = useState<string | null>(
     initialFolderId ?? null,
   );
-
-  const { showDropMenu, DropMenuElement } = useDropMenu();
-
-  usePendingFsDropConsumer(currentFolderId, showDropMenu);
 
   const { setNodeRef: setDropRef, isOver: isDropOver } = useDroppableArea({
     target: {
@@ -148,7 +142,6 @@ const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
             onNodeContextMenu={handleNodeContextMenu}
             currentFolderId={currentFolderId}
           />
-          {DropMenuElement}
         </main>
       </div>
     </div>

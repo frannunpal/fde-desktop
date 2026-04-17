@@ -8,6 +8,7 @@ import { getRegistryEntry } from '../components/Window/helperRegistry';
 export type OpenHookOptions = {
   contentData?: Record<string, unknown>;
   position?: { x: number; y: number };
+  size?: { width: number; height: number };
 };
 
 export const useOpenApp = () => {
@@ -18,7 +19,7 @@ export const useOpenApp = () => {
   const adaptiveDimensions = useAdaptiveDimensions();
 
   return useCallback(
-    (appId: string, { contentData, position }: OpenHookOptions = {}) => {
+    (appId: string, { contentData, position, size }: OpenHookOptions = {}) => {
       const app = APPS.find(a => a.id === appId);
       const customApp = customApps.find(a => a.id === appId);
       // Registry entry carries window props for user-registered apps not in APPS
@@ -54,11 +55,13 @@ export const useOpenApp = () => {
         x,
         y,
         width:
+          size?.width ??
           app?.defaultWidth ??
           registryEntry?.defaultWidth ??
           customApp?.window?.defaultWidth ??
           adaptiveDimensions.defaultWidth,
         height:
+          size?.height ??
           app?.defaultHeight ??
           registryEntry?.defaultHeight ??
           customApp?.window?.defaultHeight ??

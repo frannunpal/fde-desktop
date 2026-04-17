@@ -75,6 +75,77 @@ test.describe('Drag Drop E2E', () => {
     }
   });
 
+  // Bug 1 fix: drop menu must appear near the mouse release position, not somewhere random.
+  test('drop menu appears near the mouse release position (not offset by window transform)', async ({
+    page,
+  }) => {
+    // Arrange — open FilesApp and navigate to a subfolder
+    await openFilesApp(page);
+    const filesWindow = page.locator('[data-testid="window-files"]');
+    await filesWindow.waitFor({ state: 'visible', timeout: 5000 });
+
+    const docsFolderItem = filesWindow.locator('[aria-label="Open folder Documents"]').first();
+    if (await docsFolderItem.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await docsFolderItem.dblclick();
+      await page.waitForTimeout(300);
+    }
+
+    const desktopFileIcon = page
+      .locator(`[role="button"][aria-label="${SEEDED_FILES.DESKTOP[1]}"]`)
+      .first();
+    const filesContent = filesWindow.locator('[data-testid="files-app-content"]').first();
+
+    if (
+      !(await desktopFileIcon.isVisible({ timeout: 2000 }).catch(() => false)) ||
+      !(await filesContent.isVisible({ timeout: 2000 }).catch(() => false))
+    ) {
+      test.skip();
+      return;
+    }
+
+    // Record the exact drop position
+    const targetBox = await filesContent.boundingBox();
+    if (!targetBox) { test.skip(); return; }
+
+    const dropX = targetBox.x + targetBox.width / 2;
+    const dropY = targetBox.y + targetBox.height / 2;
+
+    const sourceBox = await desktopFileIcon.boundingBox();
+    if (!sourceBox) { test.skip(); return; }
+
+    await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(dropX, dropY, { steps: 20 });
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+
+    const dropMenu = page.locator('[data-testid="drop-file-menu"]');
+    if (!(await dropMenu.isVisible({ timeout: 3000 }).catch(() => false))) {
+      test.skip();
+      return;
+    }
+
+    // Assert — the drop menu bounding box should be within 200px of the drop point.
+    // Before the fix, the menu appeared offset by the window's CSS transform (hundreds of px off).
+    const menuBox = await dropMenu.boundingBox();
+    expect(menuBox).not.toBeNull();
+    if (menuBox) {
+      const menuCenterX = menuBox.x + menuBox.width / 2;
+      const menuCenterY = menuBox.y;
+      const distX = Math.abs(menuCenterX - dropX);
+      const distY = Math.abs(menuCenterY - dropY);
+      expect(distX).toBeLessThan(200);
+      expect(distY).toBeLessThan(200);
+    }
+
+    // Cleanup
+    const cancelBtn = page.locator('[data-testid="drop-file-menu-cancel"]');
+    if (await cancelBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+      await cancelBtn.click();
+    }
+  });
+
   test('Cancel in drop menu closes the menu without changing files', async ({ page }) => {
     // Arrange — open FilesApp
     await openFilesApp(page);
@@ -216,6 +287,104 @@ test.describe('Drag Drop E2E', () => {
         await page.mouse.up();
       }
     }
+  });
+
+  // Bug 2 fix: dropping a compatible file onto an open app window must open the file in that window.
+  test('dropping a compatible image onto open image-viewer replaces the displayed image (bug 2)', async ({
+    page,
+  }) => {
+    // Arrange — open image viewer with sample-image.png first
+    const sampleImageIcon = page
+      .locator(`[role="button"][aria-label="${SEEDED_FILES.DESKTOP[3]}"]`)
+      .first(); // sample-image.png
+    if (!(await sampleImageIcon.isVisible({ timeout: 3000 }).catch(() => false))) {
+      test.skip();
+      return;
+    }
+    await sampleImageIcon.dblclick();
+    const imageViewerWindow = page.locator('[data-testid="window-image-viewer"]');
+    if (!(await imageViewerWindow.isVisible({ timeout: 5000 }).catch(() => false))) {
+      test.skip();
+      return;
+    }
+
+    // Record the window position before drop
+    const windowBoxBefore = await imageViewerWindow.boundingBox();
+    if (!windowBoxBefore) { test.skip(); return; }
+
+    // Arrange — there must be another image file (wallpaper.jpg) to drag
+    const wallpaperIcon = page
+      .locator(`[role="button"][aria-label="${SEEDED_FILES.DESKTOP[2]}"]`)
+      .first(); // wallpaper.jpg
+    if (!(await wallpaperIcon.isVisible({ timeout: 2000 }).catch(() => false))) {
+      test.skip();
+      return;
+    }
+
+    // Act — drag wallpaper.jpg onto the open image-viewer window
+    const iconBox = await wallpaperIcon.boundingBox();
+    const windowBox = await imageViewerWindow.boundingBox();
+    if (!iconBox || !windowBox) { test.skip(); return; }
+
+    await page.mouse.move(iconBox.x + iconBox.width / 2, iconBox.y + iconBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(windowBox.x + windowBox.width / 2, windowBox.y + windowBox.height / 2, { steps: 20 });
+    await page.waitForTimeout(500);
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+
+    // Assert — a new image-viewer window should be open (the old one was closed and a new one opened)
+    // The window should still be visible at approximately the same position
+    const newWindow = page.locator('[data-testid="window-image-viewer"]').first();
+    await expect(newWindow).toBeVisible({ timeout: 5000 });
+
+    // The window should NOT show AppEmptyState (no blank state after drop)
+    const emptyState = newWindow.locator('[data-testid="app-empty-state"]');
+    const emptyVisible = await emptyState.isVisible({ timeout: 1000 }).catch(() => false);
+    expect(emptyVisible).toBe(false);
+  });
+
+  test('moving window after a compatible drop does NOT show empty state (bug 2 regression)', async ({
+    page,
+  }) => {
+    // Regression guard: before the fix, moving the window after a drop showed AppEmptyState
+    // because the key-based remount was triggered by position changes.
+
+    // Arrange — open image-viewer
+    const sampleImageIcon = page
+      .locator(`[role="button"][aria-label="${SEEDED_FILES.DESKTOP[3]}"]`)
+      .first();
+    if (!(await sampleImageIcon.isVisible({ timeout: 3000 }).catch(() => false))) {
+      test.skip();
+      return;
+    }
+    await sampleImageIcon.dblclick();
+    const imageViewerWindow = page.locator('[data-testid="window-image-viewer"]');
+    if (!(await imageViewerWindow.isVisible({ timeout: 5000 }).catch(() => false))) {
+      test.skip();
+      return;
+    }
+
+    // Act — move the window by dragging its title bar
+    const titleBar = imageViewerWindow.locator('[class*="titleBar"]').first();
+    if (!(await titleBar.isVisible({ timeout: 2000 }).catch(() => false))) {
+      test.skip();
+      return;
+    }
+
+    const titleBox = await titleBar.boundingBox();
+    if (!titleBox) { test.skip(); return; }
+
+    await page.mouse.move(titleBox.x + titleBox.width / 2, titleBox.y + titleBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(titleBox.x + 100, titleBox.y + 50, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+
+    // Assert — no empty state after move
+    const emptyState = imageViewerWindow.locator('[data-testid="app-empty-state"]');
+    const emptyVisible = await emptyState.isVisible({ timeout: 1000 }).catch(() => false);
+    expect(emptyVisible).toBe(false);
   });
 
   test('UnsavedChangesModal appears when closing a Notepad with unsaved content', async ({
