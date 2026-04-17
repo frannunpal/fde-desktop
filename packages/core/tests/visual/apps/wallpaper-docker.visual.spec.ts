@@ -2,14 +2,6 @@ import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
 import { openAppFromLauncher } from '../../../src/Shared/Testing/Utils/launcherHelpers';
 
-async function openSettingsApp(page: import('@playwright/test').Page): Promise<void> {
-  const settingsIcon = page.locator('[role="button"][aria-label="Settings"]');
-  await expect(settingsIcon).toBeVisible({ timeout: 10000 });
-  await settingsIcon.dblclick();
-  await page.waitForSelector('[data-testid="window-settings"]', { timeout: 10000 });
-  await page.waitForTimeout(500);
-}
-
 async function navigateToWallpaperSection(page: import('@playwright/test').Page): Promise<void> {
   const settingsWindow = page.locator('[data-testid="window-settings"]');
   const wallpaperNavBtn = settingsWindow.locator('button[aria-label="Wallpaper"]');

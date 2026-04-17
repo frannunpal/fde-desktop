@@ -247,101 +247,99 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
 
   return (
     <Rnd
-        position={isMaximized ? { x: 0, y: 0 } : { x: win.x, y: win.y }}
-        size={
-          isMaximized
-            ? { width: '100vw', height: '100vh' }
-            : { width: win.width, height: win.height }
-        }
-        minWidth={win.minWidth ?? 0}
-        minHeight={win.minHeight ?? 0}
-        style={{
-          zIndex: win.zIndex,
-          visibility: isMinimized ? 'hidden' : 'visible',
-          pointerEvents: isMinimized ? 'none' : 'auto',
-        }}
-        dragHandleClassName={classes.titleBar}
-        disableDragging={isMaximized || isMinimized}
-        enableResizing={!isMaximized && !isMinimized}
-        onMouseDown={() => focusWindow(win.id)}
-        onDragStop={(_e, data) => moveWindow(win.id, data.x, data.y)}
-        onResizeStop={(_e, _dir, _ref, _delta, position) => {
-          resizeWindow(win.id, _ref.offsetWidth, _ref.offsetHeight);
-          moveWindow(win.id, position.x, position.y);
-        }}
+      position={isMaximized ? { x: 0, y: 0 } : { x: win.x, y: win.y }}
+      size={
+        isMaximized ? { width: '100vw', height: '100vh' } : { width: win.width, height: win.height }
+      }
+      minWidth={win.minWidth ?? 0}
+      minHeight={win.minHeight ?? 0}
+      style={{
+        zIndex: win.zIndex,
+        visibility: isMinimized ? 'hidden' : 'visible',
+        pointerEvents: isMinimized ? 'none' : 'auto',
+      }}
+      dragHandleClassName={classes.titleBar}
+      disableDragging={isMaximized || isMinimized}
+      enableResizing={!isMaximized && !isMinimized}
+      onMouseDown={() => focusWindow(win.id)}
+      onDragStop={(_e, data) => moveWindow(win.id, data.x, data.y)}
+      onResizeStop={(_e, _dir, _ref, _delta, position) => {
+        resizeWindow(win.id, _ref.offsetWidth, _ref.offsetHeight);
+        moveWindow(win.id, position.x, position.y);
+      }}
+    >
+      <motion.div
+        className={classes.root}
+        data-testid={`window-${win.content}`}
+        style={{ background: windowColor }}
+        variants={animVariants}
+        initial="hidden"
+        animate={controls}
+        exit="exit"
+        layout
+        transition={maximizeTransition}
+        onContextMenu={handleContextMenu}
       >
-        <motion.div
-          className={classes.root}
-          data-testid={`window-${win.content}`}
-          style={{ background: windowColor }}
-          variants={animVariants}
-          initial="hidden"
-          animate={controls}
-          exit="exit"
-          layout
-          transition={maximizeTransition}
-          onContextMenu={handleContextMenu}
-        >
-          <div className={classes.titleBar}>
-            <AppIcon
-              fcIcon={win.fcIcon}
-              iconUrl={win.iconUrl}
-              fallback={win.icon}
-              size={14}
-              color={win.iconColor}
-            />
-            <Text size="sm" fw={500} truncate className={classes.title}>
-              {translatedTitle}
-            </Text>
-            <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
+        <div className={classes.titleBar}>
+          <AppIcon
+            fcIcon={win.fcIcon}
+            iconUrl={win.iconUrl}
+            fallback={win.icon}
+            size={14}
+            color={win.iconColor}
+          />
+          <Text size="sm" fw={500} truncate className={classes.title}>
+            {translatedTitle}
+          </Text>
+          <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
+            <ActionIcon
+              size="lg"
+              variant="subtle"
+              aria-label={t('window.ariaLabels.minimize')}
+              onClick={handleMinimize}
+            >
+              <VscIcon name="VscChromeMinimize" />
+            </ActionIcon>
+            {canMaximize && (
               <ActionIcon
                 size="lg"
                 variant="subtle"
-                aria-label={t('window.ariaLabels.minimize')}
-                onClick={handleMinimize}
+                aria-label={
+                  isMaximized ? t('window.ariaLabels.restore') : t('window.ariaLabels.maximize')
+                }
+                onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
               >
-                <VscIcon name="VscChromeMinimize" />
+                {isMaximized ? (
+                  <VscIcon name="VscChromeRestore" />
+                ) : (
+                  <VscIcon name="VscChromeMaximize" />
+                )}
               </ActionIcon>
-              {canMaximize && (
-                <ActionIcon
-                  size="lg"
-                  variant="subtle"
-                  aria-label={
-                    isMaximized ? t('window.ariaLabels.restore') : t('window.ariaLabels.maximize')
-                  }
-                  onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
-                >
-                  {isMaximized ? (
-                    <VscIcon name="VscChromeRestore" />
-                  ) : (
-                    <VscIcon name="VscChromeMaximize" />
-                  )}
-                </ActionIcon>
-              )}
-              <ActionIcon
-                size="lg"
-                variant="subtle"
-                color="red"
-                aria-label={t('window.ariaLabels.close')}
-                onClick={handleClose}
-              >
-                <VscIcon name="VscChromeClose" />
-              </ActionIcon>
-            </Group>
-          </div>
-          <AppReadyProvider>
-            <WindowContentArea
-              win={win}
-              isFocused={isFocused}
-              focusWindow={focusWindow}
-              isModalOpen={isModalOpenForThisWindow}
-              onModalCancel={handleModalCancel}
-              onModalDiscard={handleModalDiscard}
-              onModalSave={handleModalSave}
-            />
-          </AppReadyProvider>
-        </motion.div>
-      </Rnd>
+            )}
+            <ActionIcon
+              size="lg"
+              variant="subtle"
+              color="red"
+              aria-label={t('window.ariaLabels.close')}
+              onClick={handleClose}
+            >
+              <VscIcon name="VscChromeClose" />
+            </ActionIcon>
+          </Group>
+        </div>
+        <AppReadyProvider>
+          <WindowContentArea
+            win={win}
+            isFocused={isFocused}
+            focusWindow={focusWindow}
+            isModalOpen={isModalOpenForThisWindow}
+            onModalCancel={handleModalCancel}
+            onModalDiscard={handleModalDiscard}
+            onModalSave={handleModalSave}
+          />
+        </AppReadyProvider>
+      </motion.div>
+    </Rnd>
   );
 };
 

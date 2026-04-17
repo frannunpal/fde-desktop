@@ -22,6 +22,27 @@ interface UseFileOperationsReturn {
   handleReplaceConfirm: (replace: boolean) => Promise<boolean>;
 }
 
+async function copyFolderRecursive(
+  sourceFolder: FolderNode,
+  targetParentId: string | null,
+): Promise<void> {
+  const newFolder = await fileSystem.createFolder(
+    sourceFolder.name,
+    targetParentId,
+    sourceFolder.iconName,
+    sourceFolder.iconColor,
+  );
+  const children = fileSystem.getChildren(sourceFolder.id);
+
+  for (const child of children) {
+    if (child.type === 'folder') {
+      await copyFolderRecursive(child as FolderNode, newFolder.id);
+    } else {
+      await fileSystem.createFile(child.name, (child as FileNode).content || '', newFolder.id);
+    }
+  }
+}
+
 export function useFileOperations(): UseFileOperationsReturn {
   const fsNodes = useDesktopStore(state => state.fsNodes);
   const setFsNodes = useDesktopStore(state => state.setFsNodes);
@@ -41,27 +62,6 @@ export function useFileOperations(): UseFileOperationsReturn {
       return fsNodes.find(n => n.name === name && n.parentId === parentFolderId);
     },
     [fsNodes],
-  );
-
-  const copyFolderRecursive = useCallback(
-    async (sourceFolder: FolderNode, targetParentId: string | null): Promise<void> => {
-      const newFolder = await fileSystem.createFolder(
-        sourceFolder.name,
-        targetParentId,
-        sourceFolder.iconName,
-        sourceFolder.iconColor,
-      );
-      const children = fileSystem.getChildren(sourceFolder.id);
-
-      for (const child of children) {
-        if (child.type === 'folder') {
-          await copyFolderRecursive(child as FolderNode, newFolder.id);
-        } else {
-          await fileSystem.createFile(child.name, (child as FileNode).content || '', newFolder.id);
-        }
-      }
-    },
-    [],
   );
 
   const executeMoveOrCopy = useCallback(
@@ -134,7 +134,7 @@ export function useFileOperations(): UseFileOperationsReturn {
 
       return true;
     },
-    [findExistingNode, copyFolderRecursive, setFsNodes, syncIcons, addNotification],
+    [findExistingNode, setFsNodes, syncIcons, addNotification],
   );
 
   const moveNode = useCallback(

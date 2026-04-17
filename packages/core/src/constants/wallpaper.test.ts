@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_WALLPAPER_URL, DEFAULT_GRADIENT_CSS, NOISE_OPACITY_DEFAULT } from './wallpaper';
 import { buildGradientCSS } from '../utils/gradient';
-import {
-  findDefaultPreset,
-  SUNSET_CONFIG,
-} from '../components/Shared/GradientPicker/gradientPresets';
+import { findDefaultPreset } from '../components/Shared/GradientPicker/gradientPresets';
 
 describe('wallpaper constants', () => {
   describe('DEFAULT_WALLPAPER_URL', () => {

@@ -41,9 +41,7 @@ const UnsavedChangesModalComponent: FC<UnsavedChangesModalProps> = ({
           <Button variant="default" color="red" onClick={onDiscard}>
             {t('unsavedModal.dontSave')}
           </Button>
-          <Button onClick={onSave}>
-            {t('unsavedModal.save')}
-          </Button>
+          <Button onClick={onSave}>{t('unsavedModal.save')}</Button>
         </div>
       </div>
     </div>
