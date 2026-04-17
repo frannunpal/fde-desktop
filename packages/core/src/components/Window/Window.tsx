@@ -1,7 +1,7 @@
 import { createElement, type FC, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
-import { ActionIcon, Group, Modal, Text, Button } from '@mantine/core';
+import { ActionIcon, Group, Text } from '@mantine/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
@@ -28,6 +28,8 @@ import {
 } from './helperRegistry';
 import { AppReadyProvider } from './AppReadyContext';
 import { useAppReady } from './useAppReady';
+import WindowDropOverlay from './WindowDropOverlay';
+import UnsavedChangesModal from '../Shared/UnsavedChangesModal';
 import type { WindowProps } from '../../interfaces/IComponentProps';
 import type { WindowEntity } from '../../interfaces/WindowEntity';
 import classes from './Window.module.css';
@@ -36,9 +38,21 @@ interface WindowContentAreaProps {
   win: WindowEntity;
   isFocused: boolean;
   focusWindow: (id: string) => void;
+  isModalOpen: boolean;
+  onModalCancel: () => void;
+  onModalDiscard: () => void;
+  onModalSave: () => void;
 }
 
-const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWindow }) => {
+const WindowContentArea: FC<WindowContentAreaProps> = ({
+  win,
+  isFocused,
+  focusWindow,
+  isModalOpen,
+  onModalCancel,
+  onModalDiscard,
+  onModalSave,
+}) => {
   const { notifyReady, getContentData } = useAppReady();
 
   const isCustomApp = useCustomAppStore(state => win.content in state.registeredApps);
@@ -91,7 +105,14 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
             }}
           />
         )}
+        <WindowDropOverlay windowId={win.id} appId={win.content} />
         {content}
+        <UnsavedChangesModal
+          opened={isModalOpen}
+          onCancel={onModalCancel}
+          onDiscard={onModalDiscard}
+          onSave={onModalSave}
+        />
       </div>
     </>
   );
@@ -225,8 +246,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
   };
 
   return (
-    <>
-      <Rnd
+    <Rnd
         position={isMaximized ? { x: 0, y: 0 } : { x: win.x, y: win.y }}
         size={
           isMaximized
@@ -310,28 +330,18 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
             </Group>
           </div>
           <AppReadyProvider>
-            <WindowContentArea win={win} isFocused={isFocused} focusWindow={focusWindow} />
+            <WindowContentArea
+              win={win}
+              isFocused={isFocused}
+              focusWindow={focusWindow}
+              isModalOpen={isModalOpenForThisWindow}
+              onModalCancel={handleModalCancel}
+              onModalDiscard={handleModalDiscard}
+              onModalSave={handleModalSave}
+            />
           </AppReadyProvider>
         </motion.div>
       </Rnd>
-      <Modal
-        opened={isModalOpenForThisWindow}
-        onClose={handleModalCancel}
-        title={t('unsavedModal.title')}
-        centered
-        withinPortal
-      >
-        <Text size="sm" mb="lg">
-          {t('unsavedModal.message')}
-        </Text>
-        <Button variant="default" onClick={handleModalDiscard}>
-          {t('unsavedModal.dontSave')}
-        </Button>
-        <Button onClick={handleModalSave} ml="sm">
-          {t('unsavedModal.save')}
-        </Button>
-      </Modal>
-    </>
   );
 };
 

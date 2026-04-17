@@ -39,7 +39,7 @@ export type { AppFileHandler } from './getAppIdForMime';
 export { getMimeTypeFromExtension } from './getMimeTypeFromExtension';
 export { getFileExtension } from './getFileExtension';
 export { getFourRandomColors } from './getFourRandomColors';
-export { buildBreadcrumbs } from './buildBreadcrumbs';
+export { buildBreadcrumbs, buildPath } from './buildBreadcrumbs';
 export type { Breadcrumb } from './buildBreadcrumbs';
 export { isNewerVersion } from './isNewerVersion';
 export { clearBrowserData } from './clearBrowserData';

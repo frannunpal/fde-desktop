@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +13,9 @@ import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from '../FdeProvider/FdeContext';
 import { WindowButtonRegistryProvider } from '../../hooks/useWindowButtonRegistry';
+import { DragDropProvider, DragOverlayComponent } from '../../hooks/useDragDrop';
+import type { DragItemData, DropTarget } from '../../hooks/useDragDrop';
+import { useDropMenu } from '../../hooks/useDropMenu';
 import Desktop from '../Desktop/Desktop';
 import Taskbar from '../Taskbar/Taskbar';
 import Window from '../Window/Window';
@@ -31,6 +34,7 @@ import { useApplyFont } from '../../hooks/useApplyFont';
 import { useLanguageSync } from '../../hooks/useLanguageSync';
 import { useCustomAppLifecycle } from '../../hooks/useCustomAppHMR';
 import { getAppIdForMime } from '../../utils/getAppIdForMime';
+import { buildPath } from '../../utils/buildBreadcrumbs';
 import { migrateStorage } from '../../infrastructure/Migration/migrateStorage';
 import { prefetchApps } from '../../infrastructure/prefetchApps';
 import { initializeFdeApi, isFdeApiInitialized } from '../../infrastructure/adapters/FdeApiAdapter';
@@ -97,10 +101,14 @@ function FdeDesktopContent({
   const openContextMenu = useDesktopStore(state => state.openContextMenu);
   const filesCurrentFolderId = useDesktopStore(state => state.filesCurrentFolderId);
   const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
+  const setPendingFsDrop = useDesktopStore(state => state.setPendingFsDrop);
+  const updateWindowContentData = useDesktopStore(state => state.updateWindowContentData);
   const openApp = useOpenApp();
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
+  const { showDropMenu: showDesktopDropMenu, DropMenuElement: DesktopDropMenuElement } =
+    useDropMenu({ desktopMode: true });
 
   useSystemTheme();
   useAppUpdate();
@@ -202,24 +210,80 @@ function FdeDesktopContent({
   );
 
   const buildFilesPath = (): string => {
-    const crumbs: string[] = ['/home'];
-    let id: string | null = filesCurrentFolderId;
-    const trail: string[] = [];
-    while (id !== null) {
-      const node = fsNodes.find(n => n.id === id);
-      if (!node) break;
-      trail.unshift(node.name);
-      id = node.parentId;
-    }
-    return [...crumbs, ...trail].join('/');
+    return buildPath(filesCurrentFolderId, fsNodes);
   };
+
+  const handleGlobalDrop = useCallback(
+    (item: DragItemData, target: DropTarget, position: { x: number; y: number }) => {
+      // --- Drop sobre ventana ---
+      if (target.type === 'window' && target.metadata?.appId) {
+        if (!target.metadata.isCompatible) return;
+
+        const node = fsNodes.find(n => n.id === item.id);
+        if (!node) return;
+
+        const targetAppId = target.metadata.appId;
+
+        if (targetAppId === 'files') {
+          const meta = target.metadata.currentFolderId as string | null | undefined;
+          const targetFolderId = meta != null ? meta : 'root';
+          setPendingFsDrop({ nodeId: item.id, targetFolderId, position });
+          return;
+        }
+
+        if (node.type !== 'file') return;
+        const fileNode = node;
+
+        const result = getAppIdForMime(fileNode);
+        if (!result) return;
+
+        // Actualizar la ventana target en lugar de abrir una nueva
+        const windowId = target.id.replace('window-drop-', '');
+        const existingWindow = windows.find(w => w.id === windowId && w.isOpen);
+        if (existingWindow && result.appId === targetAppId) {
+          updateWindowContentData(existingWindow.id, result.contentData);
+        } else {
+          openApp(result.appId, { contentData: result.contentData });
+        }
+        return;
+      }
+
+      // --- Drop sobre carpeta del filesystem (p.ej. main de FilesApp) ---
+      if (target.type === 'filesystem-folder') {
+        setPendingFsDrop({ nodeId: item.id, targetFolderId: target.id, position });
+        return;
+      }
+
+      // --- Drop sobre el escritorio ---
+      if (target.type === 'desktop' && desktopFolderId) {
+        // Items del escritorio soltados en el Desktop no hacen nada (ya están aquí)
+        if (item.sourceType === 'desktop') return;
+
+        // Items de FilesApp u otros orígenes → mostrar menú mover/copiar al escritorio
+        showDesktopDropMenu({
+          nodeId: item.id,
+          targetFolderId: desktopFolderId,
+          position,
+        });
+      }
+    },
+    [
+      fsNodes,
+      windows,
+      setPendingFsDrop,
+      openApp,
+      desktopFolderId,
+      updateWindowContentData,
+      showDesktopDropMenu,
+    ],
+  );
 
   if (!isFsReady) {
     return null;
   }
 
   return (
-    <>
+    <DragDropProvider onDrop={handleGlobalDrop}>
       {shouldShowWarning && !userDismissed && (
         <PortraitWarning onDismiss={() => setUserDismissed(true)} />
       )}
@@ -249,7 +313,9 @@ function FdeDesktopContent({
         parentId={filesCurrentFolderId}
         currentPath={buildFilesPath()}
       />
-    </>
+      <DragOverlayComponent />
+      {DesktopDropMenuElement}
+    </DragDropProvider>
   );
 }
 

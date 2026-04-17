@@ -15,6 +15,7 @@
   "unsavedModal": {
     "title": "Unsaved Changes",
     "message": "You have unsaved changes. What would you like to do?",
+    "cancel": "Cancel",
     "dontSave": "Don't Save",
     "save": "Save"
   },
@@ -25,5 +26,18 @@
     "openFolder": "Open folder {{name}}",
     "selectFolder": "Select folder",
     "filename": "filename.md"
+  },
+  "dropOverlay": {
+    "dropHere": "Drop here",
+    "dropToOpen": "Drop to open",
+    "incompatibleFile": "This file type is not compatible with this application"
+  },
+  "dropMenu": {
+    "move": "Move here",
+    "copy": "Copy here",
+    "cancel": "Cancel",
+    "movePrompt": "Move \"{{name}}\"?",
+    "from": "From:",
+    "to": "To:"
   }
 }

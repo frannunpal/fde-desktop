@@ -1,5 +1,13 @@
-import { createContext, useMemo, useState, useCallback, type FC, type ReactNode } from 'react';
-import { DndContext, pointerWithin } from '@dnd-kit/core';
+import {
+  createContext,
+  useMemo,
+  useState,
+  useCallback,
+  useEffect,
+  type FC,
+  type ReactNode,
+} from 'react';
+import { DndContext, pointerWithin, useSensor, PointerSensor } from '@dnd-kit/core';
 import type { DragEndEvent, DragStartEvent, DragOverEvent } from '@dnd-kit/core';
 import type { DragItemData, DropTarget, DragDropContextValue } from './types';
 
@@ -7,13 +15,31 @@ export const DragDropStateContext = createContext<DragDropContextValue | null>(n
 
 export interface DragDropProviderProps {
   children: ReactNode;
-  onDrop: (item: DragItemData, target: DropTarget) => void;
+  onDrop: (item: DragItemData, target: DropTarget, position: { x: number; y: number }) => void;
   onCancel?: () => void;
 }
 
 export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, onCancel }) => {
   const [activeItem, setActiveItem] = useState<DragItemData | null>(null);
   const [overTarget, setOverTarget] = useState<DropTarget | null>(null);
+  const [dropPosition, setDropPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: {
+      distance: 8,
+    },
+  });
+
+  useEffect(() => {
+    if (!activeItem) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      setDropPosition({ x: e.clientX, y: e.clientY });
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, [activeItem]);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const item = event.active.data.current as DragItemData | undefined;
@@ -42,7 +68,7 @@ export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, 
         const target = over.data.current as DropTarget;
 
         if (target.accepts.includes(item.type)) {
-          onDrop(item, target);
+          onDrop(item, target, dropPosition);
         }
       } else if (!over && onCancel) {
         onCancel();
@@ -51,7 +77,7 @@ export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, 
       setActiveItem(null);
       setOverTarget(null);
     },
-    [onDrop, onCancel],
+    [onDrop, onCancel, dropPosition],
   );
 
   const value = useMemo(() => ({ activeItem, overTarget }), [activeItem, overTarget]);
@@ -59,6 +85,7 @@ export const DragDropProvider: FC<DragDropProviderProps> = ({ children, onDrop, 
   return (
     <DragDropStateContext.Provider value={value}>
       <DndContext
+        sensors={[pointerSensor]}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
