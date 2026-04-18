@@ -136,14 +136,9 @@ describe('DropFileMenu', () => {
     expect(mockCopyNode).not.toHaveBeenCalled();
   });
 
-  it('calls showReplaceConfirm when Move is clicked and a same-name node exists at target', async () => {
-    // Arrange
-    const conflictNode = makeFileNode({
-      id: 'conflict',
-      name: 'photo.jpg',
-      parentId: 'folder-dst',
-    });
-    mockFindExistingNode.mockReturnValue(conflictNode);
+  it('calls moveNode and does not close when conflict exists (moveNode returns false)', async () => {
+    // Arrange — moveNode returns false because it detected a conflict internally
+    mockMoveNode.mockResolvedValue(false);
 
     // Act
     renderMenu();
@@ -151,19 +146,14 @@ describe('DropFileMenu', () => {
 
     // Assert
     await waitFor(() => {
-      expect(mockShowReplaceConfirm).toHaveBeenCalledWith(conflictNode, 'move', 'folder-dst');
-      expect(mockMoveNode).not.toHaveBeenCalled();
+      expect(mockMoveNode).toHaveBeenCalledWith('file-1', 'folder-dst');
+      expect(defaultProps.onClose).not.toHaveBeenCalled();
     });
   });
 
-  it('calls showReplaceConfirm when Copy is clicked and a same-name node exists at target', async () => {
-    // Arrange
-    const conflictNode = makeFileNode({
-      id: 'conflict',
-      name: 'photo.jpg',
-      parentId: 'folder-dst',
-    });
-    mockFindExistingNode.mockReturnValue(conflictNode);
+  it('calls copyNode and does not close when conflict exists (copyNode returns false)', async () => {
+    // Arrange — copyNode returns false because it detected a conflict internally
+    mockCopyNode.mockResolvedValue(false);
 
     // Act
     renderMenu();
@@ -171,8 +161,8 @@ describe('DropFileMenu', () => {
 
     // Assert
     await waitFor(() => {
-      expect(mockShowReplaceConfirm).toHaveBeenCalledWith(conflictNode, 'copy', 'folder-dst');
-      expect(mockCopyNode).not.toHaveBeenCalled();
+      expect(mockCopyNode).toHaveBeenCalledWith('file-1', 'folder-dst');
+      expect(defaultProps.onClose).not.toHaveBeenCalled();
     });
   });
 

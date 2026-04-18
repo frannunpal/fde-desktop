@@ -14,9 +14,9 @@ import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from '../FdeProvider/FdeContext';
 import { WindowButtonRegistryProvider } from '../../hooks/useWindowButtonRegistry';
 import { DragDropProvider, DragOverlayComponent } from '../../hooks/useDragDrop';
-import type { DragItemData, DropTarget } from '../../hooks/useDragDrop';
 import { useDropMenu } from '../../hooks/useDropMenu';
 import { usePendingFsDropConsumer } from '../../hooks/usePendingFsDropConsumer';
+import { useGlobalDropHandler } from '../../hooks/useGlobalDropHandler';
 import Desktop from '../Desktop/Desktop';
 import Taskbar from '../Taskbar/Taskbar';
 import Window from '../Window/Window';
@@ -102,8 +102,6 @@ function FdeDesktopContent({
   const openContextMenu = useDesktopStore(state => state.openContextMenu);
   const filesCurrentFolderId = useDesktopStore(state => state.filesCurrentFolderId);
   const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
-  const setPendingFsDrop = useDesktopStore(state => state.setPendingFsDrop);
-  const closeWindow = useDesktopStore(state => state.closeWindow);
   const openApp = useOpenApp();
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
@@ -216,76 +214,7 @@ function FdeDesktopContent({
     return buildPath(filesCurrentFolderId, fsNodes);
   };
 
-  const handleGlobalDrop = useCallback(
-    (item: DragItemData, target: DropTarget, position: { x: number; y: number }) => {
-      // --- Drop sobre ventana ---
-      if (target.type === 'window' && target.metadata?.appId) {
-        if (!target.metadata.isCompatible) return;
-
-        const node = fsNodes.find(n => n.id === item.id);
-        if (!node) return;
-
-        const targetAppId = target.metadata.appId;
-
-        if (targetAppId === 'files') {
-          const meta = target.metadata.currentFolderId as string | null | undefined;
-          const targetFolderId = meta != null ? meta : 'root';
-          setPendingFsDrop({ nodeId: item.id, targetFolderId, position });
-          return;
-        }
-
-        if (node.type !== 'file') return;
-        const fileNode = node;
-
-        const result = getAppIdForMime(fileNode);
-        if (!result) return;
-
-        // Close the target window and reopen it with new contentData at the same position/size.
-        // Apps initialise from contentData on mount, so a remount is the reliable way to update them.
-        const windowId = target.id.replace('window-drop-', '');
-        const existingWindow = windows.find(w => w.id === windowId && w.isOpen);
-        if (existingWindow && result.appId === targetAppId) {
-          closeWindow(existingWindow.id);
-          openApp(result.appId, {
-            contentData: result.contentData,
-            position: { x: existingWindow.x, y: existingWindow.y },
-            size: { width: existingWindow.width, height: existingWindow.height },
-          });
-        } else {
-          openApp(result.appId, { contentData: result.contentData });
-        }
-        return;
-      }
-
-      // --- Drop sobre carpeta del filesystem (p.ej. main de FilesApp) ---
-      if (target.type === 'filesystem-folder') {
-        setPendingFsDrop({ nodeId: item.id, targetFolderId: target.id, position });
-        return;
-      }
-
-      // --- Drop sobre el escritorio ---
-      if (target.type === 'desktop' && desktopFolderId) {
-        // Items del escritorio soltados en el Desktop no hacen nada (ya están aquí)
-        if (item.sourceType === 'desktop') return;
-
-        // Items de FilesApp u otros orígenes → mostrar menú mover/copiar al escritorio
-        showDesktopDropMenu({
-          nodeId: item.id,
-          targetFolderId: desktopFolderId,
-          position,
-        });
-      }
-    },
-    [
-      fsNodes,
-      windows,
-      setPendingFsDrop,
-      closeWindow,
-      openApp,
-      desktopFolderId,
-      showDesktopDropMenu,
-    ],
-  );
+  const handleGlobalDrop = useGlobalDropHandler({ showDesktopDropMenu });
 
   if (!isFsReady) {
     return null;

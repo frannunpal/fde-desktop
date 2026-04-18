@@ -381,7 +381,11 @@ describe('FilesApp', () => {
     mockStore.fsNodes = mockFsNodes;
     // Inject both pendingFsDrop and a spy — the existing vi.mock intercepts all calls
     Object.assign(mockStore, {
-      pendingFsDrop: { nodeId: 'file-cv', targetFolderId: 'folder-documents', position: { x: 100, y: 200 } },
+      pendingFsDrop: {
+        nodeId: 'file-cv',
+        targetFolderId: 'folder-documents',
+        position: { x: 100, y: 200 },
+      },
       setPendingFsDrop,
     });
 

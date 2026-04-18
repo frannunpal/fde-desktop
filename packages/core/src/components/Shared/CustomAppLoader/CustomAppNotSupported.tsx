@@ -12,9 +12,7 @@ export const CustomAppNotSupported: FC<CustomAppNotSupportedProps> = ({ appId })
   return (
     <Center style={{ width: '100%', height: '100%' }}>
       <Stack align="center" gap="lg" p="xl" maw={400}>
-        <Text size="3rem">
-          {Icon}
-        </Text>
+        <Text size="3rem">{Icon}</Text>
         <Text size="lg" fw={700} ta="center">
           Custom Apps Not Available
         </Text>

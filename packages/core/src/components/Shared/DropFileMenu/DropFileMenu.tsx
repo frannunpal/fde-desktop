@@ -27,15 +27,8 @@ const DropFileMenu: FC<DropFileMenuProps> = ({
 }) => {
   const { t } = useTranslation(['contextMenu', 'window']);
 
-  const {
-    moveNode,
-    copyNode,
-    findExistingNode,
-    replaceConfirm,
-    showReplaceConfirm,
-    hideReplaceConfirm,
-    handleReplaceConfirm,
-  } = useFileOperations();
+  const { moveNode, copyNode, replaceConfirm, hideReplaceConfirm, handleReplaceConfirm } =
+    useFileOperations();
 
   useEffect(() => {
     if (!opened) {
@@ -43,29 +36,10 @@ const DropFileMenu: FC<DropFileMenuProps> = ({
     }
   }, [opened, hideReplaceConfirm]);
 
-  const handleMove = async () => {
-    if (!sourceNode || targetFolderId === undefined) return;
-
-    const existingNode = findExistingNode(sourceNode.name, targetFolderId);
-    if (existingNode) {
-      showReplaceConfirm(existingNode, 'move', targetFolderId);
-      return;
-    }
-
-    const success = await moveNode(sourceNode.id, targetFolderId);
-    if (success) onClose();
-  };
-
-  const handleCopy = async () => {
-    if (!sourceNode || targetFolderId === undefined) return;
-
-    const existingNode = findExistingNode(sourceNode.name, targetFolderId);
-    if (existingNode) {
-      showReplaceConfirm(existingNode, 'copy', targetFolderId);
-      return;
-    }
-
-    const success = await copyNode(sourceNode.id, targetFolderId);
+  const handleAction = async (action: 'move' | 'copy') => {
+    if (!sourceNode) return;
+    const fn = action === 'move' ? moveNode : copyNode;
+    const success = await fn(sourceNode.id, targetFolderId);
     if (success) onClose();
   };
 
@@ -99,14 +73,14 @@ const DropFileMenu: FC<DropFileMenuProps> = ({
           </Text>
           <Menu.Item
             leftSection={<VscIcon name="VscFiles" size={14} />}
-            onClick={handleMove}
+            onClick={() => handleAction('move')}
             data-testid="drop-file-menu-move"
           >
             {t('window:dropMenu.move')}
           </Menu.Item>
           <Menu.Item
             leftSection={<VscIcon name="VscClippy" size={14} />}
-            onClick={handleCopy}
+            onClick={() => handleAction('copy')}
             data-testid="drop-file-menu-copy"
           >
             {t('window:dropMenu.copy')}

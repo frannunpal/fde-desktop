@@ -69,10 +69,24 @@ function buildHandleGlobalDrop(opts: {
   desktopFolderId: string | null;
   closeWindow: (id: string) => void;
   openApp: (id: string, opts?: OpenHookOptions) => void;
-  setPendingFsDrop: (drop: { nodeId: string; targetFolderId: string; position: { x: number; y: number } } | null) => void;
-  showDesktopDropMenu: (params: { nodeId: string; targetFolderId: string; position: { x: number; y: number } }) => void;
+  setPendingFsDrop: (
+    drop: { nodeId: string; targetFolderId: string; position: { x: number; y: number } } | null,
+  ) => void;
+  showDesktopDropMenu: (params: {
+    nodeId: string;
+    targetFolderId: string;
+    position: { x: number; y: number };
+  }) => void;
 }) {
-  const { fsNodes, windows, desktopFolderId, closeWindow, openApp, setPendingFsDrop, showDesktopDropMenu } = opts;
+  const {
+    fsNodes,
+    windows,
+    desktopFolderId,
+    closeWindow,
+    openApp,
+    setPendingFsDrop,
+    showDesktopDropMenu,
+  } = opts;
 
   return function handleGlobalDrop(
     item: DragItemData,
@@ -89,7 +103,11 @@ function buildHandleGlobalDrop(opts: {
 
       if (targetAppId === 'files') {
         const meta = target.metadata.currentFolderId as string | null | undefined;
-        setPendingFsDrop({ nodeId: item.id, targetFolderId: meta != null ? meta : 'root', position });
+        setPendingFsDrop({
+          nodeId: item.id,
+          targetFolderId: meta != null ? meta : 'root',
+          position,
+        });
         return;
       }
 
@@ -180,8 +198,22 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
     // Arrange
     const closeWindow = vi.fn();
     const openApp = vi.fn();
-    const existingWindow: FakeWindow = { id: 'win-1', content: 'image-viewer', isOpen: true, x: 200, y: 150, width: 600, height: 400 };
-    const imageNode: FakeFileNode = { id: 'file-img', type: 'file', mimeType: 'image/png', url: 'Desktop/photo.png', name: 'photo.png' };
+    const existingWindow: FakeWindow = {
+      id: 'win-1',
+      content: 'image-viewer',
+      isOpen: true,
+      x: 200,
+      y: 150,
+      width: 600,
+      height: 400,
+    };
+    const imageNode: FakeFileNode = {
+      id: 'file-img',
+      type: 'file',
+      mimeType: 'image/png',
+      url: 'Desktop/photo.png',
+      name: 'photo.png',
+    };
 
     const handler = buildHandleGlobalDrop({
       fsNodes: [imageNode],
@@ -211,7 +243,12 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
     // Arrange
     const closeWindow = vi.fn();
     const openApp = vi.fn();
-    const imageNode: FakeFileNode = { id: 'file-img', type: 'file', mimeType: 'image/png', url: 'Desktop/photo.png' };
+    const imageNode: FakeFileNode = {
+      id: 'file-img',
+      type: 'file',
+      mimeType: 'image/png',
+      url: 'Desktop/photo.png',
+    };
 
     const handler = buildHandleGlobalDrop({
       fsNodes: [imageNode],
@@ -228,18 +265,27 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
 
     // Assert
     expect(closeWindow).not.toHaveBeenCalled();
-    expect(openApp).toHaveBeenCalledWith('image-viewer', { contentData: { src: 'Desktop/photo.png' } });
+    expect(openApp).toHaveBeenCalledWith('image-viewer', {
+      contentData: { src: 'Desktop/photo.png' },
+    });
   });
 
   it('does nothing when target is not compatible', () => {
     // Arrange
     const closeWindow = vi.fn();
     const openApp = vi.fn();
-    const imageNode: FakeFileNode = { id: 'file-img', type: 'file', mimeType: 'image/png', url: 'Desktop/photo.png' };
+    const imageNode: FakeFileNode = {
+      id: 'file-img',
+      type: 'file',
+      mimeType: 'image/png',
+      url: 'Desktop/photo.png',
+    };
 
     const handler = buildHandleGlobalDrop({
       fsNodes: [imageNode],
-      windows: [{ id: 'win-1', content: 'image-viewer', isOpen: true, x: 0, y: 0, width: 400, height: 300 }],
+      windows: [
+        { id: 'win-1', content: 'image-viewer', isOpen: true, x: 0, y: 0, width: 400, height: 300 },
+      ],
       desktopFolderId: 'desktop-folder',
       closeWindow,
       openApp,
@@ -248,7 +294,10 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
     });
 
     // Act
-    handler(makeItem(), makeTarget({ metadata: { appId: 'image-viewer', isCompatible: false } }), { x: 100, y: 100 });
+    handler(makeItem(), makeTarget({ metadata: { appId: 'image-viewer', isCompatible: false } }), {
+      x: 100,
+      y: 100,
+    });
 
     // Assert
     expect(closeWindow).not.toHaveBeenCalled();
@@ -259,11 +308,19 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
     // pdf dropped on image-viewer — result.appId='pdf' ≠ targetAppId='image-viewer'
     const closeWindow = vi.fn();
     const openApp = vi.fn();
-    const pdfNode: FakeFileNode = { id: 'file-pdf', type: 'file', mimeType: 'application/pdf', url: 'Desktop/doc.pdf', name: 'doc.pdf' };
+    const pdfNode: FakeFileNode = {
+      id: 'file-pdf',
+      type: 'file',
+      mimeType: 'application/pdf',
+      url: 'Desktop/doc.pdf',
+      name: 'doc.pdf',
+    };
 
     const handler = buildHandleGlobalDrop({
       fsNodes: [pdfNode],
-      windows: [{ id: 'win-1', content: 'image-viewer', isOpen: true, x: 0, y: 0, width: 400, height: 300 }],
+      windows: [
+        { id: 'win-1', content: 'image-viewer', isOpen: true, x: 0, y: 0, width: 400, height: 300 },
+      ],
       desktopFolderId: 'desktop-folder',
       closeWindow,
       openApp,
@@ -272,11 +329,18 @@ describe('handleGlobalDrop — window drop (bug 2)', () => {
     });
 
     // Act
-    handler({ id: 'file-pdf', type: 'file', sourceId: 'desktop', sourceType: 'desktop', name: 'doc.pdf' }, makeTarget(), { x: 100, y: 100 });
+    handler(
+      { id: 'file-pdf', type: 'file', sourceId: 'desktop', sourceType: 'desktop', name: 'doc.pdf' },
+      makeTarget(),
+      { x: 100, y: 100 },
+    );
 
     // Assert
     expect(closeWindow).not.toHaveBeenCalled();
-    expect(openApp).toHaveBeenCalledWith('pdf', expect.objectContaining({ contentData: { src: 'Desktop/doc.pdf' } }));
+    expect(openApp).toHaveBeenCalledWith(
+      'pdf',
+      expect.objectContaining({ contentData: { src: 'Desktop/doc.pdf' } }),
+    );
   });
 });
 
@@ -295,8 +359,19 @@ describe('handleGlobalDrop — filesystem-folder drop (bug 1)', () => {
       showDesktopDropMenu: vi.fn(),
     });
 
-    const item: DragItemData = { id: 'file-1', type: 'file', sourceId: 'desktop', sourceType: 'desktop', name: 'file.txt' };
-    const target: DropTarget = { id: 'folder-docs', type: 'filesystem-folder', name: 'Documents', accepts: ['file'] };
+    const item: DragItemData = {
+      id: 'file-1',
+      type: 'file',
+      sourceId: 'desktop',
+      sourceType: 'desktop',
+      name: 'file.txt',
+    };
+    const target: DropTarget = {
+      id: 'folder-docs',
+      type: 'filesystem-folder',
+      name: 'Documents',
+      accepts: ['file'],
+    };
 
     // Act
     handler(item, target, { x: 570, y: 485 });
@@ -323,8 +398,19 @@ describe('handleGlobalDrop — filesystem-folder drop (bug 1)', () => {
       showDesktopDropMenu,
     });
 
-    const item: DragItemData = { id: 'file-1', type: 'file', sourceId: 'files-app', sourceType: 'filesystem-folder', name: 'file.txt' };
-    const target: DropTarget = { id: 'desktop-folder', type: 'desktop', name: 'Desktop', accepts: ['file'] };
+    const item: DragItemData = {
+      id: 'file-1',
+      type: 'file',
+      sourceId: 'files-app',
+      sourceType: 'filesystem-folder',
+      name: 'file.txt',
+    };
+    const target: DropTarget = {
+      id: 'desktop-folder',
+      type: 'desktop',
+      name: 'Desktop',
+      accepts: ['file'],
+    };
 
     // Act
     handler(item, target, { x: 800, y: 300 });
@@ -351,8 +437,19 @@ describe('handleGlobalDrop — filesystem-folder drop (bug 1)', () => {
       showDesktopDropMenu,
     });
 
-    const item: DragItemData = { id: 'file-1', type: 'file', sourceId: 'desktop', sourceType: 'desktop', name: 'file.txt' };
-    const target: DropTarget = { id: 'desktop-folder', type: 'desktop', name: 'Desktop', accepts: ['file'] };
+    const item: DragItemData = {
+      id: 'file-1',
+      type: 'file',
+      sourceId: 'desktop',
+      sourceType: 'desktop',
+      name: 'file.txt',
+    };
+    const target: DropTarget = {
+      id: 'desktop-folder',
+      type: 'desktop',
+      name: 'Desktop',
+      accepts: ['file'],
+    };
 
     // Act
     handler(item, target, { x: 100, y: 100 });

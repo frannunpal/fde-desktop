@@ -18,6 +18,7 @@ import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '../constant
 import { getAppIdForMime } from '../utils/getAppIdForMime';
 import { useCustomAppStore } from './customAppStore';
 import { resolveUrl } from '../utils/getBaseUrl';
+import { resolveFileContent } from '../utils/resolveFileContent';
 
 type FsManifestWithSha = {
   folders: string[];
@@ -707,7 +708,8 @@ export const useDesktopStore = create<DesktopState>()(
         const f = node as FileNode;
         const ext = f.name.lastIndexOf('.') > 0 ? f.name.slice(f.name.lastIndexOf('.')) : '';
         const base = f.name.slice(0, f.name.length - ext.length);
-        await fileSystem.createFile(`${base} (copia)${ext}`, f.content, newParentId, f.url);
+        const content = await resolveFileContent(f, fileSystem);
+        await fileSystem.createFile(`${base} (copia)${ext}`, content, newParentId, f.url);
         set({ fsNodes: fileSystem.getAllNodes() });
       },
     }),

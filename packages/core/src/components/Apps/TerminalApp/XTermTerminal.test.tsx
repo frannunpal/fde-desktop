@@ -5,8 +5,8 @@ import { render, screen, act } from '@testing-library/react';
 
 // ── Hoisted mocks (set up before module imports) ────────────────────
 
-const { mockTerminalInstance, mockFitAddonInstance, mockClipboardAddonInstance } =
-  vi.hoisted(() => {
+const { mockTerminalInstance, mockFitAddonInstance, mockClipboardAddonInstance } = vi.hoisted(
+  () => {
     const mockTerminalInstance = {
       open: vi.fn(),
       loadAddon: vi.fn(),
@@ -27,7 +27,8 @@ const { mockTerminalInstance, mockFitAddonInstance, mockClipboardAddonInstance }
     const mockClipboardAddonInstance = { dispose: vi.fn() };
 
     return { mockTerminalInstance, mockFitAddonInstance, mockClipboardAddonInstance };
-  });
+  },
+);
 
 // Mock classes — constructor returns the mock instance
 vi.mock('@xterm/xterm', () => ({
@@ -209,12 +210,8 @@ describe('XTermTerminal', () => {
       });
 
       // Assert
-      expect(ws.send).toHaveBeenCalledWith(
-        expect.stringContaining('"type":"start"'),
-      );
-      expect(ws.send).toHaveBeenCalledWith(
-        expect.stringContaining('/bin/bash'),
-      );
+      expect(ws.send).toHaveBeenCalledWith(expect.stringContaining('"type":"start"'));
+      expect(ws.send).toHaveBeenCalledWith(expect.stringContaining('/bin/bash'));
     });
 
     it('transitions to "connected" when PTY starts', async () => {
@@ -305,9 +302,7 @@ describe('XTermTerminal', () => {
       // after React unmounts and remounts the component in development.
 
       // Arrange - first mount
-      const { unmount } = render(
-        <XTermTerminal shell="/bin/zsh" scrollback={1000} />,
-      );
+      const { unmount } = render(<XTermTerminal shell="/bin/zsh" scrollback={1000} />);
       expect(mockTerminalInstance.open).toHaveBeenCalled();
 
       // Act - simulate StrictMode: unmount then fresh mount
@@ -393,11 +388,7 @@ describe('XTermTerminal', () => {
 
       // Act
       render(
-        <XTermTerminal
-          shell="/bin/zsh"
-          scrollback={1000}
-          onTerminalReady={onTerminalReady}
-        />,
+        <XTermTerminal shell="/bin/zsh" scrollback={1000} onTerminalReady={onTerminalReady} />,
       );
 
       // Assert
@@ -415,11 +406,7 @@ describe('XTermTerminal', () => {
       // Arrange
       const onTerminalReady = vi.fn();
       render(
-        <XTermTerminal
-          shell="/bin/zsh"
-          scrollback={1000}
-          onTerminalReady={onTerminalReady}
-        />,
+        <XTermTerminal shell="/bin/zsh" scrollback={1000} onTerminalReady={onTerminalReady} />,
       );
       const actions = onTerminalReady.mock.calls[0][0];
 
@@ -434,11 +421,7 @@ describe('XTermTerminal', () => {
       // Arrange
       const onTerminalReady = vi.fn();
       render(
-        <XTermTerminal
-          shell="/bin/zsh"
-          scrollback={1000}
-          onTerminalReady={onTerminalReady}
-        />,
+        <XTermTerminal shell="/bin/zsh" scrollback={1000} onTerminalReady={onTerminalReady} />,
       );
       const actions = onTerminalReady.mock.calls[0][0];
 
@@ -453,11 +436,7 @@ describe('XTermTerminal', () => {
       // Arrange
       const onTerminalReady = vi.fn();
       render(
-        <XTermTerminal
-          shell="/bin/zsh"
-          scrollback={1000}
-          onTerminalReady={onTerminalReady}
-        />,
+        <XTermTerminal shell="/bin/zsh" scrollback={1000} onTerminalReady={onTerminalReady} />,
       );
       const actions = onTerminalReady.mock.calls[0][0];
 
