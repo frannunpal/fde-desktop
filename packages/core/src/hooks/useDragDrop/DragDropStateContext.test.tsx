@@ -58,18 +58,31 @@ describe('DragDropProvider', () => {
       render(<TestComponent />);
 
       const captureListeners: boolean[] = [];
-      const addSpy = vi.spyOn(window, 'addEventListener').mockImplementation((type, _handler, options) => {
-        if (type === 'pointerup') {
-          const isCapture =
-            options === true || (typeof options === 'object' && (options as AddEventListenerOptions).capture === true);
-          captureListeners.push(isCapture);
-        }
-      });
+      const addSpy = vi
+        .spyOn(window, 'addEventListener')
+        .mockImplementation((type, _handler, options) => {
+          if (type === 'pointerup') {
+            const isCapture =
+              options === true ||
+              (typeof options === 'object' &&
+                (options as AddEventListenerOptions).capture === true);
+            captureListeners.push(isCapture);
+          }
+        });
 
       // Simulate drag activation via pointer events
       act(() => {
-        window.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, clientY: 0, bubbles: true, pointerId: 1 }));
-        window.dispatchEvent(new PointerEvent('pointermove', { clientX: 20, clientY: 20, bubbles: true, pointerId: 1 }));
+        window.dispatchEvent(
+          new PointerEvent('pointerdown', { clientX: 0, clientY: 0, bubbles: true, pointerId: 1 }),
+        );
+        window.dispatchEvent(
+          new PointerEvent('pointermove', {
+            clientX: 20,
+            clientY: 20,
+            bubbles: true,
+            pointerId: 1,
+          }),
+        );
       });
 
       // The spy captures any new addEventListener calls after the drag starts
@@ -89,7 +102,9 @@ describe('DragDropProvider', () => {
 
       vi.spyOn(window, 'addEventListener').mockImplementation((type, handler, options) => {
         if (type === 'pointerup') {
-          const isCapture = options === true || (typeof options === 'object' && (options as AddEventListenerOptions).capture === true);
+          const isCapture =
+            options === true ||
+            (typeof options === 'object' && (options as AddEventListenerOptions).capture === true);
           added.push(isCapture);
         }
         origAdd(type, handler as EventListener, options);
@@ -97,7 +112,9 @@ describe('DragDropProvider', () => {
 
       vi.spyOn(window, 'removeEventListener').mockImplementation((type, handler, options) => {
         if (type === 'pointerup') {
-          const isCapture = options === true || (typeof options === 'object' && (options as AddEventListenerOptions).capture === true);
+          const isCapture =
+            options === true ||
+            (typeof options === 'object' && (options as AddEventListenerOptions).capture === true);
           removed.push(isCapture);
         }
         origRemove(type, handler as EventListener, options);
@@ -124,11 +141,15 @@ describe('DragDropProvider', () => {
       window.addEventListener('pointerup', bubbleHandler);
 
       // Register a capture-phase listener
-      const captureHandler = () => { captureOrder.push('capture'); };
+      const captureHandler = () => {
+        captureOrder.push('capture');
+      };
       window.addEventListener('pointerup', captureHandler, { capture: true });
 
       act(() => {
-        window.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 200, bubbles: true }));
+        window.dispatchEvent(
+          new PointerEvent('pointerup', { clientX: 100, clientY: 200, bubbles: true }),
+        );
       });
 
       // Capture fires before bubble
@@ -146,7 +167,9 @@ describe('DragDropProvider', () => {
 
       // Act — fire pointerup with no active drag
       act(() => {
-        window.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 200, bubbles: true }));
+        window.dispatchEvent(
+          new PointerEvent('pointerup', { clientX: 100, clientY: 200, bubbles: true }),
+        );
       });
 
       // Assert — no drop triggered (no active item, no over target)
@@ -164,7 +187,9 @@ describe('DragDropProvider', () => {
 
       act(() => {
         // Fire a pointermove — this should NOT trigger onDrop
-        window.dispatchEvent(new PointerEvent('pointermove', { clientX: 570, clientY: 485, bubbles: true }));
+        window.dispatchEvent(
+          new PointerEvent('pointermove', { clientX: 570, clientY: 485, bubbles: true }),
+        );
       });
 
       expect(onDrop).not.toHaveBeenCalled();

@@ -105,13 +105,19 @@ test.describe('Drag Drop E2E', () => {
 
     // Record the exact drop position
     const targetBox = await filesContent.boundingBox();
-    if (!targetBox) { test.skip(); return; }
+    if (!targetBox) {
+      test.skip();
+      return;
+    }
 
     const dropX = targetBox.x + targetBox.width / 2;
     const dropY = targetBox.y + targetBox.height / 2;
 
     const sourceBox = await desktopFileIcon.boundingBox();
-    if (!sourceBox) { test.skip(); return; }
+    if (!sourceBox) {
+      test.skip();
+      return;
+    }
 
     await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
     await page.mouse.down();
@@ -310,7 +316,10 @@ test.describe('Drag Drop E2E', () => {
 
     // Record the window position before drop
     const windowBoxBefore = await imageViewerWindow.boundingBox();
-    if (!windowBoxBefore) { test.skip(); return; }
+    if (!windowBoxBefore) {
+      test.skip();
+      return;
+    }
 
     // Arrange — there must be another image file (wallpaper.jpg) to drag
     const wallpaperIcon = page
@@ -324,11 +333,16 @@ test.describe('Drag Drop E2E', () => {
     // Act — drag wallpaper.jpg onto the open image-viewer window
     const iconBox = await wallpaperIcon.boundingBox();
     const windowBox = await imageViewerWindow.boundingBox();
-    if (!iconBox || !windowBox) { test.skip(); return; }
+    if (!iconBox || !windowBox) {
+      test.skip();
+      return;
+    }
 
     await page.mouse.move(iconBox.x + iconBox.width / 2, iconBox.y + iconBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(windowBox.x + windowBox.width / 2, windowBox.y + windowBox.height / 2, { steps: 20 });
+    await page.mouse.move(windowBox.x + windowBox.width / 2, windowBox.y + windowBox.height / 2, {
+      steps: 20,
+    });
     await page.waitForTimeout(500);
     await page.mouse.up();
     await page.waitForTimeout(800);
@@ -373,7 +387,10 @@ test.describe('Drag Drop E2E', () => {
     }
 
     const titleBox = await titleBar.boundingBox();
-    if (!titleBox) { test.skip(); return; }
+    if (!titleBox) {
+      test.skip();
+      return;
+    }
 
     await page.mouse.move(titleBox.x + titleBox.width / 2, titleBox.y + titleBox.height / 2);
     await page.mouse.down();

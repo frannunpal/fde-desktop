@@ -71,5 +71,24 @@ export default defineConfig([
       '@typescript-eslint/no-explicit-any': 'off',
     },
   },
+  {
+    files: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      '**/*.spec.ts',
+      '**/*.spec.tsx',
+      '**/*.stories.ts',
+      '**/*.stories.tsx',
+      '**/test/**/*.ts',
+      '**/test/**/*.tsx',
+      '**/*.config.ts',
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: false,
+        projectService: false,
+      },
+    },
+  },
   ...storybook.configs['flat/recommended'],
 ]);

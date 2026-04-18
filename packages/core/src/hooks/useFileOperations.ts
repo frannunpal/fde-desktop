@@ -4,6 +4,7 @@ import { fileSystem } from '../stores/desktopStore';
 import type { FSNode } from '../types/FileSystemTypes';
 import type { FolderNode } from '../interfaces/FolderNode';
 import type { FileNode } from '../interfaces/FileNode';
+import { resolveFileContent } from '../utils/resolveFileContent';
 
 interface UseFileOperationsReturn {
   moveNode: (nodeId: string, targetFolderId: string | null) => Promise<boolean>;
@@ -22,22 +23,6 @@ interface UseFileOperationsReturn {
   handleReplaceConfirm: (replace: boolean) => Promise<boolean>;
 }
 
-async function resolveFileContent(node: FileNode): Promise<string> {
-  if (node.content) return node.content;
-  if (node.url) {
-    const urlParams = new URLSearchParams(node.url.split('?')[1] ?? '');
-    const path = urlParams.get('path');
-    if (path) {
-      try {
-        return await fileSystem.readFile(path);
-      } catch {
-        return '';
-      }
-    }
-  }
-  return '';
-}
-
 async function copyFolderRecursive(
   sourceFolder: FolderNode,
   targetParentId: string | null,
@@ -54,7 +39,7 @@ async function copyFolderRecursive(
     if (child.type === 'folder') {
       await copyFolderRecursive(child as FolderNode, newFolder.id);
     } else {
-      const content = await resolveFileContent(child as FileNode);
+      const content = await resolveFileContent(child as FileNode, fileSystem);
       await fileSystem.createFile(child.name, content, newFolder.id);
     }
   }
@@ -128,12 +113,8 @@ export function useFileOperations(): UseFileOperationsReturn {
           }
           if (!existingFile || replaceExisting) {
             try {
-              const content = await resolveFileContent(node as FileNode);
-              await fileSystem.createFile(
-                node.name,
-                content,
-                targetFolderId,
-              );
+              const content = await resolveFileContent(node as FileNode, fileSystem);
+              await fileSystem.createFile(node.name, content, targetFolderId);
               setFsNodes(fileSystem.getAllNodes());
               syncIcons();
               return true;

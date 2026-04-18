@@ -187,11 +187,16 @@ test.describe('Drag Drop Visual', () => {
 
     const sourceBox = await desktopFileIcon.boundingBox();
     const targetBox = await filesContent.boundingBox();
-    if (!sourceBox || !targetBox) { test.skip(); return; }
+    if (!sourceBox || !targetBox) {
+      test.skip();
+      return;
+    }
 
     await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 20 });
+    await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+      steps: 20,
+    });
     await page.waitForTimeout(300);
     await page.mouse.up();
     await page.waitForTimeout(400);
@@ -245,11 +250,16 @@ test.describe('Drag Drop Visual', () => {
 
     const iconBox = await wallpaperIcon.boundingBox();
     const windowBox = await imageViewerWindow.boundingBox();
-    if (!iconBox || !windowBox) { test.skip(); return; }
+    if (!iconBox || !windowBox) {
+      test.skip();
+      return;
+    }
 
     await page.mouse.move(iconBox.x + iconBox.width / 2, iconBox.y + iconBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(windowBox.x + windowBox.width / 2, windowBox.y + windowBox.height / 2, { steps: 20 });
+    await page.mouse.move(windowBox.x + windowBox.width / 2, windowBox.y + windowBox.height / 2, {
+      steps: 20,
+    });
     await page.waitForTimeout(400);
     await page.mouse.up();
     await page.waitForTimeout(800);
