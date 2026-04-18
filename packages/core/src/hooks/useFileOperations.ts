@@ -22,6 +22,22 @@ interface UseFileOperationsReturn {
   handleReplaceConfirm: (replace: boolean) => Promise<boolean>;
 }
 
+async function resolveFileContent(node: FileNode): Promise<string> {
+  if (node.content) return node.content;
+  if (node.url) {
+    const urlParams = new URLSearchParams(node.url.split('?')[1] ?? '');
+    const path = urlParams.get('path');
+    if (path) {
+      try {
+        return await fileSystem.readFile(path);
+      } catch {
+        return '';
+      }
+    }
+  }
+  return '';
+}
+
 async function copyFolderRecursive(
   sourceFolder: FolderNode,
   targetParentId: string | null,
@@ -38,7 +54,8 @@ async function copyFolderRecursive(
     if (child.type === 'folder') {
       await copyFolderRecursive(child as FolderNode, newFolder.id);
     } else {
-      await fileSystem.createFile(child.name, (child as FileNode).content || '', newFolder.id);
+      const content = await resolveFileContent(child as FileNode);
+      await fileSystem.createFile(child.name, content, newFolder.id);
     }
   }
 }
@@ -111,9 +128,10 @@ export function useFileOperations(): UseFileOperationsReturn {
           }
           if (!existingFile || replaceExisting) {
             try {
+              const content = await resolveFileContent(node as FileNode);
               await fileSystem.createFile(
                 node.name,
-                (node as FileNode).content || '',
+                content,
                 targetFolderId,
               );
               setFsNodes(fileSystem.getAllNodes());

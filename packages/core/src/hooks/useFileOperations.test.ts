@@ -6,12 +6,19 @@ import type { FileNode } from '../interfaces/FileNode';
 import type { FolderNode } from '../interfaces/FolderNode';
 import { createMockFileNode, createMockFolderNode } from '../test/Utils/testFactories';
 
+const makeFileNode = (overrides: Partial<FileNode> = {}): FileNode =>
+  createMockFileNode({ id: 'file-1', name: 'photo.jpg', parentId: 'folder-src', ...overrides });
+
+const makeFolderNode = (overrides: Partial<FolderNode> = {}): FolderNode =>
+  createMockFolderNode(overrides.id ?? 'folder-src', { name: 'MyFolder', ...overrides });
+
 const mockMove = vi.fn();
 const mockCreateFile = vi.fn();
 const mockCreateFolder = vi.fn();
 const mockDelete = vi.fn();
 const mockGetChildren = vi.fn();
 const mockGetAllNodes = vi.fn();
+const mockReadFile = vi.fn();
 
 const mockSetFsNodes = vi.fn();
 const mockSyncIcons = vi.fn();
@@ -35,6 +42,7 @@ vi.mock('../stores/desktopStore', () => ({
     delete: mockDelete,
     getChildren: mockGetChildren,
     getAllNodes: mockGetAllNodes,
+    readFile: mockReadFile,
   },
 }));
 

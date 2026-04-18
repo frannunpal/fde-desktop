@@ -317,11 +317,7 @@ import { defineConfig } from 'vite';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 
 export default defineConfig({
-  plugins: [
-    // @ts-expect-error - Vite version compatibility
-    cssInjectedByJsPlugin(),
-    react(),
-  ],
+  plugins: [cssInjectedByJsPlugin(), react()],
   build: {
     outDir: '../../dist-apps/my-app',
     emptyOutDir: true,

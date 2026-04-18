@@ -98,7 +98,7 @@ vi.mock('i18next', () => {
 });
 
 // Mock HTMLCanvasElement.getContext for canvas-related tests
-// @ts-expect-error - canvas mock
+
 HTMLCanvasElement.prototype.getContext = function (
   contextId: string,
   _options?: unknown,

@@ -190,7 +190,7 @@ export default defineConfig({
     '__APP_ID__': JSON.stringify(process.env.VITE_APP_ID || '$APP_ID'),
   },
   plugins: [
-    // @ts-expect-error - Vite version compatibility
+    
     cssInjectedByJsPlugin(),
     react(),
   ],
