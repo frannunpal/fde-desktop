@@ -2,7 +2,7 @@ import { type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Box, Text, Group, Button, Avatar, Image } from '@mantine/core';
-import { FiLinkedin, FiGithub } from 'react-icons/fi';
+import { useFiIconElement } from '@fde-desktop/fde-core';
 import { PROFILE } from '@/Shared/Constants/profileData';
 import classes from './HeroSection.module.css';
 import Yo from '/Yo.jpg';
@@ -19,6 +19,9 @@ const HeroSection: FC = () => {
   const handleContactMe = () => {
     window.location.href = `mailto:${PROFILE.email}`;
   };
+
+  const LinkedInIcon = useFiIconElement('FiLinkedin', { size: 28 });
+  const GitHubIcon = useFiIconElement('FiGithub', { size: 26 });
 
   return (
     <Box className={classes.hero} data-testid="hero-section">
@@ -61,7 +64,7 @@ const HeroSection: FC = () => {
             aria-label="LinkedIn"
             className={classes.iconLink}
           >
-            <FiLinkedin size={28} />
+            {LinkedInIcon}
           </a>
           <a
             href={PROFILE.github}
@@ -70,7 +73,7 @@ const HeroSection: FC = () => {
             aria-label="GitHub"
             className={classes.iconLink}
           >
-            <FiGithub size={26} />
+            {GitHubIcon}
           </a>
         </Group>
       </motion.div>

@@ -1,7 +1,7 @@
 import { createElement, type FC, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
-import { ActionIcon, Group, Modal, Text, Button } from '@mantine/core';
+import { ActionIcon, Group, Text } from '@mantine/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
@@ -28,6 +28,8 @@ import {
 } from './helperRegistry';
 import { AppReadyProvider } from './AppReadyContext';
 import { useAppReady } from './useAppReady';
+import WindowDropOverlay from './WindowDropOverlay';
+import UnsavedChangesModal from '../Shared/UnsavedChangesModal';
 import type { WindowProps } from '../../interfaces/IComponentProps';
 import type { WindowEntity } from '../../interfaces/WindowEntity';
 import classes from './Window.module.css';
@@ -36,9 +38,21 @@ interface WindowContentAreaProps {
   win: WindowEntity;
   isFocused: boolean;
   focusWindow: (id: string) => void;
+  isModalOpen: boolean;
+  onModalCancel: () => void;
+  onModalDiscard: () => void;
+  onModalSave: () => void;
 }
 
-const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWindow }) => {
+const WindowContentArea: FC<WindowContentAreaProps> = ({
+  win,
+  isFocused,
+  focusWindow,
+  isModalOpen,
+  onModalCancel,
+  onModalDiscard,
+  onModalSave,
+}) => {
   const { notifyReady, getContentData } = useAppReady();
 
   const isCustomApp = useCustomAppStore(state => win.content in state.registeredApps);
@@ -91,7 +105,14 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({ win, isFocused, focusWi
             }}
           />
         )}
+        <WindowDropOverlay windowId={win.id} appId={win.content} />
         {content}
+        <UnsavedChangesModal
+          opened={isModalOpen}
+          onCancel={onModalCancel}
+          onDiscard={onModalDiscard}
+          onSave={onModalSave}
+        />
       </div>
     </>
   );
@@ -225,113 +246,100 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
   };
 
   return (
-    <>
-      <Rnd
-        position={isMaximized ? { x: 0, y: 0 } : { x: win.x, y: win.y }}
-        size={
-          isMaximized
-            ? { width: '100vw', height: '100vh' }
-            : { width: win.width, height: win.height }
-        }
-        minWidth={win.minWidth ?? 0}
-        minHeight={win.minHeight ?? 0}
-        style={{
-          zIndex: win.zIndex,
-          visibility: isMinimized ? 'hidden' : 'visible',
-          pointerEvents: isMinimized ? 'none' : 'auto',
-        }}
-        dragHandleClassName={classes.titleBar}
-        disableDragging={isMaximized || isMinimized}
-        enableResizing={!isMaximized && !isMinimized}
-        onMouseDown={() => focusWindow(win.id)}
-        onDragStop={(_e, data) => moveWindow(win.id, data.x, data.y)}
-        onResizeStop={(_e, _dir, _ref, _delta, position) => {
-          resizeWindow(win.id, _ref.offsetWidth, _ref.offsetHeight);
-          moveWindow(win.id, position.x, position.y);
-        }}
+    <Rnd
+      position={isMaximized ? { x: 0, y: 0 } : { x: win.x, y: win.y }}
+      size={
+        isMaximized ? { width: '100vw', height: '100vh' } : { width: win.width, height: win.height }
+      }
+      minWidth={win.minWidth ?? 0}
+      minHeight={win.minHeight ?? 0}
+      style={{
+        zIndex: win.zIndex,
+        visibility: isMinimized ? 'hidden' : 'visible',
+        pointerEvents: isMinimized ? 'none' : 'auto',
+      }}
+      dragHandleClassName={classes.titleBar}
+      disableDragging={isMaximized || isMinimized}
+      enableResizing={!isMaximized && !isMinimized}
+      onMouseDown={() => focusWindow(win.id)}
+      onDragStop={(_e, data) => moveWindow(win.id, data.x, data.y)}
+      onResizeStop={(_e, _dir, _ref, _delta, position) => {
+        resizeWindow(win.id, _ref.offsetWidth, _ref.offsetHeight);
+        moveWindow(win.id, position.x, position.y);
+      }}
+    >
+      <motion.div
+        className={classes.root}
+        data-testid={`window-${win.content}`}
+        style={{ background: windowColor }}
+        variants={animVariants}
+        initial="hidden"
+        animate={controls}
+        exit="exit"
+        layout
+        transition={maximizeTransition}
+        onContextMenu={handleContextMenu}
       >
-        <motion.div
-          className={classes.root}
-          data-testid={`window-${win.content}`}
-          style={{ background: windowColor }}
-          variants={animVariants}
-          initial="hidden"
-          animate={controls}
-          exit="exit"
-          layout
-          transition={maximizeTransition}
-          onContextMenu={handleContextMenu}
-        >
-          <div className={classes.titleBar}>
-            <AppIcon
-              fcIcon={win.fcIcon}
-              iconUrl={win.iconUrl}
-              fallback={win.icon}
-              size={14}
-              color={win.iconColor}
-            />
-            <Text size="sm" fw={500} truncate className={classes.title}>
-              {translatedTitle}
-            </Text>
-            <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
+        <div className={classes.titleBar}>
+          <AppIcon
+            fcIcon={win.fcIcon}
+            iconUrl={win.iconUrl}
+            fallback={win.icon}
+            size={14}
+            color={win.iconColor}
+          />
+          <Text size="sm" fw={500} truncate className={classes.title}>
+            {translatedTitle}
+          </Text>
+          <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
+            <ActionIcon
+              size="lg"
+              variant="subtle"
+              aria-label={t('window.ariaLabels.minimize')}
+              onClick={handleMinimize}
+            >
+              <VscIcon name="VscChromeMinimize" />
+            </ActionIcon>
+            {canMaximize && (
               <ActionIcon
                 size="lg"
                 variant="subtle"
-                aria-label={t('window.ariaLabels.minimize')}
-                onClick={handleMinimize}
+                aria-label={
+                  isMaximized ? t('window.ariaLabels.restore') : t('window.ariaLabels.maximize')
+                }
+                onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
               >
-                <VscIcon name="VscChromeMinimize" />
+                {isMaximized ? (
+                  <VscIcon name="VscChromeRestore" />
+                ) : (
+                  <VscIcon name="VscChromeMaximize" />
+                )}
               </ActionIcon>
-              {canMaximize && (
-                <ActionIcon
-                  size="lg"
-                  variant="subtle"
-                  aria-label={
-                    isMaximized ? t('window.ariaLabels.restore') : t('window.ariaLabels.maximize')
-                  }
-                  onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
-                >
-                  {isMaximized ? (
-                    <VscIcon name="VscChromeRestore" />
-                  ) : (
-                    <VscIcon name="VscChromeMaximize" />
-                  )}
-                </ActionIcon>
-              )}
-              <ActionIcon
-                size="lg"
-                variant="subtle"
-                color="red"
-                aria-label={t('window.ariaLabels.close')}
-                onClick={handleClose}
-              >
-                <VscIcon name="VscChromeClose" />
-              </ActionIcon>
-            </Group>
-          </div>
-          <AppReadyProvider>
-            <WindowContentArea win={win} isFocused={isFocused} focusWindow={focusWindow} />
-          </AppReadyProvider>
-        </motion.div>
-      </Rnd>
-      <Modal
-        opened={isModalOpenForThisWindow}
-        onClose={handleModalCancel}
-        title={t('unsavedModal.title')}
-        centered
-        withinPortal
-      >
-        <Text size="sm" mb="lg">
-          {t('unsavedModal.message')}
-        </Text>
-        <Button variant="default" onClick={handleModalDiscard}>
-          {t('unsavedModal.dontSave')}
-        </Button>
-        <Button onClick={handleModalSave} ml="sm">
-          {t('unsavedModal.save')}
-        </Button>
-      </Modal>
-    </>
+            )}
+            <ActionIcon
+              size="lg"
+              variant="subtle"
+              color="red"
+              aria-label={t('window.ariaLabels.close')}
+              onClick={handleClose}
+            >
+              <VscIcon name="VscChromeClose" />
+            </ActionIcon>
+          </Group>
+        </div>
+        <AppReadyProvider>
+          <WindowContentArea
+            win={win}
+            isFocused={isFocused}
+            focusWindow={focusWindow}
+            isModalOpen={isModalOpenForThisWindow}
+            onModalCancel={handleModalCancel}
+            onModalDiscard={handleModalDiscard}
+            onModalSave={handleModalSave}
+          />
+        </AppReadyProvider>
+      </motion.div>
+    </Rnd>
   );
 };
 

@@ -6,6 +6,7 @@ export interface FileListProps {
   onNavigate: (id: string) => void;
   onOpenFile: (node: FileNode) => void;
   onNodeContextMenu: (e: React.MouseEvent, nodeId: string) => void;
+  currentFolderId?: string | null;
 }
 
 export interface FileListItemProps {
@@ -13,4 +14,5 @@ export interface FileListItemProps {
   onNavigate: (id: string) => void;
   onOpenFile: (node: FileNode) => void;
   onContextMenu: (e: React.MouseEvent, nodeId: string) => void;
+  currentFolderId?: string | null;
 }

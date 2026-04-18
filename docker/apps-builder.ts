@@ -235,7 +235,6 @@ export default defineConfig({
     '__APP_ID__': JSON.stringify(process.env.VITE_APP_ID || '${appId}'),
   },
   plugins: [
-    // @ts-expect-error - Vite version compatibility
     cssInjectedByJsPlugin(),
     react(),
   ],
@@ -506,7 +505,6 @@ async function watch(): Promise<void> {
   // biome-ignore lint/suspicious/noExplicitAny: Required for optional chokidar import
   let chokidar: any;
   try {
-    // @ts-expect-error - chokidar is an optional runtime dep, no type declarations needed
     chokidar = await import('chokidar');
   } catch {
     warn('chokidar not installed — falling back to 5-second polling');

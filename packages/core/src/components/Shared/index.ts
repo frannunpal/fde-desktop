@@ -22,3 +22,5 @@ export { CustomAppLoader } from './CustomAppLoader';
 export { CustomAppLoadingScreen } from './CustomAppLoader/CustomAppLoadingScreen';
 export { CustomAppNotSupported } from './CustomAppLoader/CustomAppNotSupported';
 export { CustomAppOffline } from './CustomAppLoader/CustomAppOffline';
+export { UnsavedChangesModal } from './UnsavedChangesModal';
+export type { UnsavedChangesModalProps } from './UnsavedChangesModal';

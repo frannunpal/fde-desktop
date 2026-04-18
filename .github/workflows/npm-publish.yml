@@ -56,8 +56,51 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-  notify:
+  sync-demo-repo:
     needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fde-desktop
+        uses: actions/checkout@v5
+
+      - name: Get package version
+        id: pkg
+        run: |
+          VERSION=$(cat packages/core/package.json | grep '"version"' | head -1 | awk -F: '{ print $2 }' | sed 's/[",]//g' | tr -d '[:space:]')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Checkout fde-demo
+        uses: actions/checkout@v5
+        with:
+          repository: frannunpal/fde-demo
+          token: ${{ secrets.DEPLOY_TOKEN }}
+          path: fde-demo
+
+      - name: Sync src/ into fde-demo
+        run: |
+          rm -rf fde-demo/src
+          cp -r src fde-demo/src
+
+      - name: Update @fde-desktop/fde-core version in fde-demo package.json
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('fde-demo/package.json', 'utf8'));
+            pkg.dependencies['@fde-desktop/fde-core'] = '${{ steps.pkg.outputs.version }}';
+            fs.writeFileSync('fde-demo/package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+
+      - name: Commit and push to fde-demo
+        run: |
+          cd fde-demo
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src package.json
+          git diff --staged --quiet || git commit -m "chore: sync demo v${{ steps.pkg.outputs.version }}"
+          git push
+
+  notify:
+    needs: sync-demo-repo
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

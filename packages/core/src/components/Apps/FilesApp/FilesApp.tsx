@@ -6,12 +6,13 @@ import { useOpenApp } from '../../../hooks/useOpenApp';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { getAppIdForMime } from '../../../utils/getAppIdForMime';
 import { buildBreadcrumbs } from '../../../utils/buildBreadcrumbs';
+import { useDroppableArea, ACCEPTED_TYPES } from '../../../hooks/useDragDrop';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import FolderTree from './components/FolderTree';
 import FileList from './components/FileList';
 import classes from './FilesApp.module.css';
 
-const FilesApp: FC<WindowContentProps> = ({ window }) => {
+const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const win = window;
   const initialFolderId = win?.contentData?.initialFolderId as string | null | undefined;
   const fsNodes = useDesktopStore(state => state.fsNodes);
@@ -23,17 +24,28 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
     initialFolderId ?? null,
   );
 
+  const { setNodeRef: setDropRef, isOver: isDropOver } = useDroppableArea({
+    target: {
+      type: 'filesystem-folder',
+      id: currentFolderId ?? 'root',
+      name: 'Current Folder',
+      accepts: ACCEPTED_TYPES['filesystem-folder'],
+    },
+  });
+
   const setCurrentFolderId = useCallback(
     (id: string | null) => {
       setCurrentFolderIdLocal(id);
       setFilesCurrentFolderId(id);
+      notifyReady?.({ currentFolderId: id });
     },
-    [setFilesCurrentFolderId],
+    [setFilesCurrentFolderId, notifyReady],
   );
 
   useEffect(() => {
     setFilesCurrentFolderId(initialFolderId ?? null);
-  }, [initialFolderId, setFilesCurrentFolderId]);
+    notifyReady?.({ currentFolderId: initialFolderId ?? null });
+  }, [initialFolderId, setFilesCurrentFolderId, notifyReady]);
 
   const currentNodes =
     currentFolderId === null
@@ -122,12 +134,13 @@ const FilesApp: FC<WindowContentProps> = ({ window }) => {
             onNavigate={setCurrentFolderId}
           />
         </aside>
-        <main className={classes.content}>
+        <main ref={setDropRef} className={classes.content} data-is-over={isDropOver || undefined}>
           <FileList
             nodes={currentNodes}
             onNavigate={setCurrentFolderId}
             onOpenFile={handleOpenFile}
             onNodeContextMenu={handleNodeContextMenu}
+            currentFolderId={currentFolderId}
           />
         </main>
       </div>

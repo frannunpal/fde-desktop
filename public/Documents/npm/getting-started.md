@@ -33,6 +33,7 @@ npm install zustand react-icons dayjs
 // src/main.tsx
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fde-desktop/fde-core/style';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import App from './App';
