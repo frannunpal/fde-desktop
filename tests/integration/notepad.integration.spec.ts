@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
-import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 import { clearBrowserCache } from '../helpers/e2e-helpers';
 
 test.describe('Notepad Integration Tests', () => {

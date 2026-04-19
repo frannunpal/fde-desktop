@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
-import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 test.describe('Settings Dirty State E2E', () => {
   test.beforeEach(async ({ page }) => {

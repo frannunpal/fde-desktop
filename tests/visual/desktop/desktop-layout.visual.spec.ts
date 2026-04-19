@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 import { clearBrowserCache } from '../../helpers/e2e-helpers';
 
 test.describe('Desktop Layout Visual', () => {

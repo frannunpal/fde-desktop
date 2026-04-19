@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { setupE2eTest, waitForFilesAppFolders, waitForContextMenu } from '../helpers/e2e-helpers';
-import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 test.describe('Clipboard Operations E2E Tests', () => {
   test.beforeEach(async ({ page }) => {

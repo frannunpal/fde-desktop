@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
-export { closeDefaultWelcomeWindow as closeWelcomeApp } from '../../src/Shared/Testing/Utils/windowHelpers';
+export { closeDefaultWelcomeWindow as closeWelcomeApp } from '@/Shared/Testing/Utils';
 import { waitForFileSystem } from './fs-helpers';
 
 export async function createFileViaAPI(page: Page, name: string, content = ''): Promise<boolean> {

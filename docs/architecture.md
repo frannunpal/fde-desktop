@@ -206,16 +206,20 @@ This is where all the React stuff lives:
     - **CreateItemApp/**: Create files/folders modal
     - **DirtyIndicator/**: Unsaved changes indicator
     - **DownloadProgress/**: Download progress component
+    - **DropFileMenu/**: Context menu for file drag & drop (move/copy/cancel with replace confirmation)
     - **ExternalLinkApp/**: Reusable external link app component
     - **FilePickerApp/**, **FolderPicker/**: File picker and folder picker modals
+    - **GradientPicker/**: Gradient color picker with presets, custom angle, and noise overlay for wallpapers
     - **LanguageFlag/**: SVG flag components for language selection
     - **SettingsSection/**: Reusable settings section wrapper
+    - **UnsavedChangesModal/**: Modal dialog for unsaved changes (save/discard/cancel)
     - **CustomAppLoader/**: Dynamic app loader with error and offline states
       - **CustomAppLoader.tsx**: Main loader component
       - **CustomAppLoadingScreen.tsx**: Loading screen
       - **CustomAppNotSupported.tsx**: Not supported message
       - **CustomAppOffline.tsx**: Offline message
-- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useFiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppUpdate, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop, useFdeApi, useJsDos, useDeviceDetection, useAdaptiveDimensions, useTaskbarContextMenu, useFontDownload, useAnimationDuration)
+  - **WindowDropOverlay**: Drop target overlay for windows (compatible/incompatible visual feedback)
+- **Hooks/**: Custom hooks (useOpenApp, useClock, useSystemTheme, useDownload, useApplyFont, useIsDirty, useCloseInterceptor, useNotifications, useFcIcon, useFiIcon, useVscIcon, useDynamicIcon, useContextMenu, useWindowButtonRegistry, useAppUpdate, useLanguageSync, useAppName, useResolvedUrl, useFolderName, useTaskbarHeight, useSearchFilter, useCollapsible, useDragDrop, useFileOperations, useGlobalDropHandler, useDropMenu, usePendingFsDropConsumer, useWindowDropZone, useFdeApi, useJsDos, useDeviceDetection, useAdaptiveDimensions, useTaskbarContextMenu, useFontDownload, useAnimationDuration)
 - **Store/**: Zustand stores (desktopStore.ts, settingsStore.ts, closeModalStore.ts, customAppStore.ts)
 - **Utils/**: Presentation utilities
 
@@ -231,7 +235,7 @@ Code shared across all layers:
   - **IAppMenuElement.ts**: Menu bar element types (menu, item, divider, combobox, switch, slider, text-input)
 - **Types/**: Utility types
 - **Constants/**: Global constants (APPS, Colors, Icons, Animations, Fonts)
-- **Utils/**: Utility functions (getFileExtension, sortNodes, getAppIdForMime)
+- **Utils/**: Utility functions (getFileExtension, sortNodes, getAppIdForMime, buildGradientCSS, createNoiseDataUrl, resolveFileContent, buildBreadcrumbs, buildPath)
 - **Testing/**: Test utilities (mocks, helpers: makeWindow, makeWindowEntity, resetDesktopStore, renderWithMantine)
 
 ## Window Component Architecture
@@ -392,12 +396,14 @@ Main store for desktop state:
 - **filesCurrentFolderId**: Current folder in Files app
 - **contextMenu**: Context menu state (position, items, target)
 - **notifications**: System notifications
+- **pendingFsDrop**: Pending file drop for cross-navigation coordination (nodeId, targetFolderId, position)
+- **desktopFolderId**: Root folder ID for desktop icon file operations
 
 ### settingsStore (`packages/core/src/stores/settingsStore.ts`)
 
 User preferences and theme settings:
 
-- **wallpaper**: Background image URL
+- **wallpaper**: Background image URL or CSS gradient
 - **launcherIcon**: Icon for the start menu button
 - **font**: Selected font family
 - **downloadedFonts**: Array of downloaded Google Fonts
@@ -405,6 +411,8 @@ User preferences and theme settings:
 - **themeSetManually**: Whether user manually set theme (vs system)
 - **customThemeColors**: Custom color overrides for taskbar, window, accent
 - **language**: Current UI language ('en' | 'es')
+- **wallpaperModule**: Active wallpaper module ('default' for static image | 'gradient' for gradient wallpaper)
+- **gradientConfig**: Gradient wallpaper configuration (type, colors, angle, noise settings)
 
 ### closeModalStore (`packages/core/src/stores/closeModalStore.ts`)
 
@@ -503,6 +511,50 @@ Now that you know how the architecture works, check out [folder-structure.md](./
 
 ## Recent Changes
 
+### File Drag & Drop (2025)
+
+Complete system for dragging files between desktop, windows, and the file explorer:
+
+- **useFileOperations**: Move/copy files with replace confirmation
+- **useGlobalDropHandler**: Central dispatcher routing drops to windows or desktop menu
+- **useWindowDropZone**: Makes windows drop targets with MIME compatibility checking
+- **WindowDropOverlay**: Visual feedback showing compatible/incompatible drop targets
+- **DropFileMenu**: Context menu for desktop drops (move/copy/cancel)
+- **UnsavedChangesModal**: Confirmation dialog for file replace operations
+- **Extended DragDropStateContext**: Position tracking via `PointerSensor`, `'file'` drag type, `'window'` drop target type
+
+### Wallpaper Module System (2025)
+
+Two-mode wallpaper system with gradient support and noise generation:
+
+- **StaticWallpaperModule**: Preset images or custom upload
+- **GradientWallpaperModule**: Custom gradients with presets, angles, and noise overlay
+- **GradientPicker**: Full gradient editing component with presets
+- **createNoiseDataUrl**: Device pixel ratio-aware noise texture generation
+- **buildGradientCSS** / **isCSSGradient**: Gradient CSS computation utilities
+- Smart module switching preserves last static wallpaper
+
+### Multi-Architecture Docker (2025)
+
+Docker images now support `linux/amd64` and `linux/arm64`:
+
+- Automated multi-arch builds via Docker Buildx + QEMU in CI/CD
+- Auto-tagging with `docker/metadata-action` (`vX.Y.Z`, `X.Y`, `latest`)
+- Manual publish script: `./scripts/docker-publish.sh <tag>`
+
+### macOS DMG Distribution (2025)
+
+Electron builds produce unsigned `.dmg` installers for both architectures:
+
+- `arm64` (Apple Silicon) and `x64` (Intel)
+- Built on `macos-latest` runner in CI/CD
+- First launch requires right-click > Open due to missing code signing
+
+### CI/CD Improvements (2025)
+
+- **npm-publish.yml**: Now syncs `src/` to the `fde-demo` repo after publishing, updating the package version automatically
+- **release.yml**: npm publish step moved after create-tag to prevent electron build failures from blocking npm publication
+
 ### New Stores (2024-2025)
 
 Split global state into multiple focused stores:
@@ -578,6 +630,131 @@ notifyReady?.({
 // Menu bar reads from window.contentData
 const actions = window.contentData?.actions as { save: () => void } | undefined;
 ```
+
+### Drag & Drop File System
+
+The desktop supports dragging files between the desktop, windows, and the file explorer. This is a comprehensive system built on `@dnd-kit/core` with a custom context and multiple specialized hooks.
+
+#### Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                     DragDropProvider (FdeDesktop)                   │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐ │
+│  │ DesktopIcon   │  │ FileList     │  │ Window (droppable)       │ │
+│  │ (draggable)  │  │ (draggable)  │  │  └─ WindowDropOverlay    │ │
+│  │              │  │              │  │     compatible/incompat.  │ │
+│  └──────┬───────┘  └──────┬───────┘  └────────────┬─────────────┘ │
+│         │                  │                        │               │
+│         ▼                  ▼                        ▼               │
+│  ┌──────────────────────────────────────────────────────────────┐  │
+│  │              DragDropStateContext                             │  │
+│  │  activeItem · overTarget · pointerSensor · dropPosition      │  │
+│  └──────────────────────────┬───────────────────────────────────┘  │
+│                              ▼                                      │
+│  ┌──────────────────────────────────────────────────────────────┐  │
+│  │              useGlobalDropHandler                              │  │
+│  │  Routes drops to:                                             │  │
+│  │  • Window → open file in app (if compatible)                  │  │
+│  │  • Desktop → show DropFileMenu (move/copy)                   │  │
+│  │  • Incompatible → show cancellation overlay                  │  │
+│  └──────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+#### Data Flow
+
+1. **Drag starts**: User drags a file icon from `DesktopIcon` or `FileList` → `buildDragItem()` creates `DragItemData` with type `'file'`, MIME info, and source metadata
+2. **Drag over window**: `useWindowDropZone` checks MIME compatibility → renders `WindowDropOverlay` (green = compatible, red = incompatible)
+3. **Drop on window**: `useGlobalDropHandler` routes to the correct app (e.g., ImageViewer for `.png`) via `getAppIdForMime`
+4. **Drop on desktop**: Shows `DropFileMenu` with move/copy options via `useDropMenu`
+5. **File operations**: `useFileOperations` handles move, copy, and replace confirmation with `UnsavedChangesModal`
+
+#### Key Components
+
+| Component              | Location                                 | Purpose                                                               |
+| ---------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| `DragDropStateContext` | `hooks/useDragDrop/`                     | Context provider tracking active item, over target, and drop position |
+| `WindowDropOverlay`    | `components/Window/`                     | Visual feedback overlay when dragging files over windows              |
+| `DropFileMenu`         | `components/Shared/DropFileMenu/`        | Context menu offering move/copy/cancel with replace confirmation      |
+| `UnsavedChangesModal`  | `components/Shared/UnsavedChangesModal/` | Confirmation dialog for unsaved file changes                          |
+
+#### Key Hooks
+
+| Hook                       | Purpose                                                                  |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `useGlobalDropHandler`     | Central dispatcher for all file drop events across the desktop           |
+| `useFileOperations`        | Move, copy, find existing nodes, and replace confirmation logic          |
+| `useDropMenu`              | State management for the drop context menu (position, visibility)        |
+| `useWindowDropZone`        | Makes a window a drop target with MIME compatibility checking            |
+| `usePendingFsDropConsumer` | Consumes pending drops when navigating to the target folder in Files app |
+| `buildDragItem`            | Factory function creating `DragItemData` objects with proper metadata    |
+
+#### Extended Types
+
+```typescript
+type DragItemType = 'app' | 'file' | 'folder';
+type DropTargetType =
+  | 'launcher-folder'
+  | 'filesystem-folder'
+  | 'desktop'
+  | 'available-apps'
+  | 'window';
+
+interface DropTarget {
+  type: DropTargetType;
+  id: string;
+  name: string;
+  accepts: DragItemType[];
+  metadata?: {
+    appId?: string;
+    currentFolderId?: string | null;
+    dropPosition?: { x: number; y: number };
+    isCompatible?: boolean;
+  };
+}
+```
+
+The `onDrop` callback now receives a position parameter `{ x, y }` captured via `PointerSensor` for precise drop placement on the desktop.
+
+### Wallpaper Module System
+
+The Settings app supports two wallpaper modes through a modular architecture:
+
+| Module   | Component                 | Purpose                                                                   |
+| -------- | ------------------------- | ------------------------------------------------------------------------- |
+| Static   | `StaticWallpaperModule`   | Select from preset images or upload a custom wallpaper                    |
+| Gradient | `GradientWallpaperModule` | Create gradient wallpapers with presets, custom angles, and noise overlay |
+
+#### Gradient Engine
+
+- **GradientPicker**: Component with preset gradients, custom angle control, and multi-stop color editing
+- **buildGradientCSS**: Converts gradient configuration objects to CSS `linear-gradient()` / `radial-gradient()` strings
+- **createNoiseDataUrl**: Generates a noise texture overlay as a data URL (device pixel ratio-aware) for adding visual texture to gradients
+
+#### Noise Generation
+
+The `createNoiseDataUrl` utility generates visual noise that can be overlaid on gradient wallpapers:
+
+```typescript
+import { createNoiseDataUrl } from '@fde-desktop/fde-core';
+
+// Generate a 128x128 noise texture with 15% intensity
+const noiseUrl = createNoiseDataUrl(128, 128, 0.15);
+// Use as CSS background overlay
+```
+
+The noise is rendered at a reduced resolution and scaled up for performance, with automatic device pixel ratio handling.
+
+#### Settings Store State
+
+```typescript
+const { wallpaperModule, gradientConfig } = useSettingsStore();
+// wallpaperModule: 'default' (static image) | 'gradient'
+// gradientConfig: { type, angle, colors, addNoise, noiseOpacity }
+```
+
+Smart module switching preserves the last static wallpaper when switching to gradient and restores it when switching back.
 
 ### TaskbarContextMenu Enhancements
 
@@ -655,7 +832,7 @@ Current app lineup:
 - **LinkedIn**: LinkedIn profile link
 - **Notes**: Markdown editor with rich text toolbar
 - **PDF Viewer**: PDF document viewer
-- **Settings**: Appearance, launcher, font, and reset settings
+- **Settings**: Appearance, launcher, font, wallpaper modules (static/gradient with noise), and reset settings
 - **Storybook**: Storybook playground
 - **Terminal**: Interactive terminal emulator (xterm.js + WebSocket PTY). Docker only — shows an unsupported notice in web/Electron
 - **Uploader**: File upload wizard with folder picker
@@ -758,6 +935,7 @@ The package is published automatically via GitHub Actions when a release is crea
 2. Create a GitHub release from the tag
 3. `release.yml` runs → syncs version to `packages/core/package.json`
 4. `npm-publish.yml` runs → tests, builds, publishes to npm
+5. `npm-publish.yml` → syncs `src/` to `fde-demo` repo with updated `@fde-desktop/fde-core` version
 
 ### LanguageFlag Component
 
@@ -890,6 +1068,26 @@ Upgraded from Mantine v8 to v9:
 - **Migration**: Updated all Mantine imports and usages
 - **Tests**: Updated component tests for v9 compatibility
 
+### Multi-Architecture Docker Images
+
+Docker images are built for **linux/amd64** and **linux/arm64** using Docker Buildx with QEMU emulation:
+
+- **CI/CD**: Automated via `docker-publish` job in `release.yml`
+- **Tags**: Automatic `vX.Y.Z`, `X.Y`, `latest` via `docker/metadata-action`
+- **Cache**: GHA cache enabled for faster rebuilds
+- **Local**: Use `./scripts/docker-publish.sh v0.4.26` for manual multi-arch builds
+
+Users on Mac ARM can run the native `arm64` image without Rosetta using Podman.
+
+### macOS DMG Distribution
+
+Electron builds produce `.dmg` installers for macOS:
+
+- **Two architectures**: `arm64` (Apple Silicon) and `x64` (Intel)
+- **CI/CD**: Builds run on `macos-latest` runner
+- **Unsigned**: Built with `identity: null` — users must right-click > Open on first launch
+- **Artifact naming**: `${productName}-${version}-mac-${arch}.dmg`
+
 ## Docker Architecture
 
 fde-desktop supports running inside Docker containers with full filesystem access and runtime detection.
@@ -919,12 +1117,12 @@ Both development and production use the **same architecture** with nginx + super
 
 **Key differences:**
 
-| Aspect       | Development                    | Production                       |
-| ------------ | ------------------------------ | -------------------------------- |
+| Aspect       | Development                                  | Production                       |
+| ------------ | -------------------------------------------- | -------------------------------- |
 | API Server   | `packages/core/src/server/index.ts` (source) | `dist-server/index.js` (bundled) |
-| Vite process | Yes (HMR)                      | No                               |
-| Source code  | Bind mounted                   | Not included                     |
-| nginx config | `nginx.dev.conf`               | `nginx.conf`                     |
+| Vite process | Yes (HMR)                                    | No                               |
+| Source code  | Bind mounted                                 | Not included                     |
+| nginx config | `nginx.dev.conf`                             | `nginx.conf`                     |
 
 ### gosu for Privilege Management
 

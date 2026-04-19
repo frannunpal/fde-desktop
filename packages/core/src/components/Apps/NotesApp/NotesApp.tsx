@@ -18,7 +18,7 @@ import { TEXT_MIME_TYPES } from '../../../utils/getAppIdForMime';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import classes from './NotesApp.module.css';
 import { useCloseInterceptor } from '../../../hooks/useCloseInterceptor';
-import { useNotesStore } from './notesStore';
+import { useNotesStore, setContentLoaded } from './notesStore';
 
 const ACCEPTED_MD_TYPES = [...TEXT_MIME_TYPES];
 
@@ -64,7 +64,6 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const [isDirty, setIsDirty] = useState(false);
 
   const contentLoaded = useNotesStore(s => s.states[windowId ?? '']?.contentLoaded ?? false);
-  const setContentLoaded = useNotesStore(s => s.setContentLoaded);
 
   useEffect(() => {
     if (!windowId) return;
@@ -115,7 +114,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       editor.commands.setContent(fileNode.content, { emitUpdate: false, contentType: 'markdown' });
       setContentLoaded(windowId!, true);
     }
-  }, [fileId, editor, appId, fsNodes, contentLoaded, windowId, setContentLoaded]);
+  }, [fileId, editor, appId, fsNodes, contentLoaded, windowId]);
 
   useEffect(() => {
     if (!editor || !windowId || contentLoaded) return;
@@ -169,7 +168,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       cancelled = true;
       abortController.abort();
     };
-  }, [editor, contentData, windowId, contentLoaded, setContentLoaded]);
+  }, [editor, contentData, windowId, contentLoaded]);
 
   const getMarkdown = useCallback((): string => {
     if (!editor) return '';
@@ -185,7 +184,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     if (windowId) {
       setContentLoaded(windowId, true);
     }
-  }, [editor, windowId, setContentLoaded]);
+  }, [editor, windowId]);
 
   const handleSave = useCallback(() => {
     if (!editor) return;
@@ -245,7 +244,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         if (windowId) setContentLoaded(windowId, true);
       }
     },
-    [editor, windowId, setContentLoaded],
+    [editor, windowId],
   );
 
   const setPickerOpenCallback = useCallback(() => setPickerOpen(true), []);

@@ -1,4 +1,4 @@
-import type { WindowInput } from '../../types/WindowTypes';
+import type { WindowInput } from '@fde-desktop/fde-core';
 
 export const makeWindowInput = (overrides: Partial<WindowInput> = {}): WindowInput => ({
   title: 'Test Window',

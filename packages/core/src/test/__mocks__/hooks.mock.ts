@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
+import { APP_ID_TO_TRANSLATION_KEY } from '../../constants/appIds';
 
 type IconBaseProps = {
   size?: number;
@@ -99,6 +100,17 @@ const DEFAULT_APP_NAMES: Record<string, string> = {
   welcome: 'Welcome',
   'code-server': 'VS Code',
 };
+
+Object.keys(APP_ID_TO_TRANSLATION_KEY).forEach(appId => {
+  const translationKey = APP_ID_TO_TRANSLATION_KEY[appId];
+  if (!DEFAULT_APP_NAMES[appId] && translationKey) {
+    const capitalized = translationKey
+      .replace(/([A-Z])/g, ' $1')
+      .trim()
+      .replace(/^./, str => str.toUpperCase());
+    DEFAULT_APP_NAMES[appId] = capitalized;
+  }
+});
 
 export const createAppNameMock = (customNames?: Record<string, string>) => {
   const names = customNames ? { ...DEFAULT_APP_NAMES, ...customNames } : DEFAULT_APP_NAMES;

@@ -1,6 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppMenuElement } from '../../../interfaces/IAppMenuElement';
+import {
+  createOpenMenuItem,
+  createExitMenuItem,
+  createDivider,
+  createFileMenu,
+} from '../../../hooks/menuBarItemFactory';
 
 interface UsePdfMenuBarOptions {
   windowId: string;
@@ -16,25 +22,11 @@ export const usePdfMenuBarElements = (options: UsePdfMenuBarOptions): AppMenuEle
 
   return useMemo(() => {
     return [
-      {
-        type: 'menu' as const,
-        label: t('menu.file'),
-        items: [
-          {
-            type: 'item' as const,
-            label: t('actions.open'),
-            icon: 'FcOpenedFolder',
-            onClick: () => setPickerOpen?.(),
-          },
-          { type: 'divider' as const },
-          {
-            type: 'item' as const,
-            label: t('actions.exit'),
-            icon: 'FcLeft',
-            onClick: onExit,
-          },
-        ],
-      },
+      createFileMenu(t, [
+        createOpenMenuItem(() => setPickerOpen?.(), t),
+        createDivider(),
+        createExitMenuItem(onExit, t),
+      ]),
     ];
   }, [t, setPickerOpen, onExit]);
 };

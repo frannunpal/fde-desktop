@@ -7,7 +7,7 @@ import SkillsBar from './components/SkillsBar';
 import TechTags from './components/TechTags';
 import ExperienceCard from './components/ExperienceCard';
 import CircularProgress from './components/CircularProgress';
-import { EXPERIENCE, SKILLS, LANGUAGES, TECH_STACK } from '@/Shared/Constants/profileData';
+import { EXPERIENCE, SKILLS, LANGUAGES, TECH_STACK } from '@fde-desktop/fde-core';
 import classes from './WelcomeApp.module.css';
 
 const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
