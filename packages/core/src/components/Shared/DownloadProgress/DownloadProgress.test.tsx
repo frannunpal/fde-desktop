@@ -61,7 +61,7 @@ describe('DownloadProgress', () => {
     expect(screen.getByTestId('process-icon')).toBeInTheDocument();
 
     act(() => {
-      vi.runAllTimers();
+      vi.advanceTimersByTime(100);
     });
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();

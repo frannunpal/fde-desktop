@@ -2,9 +2,8 @@ import { type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Box, Text, Group, Button, Avatar, Image } from '@mantine/core';
-import { useFiIconElement } from '@fde-desktop/fde-core';
-import { PROFILE } from '@fde-desktop/fde-core';
-import { fadeScaleIn, fadeSlideUp } from '../motionVariants';
+import { useFiIconElement, useUnicodeAnimation } from '@fde-desktop/fde-core';
+import { PROFILE } from '@/Shared/Constants/profileData';
 import classes from './HeroSection.module.css';
 import Yo from '/Yo.jpg';
 
@@ -23,10 +22,20 @@ const HeroSection: FC = () => {
 
   const LinkedInIcon = useFiIconElement('FiLinkedin', { size: 28 });
   const GitHubIcon = useFiIconElement('FiGithub', { size: 26 });
+  const frame = useUnicodeAnimation('pulse');
 
   return (
     <Box className={classes.hero} data-testid="hero-section">
-      <motion.div {...fadeScaleIn}>
+      <div className={classes.background} aria-hidden="true">
+        <span>{frame}</span>
+      </div>
+      
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        whileInView={{ scale: 1, opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.4 }}
+      >
         <Avatar size={120} radius="xl" className={classes.avatar}>
           <Image src={Yo} />
         </Avatar>

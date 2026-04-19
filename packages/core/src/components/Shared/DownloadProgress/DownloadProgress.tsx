@@ -1,8 +1,7 @@
 import { type FC, useState, useEffect } from 'react';
-import { Progress, Text, Group, Box } from '@mantine/core';
-import { useFcIconElement } from '../../../hooks/useDynamicIcon';
+import { Progress, Text, Group } from '@mantine/core';
+import { useUnicodeAnimation } from '../../../hooks/useUnicodeAnimation';
 import type { DownloadState } from '../../../hooks/useDownload';
-import classes from './DownloadProgress.module.css';
 
 interface DownloadProgressProps {
   state: DownloadState;
@@ -18,7 +17,7 @@ const DownloadProgress: FC<DownloadProgressProps> = ({
   minDisplayTime = 1000,
 }) => {
   const { status, loaded, total } = state;
-  const processIcon = useFcIconElement('FcProcess', { size: 24 });
+  const frame = useUnicodeAnimation('scan');
   const [doneTimestamp, setDoneTimestamp] = useState<number | null>(null);
 
   useEffect(() => {
@@ -39,9 +38,14 @@ const DownloadProgress: FC<DownloadProgressProps> = ({
   if (!doneTimestamp) {
     return (
       <Group gap="sm" align="center" justify="center" style={{ minHeight: 40 }}>
-        <Box className={classes.spinner} data-testid="process-icon">
-          {processIcon}
-        </Box>
+        <Text
+          size="sm"
+          ff="monospace"
+          data-testid="process-icon"
+          style={{ color: 'var(--mantine-primary-color-filled)' }}
+        >
+          {frame}
+        </Text>
         <Text size="sm">{label}</Text>
       </Group>
     );
