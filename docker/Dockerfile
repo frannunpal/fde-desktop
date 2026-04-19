@@ -144,6 +144,7 @@ WORKDIR /app
 
 # Copy all deps (needed for tsc, vite, storybook, apps-builder)
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/packages/core/node_modules ./packages/core/node_modules
 COPY package.json bun.lock ./
 
 # Copy source files

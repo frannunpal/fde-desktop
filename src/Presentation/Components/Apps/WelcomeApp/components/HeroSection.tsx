@@ -29,6 +29,7 @@ const HeroSection: FC = () => {
       <div className={classes.background} aria-hidden="true">
         <span>{frame}</span>
       </div>
+      
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         whileInView={{ scale: 1, opacity: 1 }}
@@ -40,12 +41,7 @@ const HeroSection: FC = () => {
         </Avatar>
       </motion.div>
 
-      <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ delay: 0.2 }}
-      >
+      <motion.div {...fadeSlideUp(0.2)}>
         <Text fw={700} size="xl" className={classes.name}>
           {PROFILE.name}
         </Text>
@@ -54,12 +50,7 @@ const HeroSection: FC = () => {
         </Text>
       </motion.div>
 
-      <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ delay: 0.4 }}
-      >
+      <motion.div {...fadeSlideUp(0.4)}>
         <Group className={classes.links}>
           <a
             href={PROFILE.linkedin}
@@ -82,12 +73,7 @@ const HeroSection: FC = () => {
         </Group>
       </motion.div>
 
-      <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ delay: 0.6 }}
-      >
+      <motion.div {...fadeSlideUp(0.6)}>
         <Group className={classes.actions}>
           <Button variant="filled" onClick={handleDownloadCV}>
             {t('hero.downloadCV')}

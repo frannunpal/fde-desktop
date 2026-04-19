@@ -1,6 +1,7 @@
 import { type FC } from 'react';
 import { motion } from 'framer-motion';
 import { Card, Text, Group } from '@mantine/core';
+import { fadeSlideUpLarge, hoverLift } from '../motionVariants';
 import classes from './ExperienceCard.module.css';
 
 interface Experience {
@@ -17,13 +18,7 @@ interface ExperienceCardProps {
 
 const ExperienceCard: FC<ExperienceCardProps> = ({ experience, index = 0 }) => {
   return (
-    <motion.div
-      initial={{ y: 50, opacity: 0 }}
-      whileInView={{ y: 0, opacity: 1 }}
-      viewport={{ once: true }}
-      transition={{ delay: index * 0.1 }}
-      whileHover={{ y: -5 }}
-    >
+    <motion.div {...fadeSlideUpLarge(index * 0.1)} {...hoverLift}>
       <Card shadow="sm" padding="md" radius="md" className={classes.card}>
         <Group justify="space-between" mb="xs">
           <Text fw={600} size="lg">

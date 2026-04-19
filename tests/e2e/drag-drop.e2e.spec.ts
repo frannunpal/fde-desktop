@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { setupE2eTest, waitForFilesAppFolders } from '../helpers/e2e-helpers';
 import { SEEDED_FILES } from '../helpers/fs-helpers';
-import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 // Helper: open FilesApp from launcher
 async function openFilesApp(page: import('@playwright/test').Page): Promise<void> {

@@ -17,6 +17,8 @@ You get a working desktop in the browser in which everything works as you expect
 - **Minimize and restore** - They go to the taskbar, not limbo
 - **Right-click menus** - Context menus that actually work
 - **Desktop icons** - Double-click to open apps
+- **Drag & drop files** - Drag files between desktop, windows, and file explorer
+- **Gradient wallpapers** - Custom gradient wallpapers with noise overlays
 
 It also remembers your layout and preferences, such as color mode. Close the tab, come back later—your windows are where you left them (stored in localStorage, wihtout cookies or privacy concerns, **everything you do, stays in your machine**).
 
@@ -78,7 +80,7 @@ Goes live on `http://localhost:5173`.
 
 ## Docker Deployment
 
-Run FDE Desktop in Docker for a self-hosted environment with full filesystem access.
+Run FDE Desktop in Docker for a self-hosted environment with full filesystem access. Images are available for **linux/amd64** and **linux/arm64**.
 
 ```bash
 # Build and start
@@ -95,11 +97,11 @@ docker compose up
 
 ### Environment Variables
 
-| Variable         | Description                    | Default          |
-| ---------------- | ------------------------------ | ---------------- |
-| `WORKSPACE_PATH` | User files directory           | `/app/workspace` |
-| `APPS_PATH`      | Custom apps source             | `/app/apps`      |
-| `APPS_DIST`      | Compiled apps output           | `/app/dist-apps` |
+| Variable         | Description          | Default          |
+| ---------------- | -------------------- | ---------------- |
+| `WORKSPACE_PATH` | User files directory | `/app/workspace` |
+| `APPS_PATH`      | Custom apps source   | `/app/apps`      |
+| `APPS_DIST`      | Compiled apps output | `/app/dist-apps` |
 
 ### Ports
 
@@ -107,10 +109,10 @@ The production container exposes port 8080 internally, mapped to 5173 externally
 
 ### Volumes
 
-| Volume      | Purpose                              |
-| ----------- | ------------------------------------ |
+| Volume      | Purpose                                |
+| ----------- | -------------------------------------- |
 | `workspace` | User files (persisted across restarts) |
-| `dist-apps` | Compiled custom apps                 |
+| `dist-apps` | Compiled custom apps                   |
 
 ## How to use it
 
@@ -146,9 +148,13 @@ It's a solid proof-of-concept with production-like patterns. Here's where we are
 - [x] Launcher with folders and an editor
 - [x] Fully fledged Settings panel
 - [x] Drag and drop support for launcher folders
+- [x] Drag and drop files between windows and desktop
+- [x] Gradient wallpapers with noise generation
 - [x] Terminal app (Docker mode only - connects to real PTY)
 - [x] Dynamic apps architecture (load external apps at runtime)
 - [x] Docker Images and full filesystem support
+- [x] Multi-architecture Docker images (amd64 + arm64)
+- [x] macOS DMG distribution (arm64 + x64)
 - [ ] Mobile/touch support
 
 ## Contributing

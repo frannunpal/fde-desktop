@@ -68,6 +68,8 @@ That's it! You now have a working desktop environment with:
 - Taskbar with clock
 - App launcher (start menu)
 - Built-in apps: Files, Settings, Notepad, Image Viewer, PDF Viewer, Calendar, etc.
+- File drag & drop between desktop and windows
+- Gradient wallpapers with noise overlays
 
 ## Adding Custom Apps
 
