@@ -503,6 +503,31 @@ Used by Settings app to download custom fonts.
 
 ---
 
+### useUnicodeAnimation
+
+Animates through the frames of a [unicode-animations](https://github.com/gunnargray-dev/unicode-animations) spinner. Returns the current frame string, updating on the spinner's own interval.
+
+```typescript
+const frame = useUnicodeAnimation('pulse'); // '⠀⠶⠀'
+```
+
+Use this when you need the raw string (e.g. to build a background element or compose with other markup).
+
+For a ready-to-render `<span>`, use `useUnicodeAnimationElement`:
+
+```typescript
+const element = useUnicodeAnimationElement('scan', { className: classes.spinner });
+// Returns <span aria-hidden="true" style={{ fontFamily: 'monospace' }} className="...">⣾</span>
+```
+
+**Available names** (`BrailleSpinnerName`): `braille`, `braillewave`, `dna`, `scan`, `rain`, `scanline`, `pulse`, `snake`, `sparkle`, `cascade`, `columns`, `orbit`, `breathe`, `waverows`, `checkerboard`, `helix`, `fillsweep`, `diagswipe`
+
+**Used by**: `DownloadProgress` (scan spinner), `HeroSection` background (pulse spinner)
+
+**Location**: `packages/core/src/hooks/useUnicodeAnimation.ts`
+
+---
+
 ### useAnimationDuration
 
 Returns animation duration based on user preferences (for reduced motion support).

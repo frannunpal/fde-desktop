@@ -1,5 +1,6 @@
 export { default as AppIcon } from './AppIcon';
 export { default as VscIcon } from './VscIcon';
+export { default as UnicodeAnimation } from './UnicodeAnimation';
 export { default as AppLoading } from './AppLoading';
 export { default as DirtyIndicator } from './DirtyIndicator/DirtyIndicator';
 export { default as ContextMenuAnchor } from './ContextMenu/ContextMenuAnchor';

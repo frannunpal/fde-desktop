@@ -59,3 +59,5 @@ export {
 } from './useDragDrop';
 export type { DropTargetType } from './useDragDrop/types';
 export { useLanguageSync } from './useLanguageSync';
+export { useUnicodeAnimation, useUnicodeAnimationElement } from './useUnicodeAnimation';
+export type { BrailleSpinnerName } from './useUnicodeAnimation';

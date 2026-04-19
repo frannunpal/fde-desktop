@@ -205,7 +205,8 @@ This is where all the React stuff lives:
     - **ColorPicker/**, **IconColorPicker/**: Color picker components
     - **CreateItemApp/**: Create files/folders modal
     - **DirtyIndicator/**: Unsaved changes indicator
-    - **DownloadProgress/**: Download progress component
+    - **DownloadProgress/**: Download progress component (uses `useUnicodeAnimation`)
+    - **UnicodeAnimation**: Thin wrapper over `useUnicodeAnimation` for rendering braille spinner frames
     - **ExternalLinkApp/**: Reusable external link app component
     - **FilePickerApp/**, **FolderPicker/**: File picker and folder picker modals
     - **LanguageFlag/**: SVG flag components for language selection
