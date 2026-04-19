@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Box, Text, Group, Button, Avatar, Image } from '@mantine/core';
 import { useFiIconElement, useUnicodeAnimation } from '@fde-desktop/fde-core';
 import { PROFILE } from '@/Shared/Constants/profileData';
+import { fadeSlideUp } from '../motionVariants';
 import classes from './HeroSection.module.css';
 import Yo from '/Yo.jpg';
 
@@ -29,7 +30,7 @@ const HeroSection: FC = () => {
       <div className={classes.background} aria-hidden="true">
         <span>{frame}</span>
       </div>
-      
+
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         whileInView={{ scale: 1, opacity: 1 }}

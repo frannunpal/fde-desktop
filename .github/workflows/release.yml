@@ -280,6 +280,9 @@ jobs:
   docker-publish:
     needs: create-tag
     runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -363,6 +366,7 @@ jobs:
           find release -type f \( -name "*.zip" -o -name "*.dmg" \) -exec cp {} dist-zips/ \;
 
       - name: Wait for release to be created
+        shell: bash
         run: |
           VERSION="${{ needs.bump-version.outputs.version }}"
           echo "Waiting for release v$VERSION to be created..."
@@ -379,6 +383,7 @@ jobs:
           GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 
       - name: Upload to release on public repo
+        shell: bash
         run: |
           VERSION="${{ needs.bump-version.outputs.version }}"
           for artifact in dist-zips/*; do
