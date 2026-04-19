@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { closeWelcomeApp } from '../helpers/docker-helpers';
-import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 test.describe('Docker: Terminal Visual', () => {
   test.beforeEach(async ({ page }) => {

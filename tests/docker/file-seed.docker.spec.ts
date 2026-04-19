@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeAllWindows } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { closeAllWindows } from '@/Shared/Testing/Utils';
 
 test.describe('Docker: File Seed', () => {
   test.beforeEach(async ({ page }) => {

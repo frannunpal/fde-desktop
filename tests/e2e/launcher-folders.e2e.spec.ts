@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
-import { openLauncher, openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
+import { openLauncher, openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 test.describe('Launcher Folders E2E Tests', () => {
   test.beforeEach(async ({ page }) => {

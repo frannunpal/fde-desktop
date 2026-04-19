@@ -208,6 +208,12 @@ export default defineConfig({
       '@presentation': resolve(__dirname, 'src/Presentation'),
       '@shared': resolve(__dirname, 'src/Shared'),
       '@fde-desktop/fde-core': resolve(__dirname, 'packages/core/src/index.ts'),
+      '@fde-desktop/fde-core-test': resolve(__dirname, 'packages/core/src/test'),
+      '@fde-desktop/fde-core-test/*': resolve(__dirname, 'packages/core/src/test/*'),
+      '@fde-desktop/fde-core-playwright': resolve(
+        __dirname,
+        'packages/core/src/test/playwright.ts',
+      ),
     },
   },
 });

@@ -70,7 +70,7 @@ export { APPS, DESKTOP_APPS_ORDER, registerCustomApps, registerDesktopApps } fro
 
 export { GITHUB_RELEASES_REPO, GITHUB_LATEST_RELEASE_URL } from './electron';
 
-export { PROFILE } from './profileData';
+export { PROFILE, EXPERIENCE, SKILLS, LANGUAGES, TECH_STACK } from './profileData';
 
 export { APP_VERSION, getVersionString, getEnvironment, getReleaseType } from './version';
 

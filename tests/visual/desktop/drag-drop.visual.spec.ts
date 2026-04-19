@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { setupE2eTest } from '../../helpers/e2e-helpers';
 import { SEEDED_FILES } from '../../helpers/fs-helpers';
-import { openAppFromLauncher } from '../../../src/Shared/Testing/Utils/launcherHelpers';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 test.describe('Drag Drop Visual', () => {
   test.beforeEach(async ({ page }) => {

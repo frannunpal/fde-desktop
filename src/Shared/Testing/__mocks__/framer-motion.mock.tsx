@@ -1,5 +1,5 @@
 import type { ReactNode, HTMLAttributes, ElementType } from 'react';
-import { MOTION_PROPS } from './framer-motion-utils';
+import { MOTION_PROPS, useAnimationControls } from './framer-motion-utils';
 
 type MotionProps = HTMLAttributes<HTMLElement> & { children?: ReactNode };
 
@@ -18,3 +18,5 @@ export const motion = new Proxy({} as Record<string, React.FC<MotionProps>>, {
 export function AnimatePresence({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
+
+export { useAnimationControls };
