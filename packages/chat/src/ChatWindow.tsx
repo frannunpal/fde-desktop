@@ -40,14 +40,20 @@ const ChatWindow: FC<ChatWindowProps> = ({
     }
   }, [messages, typingText]);
 
-  const handleSend = useCallback(async (content: string, attachments?: File[]) => {
-    await onSend(content, attachments);
-    setPendingAttachments([]);
-  }, [onSend]);
+  const handleSend = useCallback(
+    async (content: string, attachments?: File[]) => {
+      await onSend(content, attachments);
+      setPendingAttachments([]);
+    },
+    [onSend],
+  );
 
-  const handleAttachmentSelect = useCallback((files: File[]) => {
-    setPendingAttachments(prev => [...prev, ...files].slice(0, maxAttachments));
-  }, [maxAttachments]);
+  const handleAttachmentSelect = useCallback(
+    (files: File[]) => {
+      setPendingAttachments(prev => [...prev, ...files].slice(0, maxAttachments));
+    },
+    [maxAttachments],
+  );
 
   const handleRemoveAttachment = useCallback((index: number) => {
     setPendingAttachments(prev => prev.filter((_, i) => i !== index));
@@ -64,7 +70,9 @@ const ChatWindow: FC<ChatWindowProps> = ({
           <Center className={classes.loading}>
             <Stack align="center" gap="xs">
               <Loader size="sm" />
-              <Text size="sm" c="dimmed">{loadingMessage}</Text>
+              <Text size="sm" c="dimmed">
+                {loadingMessage}
+              </Text>
             </Stack>
           </Center>
         )}
@@ -74,7 +82,9 @@ const ChatWindow: FC<ChatWindowProps> = ({
             <Paper shadow="xs" p="lg" radius="md">
               <Stack align="center" gap="sm">
                 {emptyIcon && <div className={classes.emptyIcon}>{emptyIcon}</div>}
-                <Text size="sm" c="dimmed">{emptyMessage}</Text>
+                <Text size="sm" c="dimmed">
+                  {emptyMessage}
+                </Text>
               </Stack>
             </Paper>
           </Center>
@@ -98,10 +108,7 @@ const ChatWindow: FC<ChatWindowProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
             >
-              <TypingIndicator
-                text={typingText}
-                avatarUrl={typingAvatarUrl}
-              />
+              <TypingIndicator text={typingText} avatarUrl={typingAvatarUrl} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -109,7 +116,9 @@ const ChatWindow: FC<ChatWindowProps> = ({
 
       {error && (
         <Paper className={classes.errorBanner} data-testid="chat-error">
-          <Text c="red" size="sm">{error}</Text>
+          <Text c="red" size="sm">
+            {error}
+          </Text>
         </Paper>
       )}
 

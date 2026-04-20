@@ -9,4 +9,11 @@ export type { ChatWindowProps, ChatMessage, ChatAttachment, MessageSender } from
 export type { MessageStatus as MessageStatusType } from './Types';
 
 // Sub-components (for advanced usage)
-export { MessageList, MessageItem, ChatInput, TypingIndicator, AttachmentPreview, MessageStatus } from './components';
+export {
+  MessageList,
+  MessageItem,
+  ChatInput,
+  TypingIndicator,
+  AttachmentPreview,
+  MessageStatus,
+} from './components';

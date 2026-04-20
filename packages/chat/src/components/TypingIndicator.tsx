@@ -8,20 +8,15 @@ interface TypingIndicatorProps {
   avatarUrl?: string;
 }
 
-const TypingIndicator: FC<TypingIndicatorProps> = ({
-  text,
-  avatarUrl,
-}) => {
+const TypingIndicator: FC<TypingIndicatorProps> = ({ text, avatarUrl }) => {
   const displayText = text ?? 'Typing...';
 
   return (
     <Group gap="xs" className={classes.typing} data-testid="typing-indicator">
-      {avatarUrl && (
-        <Avatar src={avatarUrl} size="sm" radius="xl" />
-      )}
+      {avatarUrl && <Avatar src={avatarUrl} size="sm" radius="xl" />}
       <Paper shadow="xs" radius="lg" className={classes.bubble}>
         <Group gap={4}>
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2].map(i => (
             <motion.span
               key={i}
               className={classes.dot}
@@ -34,7 +29,9 @@ const TypingIndicator: FC<TypingIndicatorProps> = ({
             />
           ))}
         </Group>
-        <Text size="xs" c="dimmed" ml="xs">{displayText}</Text>
+        <Text size="xs" c="dimmed" ml="xs">
+          {displayText}
+        </Text>
       </Paper>
     </Group>
   );

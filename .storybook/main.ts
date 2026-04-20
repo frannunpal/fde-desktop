@@ -7,7 +7,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(ts|tsx)', '../packages/core/**/*.stories.@(ts|tsx)', '../packages/chat/**/*.stories.@(ts|tsx)'],
+  stories: [
+    '../src/**/*.stories.@(ts|tsx)',
+    '../packages/core/**/*.stories.@(ts|tsx)',
+    '../packages/chat/**/*.stories.@(ts|tsx)',
+  ],
   addons: [],
   framework: {
     name: '@storybook/react-vite',

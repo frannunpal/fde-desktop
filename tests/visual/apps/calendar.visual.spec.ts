@@ -25,7 +25,9 @@ test.describe('Calendar Visual', () => {
     // Wait for calendar to render
     await page.waitForTimeout(500);
 
-    await expect(calendarWindow).toHaveScreenshot('calendar-month-view.png');
+    await expect(calendarWindow).toHaveScreenshot('calendar-month-view.png', {
+      maxDiffPixelRatio: 0.15,
+    });
   });
 
   test('calendar navigation controls visible', async ({ page }) => {

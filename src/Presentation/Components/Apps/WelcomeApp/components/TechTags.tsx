@@ -4,8 +4,13 @@ import { Badge, Group } from '@mantine/core';
 import { staggerContainer, staggerChild } from '../motionVariants';
 import classes from './TechTags.module.css';
 
+interface TechTag {
+  name: string;
+  url: string;
+}
+
 interface TechTagsProps {
-  tags: string[];
+  tags: TechTag[];
 }
 
 const TechTags: FC<TechTagsProps> = ({ tags }) => {
@@ -18,9 +23,18 @@ const TechTags: FC<TechTagsProps> = ({ tags }) => {
     >
       <Group gap="xs" wrap="wrap">
         {tags.map(tag => (
-          <motion.div key={tag} variants={staggerChild}>
-            <Badge variant="light" size="sm" classNames={{ root: classes.badge }}>
-              {tag}
+          <motion.div key={tag.name} variants={staggerChild}>
+            <Badge
+              component="a"
+              href={tag.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="light"
+              size="sm"
+              classNames={{ root: classes.badge }}
+              style={{ cursor: 'pointer' }}
+            >
+              {tag.name}
             </Badge>
           </motion.div>
         ))}

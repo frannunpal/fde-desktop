@@ -1,6 +1,7 @@
 import type { Preview } from '@storybook/react-vite';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
+import '@mantine/charts/styles.css';
 import { useRef } from 'react';
 import { FdeDesktop, useDesktopStore } from '@fde-desktop/fde-core';
 import { MINIMAL_VIEWPORTS } from 'storybook/viewport';
@@ -42,7 +43,7 @@ const customViewports = {
 function StorybookReset({ children }: { children: React.ReactNode }) {
   const hasReset = useRef(false);
 
-  if (!hasReset.current) {
+  if (hasReset.current === null) {
     hasReset.current = true;
     useDesktopStore.setState({ windows: [], fsNodes: [] });
   }
