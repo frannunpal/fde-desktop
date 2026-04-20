@@ -1,8 +1,7 @@
 import { type FC, useCallback, useState, useRef, useEffect } from 'react';
 import { Button, Card, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-const APP_VERSION = '0.4.0';
-const getVersionString = () => APP_VERSION;
+import { getVersionString } from '../../../constants/version';
 import AppIcon from '../../Shared/AppIcon';
 import {
   useSettingsStore,
@@ -21,7 +20,6 @@ import LanguageSettings from './sections/LanguageSettings';
 import ResetSettings from './sections/ResetSettings';
 import { useSettingsAppStore } from './settingsAppStore';
 import classes from './SettingsApp.module.css';
-import { PROFILE } from '../../../constants/profileData';
 
 type SectionId = SettingsSection['id'];
 
@@ -241,7 +239,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   }, []);
 
   const handleContactMe = useCallback(() => {
-    globalThis.location.href = `mailto:${PROFILE.email}`;
+    globalThis.location.href = `mailto:frannunpal@gmail.com`;
   }, []);
 
   const ActiveSection = activeSectionId ? SECTION_COMPONENTS[activeSectionId] : null;

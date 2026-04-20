@@ -1,0 +1,27 @@
+appId: com.fde.desktop
+productName: FDE Desktop Environment
+directories:
+  output: ../release
+files:
+  - "**/*"
+  - "!node_modules"
+win:
+  target:
+    - target: zip
+      arch:
+        - x64
+mac:
+  target:
+    - target: dmg
+      arch:
+        - arm64
+    - target: dmg
+      arch:
+        - x64
+  identity: null
+  artifactName: "${productName}-${version}-mac-${arch}.${ext}"
+linux:
+  target:
+    - target: zip
+      arch:
+        - x64

@@ -1,7 +1,5 @@
-import type { FileNode } from '../../interfaces/FileNode';
-import type { FolderNode } from '../../interfaces/FolderNode';
+import type { FileNode, FolderNode, DesktopIconEntity } from '@fde-desktop/fde-core';
 import type { CreateTestIconOptions } from '../Types/testTypes';
-import type { DesktopIconEntity } from '@fde-desktop/fde-core';
 
 /**
  * Create consistent timestamps for testing

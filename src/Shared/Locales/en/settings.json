@@ -33,7 +33,20 @@
     "uploadFromDisk": "Upload from disk",
     "resetToDefault": "Reset to default",
     "orEnterUrl": "Or enter a URL",
-    "wallpaperPreview": "Wallpaper preview"
+    "wallpaperPreview": "Wallpaper preview",
+    "gradient": "Gradient",
+    "gradientType": "Gradient Type",
+    "gradientPreset": "Preset",
+    "gradientPosition": "Position {index}",
+    "addColor": "Add color",
+    "removeColor": "Remove",
+    "linear": "Linear",
+    "radial": "Radial",
+    "conic": "Conic",
+    "angle": "Angle",
+    "gradientPreview": "Gradient preview",
+    "addNoise": "Add noise texture",
+    "noiseOpacity": "Noise opacity"
   },
   "appearance": {
     "title": "Appearance",

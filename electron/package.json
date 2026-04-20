@@ -1,0 +1,6 @@
+{
+  "name": "fde-desktop",
+  "version": "0.4.30",
+  "main": "main.cjs",
+  "dependencies": {}
+}

@@ -35,7 +35,7 @@ test.describe('File Management E2E Tests', () => {
   });
 
   test('can open PDF file with PDF viewer', async ({ page }) => {
-    const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_English.pdf"]');
+    const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]');
     await expect(pdfIcon).toBeVisible({ timeout: 10000 });
 
     await pdfIcon.dblclick();

@@ -7,7 +7,7 @@ test.describe.serial('Docker: Uploader App', () => {
   });
 
   test.afterEach(async ({ page }) => {
-    const testFiles = ['wallpaper.jpg', 'architecture.md', 'sample-image.png', 'CV 2026.pdf'];
+    const testFiles = ['wallpaper.jpg', 'architecture.md', 'sample-image.png', 'CV_2026_ES_v4.pdf'];
     for (const file of testFiles) {
       await page.request
         .delete(`http://localhost:5173/api/fs?path=${encodeURIComponent('/' + file)}`)
@@ -155,16 +155,16 @@ test.describe.serial('Docker: Uploader App', () => {
     page.on('console', msg => browserLogs.push(`[${msg.type()}] ${msg.text()}`));
 
     await openUploader(page);
-    await uploadFile(page, 'public/Desktop/CV 2026.pdf', browserLogs);
+    await uploadFile(page, 'public/Desktop/CV_2026_ES_v4.pdf', browserLogs);
 
-    const existsBefore = await verifyFileExists(page, 'CV 2026.pdf');
+    const existsBefore = await verifyFileExists(page, 'CV_2026_ES_v4.pdf');
     expect(existsBefore).toBe(true);
 
     await page.reload();
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(2000);
 
-    const existsAfter = await verifyFileExists(page, 'CV 2026.pdf');
+    const existsAfter = await verifyFileExists(page, 'CV_2026_ES_v4.pdf');
     expect(existsAfter).toBe(true);
   });
 
@@ -287,7 +287,7 @@ test.describe.serial('Docker: Uploader App', () => {
     page.on('console', msg => browserLogs.push(`[${msg.type()}] ${msg.text()}`));
 
     await openUploader(page);
-    await uploadFile(page, 'public/Desktop/CV 2026.pdf', browserLogs);
+    await uploadFile(page, 'public/Desktop/CV_2026_ES_v4.pdf', browserLogs);
 
     const uploaderWindow = page.locator('[data-testid="window-uploader"]');
     await uploaderWindow.locator('[data-testid="uploader-open-file"]').click();

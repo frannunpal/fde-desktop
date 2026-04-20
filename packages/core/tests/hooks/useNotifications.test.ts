@@ -11,10 +11,12 @@ vi.mock('../../src/stores/desktopStore', () => ({
   useDesktopStore: vi.fn((selector: (state: unknown) => unknown) => {
     const state = {
       notifications: [] as Array<{ id: string; title: string; message: string }>,
-      addNotification: addNotificationSpy.mockImplementation((item: { id: string; title: string; message: string }) => {
-        state.notifications.push(item);
-        return item.id;
-      }),
+      addNotification: addNotificationSpy.mockImplementation(
+        (item: { id: string; title: string; message: string }) => {
+          state.notifications.push(item);
+          return item.id;
+        },
+      ),
       removeNotification: removeNotificationSpy.mockImplementation((id: string) => {
         state.notifications = state.notifications.filter(n => n.id !== id);
       }),

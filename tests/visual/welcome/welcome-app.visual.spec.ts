@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 
 test.describe('Welcome App Visual Tests', () => {
   const disableAnimations = async (page: import('@playwright/test').Page) => {

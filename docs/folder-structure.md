@@ -89,13 +89,24 @@ packages/core/
 │   │   ├── factories/
 │   │   └── index.ts
 │   │
-│   ├── hooks/               # 30+ React hooks
+│   ├── hooks/               # 35+ React hooks
 │   │   ├── useOpenApp.ts
 │   │   ├── useNotifications.ts
 │   │   ├── useSystemTheme.ts
 │   │   ├── useClock.ts
 │   │   ├── useDownload.ts
-│   │   └── ... (30+ more)
+│   │   ├── useFileOperations.ts    # File move/copy/replace for drag & drop
+│   │   ├── useGlobalDropHandler.ts  # Central handler for file drop events
+│   │   ├── useDropMenu.tsx          # Drop context menu state management
+│   │   ├── usePendingFsDropConsumer.ts # Consumes pending drops in Files app
+│   │   ├── useDragDrop/             # Drag & drop subsystem
+│   │   │   ├── DragDropStateContext.tsx
+│   │   │   ├── useWindowDropZone.ts  # Makes windows drop targets
+│   │   │   ├── buildDragItem.ts      # Factory for DragItemData
+│   │   │   ├── constants.ts
+│   │   │   ├── types.ts
+│   │   │   └── index.ts
+│   │   └── ...
 │   │
 │   ├── constants/           # App definitions + constants
 │   │   ├── coreApps.ts      # CORE_APPS
@@ -120,6 +131,10 @@ packages/core/
 │   │   ├── getRuntime.ts
 │   │   ├── uuid.ts
 │   │   ├── formatBytes.ts
+│   │   ├── gradient.ts         # Gradient CSS builders and parsers
+│   │   ├── createNoise.ts     # Noise texture generator for wallpapers
+│   │   ├── resolveFileContent.ts # Resolve file content for drag & drop
+│   │   ├── buildBreadcrumbs.ts # Build path/breadcrumbs from file nodes
 │   │   └── ...
 │   │
 │   ├── i18n/                # Internationalization
@@ -146,15 +161,15 @@ packages/core/
 
 ### What's Exported from `@fde-desktop/fde-core`
 
-| Category           | Exports                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Components**     | `FdeDesktop`, `Desktop`, `Window`, `Taskbar`, `Launcher`, `AppMenuBar`, `ContextMenu`, `DesktopIcon`, etc.                      |
-| **Apps**           | `FilesApp`, `SettingsApp`, `NotesApp`, `ImageViewerApp`, `PdfApp`, `UploaderApp`, `CalendarApp`, `TerminalApp`, `CodeServerApp` |
-| **Stores**         | `useDesktopStore`, `useSettingsStore`, `useCustomAppStore`, `useAppTempMemoryStore`                                             |
-| **Hooks**          | `useOpenApp`, `useNotifications`, `useSystemTheme`, `useClock`, `useDownload`, `useIsDirty`, etc.                               |
-| **Domain**         | `createWindow`, `createDesktopIcon`, `createLauncherFolder`                                                                     |
-| **Infrastructure** | `IndexedDBFileSystem`, `DockerFileSystemAdapter`, `FdeApiAdapter`                                                               |
-| **Types**          | `AppEntry`, `WindowEntity`, `FileNode`, `FolderNode`, `IFileSystem`, etc.                                                       |
+| Category           | Exports                                                                                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Components**     | `FdeDesktop`, `Desktop`, `Window`, `Taskbar`, `Launcher`, `AppMenuBar`, `ContextMenu`, `DesktopIcon`, etc.                                                                         |
+| **Apps**           | `FilesApp`, `SettingsApp`, `NotesApp`, `ImageViewerApp`, `PdfApp`, `UploaderApp`, `CalendarApp`, `TerminalApp`, `CodeServerApp`                                                    |
+| **Stores**         | `useDesktopStore`, `useSettingsStore`, `useCustomAppStore`, `useAppTempMemoryStore`                                                                                                |
+| **Hooks**          | `useOpenApp`, `useNotifications`, `useSystemTheme`, `useClock`, `useDownload`, `useIsDirty`, `useFileOperations`, `useGlobalDropHandler`, `useDropMenu`, `useWindowDropZone`, etc. |
+| **Domain**         | `createWindow`, `createDesktopIcon`, `createLauncherFolder`                                                                                                                        |
+| **Infrastructure** | `IndexedDBFileSystem`, `DockerFileSystemAdapter`, `FdeApiAdapter`                                                                                                                  |
+| **Types**          | `AppEntry`, `WindowEntity`, `FileNode`, `FolderNode`, `IFileSystem`, etc.                                                                                                          |
 
 ## Example App (`src/`)
 
@@ -299,6 +314,7 @@ packages/core/src/components/
 ├── Apps/               # All built-in desktop apps
 │   ├── FilesApp/       # File explorer
 │   ├── SettingsApp/    # Settings (appearance, launcher, font, reset)
+│   │   └── sections/WPModule/ # Wallpaper modules (Static, Gradient)
 │   ├── NotesApp/       # Markdown editor (Notepad)
 │   ├── ImageViewerApp/ # Image viewer with file picker
 │   ├── PdfApp/         # PDF viewer
@@ -312,44 +328,59 @@ packages/core/src/components/
 ├── Window/
 │   ├── helperRegistry.ts   # Core app registry (initCoreRegistry)
 │   ├── lazyApps.ts         # Lazy imports for all core apps
+│   ├── WindowDropOverlay.tsx # Drop target overlay for windows
 │   └── ...
 ├── FdeDesktop/         # Main wrapper component
 ├── Desktop/            # Desktop area
 ├── Taskbar/            # Taskbar with window buttons
 ├── Launcher/           # App launcher
 └── Shared/             # Reusable UI components
+    ├── DropFileMenu/       # Context menu for file drag & drop
+    ├── UnsavedChangesModal/ # Unsaved changes confirmation dialog
+    ├── GradientPicker/     # Gradient wallpaper picker component
+    └── ...
 ```
 
 ## Where to Find Common Things
 
-| What you're looking for          | Where it is                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------- |
-| Register a new app (example app) | `src/Presentation/Components/Window/AppRegistry.tsx`                         |
-| Core app definitions (metadata)  | `packages/core/src/constants/coreApps.ts`                                    |
-| Extra app definitions (metadata) | `packages/core/src/constants/extraApps.ts`                                   |
-| Core app component registry      | `packages/core/src/components/Window/helperRegistry.ts`                      |
-| Custom apps (Docker dynamic)     | `packages/core/src/constants/customApps.ts`                                  |
-| Profile data (for Welcome)       | `packages/core/src/constants/profileData.ts`                                 |
-| Menu bar builders                | `packages/core/src/components/Apps/*/build*MenuBar.tsx`                      |
-| The main store                   | `packages/core/src/stores/desktopStore.ts`                                   |
-| Settings store                   | `packages/core/src/stores/settingsStore.ts`                                  |
-| Custom apps store                | `packages/core/src/stores/customAppStore.ts`                                 |
-| Temp memory store                | `packages/core/src/stores/AppTempMemory.ts`                                  |
-| i18n configuration               | `src/Infrastructure/i18n.ts`                                                 |
-| Translation files                | `packages/core/src/i18n/` (core) or `src/Shared/Locales/` (example app)     |
-| Server entry point               | `packages/core/src/server/index.ts`                                          |
-| Server API routes                | `packages/core/src/server/routes/`                                           |
-| FDE API adapter                  | `packages/core/src/infrastructure/adapters/FdeApiAdapter.ts`                 |
-| Storage migration                | `packages/core/src/infrastructure/Migration/migrateStorage.ts`               |
-| Window component                 | `packages/core/src/components/Window/Window.tsx`                             |
-| Hook for opening apps            | `packages/core/src/hooks/useOpenApp.ts`                                      |
-| Hook for tracking changes        | `packages/core/src/hooks/useIsDirty.ts`                                      |
-| File picker modal                | `packages/core/src/components/Shared/FilePickerApp/FilePickerApp.tsx`        |
-| File system (default)            | `packages/core/src/infrastructure/adapters/IndexedDBFileSystem.ts`           |
-| Blob store                       | `packages/core/src/infrastructure/adapters/IndexedDBBlobStore.ts`            |
-| Window types                     | `packages/core/src/interfaces/WindowEntity.ts`                               |
-| FDE API types                    | `packages/core/src/types/FdeApi.ts`                                          |
-| Global styles                    | `src/index.css`                                                              |
+| What you're looking for          | Where it is                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| Register a new app (example app) | `src/Presentation/Components/Window/AppRegistry.tsx`                              |
+| Core app definitions (metadata)  | `packages/core/src/constants/coreApps.ts`                                         |
+| Extra app definitions (metadata) | `packages/core/src/constants/extraApps.ts`                                        |
+| Core app component registry      | `packages/core/src/components/Window/helperRegistry.ts`                           |
+| Custom apps (Docker dynamic)     | `packages/core/src/constants/customApps.ts`                                       |
+| Profile data (for Welcome)       | `packages/core/src/constants/profileData.ts`                                      |
+| Menu bar builders                | `packages/core/src/components/Apps/*/build*MenuBar.tsx`                           |
+| The main store                   | `packages/core/src/stores/desktopStore.ts`                                        |
+| Settings store                   | `packages/core/src/stores/settingsStore.ts`                                       |
+| Custom apps store                | `packages/core/src/stores/customAppStore.ts`                                      |
+| Temp memory store                | `packages/core/src/stores/AppTempMemory.ts`                                       |
+| i18n configuration               | `src/Infrastructure/i18n.ts`                                                      |
+| Translation files                | `packages/core/src/i18n/` (core) or `src/Shared/Locales/` (example app)           |
+| Server entry point               | `packages/core/src/server/index.ts`                                               |
+| Server API routes                | `packages/core/src/server/routes/`                                                |
+| FDE API adapter                  | `packages/core/src/infrastructure/adapters/FdeApiAdapter.ts`                      |
+| Storage migration                | `packages/core/src/infrastructure/Migration/migrateStorage.ts`                    |
+| Window component                 | `packages/core/src/components/Window/Window.tsx`                                  |
+| Hook for opening apps            | `packages/core/src/hooks/useOpenApp.ts`                                           |
+| Hook for tracking changes        | `packages/core/src/hooks/useIsDirty.ts`                                           |
+| Drag & drop state context        | `packages/core/src/hooks/useDragDrop/DragDropStateContext.tsx`                    |
+| File drop handler                | `packages/core/src/hooks/useGlobalDropHandler.ts`                                 |
+| File operations (move/copy)      | `packages/core/src/hooks/useFileOperations.ts`                                    |
+| Window drop zone hook            | `packages/core/src/hooks/useDragDrop/useWindowDropZone.ts`                        |
+| Drop context menu                | `packages/core/src/components/Shared/DropFileMenu/DropFileMenu.tsx`               |
+| Window drop overlay              | `packages/core/src/components/Window/WindowDropOverlay.tsx`                       |
+| Unsaved changes modal            | `packages/core/src/components/Shared/UnsavedChangesModal/UnsavedChangesModal.tsx` |
+| Wallpaper modules                | `packages/core/src/components/Apps/SettingsApp/sections/WPModule/`                |
+| Gradient picker                  | `packages/core/src/components/Shared/GradientPicker/GradientPicker.tsx`           |
+| Noise generation                 | `packages/core/src/utils/createNoise.ts`                                          |
+| File picker modal                | `packages/core/src/components/Shared/FilePickerApp/FilePickerApp.tsx`             |
+| File system (default)            | `packages/core/src/infrastructure/adapters/IndexedDBFileSystem.ts`                |
+| Blob store                       | `packages/core/src/infrastructure/adapters/IndexedDBBlobStore.ts`                 |
+| Window types                     | `packages/core/src/interfaces/WindowEntity.ts`                                    |
+| FDE API types                    | `packages/core/src/types/FdeApi.ts`                                               |
+| Global styles                    | `src/index.css`                                                                   |
 
 ## Important Root Files
 

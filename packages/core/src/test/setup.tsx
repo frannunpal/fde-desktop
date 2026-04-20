@@ -98,7 +98,7 @@ vi.mock('i18next', () => {
 });
 
 // Mock HTMLCanvasElement.getContext for canvas-related tests
-// @ts-expect-error - canvas mock
+
 HTMLCanvasElement.prototype.getContext = function (
   contextId: string,
   _options?: unknown,
@@ -130,6 +130,12 @@ HTMLCanvasElement.prototype.getContext = function (
       measureText: () => ({ width: 0 }),
       fillText: () => {},
       strokeText: () => {},
+      drawImage: () => {},
+      createRadialGradient: () => ({
+        addColorStop: () => {},
+      }),
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: 'low',
     } as unknown as CanvasRenderingContext2D;
   }
   if (contextId === 'webgl' || contextId === 'webgl2' || contextId === 'experimental-webgl') {
@@ -159,6 +165,10 @@ HTMLCanvasElement.prototype.getContext = function (
     } as unknown as WebGLRenderingContext;
   }
   return null;
+};
+
+HTMLCanvasElement.prototype.toDataURL = function (_type?: string, _quality?: unknown): string {
+  return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 };
 
 afterEach(async () => {

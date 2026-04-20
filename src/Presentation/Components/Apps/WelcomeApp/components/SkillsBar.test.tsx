@@ -3,7 +3,7 @@ import '@/Shared/Testing/__mocks__/jsdom-setup';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import SkillsBar from './SkillsBar';
-import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils/renderWithMantine';
+import { renderWithMantine as wrapper } from '@/Shared/Testing/Utils';
 
 vi.mock('framer-motion', () => ({
   motion: {

@@ -30,7 +30,7 @@ The `@fde-desktop/fde-core` package exports:
 | **Components** | FdeDesktop, Desktop, Window, Taskbar, Launcher, AppMenuBar, ContextMenu, and more       |
 | **Apps**       | 11 built-in core apps (Files, Settings, Notepad, PDF, Image Viewer, Terminal, VS Code…) |
 | **Stores**     | Zustand stores: desktop state, settings, custom apps, temp memory                       |
-| **Hooks**      | 30+ hooks for opening apps, notifications, icons, file system, etc.                     |
+| **Hooks**      | 35+ hooks for opening apps, notifications, icons, file system, drag & drop, etc.        |
 | **Domain**     | Entity factories: `createWindow`, `createDesktopIcon`, etc.                             |
 | **Types**      | Full TypeScript types for everything                                                    |
 | **Utils**      | UUID, formatBytes, runtime detection, MIME helpers, breadcrumbs…                        |
@@ -117,8 +117,8 @@ The framework detects where it's running:
 
 Multiple Zustand stores with persistence:
 
-- `desktopStore`: Windows, icons, clipboard
-- `settingsStore`: User preferences, theme, fonts
+- `desktopStore`: Windows, icons, clipboard, pending file drops
+- `settingsStore`: User preferences, theme, fonts, wallpaper modules
 - `closeModalStore`: Close confirmation dialogs
 
 ### Internationalization
@@ -129,3 +129,11 @@ Supported languages:
 - Spanish (es)
 
 See [i18n.md](./i18n.md) for translation guidelines.
+
+### Drag & Drop File System
+
+Files can be dragged between the desktop, windows, and the file explorer. The system uses `@dnd-kit/core` with hooks for move/copy operations, MIME-based compatibility checking, and visual overlay feedback. See [architecture.md](./architecture.md) for the full D&D architecture.
+
+### Wallpaper Modules
+
+Two wallpaper modes are supported: static images and gradient wallpapers with noise overlays. See [architecture.md](./architecture.md) for the wallpaper module system details.

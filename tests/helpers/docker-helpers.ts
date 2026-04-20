@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
-export { closeDefaultWelcomeWindow as closeWelcomeApp } from '../../src/Shared/Testing/Utils/windowHelpers';
+export { closeDefaultWelcomeWindow as closeWelcomeApp } from '@/Shared/Testing/Utils';
+import { waitForFileSystem } from './fs-helpers';
 
 export async function createFileViaAPI(page: Page, name: string, content = ''): Promise<boolean> {
   const response = await page.request.post('http://localhost:5173/api/fs', {
@@ -37,24 +38,51 @@ async function closeAllWelcomeWindows(page: Page): Promise<void> {
 export async function reloadAndWait(page: Page): Promise<void> {
   await page.reload();
   await page.waitForLoadState('networkidle');
+  // Wait for the filesystem to be fully initialised before any interaction.
+  // Without this, FilesApp can open before fsNodes are populated.
+  await waitForFileSystem(page).catch(() => {});
   await closeAllWelcomeWindows(page);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(300);
 }
 
 export async function openFilesApp(page: Page): Promise<void> {
+  // If a Files window is already open (from a previous test in this worker), close it first
+  // so we always start from a known root state.
+  const existingWindow = page.locator('[data-testid="window-files"]');
+  if (await existingWindow.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await existingWindow
+      .locator('button[aria-label="Close"]')
+      .click({ force: true, timeout: 2000 })
+      .catch(() => {});
+    await page.waitForTimeout(200);
+  }
+
   const filesIcon = page.locator('[aria-label="Files"]');
+  await expect(filesIcon).toBeVisible({ timeout: 8000 });
   await filesIcon.dblclick();
   await page.waitForSelector('[data-testid="window-files"]', { timeout: 10000 });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(400);
+}
+
+async function waitForBreadcrumbNavigation(page: Page, folderName: string): Promise<void> {
+  await page
+    .locator('[class*="breadcrumbBar"]')
+    .getByText(folderName, { exact: true })
+    .waitFor({ timeout: 5000 });
 }
 
 export async function navigateToFolderInSidebar(page: Page, folderName: string): Promise<void> {
   const sidebarNav = page.locator('nav[aria-label="Folder tree"]');
-  await expect(sidebarNav).toBeVisible({ timeout: 5000 });
+  await expect(sidebarNav).toBeVisible({ timeout: 8000 });
+
+  // The sidebar reflects the live filesystem — wait for the specific folder button
+  // to appear (it may take a moment after a reload for fsNodes to propagate to the UI).
   const folderBtn = sidebarNav.getByRole('button', { name: folderName }).first();
-  await expect(folderBtn).toBeVisible({ timeout: 5000 });
+  await expect(folderBtn).toBeVisible({ timeout: 10000 });
+  await folderBtn.scrollIntoViewIfNeeded();
   await folderBtn.click();
-  await page.waitForTimeout(800);
+
+  await waitForBreadcrumbNavigation(page, folderName);
 }
 
 export async function verifyBreadcrumbContains(page: Page, name: string): Promise<void> {
@@ -74,12 +102,17 @@ export async function verifyBreadcrumbExact(page: Page, expectedCrumbs: string[]
 
 export async function doubleClickFolderInContent(page: Page, folderName: string): Promise<void> {
   const filesWindow = page.locator('[data-testid="window-files"]');
+  await expect(filesWindow).toBeVisible({ timeout: 8000 });
+
   const folderOption = filesWindow.locator(
     `[role="option"][aria-label="Open folder ${folderName}"]`,
   );
-  await expect(folderOption).toBeVisible({ timeout: 5000 });
+  // Scroll the option into view in case the content list is long, then double-click.
+  await expect(folderOption).toBeVisible({ timeout: 8000 });
+  await folderOption.scrollIntoViewIfNeeded();
   await folderOption.dblclick();
-  await page.waitForTimeout(800);
+
+  await waitForBreadcrumbNavigation(page, folderName);
 }
 
 export async function waitForDesktopIcon(page: Page, name: string): Promise<boolean> {
@@ -129,6 +162,47 @@ export async function rightClickOnFilesContentAndPaste(page: Page): Promise<void
 export async function openContextMenuOnDesktop(page: Page): Promise<void> {
   await closeAllWelcomeWindows(page);
   const desktop = page.locator('[data-testid="desktop-area"]');
-  await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
-  await page.waitForSelector('[role="menu"]', { timeout: 5000 });
+  await expect(desktop).toBeVisible({ timeout: 5000 });
+
+  // Desktop icons are placed in left-side columns. Right-side of the viewport
+  // (x > 900) and lower half (y > 400) is virtually always empty.
+  // We use absolute page.mouse coordinates to bypass any element-relative offset
+  // issues that arise with desktop.click({ position }).
+  // Candidate positions ordered from most to least likely to be empty.
+  const candidates = [
+    { x: 1050, y: 500 },
+    { x: 950, y: 500 },
+    { x: 1050, y: 400 },
+    { x: 1150, y: 300 },
+    { x: 850, y: 600 },
+  ];
+
+  const menu = page.locator('[role="menu"]');
+
+  for (const pos of candidates) {
+    await page.mouse.click(pos.x, pos.y, { button: 'right' });
+
+    const appeared = await menu
+      .waitFor({ state: 'visible', timeout: 2000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (!appeared) continue;
+
+    // Verify this is the desktop menu (not an icon's context menu)
+    const hasCreateFolder = await page
+      .getByRole('menuitem', { name: /create folder/i })
+      .isVisible({ timeout: 500 })
+      .catch(() => false);
+
+    if (hasCreateFolder) return;
+
+    // Wrong menu — dismiss and try next position
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+  }
+
+  throw new Error(
+    'openContextMenuOnDesktop: could not open the desktop context menu after all retries',
+  );
 }

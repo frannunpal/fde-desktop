@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 
 test.describe('Welcome App E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -83,6 +83,19 @@ test.describe('Welcome App E2E Tests', () => {
     await expect(welcomeWindow.locator('text=Professional Experience')).toBeVisible();
     await expect(welcomeWindow.locator('text=MyNexoria')).toBeVisible();
     await expect(welcomeWindow.locator('text=Ericsson')).toBeVisible();
+  });
+
+  test('should render unicode animation background in hero section', async ({ page }) => {
+    const desktopArea = page.getByTestId('desktop-area');
+    const welcomeIcon = desktopArea.locator('[aria-label="Welcome"]');
+    await welcomeIcon.dblclick();
+
+    const heroSection = page.locator('[data-testid="hero-section"]');
+    await expect(heroSection).toBeVisible({ timeout: 5000 });
+
+    const background = heroSection.locator('[aria-hidden="true"]');
+    await expect(background).toBeAttached();
+    await expect(background).not.toBeEmpty();
   });
 
   test('should display tech stack', async ({ page }) => {

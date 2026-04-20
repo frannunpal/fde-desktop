@@ -109,4 +109,15 @@ export interface DesktopState {
   setCustomApps: (apps: CustomAppManifest[]) => void;
   handleCustomAppRegistered: (manifest: CustomAppManifest) => void;
   handleCustomAppUnregistered: (appId: string) => void;
+
+  pendingFsDrop: {
+    nodeId: string;
+    targetFolderId: string;
+    position: { x: number; y: number };
+  } | null;
+  setPendingFsDrop: (
+    drop: { nodeId: string; targetFolderId: string; position: { x: number; y: number } } | null,
+  ) => void;
+  copyNode: (id: string, newParentId: string | null) => Promise<void>;
+  updateWindowContentData: (windowId: string, contentData: Record<string, unknown>) => void;
 }

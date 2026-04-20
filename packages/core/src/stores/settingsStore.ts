@@ -83,6 +83,8 @@ export const useSettingsStore = create<ISettingsState>()(
     set => ({
       wallpaper: DEFAULT_GRADIENT_CSS as string | null,
       wallpaperModule: 'gradient',
+      wallpaperHasNoise: true,
+      wallpaperNoiseOpacity: 30,
       launcherIcon: 'FcElectronics',
       font: 'system-ui',
       downloadedFonts: [] as string[],
@@ -95,6 +97,8 @@ export const useSettingsStore = create<ISettingsState>()(
 
       setWallpaper: url => set({ wallpaper: url }),
       setWallpaperModule: module => set({ wallpaperModule: module }),
+      setWallpaperHasNoise: hasNoise => set({ wallpaperHasNoise: hasNoise }),
+      setWallpaperNoiseOpacity: opacity => set({ wallpaperNoiseOpacity: opacity }),
       setLauncherIcon: icon => set({ launcherIcon: icon }),
       setFont: font => set({ font }),
       markFontDownloaded: fontName =>

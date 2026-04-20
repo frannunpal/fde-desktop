@@ -24,6 +24,7 @@ const config: StorybookConfig = {
       '@presentation': resolve(__dirname, '../src/Presentation'),
       '@shared': resolve(__dirname, '../src/Shared'),
       '@fde-desktop/fde-core': resolve(__dirname, '../packages/core/src/index.ts'),
+      '@fde-desktop/fde-core-test': resolve(__dirname, '../packages/core/src/test'),
     };
     // When building for GitHub Pages, storybook lives at /fde-desktop/storybook/
     if (process.env.NODE_ENV === 'production') {

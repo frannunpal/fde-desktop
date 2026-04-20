@@ -122,13 +122,14 @@
     },
     "packages/core": {
       "name": "@fde-desktop/fde-core",
-      "version": "0.3.8",
+      "version": "0.4.27",
       "dependencies": {
         "@dnd-kit/core": "^6.3.1",
         "@dnd-kit/utilities": "^3.2.2",
         "@mantine/core": "^9.0.0",
         "@mantine/dates": "^9.0.0",
         "@mantine/hooks": "^9.0.0",
+        "@tanstack/react-query": "^5.0.0",
         "@tiptap/core": "^3.20.1",
         "@tiptap/markdown": "^3.20.1",
         "@tiptap/pm": "^3.20.1",
@@ -145,6 +146,7 @@
         "react-i18next": "^16.5.8",
         "react-icons": "^5.6.0",
         "react-rnd": "^10.5.3",
+        "unicode-animations": "^1.0.3",
         "uuid": "^13.0.0",
         "zustand": "^5.0.11",
       },
@@ -1966,6 +1968,8 @@
     "undici": ["undici@7.24.7", "", {}, "sha512-H/nlJ/h0ggGC+uRL3ovD+G0i4bqhvsDOpbDv7At5eFLlj2b41L8QliGbnl2H7SnDiYhENphh1tQFJZf+MyfLsQ=="],
 
     "undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
+
+    "unicode-animations": ["unicode-animations@1.0.3", "", { "dependencies": { "unicode-animations": "^1.0.1" }, "bin": { "unicode-animations": "scripts/demo.cjs" } }, "sha512-+klB2oWwcYZjYWhwP4Pr8UZffWDFVx6jKeIahE6z0QYyM2dwDeDPyn5nevCYbyotxvtT9lh21cVURO1RX0+YMg=="],
 
     "unique-filename": ["unique-filename@4.0.0", "", { "dependencies": { "unique-slug": "^5.0.0" } }, "sha512-XSnEewXmQ+veP7xX2dS5Q4yZAvO40cBN2MWkJ7D/6sW4Dg6wYBNwM1Vrnz1FhH5AdeLIlUXRI9e28z1YZi71NQ=="],
 

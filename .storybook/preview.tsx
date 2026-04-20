@@ -1,13 +1,10 @@
 import type { Preview } from '@storybook/react-vite';
-import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
-import { useEffect, useRef } from 'react';
-import { I18nextProvider } from 'react-i18next';
-import i18n from '../packages/core/src/i18n';
-import { useSettingsStore, useDesktopStore } from '@fde-desktop/fde-core';
+import { useRef } from 'react';
+import { FdeDesktop, useDesktopStore } from '@fde-desktop/fde-core';
 import { MINIMAL_VIEWPORTS } from 'storybook/viewport';
-import '@presentation/Components/Window/AppRegistry';
+import { userApps, userAppEntries } from '@presentation/Components/Window/AppRegistry';
 
 const customViewports = {
   responsive: {
@@ -47,7 +44,7 @@ function StorybookReset({ children }: { children: React.ReactNode }) {
 
   if (!hasReset.current) {
     hasReset.current = true;
-    useDesktopStore.setState({ windows: [] });
+    useDesktopStore.setState({ windows: [], fsNodes: [] });
   }
 
   return <>{children}</>;
@@ -74,26 +71,13 @@ const preview: Preview = {
   decorators: [
     (Story, context) => {
       const colorScheme = (context.globals.colorScheme ?? 'dark') as 'light' | 'dark';
-      const language = useSettingsStore(state => state.language);
-
-      // Sync call: update store BEFORE children render so FdeProvider/FdeDesktop
-      // read the correct mode on their first render
-      useSettingsStore.getState().setThemeMode(colorScheme);
-
-      useEffect(() => {
-        if (language && i18n.language !== language) {
-          i18n.changeLanguage(language);
-        }
-      }, [language]);
 
       return (
-        <I18nextProvider i18n={i18n}>
-          <MantineProvider forceColorScheme={colorScheme}>
-            <StorybookReset>
-              <Story />
-            </StorybookReset>
-          </MantineProvider>
-        </I18nextProvider>
+        <FdeDesktop customApps={userApps} appEntries={userAppEntries} initialMode={colorScheme}>
+          <StorybookReset>
+            <Story />
+          </StorybookReset>
+        </FdeDesktop>
       );
     },
   ],

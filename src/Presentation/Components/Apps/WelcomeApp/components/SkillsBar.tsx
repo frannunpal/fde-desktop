@@ -1,6 +1,7 @@
 import { type FC } from 'react';
 import { motion } from 'framer-motion';
 import { Text, Progress } from '@mantine/core';
+import { fadeSlideLeft } from '../motionVariants';
 import classes from './SkillsBar.module.css';
 
 interface Skill {
@@ -25,9 +26,7 @@ const SkillsBar: FC<SkillsBarProps> = ({ skills, title }) => {
         {skills.map((skill, index) => (
           <motion.div
             key={skill.name}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.1 }}
+            {...fadeSlideLeft(index * 0.1)}
             className={classes.skillItem}
           >
             <div className={classes.skillHeader}>

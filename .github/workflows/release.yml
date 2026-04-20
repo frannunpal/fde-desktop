@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   actions: write
+  packages: write
 
 concurrency:
   group: release
@@ -276,17 +277,70 @@ jobs:
           git commit -m "deploy: v${{ needs.bump-version.outputs.version }}"
           git push --force https://x-access-token:${{ secrets.DEPLOY_TOKEN }}@github.com/frannunpal/frannunpal.github.io.git main
 
+  docker-publish:
+    needs: [create-tag, bump-version]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.create-tag.outputs.sha }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}},value=v${{ needs.bump-version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=v${{ needs.bump-version.outputs.version }}
+            type=raw,value=latest
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: production
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            USER_ID=1000
+            GROUP_ID=1000
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   build-electron:
-    needs: create-tag
+    needs: [create-tag, create-release]
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
         include:
           - os: ubuntu-latest
             platform: linux
           - os: windows-latest
             platform: win
+          - os: macos-latest
+            platform: mac
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -305,34 +359,57 @@ jobs:
         run: bun run electron:dist:${{ matrix.platform }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_OPTIONS: --max-old-space-size=4096
 
-      - name: Collect zips
+      - name: Collect artifacts
         shell: bash
         run: |
           mkdir -p dist-zips
-          find release -name "*.zip" -exec cp {} dist-zips/ \;
+          find release -type f \( -name "*.zip" -o -name "*.dmg" \) -exec cp {} dist-zips/ \;
+
+      - name: Wait for release to be created
+        shell: bash
+        run: |
+          VERSION="${{ needs.bump-version.outputs.version }}"
+          echo "Waiting for release v$VERSION to be created..."
+          for i in {1..30}; do
+            if gh release view "v$VERSION" --repo frannunpal/frannunpal.github.io >/dev/null 2>&1; then
+              echo "Release found!"
+              exit 0
+            fi
+            echo "Waiting... ($i/30)"
+            sleep 2
+          done
+          echo "Release not found after waiting, will proceed anyway"
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+      - name: Upload to release on public repo
+        shell: bash
+        run: |
+          VERSION="${{ needs.bump-version.outputs.version }}"
+          for artifact in dist-zips/*; do
+            echo "Uploading $artifact to release v$VERSION"
+            gh release upload "v$VERSION" "$artifact" --repo frannunpal/frannunpal.github.io --clobber
+          done
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.platform }}-v${{ needs.bump-version.outputs.version }}
-          path: dist-zips/*.zip
+          path: dist-zips/*
           retention-days: 7
 
   create-release:
-    needs: [bump-version, build-electron, create-tag]
+    needs: create-tag
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
           ref: ${{ needs.create-tag.outputs.sha }}
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: release
-          merge-multiple: true
 
       - name: Delete existing release if present
         run: |
@@ -355,8 +432,6 @@ jobs:
             ${{ needs.bump-version.outputs.changelog }}
           draft: false
           prerelease: false
-          files: |
-            release/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 
@@ -370,7 +445,5 @@ jobs:
             ${{ needs.bump-version.outputs.changelog }}
           draft: false
           prerelease: false
-          files: |
-            release/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}

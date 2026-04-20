@@ -39,20 +39,20 @@ describe('sortNodes', () => {
     expect(sorted[1].type).toBe('file');
   });
 
-  it('sorts folders alphabetically among themselves', () => {
+  it('sorts folders alphabetically among themselves (z-a by default)', () => {
     const nodes = [
       makeNode('1', 'Zoo', 'folder'),
       makeNode('2', 'Alpha', 'folder'),
       makeNode('3', 'Middle', 'folder'),
     ];
     const sorted = sortNodes(nodes);
-    expect(sorted.map(n => n.name)).toEqual(['Alpha', 'Middle', 'Zoo']);
+    expect(sorted.map(n => n.name)).toEqual(['Zoo', 'Middle', 'Alpha']);
   });
 
-  it('sorts files alphabetically among themselves', () => {
+  it('sorts files alphabetically among themselves (z-a by default)', () => {
     const nodes = [makeNode('1', 'z.txt', 'file'), makeNode('2', 'a.txt', 'file')];
     const sorted = sortNodes(nodes);
-    expect(sorted.map(n => n.name)).toEqual(['a.txt', 'z.txt']);
+    expect(sorted.map(n => n.name)).toEqual(['z.txt', 'a.txt']);
   });
 
   it('returns empty array for empty input', () => {
@@ -83,6 +83,12 @@ describe('sortDesktopIcons', () => {
     expect(sorted[0].appId).toBe('settings'); // app
     expect(sorted[1].appId).toBe('files'); // folder
     expect(sorted[2].appId).toBe('notepad'); // file
+  });
+
+  it('sorts icons by name descending (z-a) for same type when no order provided', () => {
+    const icons = [makeIcon('a', 'Zoo'), makeIcon('b', 'Alpha')];
+    const sorted = sortDesktopIcons(icons);
+    expect(sorted.map(i => i.name)).toEqual(['Zoo', 'Alpha']);
   });
 
   it('respects desktopAppsOrder for apps', () => {
@@ -118,13 +124,30 @@ describe('sortDesktopIconsByMode', () => {
     expect(sorted.map(i => i.name)).toEqual(['Zoo', 'Alpha']);
   });
 
-  it('"default" delegates to sortDesktopIcons (type order)', () => {
+  it('"default" sorts by type then name descending (z-a)', () => {
     const icons = [
       makeIcon('f', 'file.txt', 'notepad', 'node-file'),
-      makeIcon('app', 'Settings', 'settings'),
+      makeIcon('app1', 'Zoo', 'settings'),
+      makeIcon('app2', 'Alpha', 'notepad'),
     ];
     const sorted = sortDesktopIconsByMode(icons, 'default');
-    expect(sorted[0].appId).toBe('settings');
+    // apps first (sorted z-a by name), then files
+    expect(sorted[0].name).toBe('Zoo');
+    expect(sorted[1].name).toBe('Alpha');
+    expect(sorted[2].name).toBe('file.txt');
+  });
+
+  it('"type" sorts by type then name ascending (a-z)', () => {
+    const icons = [
+      makeIcon('f', 'file.txt', 'notepad', 'node-file'),
+      makeIcon('app1', 'Zoo', 'settings'),
+      makeIcon('app2', 'Alpha', 'notepad'),
+    ];
+    const sorted = sortDesktopIconsByMode(icons, 'type');
+    // apps first (sorted a-z by name), then files
+    expect(sorted[0].name).toBe('Alpha');
+    expect(sorted[1].name).toBe('Zoo');
+    expect(sorted[2].name).toBe('file.txt');
   });
 });
 
@@ -141,9 +164,25 @@ describe('sortNodesByMode', () => {
     expect(sorted.map(n => n.name)).toEqual(['z.txt', 'a.txt']);
   });
 
-  it('"default" puts folders before files', () => {
-    const nodes = [makeNode('1', 'b.txt', 'file'), makeNode('2', 'a-folder', 'folder')];
+  it('"default" puts folders before files, sorted z-a within each type', () => {
+    const nodes = [
+      makeNode('1', 'b.txt', 'file'),
+      makeNode('2', 'a-folder', 'folder'),
+      makeNode('3', 'z.txt', 'file'),
+      makeNode('4', 'z-folder', 'folder'),
+    ];
     const sorted = sortNodesByMode(nodes, 'default');
-    expect(sorted[0].type).toBe('folder');
+    expect(sorted.map(n => n.name)).toEqual(['z-folder', 'a-folder', 'z.txt', 'b.txt']);
+  });
+
+  it('"type" puts folders before files, sorted a-z within each type', () => {
+    const nodes = [
+      makeNode('1', 'b.txt', 'file'),
+      makeNode('2', 'z-folder', 'folder'),
+      makeNode('3', 'a.txt', 'file'),
+      makeNode('4', 'a-folder', 'folder'),
+    ];
+    const sorted = sortNodesByMode(nodes, 'type');
+    expect(sorted.map(n => n.name)).toEqual(['a-folder', 'z-folder', 'a.txt', 'b.txt']);
   });
 });

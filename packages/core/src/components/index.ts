@@ -16,6 +16,7 @@ export { useAppReady } from './Window/useAppReady';
 export type { AppReadyContextValue } from './Window/useAppReady';
 export {
   initRegistry,
+  initCoreRegistry,
   getAppComponent,
   getMenuBarBuilder,
   getMenuBarComponent,
@@ -74,6 +75,7 @@ export type { SettingsSection } from './Apps';
 export {
   AppIcon,
   VscIcon,
+  UnicodeAnimation,
   AppLoading,
   LanguageFlag,
   CollapsibleSection,
@@ -82,7 +84,6 @@ export {
   DirtyIndicator,
   AppEmptyState,
   ColorPicker,
-  CreateItemApp,
   DownloadProgress,
   FilePickerApp,
   FilePickerModal,
@@ -125,3 +126,5 @@ export { DragDropProvider, useDroppableArea, useDraggableItem } from '../hooks/u
 export { useFontDownload } from '../hooks/useFontDownload';
 export { useIsDirty } from '../hooks/useIsDirty';
 export { useLanguageSync } from '../hooks/useLanguageSync';
+export { useUnicodeAnimation, useUnicodeAnimationElement } from '../hooks/useUnicodeAnimation';
+export type { BrailleSpinnerName } from '../hooks/useUnicodeAnimation';

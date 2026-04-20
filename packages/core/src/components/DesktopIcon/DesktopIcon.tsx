@@ -1,10 +1,18 @@
 import { type FC, useRef, useCallback } from 'react';
 import { Text } from '@mantine/core';
 import type { DesktopIconProps } from '../../interfaces/IComponentProps';
+import type { FileNode } from '../../interfaces/FileNode';
 import FileIcon from '../Shared/FileIcon/FileIcon';
 import AppIcon from '../Shared/AppIcon';
 import { APPS } from '../../constants/apps';
 import { useAppName } from '../../hooks/useAppName';
+import { useDesktopStore } from '../../stores/desktopStore';
+import {
+  useDraggableItem,
+  DRAG_ITEM_TYPES,
+  DROP_TARGET_TYPES,
+  buildDragItem,
+} from '../../hooks/useDragDrop';
 import classes from './DesktopIcon.module.css';
 
 const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu }) => {
@@ -15,9 +23,26 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
   const isPdf = icon.appId === 'pdf';
   const lastTapRef = useRef<number>(0);
   const translatedAppName = useAppName(icon.appId);
+  const fsNodes = useDesktopStore(state => state.fsNodes);
 
   const isAppShortcut = icon.appId && !isFileIcon;
   const displayName = isAppShortcut && app ? translatedAppName : icon.name;
+
+  const fileNode = isFileIcon
+    ? (fsNodes.find(n => n.id === icon.nodeId) as FileNode | undefined)
+    : undefined;
+
+  const { attributes, listeners, setNodeRef, style } = useDraggableItem({
+    item: buildDragItem({
+      id: icon.nodeId ?? icon.id,
+      name: icon.name,
+      type: isFileIcon ? DRAG_ITEM_TYPES.FILE : DRAG_ITEM_TYPES.APP,
+      sourceId: 'desktop',
+      sourceType: DROP_TARGET_TYPES.DESKTOP,
+      mimeType: fileNode?.mimeType,
+    }),
+    disabled: !isFileIcon,
+  });
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -88,8 +113,10 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
 
   return (
     <div
+      ref={setNodeRef}
       className={classes.root}
-      style={{ left: icon.x, top: icon.y }}
+      style={{ ...style, left: icon.x, top: icon.y }}
+      {...(isFileIcon ? { ...attributes, ...listeners } : {})}
       onDoubleClick={() => onDoubleClick(icon.appId ?? '', icon.nodeId)}
       onTouchEnd={handleTouchEnd}
       onContextMenu={handleContextMenu}

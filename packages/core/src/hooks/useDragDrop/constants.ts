@@ -11,6 +11,7 @@ export const DROP_TARGET_TYPES: Record<string, DropTargetType> = {
   FILESYSTEM_FOLDER: 'filesystem-folder',
   DESKTOP: 'desktop',
   AVAILABLE_APPS: 'available-apps',
+  WINDOW: 'window',
 };
 
 export const ACCEPTED_TYPES: Record<DropTargetType, DragItemType[]> = {
@@ -18,4 +19,5 @@ export const ACCEPTED_TYPES: Record<DropTargetType, DragItemType[]> = {
   'filesystem-folder': ['file', 'folder'],
   desktop: ['file', 'folder', 'app'],
   'available-apps': ['app'],
+  window: ['file'],
 };

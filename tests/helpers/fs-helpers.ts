@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export const SEEDED_FILES = {
   DESKTOP: [
-    'CV_2026_English.pdf',
+    'CV_2026_EN_v4.pdf',
     'NotesAppWelcome.md',
     'wallpaper.jpg',
     'sample-image.png',
@@ -36,10 +36,16 @@ export async function waitForImageLoad(
   timeout = 5000,
 ): Promise<void> {
   await imgLocator.waitFor({ state: 'visible', timeout });
-  await imgLocator.evaluate(el => new Promise<void>(resolve => {
-    if ((el as HTMLImageElement).complete) { resolve(); return; }
-    el.addEventListener('load', () => resolve(), { once: true });
-  }));
+  await imgLocator.evaluate(
+    el =>
+      new Promise<void>(resolve => {
+        if ((el as HTMLImageElement).complete) {
+          resolve();
+          return;
+        }
+        el.addEventListener('load', () => resolve(), { once: true });
+      }),
+  );
 }
 
 export async function waitForFileSystem(page: Page, timeout = 15000): Promise<void> {

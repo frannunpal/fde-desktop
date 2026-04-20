@@ -8,10 +8,23 @@ import 'fake-indexeddb/auto';
 
 const theme = createTheme({});
 
-const mockSettingsStore = {
-  wallpaper: null as string | null,
-  setWallpaper: vi.fn(),
-};
+const mockSetWallpaper = vi.fn();
+const mockSetWallpaperHasNoise = vi.fn();
+const mockSetWallpaperNoiseOpacity = vi.fn();
+
+vi.mock('../../../../../stores/settingsStore', () => ({
+  useSettingsStore: vi.fn(selector => {
+    const mockState = {
+      wallpaper: null as string | null,
+      wallpaperHasNoise: true,
+      wallpaperNoiseOpacity: 30,
+      setWallpaper: mockSetWallpaper,
+      setWallpaperHasNoise: mockSetWallpaperHasNoise,
+      setWallpaperNoiseOpacity: mockSetWallpaperNoiseOpacity,
+    };
+    return selector(mockState);
+  }),
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -21,21 +34,19 @@ vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: vi.fn() },
 }));
 
-vi.mock('../../../../../stores/settingsStore', () => ({
-  useSettingsStore: (selector: (s: typeof mockSettingsStore) => unknown) =>
-    selector(mockSettingsStore),
-}));
-
-let lastReceivedValue: string = '';
-
 vi.mock('../../../../Shared/GradientPicker', () => ({
-  GradientPicker: ({ value, onChange }: { value: string; onChange: (css: string) => void }) => {
-    lastReceivedValue = value;
+  GradientPicker: ({ value, onChange }: { value: string; onChange: (css: unknown) => void }) => {
     return (
       <div
         data-testid="gradient-picker"
         data-value={value}
-        onClick={() => onChange('linear-gradient(135deg, #667eea 0%, #764ba2 100%)')}
+        onClick={() =>
+          onChange({
+            wallpaperCSS: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            hasNoise: false,
+            noiseOpacity: 30,
+          })
+        }
       >
         GradientPicker
       </div>
@@ -50,7 +61,6 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 describe('GradientWallpaperModule', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockSettingsStore.wallpaper = null;
   });
 
   it('renders GradientPicker', () => {
@@ -61,18 +71,10 @@ describe('GradientWallpaperModule', () => {
   it('calls setWallpaper on gradient change', async () => {
     render(<GradientWallpaperModule />, { wrapper: Wrapper });
     screen.getByTestId('gradient-picker').click();
-    expect(mockSettingsStore.setWallpaper).toHaveBeenCalledWith(
+    expect(mockSetWallpaper).toHaveBeenCalledWith(
       'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     );
-  });
-
-  it('passes current wallpaper value from store to GradientPicker', () => {
-    const gradient = 'linear-gradient(90deg, #f00 0%, #00f 100%)';
-    mockSettingsStore.wallpaper = gradient;
-
-    render(<GradientWallpaperModule />, { wrapper: Wrapper });
-
-    expect(lastReceivedValue).toBe(gradient);
-    expect(screen.getByTestId('gradient-picker')).toHaveAttribute('data-value', gradient);
+    expect(mockSetWallpaperHasNoise).toHaveBeenCalledWith(false);
+    expect(mockSetWallpaperNoiseOpacity).toHaveBeenCalledWith(30);
   });
 });

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 import { openDesktopContextMenu } from '../helpers/desktop-helpers';
 
 test.describe('Sort Icons E2E Tests', () => {

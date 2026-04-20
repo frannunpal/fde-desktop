@@ -59,6 +59,27 @@ describe('GradientPicker', () => {
     expect(onChange).toHaveBeenCalled();
   });
 
+  it('addNoise switch is checked by default - regression test', () => {
+    const onChange = vi.fn();
+    render(<GradientPicker value="" onChange={onChange} />, { wrapper: Wrapper });
+    const firstCall = onChange.mock.calls[0][0] as { hasNoise: boolean };
+    expect(firstCall.hasNoise).toBe(true);
+  });
+
+  it('returns hasNoise: true in onChange when addNoise is enabled', () => {
+    const onChange = vi.fn();
+    render(<GradientPicker value="" onChange={onChange} />, { wrapper: Wrapper });
+    const firstCall = onChange.mock.calls[0][0] as { hasNoise: boolean };
+    expect(firstCall.hasNoise).toBe(true);
+  });
+
+  it('returns noiseOpacity in onChange when addNoise is enabled', () => {
+    const onChange = vi.fn();
+    render(<GradientPicker value="" onChange={onChange} />, { wrapper: Wrapper });
+    const firstCall = onChange.mock.calls[0][0] as { noiseOpacity: number };
+    expect(firstCall.noiseOpacity).toBe(30);
+  });
+
   it('renders preset Select', () => {
     const onChange = vi.fn();
     render(
@@ -127,7 +148,8 @@ describe('GradientPicker', () => {
   it('uses default config when value is empty', () => {
     const onChange = vi.fn();
     render(<GradientPicker value="" onChange={onChange} />, { wrapper: Wrapper });
-    expect(onChange).toHaveBeenCalledWith(expect.stringContaining('linear-gradient'));
+    const firstCall = onChange.mock.calls[0][0] as { wallpaperCSS: string };
+    expect(firstCall.wallpaperCSS).toMatch(/linear-gradient|radial-gradient|conic-gradient/);
   });
 
   it('clicking Add color triggers onChange with one more color stop', () => {
@@ -143,9 +165,10 @@ describe('GradientPicker', () => {
 
     fireEvent.click(screen.getByText('wallpaper.addColor'));
 
-    // onChange should have been called with a gradient containing 3 color stops
-    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1][0] as string;
-    const stops = lastCall.match(/#[0-9a-fA-F]{3,6}/g);
+    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1][0] as {
+      wallpaperCSS: string;
+    };
+    const stops = lastCall.wallpaperCSS.match(/#[0-9a-fA-F]{3,6}/g);
     expect(stops).toHaveLength(3);
   });
 
@@ -158,8 +181,10 @@ describe('GradientPicker', () => {
     const removeButtons = screen.getAllByLabelText('wallpaper.removeColor');
     fireEvent.click(removeButtons[0]);
 
-    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1][0] as string;
-    const stops = lastCall.match(/#[0-9a-fA-F]{3,6}/g);
+    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1][0] as {
+      wallpaperCSS: string;
+    };
+    const stops = lastCall.wallpaperCSS.match(/#[0-9a-fA-F]{3,6}/g);
     expect(stops).toHaveLength(2);
   });
 
@@ -176,7 +201,9 @@ describe('GradientPicker', () => {
     fireEvent.click(screen.getByText('wallpaper.conic'));
 
     expect(screen.queryByLabelText('wallpaper.angle')).not.toBeInTheDocument();
-    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1][0] as string;
-    expect(lastCall).toContain('conic-gradient');
+    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1][0] as {
+      wallpaperCSS: string;
+    };
+    expect(lastCall.wallpaperCSS).toContain('conic-gradient');
   });
 });

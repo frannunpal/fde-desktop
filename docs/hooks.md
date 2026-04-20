@@ -372,7 +372,7 @@ Returns a Set of expanded item IDs and functions to manipulate it. Used by the L
 
 ### useDragDrop (Drag & Drop System)
 
-A complete drag and drop system built on `@dnd-kit/core`. Provides hooks and components for dragging apps between folders in the Launcher and MenuEditApp.
+A complete drag and drop system built on `@dnd-kit/core`. Provides hooks and components for dragging apps between folders in the Launcher, and for dragging files between the desktop, windows, and the file explorer.
 
 ```typescript
 // Wrap your app with DragDropProvider
@@ -399,15 +399,159 @@ const { activeItem, overTarget } = useDragDropState();
 **Types:**
 
 - `DragItemType`: 'app' | 'file' | 'folder'
-- `DropTargetType`: 'launcher-folder' | 'filesystem-folder' | 'desktop' | 'available-apps'
-- `DragItemData`: Item being dragged (type, id, name, source info, metadata)
-- `DropTarget`: Drop target definition (type, id, name, accepts)
+- `DropTargetType`: 'launcher-folder' | 'filesystem-folder' | 'desktop' | 'available-apps' | 'window'
+- `DragItemData`: Item being dragged (type, id, name, source info, metadata including mimeType)
+- `DropTarget`: Drop target definition (type, id, name, accepts, metadata including appId, currentFolderId, isCompatible)
 
 **Custom Modifier:**
 
 - `snapCenterToCursor`: Centers the drag overlay on the cursor position for better UX
 
+**Position Tracking:**
+
+The `DragDropProvider` now tracks the drop position via `PointerSensor` with an 8px activation constraint. The `onDrop` callback receives the cursor position `{ x, y }` for precise drop placement on the desktop.
+
 **Location**: `packages/core/src/hooks/useDragDrop/`
+
+---
+
+### buildDragItem
+
+Factory function for creating `DragItemData` objects with proper metadata. Used by components that start file drag operations.
+
+```typescript
+import { buildDragItem } from '@fde-desktop/fde-core';
+
+const dragItem = buildDragItem({
+  id: 'file-123',
+  name: 'document.pdf',
+  type: 'file',
+  sourceId: 'folder-456',
+  sourceType: 'filesystem-folder',
+  mimeType: 'application/pdf',
+});
+// Returns: { type: 'file', id: 'file-123', name: 'document.pdf', sourceId: 'folder-456', sourceType: 'filesystem-folder', metadata: { mimeType: 'application/pdf' } }
+```
+
+**Location**: `packages/core/src/hooks/useDragDrop/buildDragItem.ts`
+
+---
+
+### useWindowDropZone
+
+Makes a window a drop target for file drags. Determines MIME compatibility between the dragged file and the window's app, rendering appropriate visual feedback.
+
+```typescript
+const { setNodeRef, isOver, isDragging, isCompatible, isIncompatible } = useWindowDropZone({
+  windowId: 'win-123',
+  appId: 'image-viewer',
+  currentFolderId: 'folder-456',
+});
+
+// Use setNodeRef on the window container
+// isOver: true when a compatible file is dragged over
+// isIncompatible: true when an incompatible file is dragged over
+// isDragging: true when any drag is active
+```
+
+**How compatibility works:** Uses `getAppIdForMime` to check if the dragged file's MIME type matches the window's app. For example, a `.png` file is compatible with the Image Viewer but incompatible with the Terminal.
+
+**Location**: `packages/core/src/hooks/useDragDrop/useWindowDropZone.ts`
+
+---
+
+### useFileOperations
+
+Hook for file system operations during drag & drop: move, copy, and replace confirmation. Manages the replace confirmation modal state when a file with the same name exists at the destination.
+
+```typescript
+const {
+  moveNode,
+  copyNode,
+  findExistingNode,
+  replaceConfirm,
+  showReplaceConfirm,
+  hideReplaceConfirm,
+  handleReplaceConfirm,
+} = useFileOperations();
+
+// Move a file to a new folder
+await moveNode('file-123', 'folder-456');
+
+// Copy a file (creates "{name} (copia)")
+await copyNode('file-123', 'folder-456');
+
+// Check if a file with the same name exists
+const existing = findExistingNode('document.pdf', 'folder-456');
+
+// Handle replace confirmation
+if (existing) {
+  showReplaceConfirm(existing, 'move', 'folder-456');
+  // User clicks "Replace" → handleReplaceConfirm(true)
+  // User clicks "Keep both" → handleReplaceConfirm(false)
+}
+```
+
+**Location**: `packages/core/src/hooks/useFileOperations.ts`
+
+---
+
+### useGlobalDropHandler
+
+Central dispatcher for all file drop events across the desktop. Routes drops to the appropriate handler based on the drop target type.
+
+```typescript
+const handleDrop = useGlobalDropHandler({ showDesktopDropMenu });
+
+// Types of drops handled:
+// 1. Drop on window → opens file in the compatible app (uses getAppIdForMime)
+// 2. Drop on desktop → shows DropFileMenu for move/copy choice
+// 3. Drop on incompatible window → ignored
+```
+
+This hook is used internally by `FdeDesktop` and shouldn't need to be called directly in most cases.
+
+**Location**: `packages/core/src/hooks/useGlobalDropHandler.ts`
+
+---
+
+### useDropMenu
+
+State management hook for the drag & drop context menu on the desktop. Controls the visibility, position, and content of `DropFileMenu`.
+
+```typescript
+const { showDropMenu, hideDropMenu, DropMenuElement } = useDropMenu({ desktopMode: true });
+
+// Show the menu at a specific position
+showDropMenu({
+  nodeId: 'file-123',
+  targetFolderId: null, // null = desktop root
+  position: { x: 300, y: 200 },
+});
+
+// Render the menu in your component
+return (
+  <div>
+    {DropMenuElement}
+  </div>
+);
+```
+
+**Location**: `packages/core/src/hooks/useDropMenu.tsx`
+
+---
+
+### usePendingFsDropConsumer
+
+Consumes pending file drops in the Files app. When a file is dropped on a window whose Files app is showing a different folder, the drop is stored as `pendingFsDrop` and consumed when the user navigates to the target folder.
+
+```typescript
+usePendingFsDropConsumer(currentFolderId, onDropMenuOpen);
+// When the Files app navigates to the target folder,
+// it opens the DropFileMenu for the pending drop.
+```
+
+**Location**: `packages/core/src/hooks/usePendingFsDropConsumer.ts`
 
 ---
 
@@ -500,6 +644,31 @@ const { downloadedFonts, downloadFont, isDownloading } = useFontDownload();
 Used by Settings app to download custom fonts.
 
 **Location**: `packages/core/src/hooks/useFontDownload.ts`
+
+---
+
+### useUnicodeAnimation
+
+Animates through the frames of a [unicode-animations](https://github.com/gunnargray-dev/unicode-animations) spinner. Returns the current frame string, updating on the spinner's own interval.
+
+```typescript
+const frame = useUnicodeAnimation('pulse'); // '⠀⠶⠀'
+```
+
+Use this when you need the raw string (e.g. to build a background element or compose with other markup).
+
+For a ready-to-render `<span>`, use `useUnicodeAnimationElement`:
+
+```typescript
+const element = useUnicodeAnimationElement('scan', { className: classes.spinner });
+// Returns <span aria-hidden="true" style={{ fontFamily: 'monospace' }} className="...">⣾</span>
+```
+
+**Available names** (`BrailleSpinnerName`): `braille`, `braillewave`, `dna`, `scan`, `rain`, `scanline`, `pulse`, `snake`, `sparkle`, `cascade`, `columns`, `orbit`, `breathe`, `waverows`, `checkerboard`, `helix`, `fillsweep`, `diagswipe`
+
+**Used by**: `DownloadProgress` (scan spinner), `HeroSection` background (pulse spinner)
+
+**Location**: `packages/core/src/hooks/useUnicodeAnimation.ts`
 
 ---
 

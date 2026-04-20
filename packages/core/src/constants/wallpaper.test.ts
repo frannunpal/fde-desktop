@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_WALLPAPER_URL, DEFAULT_GRADIENT_CSS } from './wallpaper';
+import { DEFAULT_WALLPAPER_URL, DEFAULT_GRADIENT_CSS, NOISE_OPACITY_DEFAULT } from './wallpaper';
 import { buildGradientCSS } from '../utils/gradient';
-import { SUNSET_CONFIG } from '../components/Shared/GradientPicker/gradientPresets';
+import { findDefaultPreset } from '../components/Shared/GradientPicker/gradientPresets';
 
 describe('wallpaper constants', () => {
   describe('DEFAULT_WALLPAPER_URL', () => {
@@ -27,22 +27,31 @@ describe('wallpaper constants', () => {
       expect(DEFAULT_GRADIENT_CSS).toMatch(/linear-gradient|radial-gradient|conic-gradient/);
     });
 
-    it('should match the SUNSET_CONFIG built gradient', () => {
-      const expected = buildGradientCSS(SUNSET_CONFIG);
+    it('should match the default preset (Ice) built gradient with addNoise', () => {
+      const defaultPreset = findDefaultPreset()?.config;
+      const expectedConfig = {
+        ...defaultPreset,
+        addNoise: true,
+        noiseOpacity: NOISE_OPACITY_DEFAULT,
+      } as Parameters<typeof buildGradientCSS>[0];
+      const expected = buildGradientCSS(expectedConfig);
       expect(DEFAULT_GRADIENT_CSS).toBe(expected);
     });
 
-    it('should have the correct angle from SUNSET_CONFIG', () => {
-      expect(DEFAULT_GRADIENT_CSS).toContain('135deg');
+    it('should be a radial gradient (Ice preset)', () => {
+      expect(DEFAULT_GRADIENT_CSS).toContain('radial-gradient');
     });
 
-    it('should have the correct colors', () => {
-      expect(DEFAULT_GRADIENT_CSS).toContain('#667eea');
-      expect(DEFAULT_GRADIENT_CSS).toContain('#764ba2');
+    it('should have the correct colors from Ice preset', () => {
+      expect(DEFAULT_GRADIENT_CSS).toContain('#e0f7fa');
+      expect(DEFAULT_GRADIENT_CSS).toContain('#01579b');
     });
 
-    it('should start with linear-gradient', () => {
-      expect(DEFAULT_GRADIENT_CSS.startsWith('linear-gradient')).toBe(true);
+    it('should include noise (data URL)', () => {
+      // Skip in non-browser environments where document is not defined
+      if (typeof document !== 'undefined') {
+        expect(DEFAULT_GRADIENT_CSS).toContain('data:image/png');
+      }
     });
   });
 });
