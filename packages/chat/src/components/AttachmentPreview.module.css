@@ -1,0 +1,28 @@
+.attachment {
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.attachment:hover {
+  transform: scale(1.02);
+}
+
+.fileIcon {
+  padding: var(--mantine-spacing-xs);
+  min-width: 120px;
+  max-width: 200px;
+}
+
+.fileInfo {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.removeButton {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 10;
+}
