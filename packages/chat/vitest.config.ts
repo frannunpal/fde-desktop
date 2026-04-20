@@ -9,7 +9,7 @@ export default defineConfig({
       },
     },
     globals: true,
-    setupFiles: ['./test-setup.tsx'],
+    setupFiles: ['./src/test/setup.tsx'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/tests/visual/**'],
   },
 });

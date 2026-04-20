@@ -47,20 +47,30 @@ window.scrollTo = vi.fn();
 
 // Mock CSS modules
 vi.mock('*.module.css', () => {
-  const handler = new Proxy({}, {
-    get(_, key: string) {
-      return key;
+  const handler = new Proxy(
+    {},
+    {
+      get(_, key: string) {
+        return key;
+      },
     },
-  });
+  );
   return { default: handler };
 });
 
 // Mock Mantine Textarea autosize to avoid resize listener issues
-vi.mock('@mantine/core', async (importOriginal) => {
+vi.mock('@mantine/core', async importOriginal => {
   const original = await importOriginal<typeof import('@mantine/core')>();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const MockTextarea = ({ autosize, onChange, value, placeholder, disabled, onKeyDown, ...props }: any) => (
+  const MockTextarea = ({
+    autosize: _autosize,
+    onChange,
+    value,
+    placeholder,
+    disabled,
+    onKeyDown,
+    ...props
+  }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
     <textarea
       data-testid="mock-textarea"
       value={value}

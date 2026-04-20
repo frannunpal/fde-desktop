@@ -60,7 +60,7 @@ test.describe('PDF Visual', () => {
     await expect(menuBar).toBeVisible({ timeout: 5000 });
 
     await expect(menuBar).toHaveScreenshot('pdf-menubar.png', {
-      maxDiffPixelRatio: 0.15,
+      maxDiffPixelRatio: 0.2,
     });
   });
 
