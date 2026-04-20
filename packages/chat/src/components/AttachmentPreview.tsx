@@ -19,10 +19,13 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({
 }) => {
   const isImage = attachment.type === 'image' || attachment.mimeType?.startsWith('image/');
 
-  const handleRemoveClick = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    onRemove?.();
-  }, [onRemove]);
+  const handleRemoveClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      onRemove?.();
+    },
+    [onRemove],
+  );
 
   return (
     <Paper
@@ -43,9 +46,13 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({
         <Group gap="xs" align="center" className={classes.fileIcon}>
           <FiFile size={24} />
           <div className={classes.fileInfo}>
-            <Text size="sm" lineClamp={1}>{attachment.name}</Text>
+            <Text size="sm" lineClamp={1}>
+              {attachment.name}
+            </Text>
             {attachment.size && (
-              <Text size="xs" c="dimmed">{formatSize(attachment.size)}</Text>
+              <Text size="xs" c="dimmed">
+                {formatSize(attachment.size)}
+              </Text>
             )}
           </div>
         </Group>

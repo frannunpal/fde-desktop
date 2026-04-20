@@ -25,7 +25,7 @@ const MenuDropdownElement: FC<MenuDropdownElementProps> = ({
   rightSection,
 }) => {
   const [opened, setOpened] = useState(false);
-  const TriggerIcon: FC = () => useFcIconElement(icon ?? '', ICON_PROPS);
+  const triggerIcon = useFcIconElement(icon ?? '', ICON_PROPS);
   return (
     <Menu
       opened={opened}
@@ -39,7 +39,7 @@ const MenuDropdownElement: FC<MenuDropdownElementProps> = ({
     >
       <Menu.Target>
         <button className={classes.menuTrigger} onClick={() => setOpened(o => !o)}>
-          {icon && <TriggerIcon />}
+          {icon && triggerIcon}
           <span>{label}</span>
           {rightSection && <span style={{ marginLeft: 'auto' }}>{rightSection}</span>}
         </button>

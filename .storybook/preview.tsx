@@ -43,7 +43,7 @@ const customViewports = {
 function StorybookReset({ children }: { children: React.ReactNode }) {
   const hasReset = useRef(false);
 
-  if (!hasReset.current) {
+  if (hasReset.current === null) {
     hasReset.current = true;
     useDesktopStore.setState({ windows: [], fsNodes: [] });
   }

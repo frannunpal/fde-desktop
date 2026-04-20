@@ -21,13 +21,16 @@ const MessageList: FC<MessageListProps> = ({
   onRetry,
   onAttachmentClick,
 }) => {
-  const handleRetry = useCallback((messageId: string) => {
-    onRetry?.(messageId);
-  }, [onRetry]);
+  const handleRetry = useCallback(
+    (messageId: string) => {
+      onRetry?.(messageId);
+    },
+    [onRetry],
+  );
 
   return (
     <Box className={classes.messageList} data-testid="message-list">
-      {messages.map((message) => (
+      {messages.map(message => (
         <MessageItem
           key={message.id}
           message={message}

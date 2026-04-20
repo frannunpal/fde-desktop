@@ -17,6 +17,42 @@ interface ChatInputProps {
   onRemoveAttachment: (index: number) => void;
 }
 
+function getFileType(mimeType: string): ChatAttachment['type'] {
+  if (mimeType.startsWith('image/')) return 'image';
+  if (mimeType.startsWith('audio/')) return 'audio';
+  if (mimeType.startsWith('video/')) return 'video';
+  return 'file';
+}
+
+// Singleton to manage object URLs outside of render cycle
+const objectUrlManager = {
+  urls: new Map<string, string>(),
+
+  getUrl(file: File): string {
+    let url = this.urls.get(file.name);
+    if (!url) {
+      url = URL.createObjectURL(file);
+      this.urls.set(file.name, url);
+    }
+    return url;
+  },
+
+  cleanup(currentFiles: File[]) {
+    const currentKeys = new Set(currentFiles.map(f => f.name));
+    this.urls.forEach((url, name) => {
+      if (!currentKeys.has(name)) {
+        URL.revokeObjectURL(url);
+        this.urls.delete(name);
+      }
+    });
+  },
+
+  cleanupAll() {
+    this.urls.forEach(url => URL.revokeObjectURL(url));
+    this.urls.clear();
+  },
+};
+
 const ChatInput: FC<ChatInputProps> = ({
   onSend,
   placeholder,
@@ -30,7 +66,6 @@ const ChatInput: FC<ChatInputProps> = ({
 }) => {
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const objectUrlsRef = useRef<Map<string, string>>(new Map());
 
   const canSend = (value.trim() || pendingAttachments.length > 0) && !disabled;
 
@@ -42,65 +77,64 @@ const ChatInput: FC<ChatInputProps> = ({
     }
   }, [value, disabled, onSend, pendingAttachments]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  }, [handleSend]);
-
-  const handleFileSelect = useCallback((files: File[] | null) => {
-    if (!files) return;
-    const validFiles = files.filter((file) => {
-      if (file.size > maxAttachmentSize) {
-        console.warn(`File ${file.name} exceeds max size`);
-        return false;
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
       }
-      return true;
-    });
-    onAttachmentSelect(validFiles);
-  }, [maxAttachmentSize, onAttachmentSelect]);
+    },
+    [handleSend],
+  );
 
-  const handleRemoveAttachment = useCallback((index: number) => {
-    onRemoveAttachment(index);
-  }, [onRemoveAttachment]);
+  const handleFileSelect = useCallback(
+    (files: File[] | null) => {
+      if (!files) return;
+      const validFiles = files.filter(file => {
+        if (file.size > maxAttachmentSize) {
+          console.warn(`File ${file.name} exceeds max size`);
+          return false;
+        }
+        return true;
+      });
+      onAttachmentSelect(validFiles);
+    },
+    [maxAttachmentSize, onAttachmentSelect],
+  );
 
-  const attachmentPreviews: Array<{ file: File; attachment: ChatAttachment }> = useMemo(() => {
-    return pendingAttachments.map((file, index) => {
-      let url = objectUrlsRef.current.get(file.name);
-      if (!url) {
-        url = URL.createObjectURL(file);
-        objectUrlsRef.current.set(file.name, url);
-      }
-      return {
-        file,
-        attachment: {
-          id: `pending-${index}`,
-          type: getFileType(file.type),
-          name: file.name,
-          url,
-          size: file.size,
-          mimeType: file.type,
-        } satisfies ChatAttachment,
-      };
-    });
-  }, [pendingAttachments]);
+  const handleRemoveAttachment = useCallback(
+    (index: number) => {
+      onRemoveAttachment(index);
+    },
+    [onRemoveAttachment],
+  );
 
+  // Cleanup URLs when attachments change (synchronous in effect is OK for cleanup)
   useEffect(() => {
-    const currentKeys = new Set(pendingAttachments.map(f => f.name));
-    objectUrlsRef.current.forEach((url, name) => {
-      if (!currentKeys.has(name)) {
-        URL.revokeObjectURL(url);
-        objectUrlsRef.current.delete(name);
-      }
-    });
+    objectUrlManager.cleanup(pendingAttachments);
   }, [pendingAttachments]);
 
+  // Cleanup all URLs on unmount
   useEffect(() => {
     return () => {
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlManager.cleanupAll();
     };
   }, []);
+
+  // Derive attachment previews - getUrl is idempotent and caches URLs
+  const attachmentPreviews = useMemo(() => {
+    return pendingAttachments.map((file, index) => ({
+      file,
+      attachment: {
+        id: `pending-${index}`,
+        type: getFileType(file.type),
+        name: file.name,
+        url: objectUrlManager.getUrl(file),
+        size: file.size,
+        mimeType: file.type,
+      } satisfies ChatAttachment,
+    }));
+  }, [pendingAttachments]);
 
   return (
     <div className={classes.root}>
@@ -125,7 +159,7 @@ const ChatInput: FC<ChatInputProps> = ({
             onChange={handleFileSelect}
             disabled={disabled}
           >
-            {(props) => (
+            {props => (
               <ActionIcon
                 {...props}
                 variant="subtle"
@@ -143,7 +177,7 @@ const ChatInput: FC<ChatInputProps> = ({
         <Textarea
           ref={textareaRef}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={e => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
@@ -168,12 +202,5 @@ const ChatInput: FC<ChatInputProps> = ({
     </div>
   );
 };
-
-function getFileType(mimeType: string): ChatAttachment['type'] {
-  if (mimeType.startsWith('image/')) return 'image';
-  if (mimeType.startsWith('audio/')) return 'audio';
-  if (mimeType.startsWith('video/')) return 'video';
-  return 'file';
-}
 
 export { ChatInput };

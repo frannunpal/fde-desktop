@@ -1,4 +1,4 @@
-import { type FC, useState, useLayoutEffect, useMemo, type CSSProperties } from 'react';
+import { type FC, useMemo, type CSSProperties } from 'react';
 import { Menu } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { TaskbarContextMenuProps } from '../../interfaces';
@@ -14,6 +14,8 @@ import styles from './TaskbarContextMenu.module.css';
 
 const MENU_MARGIN = 8;
 
+const ICON_PROPS = { size: 14, style: { display: 'block' } };
+
 const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   windowMenuOpened,
   panelMenuOpened,
@@ -28,13 +30,12 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation('contextMenu');
-  const ICON_PROPS = { size: 14, style: { display: 'block' } };
-  const DeleteRow: FC = () => useFcIconElement('FcCancel', ICON_PROPS);
-  const MinimizeRow: FC = () => useFcIconElement('FcMinus', ICON_PROPS);
-  const MaximizeRow: FC = () => useFcIconElement('FcTemplate', ICON_PROPS);
-  const RestoreRow: FC = () => useFcIconElement('FcUndo', ICON_PROPS);
-  const SettingsRow: FC = () => useFcIconElement('FcSettings', ICON_PROPS);
-  const FolderRow: FC = () => useFcIconElement('FcFolder', ICON_PROPS);
+  const deleteIcon = useFcIconElement('FcCancel', ICON_PROPS);
+  const minimizeIcon = useFcIconElement('FcMinus', ICON_PROPS);
+  const maximizeIcon = useFcIconElement('FcTemplate', ICON_PROPS);
+  const restoreIcon = useFcIconElement('FcUndo', ICON_PROPS);
+  const settingsIcon = useFcIconElement('FcSettings', ICON_PROPS);
+  const folderIcon = useFcIconElement('FcFolder', ICON_PROPS);
 
   const openApp = useOpenApp();
   const appName = useAppName('menuedit');
@@ -48,24 +49,9 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
   const { menuRef: launcherMenuRef, menuHeight: launcherMenuHeight } =
     useTaskbarHeight(launcherMenuOpened);
 
-  const [windowReady, setWindowReady] = useState(false);
-  const [panelReady, setPanelReady] = useState(false);
-  const [launcherReady, setLauncherReady] = useState(false);
-
-  useLayoutEffect(() => {
-    if (!windowMenuOpened) setWindowReady(false);
-    if (windowMenuOpened && windowMenuHeight > 0) setWindowReady(true);
-  }, [windowMenuOpened, windowMenuHeight]);
-
-  useLayoutEffect(() => {
-    if (!panelMenuOpened) setPanelReady(false);
-    if (panelMenuOpened && panelMenuHeight > 0) setPanelReady(true);
-  }, [panelMenuOpened, panelMenuHeight]);
-
-  useLayoutEffect(() => {
-    if (!launcherMenuOpened) setLauncherReady(false);
-    if (launcherMenuOpened && launcherMenuHeight > 0) setLauncherReady(true);
-  }, [launcherMenuOpened, launcherMenuHeight]);
+  const windowReady = windowMenuOpened && windowMenuHeight > 0;
+  const panelReady = panelMenuOpened && panelMenuHeight > 0;
+  const launcherReady = launcherMenuOpened && launcherMenuHeight > 0;
 
   const activeMenuInfo = useMemo(() => {
     if (windowMenuOpened) return { height: windowMenuHeight, ready: windowReady };
@@ -145,7 +131,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
               }}
             >
               <div className={styles.menuItem}>
-                <MinimizeRow /> {t('window.minimize')}
+                {minimizeIcon} {t('window.minimize')}
               </div>
             </Menu.Item>
           )}
@@ -156,7 +142,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
               }}
             >
               <div className={styles.menuItem}>
-                <RestoreRow /> {t('window.restore')}
+                {restoreIcon} {t('window.restore')}
               </div>
             </Menu.Item>
           ) : (
@@ -166,7 +152,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
               }}
             >
               <div className={styles.menuItem}>
-                <MaximizeRow /> {t('window.maximize')}
+                {maximizeIcon} {t('window.maximize')}
               </div>
             </Menu.Item>
           )}
@@ -177,7 +163,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
             }}
           >
             <div className={styles.menuItem}>
-              <DeleteRow /> {t('window.close')}
+              {deleteIcon} {t('window.close')}
             </div>
           </Menu.Item>
         </Menu.Dropdown>
@@ -199,7 +185,7 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
             }}
           >
             <div className={styles.menuItem}>
-              <SettingsRow /> {t('apps:names.settings')}
+              {settingsIcon} {t('apps:names.settings')}
             </div>
           </Menu.Item>
         </Menu.Dropdown>
@@ -216,10 +202,10 @@ const TaskbarContextMenu: FC<TaskbarContextMenuProps> = ({
         <ContextMenuAnchor x={adjustedPosition.x} y={adjustedPosition.y} />
         <Menu.Dropdown ref={launcherMenuRef} style={getMenuStyle(launcherReady)}>
           <Menu.Label>{t('launcher.title')}</Menu.Label>
-          <Menu.Item leftSection={<FolderRow />} onClick={handleEditLauncher}>
+          <Menu.Item leftSection={folderIcon} onClick={handleEditLauncher}>
             {t('launcher.editLauncher')}
           </Menu.Item>
-          <Menu.Item leftSection={<SettingsRow />} onClick={handleOpenSettings}>
+          <Menu.Item leftSection={settingsIcon} onClick={handleOpenSettings}>
             {t('apps:names.settings')}
           </Menu.Item>
         </Menu.Dropdown>

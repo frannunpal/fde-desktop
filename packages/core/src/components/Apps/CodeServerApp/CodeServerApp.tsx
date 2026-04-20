@@ -1,4 +1,4 @@
-import { type FC, useEffect, useState, useCallback, useRef } from 'react';
+import { type FC, useEffect, useState, useRef, useCallback } from 'react';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import { isDocker } from '../../../utils/getRuntime';
 import { CodeServerNotSupported } from './CodeServerNotSupported';
@@ -23,6 +23,16 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
 
   const hasNotifiedRef = useRef(false);
   const startingRef = useRef(false);
+  const startCodeServerRef = useRef<() => void>(() => {});
+  const stopCodeServerRef = useRef<() => void>(() => {});
+
+  const stopCodeServer = useCallback(async () => {
+    try {
+      await fetch('/api/code-server/stop', { method: 'POST' });
+    } catch (err) {
+      console.error('[CodeServerApp] Error stopping code-server:', err);
+    }
+  }, []);
 
   const startCodeServer = useCallback(async () => {
     if (startingRef.current) return;
@@ -58,24 +68,22 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
     }
   }, []);
 
-  const stopCodeServer = useCallback(async () => {
-    try {
-      await fetch('/api/code-server/stop', { method: 'POST' });
-    } catch (err) {
-      console.error('[CodeServerApp] Error stopping code-server:', err);
-    }
-  }, []);
-
-  // Start code-server on mount
   useEffect(() => {
-    startCodeServer();
+    startCodeServerRef.current = startCodeServer;
+  }, [startCodeServer]);
+
+  useEffect(() => {
+    stopCodeServerRef.current = stopCodeServer;
+  }, [stopCodeServer]);
+
+  useEffect(() => {
+    startCodeServerRef.current();
 
     return () => {
-      stopCodeServer();
+      stopCodeServerRef.current();
     };
-  }, [startCodeServer, stopCodeServer]);
+  }, []);
 
-  // Notify parent of initial state
   useEffect(() => {
     if (!hasNotifiedRef.current && notifyReady) {
       hasNotifiedRef.current = true;
@@ -87,7 +95,6 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
     }
   }, [notifyReady, state.status, startCodeServer, win?.contentData]);
 
-  // Notify parent when status changes
   useEffect(() => {
     if (hasNotifiedRef.current && notifyReady) {
       notifyReady({

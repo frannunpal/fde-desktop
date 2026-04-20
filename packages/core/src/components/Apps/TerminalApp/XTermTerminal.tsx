@@ -42,6 +42,8 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
   const connectingRef = useRef(false);
   const shellRef = useRef(shell);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const connectRef = useRef<() => void>(() => {});
+  const reconnectRef = useRef<() => void>(() => {});
 
   const [status, setStatus] = useState<ConnectionStatus>('idle');
   const [canReconnect, setCanReconnect] = useState(false);
@@ -177,7 +179,7 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
         console.log(`[XTermTerminal] Retrying in ${delay}ms`);
         setTimeout(() => {
           if (mountedRef.current && !wsRef.current && !abortController.signal.aborted) {
-            connect();
+            connectRef.current();
           }
         }, delay);
       } else {
@@ -195,6 +197,23 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
       setCanReconnect(true);
     };
   }, [updateStatus]);
+
+  const reconnect = useCallback(() => {
+    console.log('[XTermTerminal] Reconnect triggered');
+    retryCountRef.current = 0;
+    setCanReconnect(false);
+    disconnect();
+    setTimeout(() => connectRef.current(), 100);
+  }, [disconnect]);
+
+  // Keep refs in sync with callbacks
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
+
+  useEffect(() => {
+    reconnectRef.current = reconnect;
+  }, [reconnect]);
 
   // Initialize terminal and connect once on mount
   useEffect(() => {
@@ -288,13 +307,13 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
           console.error('[XTermTerminal] Paste failed:', err);
         }
       },
-      reconnect,
+      reconnect: () => reconnectRef.current(),
     });
 
     // Connect after terminal is ready
     requestAnimationFrame(() => {
       if (mountedRef.current) {
-        connect();
+        connectRef.current();
       }
     });
 
@@ -320,14 +339,6 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const reconnect = useCallback(() => {
-    console.log('[XTermTerminal] Reconnect triggered');
-    retryCountRef.current = 0;
-    setCanReconnect(false);
-    disconnect();
-    setTimeout(() => connect(), 100);
-  }, [disconnect, connect]);
 
   // Update scrollback
   useEffect(() => {

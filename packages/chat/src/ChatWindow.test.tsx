@@ -9,10 +9,14 @@ import type { ChatMessage, ChatAttachment } from './Types';
 // Mock framer-motion
 vi.mock('framer-motion', () => ({
   motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    span: ({ children, ...props }: any) => <span {...props}>{children}</span>,
+    div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+      <div {...props}>{children}</div>
+    ),
+    span: ({ children, ...props }: React.HTMLAttributes<HTMLSpanElement>) => (
+      <span {...props}>{children}</span>
+    ),
   },
-  AnimatePresence: ({ children }: any) => children,
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const theme = createTheme({});
@@ -55,7 +59,9 @@ describe('ChatWindow', () => {
   });
 
   it('shows empty message when no messages', () => {
-    render(<ChatWindow messages={[]} onSend={vi.fn()} emptyMessage="Start chatting!" />, { wrapper });
+    render(<ChatWindow messages={[]} onSend={vi.fn()} emptyMessage="Start chatting!" />, {
+      wrapper,
+    });
     expect(screen.getByText('Start chatting!')).toBeInTheDocument();
   });
 
@@ -66,18 +72,24 @@ describe('ChatWindow', () => {
   });
 
   it('shows loading state when loading', () => {
-    render(<ChatWindow messages={[]} onSend={vi.fn()} loading loadingMessage="Loading..." />, { wrapper });
+    render(<ChatWindow messages={[]} onSend={vi.fn()} loading loadingMessage="Loading..." />, {
+      wrapper,
+    });
     expect(screen.getByText('Loading...')).toBeInTheDocument();
   });
 
   it('shows typing indicator', () => {
-    render(<ChatWindow messages={[]} onSend={vi.fn()} typingText="User is typing..." />, { wrapper });
+    render(<ChatWindow messages={[]} onSend={vi.fn()} typingText="User is typing..." />, {
+      wrapper,
+    });
     expect(screen.getByTestId('typing-indicator')).toBeInTheDocument();
     expect(screen.getByText('User is typing...')).toBeInTheDocument();
   });
 
   it('shows error banner', () => {
-    render(<ChatWindow messages={[]} onSend={vi.fn()} error="Failed to send message" />, { wrapper });
+    render(<ChatWindow messages={[]} onSend={vi.fn()} error="Failed to send message" />, {
+      wrapper,
+    });
     expect(screen.getByTestId('chat-error')).toBeInTheDocument();
     expect(screen.getByText('Failed to send message')).toBeInTheDocument();
   });
@@ -89,7 +101,13 @@ describe('ChatWindow', () => {
         content: 'Here is a file',
         sender: 'user',
         attachments: [
-          { id: 'att-1', type: 'file', name: 'document.pdf', url: 'blob:test', mimeType: 'application/pdf' },
+          {
+            id: 'att-1',
+            type: 'file',
+            name: 'document.pdf',
+            url: 'blob:test',
+            mimeType: 'application/pdf',
+          },
         ] as ChatAttachment[],
       },
     ];
@@ -119,10 +137,18 @@ describe('ChatWindow', () => {
   it('calls onRetry when clicking retry on failed message', async () => {
     const onRetry = vi.fn();
     const failedMessages: ChatMessage[] = [
-      { id: '1', content: 'Failed', sender: 'user', status: 'error', errorMessage: 'Network error' },
+      {
+        id: '1',
+        content: 'Failed',
+        sender: 'user',
+        status: 'error',
+        errorMessage: 'Network error',
+      },
     ];
 
-    render(<ChatWindow messages={failedMessages} onSend={vi.fn()} onRetry={onRetry} />, { wrapper });
+    render(<ChatWindow messages={failedMessages} onSend={vi.fn()} onRetry={onRetry} />, {
+      wrapper,
+    });
 
     const retryButton = screen.getByLabelText('Retry send');
     fireEvent.click(retryButton);
