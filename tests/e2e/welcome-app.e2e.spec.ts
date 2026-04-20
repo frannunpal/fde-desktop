@@ -107,8 +107,9 @@ test.describe('Welcome App E2E Tests', () => {
     await expect(welcomeWindow).toBeVisible({ timeout: 5000 });
 
     await expect(welcomeWindow.locator('text=Tech Stack')).toBeVisible();
+    await welcomeWindow.getByText('Jest', { exact: true }).scrollIntoViewIfNeeded();
     await expect(welcomeWindow.getByText('Jest', { exact: true })).toBeVisible();
-    await expect(welcomeWindow.getByText('Mantine', { exact: true })).toBeVisible();
+    await expect(welcomeWindow.getByText('Mantine', { exact: true }).first()).toBeVisible();
   });
 
   test('should display languages section', async ({ page }) => {

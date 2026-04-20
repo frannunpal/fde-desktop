@@ -119,6 +119,8 @@
   },
   "dependencies": {
     "@fde-desktop/fde-core": "workspace:*",
+    "@gfazioli/mantine-depth-select": "^2.0.0",
+    "@mantine/charts": "^9.0.2",
     "@mantine/core": "^9.0.0",
     "@mantine/dates": "^9.0.0",
     "@tanstack/react-query": "^5.90.21",
@@ -132,6 +134,7 @@
     "react-dom": "^19.2.4",
     "react-i18next": "^16.5.8",
     "react-icons": "^5.6.0",
+    "recharts": "^3.8.1",
     "zustand": "^5.0.12"
   },
   "devDependencies": {

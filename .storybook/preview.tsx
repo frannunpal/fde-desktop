@@ -1,6 +1,7 @@
 import type { Preview } from '@storybook/react-vite';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
+import '@mantine/charts/styles.css';
 import { useRef } from 'react';
 import { FdeDesktop, useDesktopStore } from '@fde-desktop/fde-core';
 import { MINIMAL_VIEWPORTS } from 'storybook/viewport';
