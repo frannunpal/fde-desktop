@@ -278,7 +278,7 @@ jobs:
           git push --force https://x-access-token:${{ secrets.DEPLOY_TOKEN }}@github.com/frannunpal/frannunpal.github.io.git main
 
   docker-publish:
-    needs: create-tag
+    needs: [create-tag, bump-version]
     runs-on: ubuntu-latest
     permissions:
       packages: write

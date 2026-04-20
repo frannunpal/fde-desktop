@@ -1,0 +1,10 @@
+{
+  "name": "fde-desktop",
+  "version": "0.4.30",
+  "main": "main.cjs",
+  "packageManager": "npm@10.0.0",
+  "devDependencies": {
+    "electron": "41.1.1"
+  },
+  "dependencies": {}
+}

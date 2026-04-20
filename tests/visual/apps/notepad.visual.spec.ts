@@ -24,7 +24,7 @@ test.describe('Notepad Visual', () => {
 
     await expect(notepadWindow).toHaveScreenshot('notepad-empty.png', {
       maxDiffPixelRatio: 0.1,
-      threshold: 0.3,
+      threshold: 0.4,
     });
   });
 

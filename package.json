@@ -18,7 +18,7 @@
       "output": "release"
     },
     "files": [
-      "electron/**/*"
+      "**/*"
     ],
     "win": {
       "target": [
@@ -101,9 +101,9 @@
     "build-storybook": "storybook build",
     "build:electron": "tsc -p tsconfig.app.json --noEmit && vite build --config vite.config.electron.ts",
     "electron:dev": "bun run build:electron && electron .",
-    "electron:dist:win": "bun run build:electron && electron-builder --win",
-    "electron:dist:mac": "bun run build:electron && electron-builder --mac",
-    "electron:dist:linux": "bun run build:electron && electron-builder --linux",
+    "electron:dist:win": "bun run build:electron && bash scripts/electron-build.sh win",
+    "electron:dist:mac": "bun run build:electron && bash scripts/electron-build.sh mac",
+    "electron:dist:linux": "bun run build:electron && bash scripts/electron-build.sh linux",
     "prepare": "husky",
     "apps:build": "bun run docker/apps-builder.ts",
     "apps:watch": "bun run docker/apps-builder.ts --watch",
