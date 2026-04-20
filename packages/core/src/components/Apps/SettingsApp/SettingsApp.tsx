@@ -17,6 +17,7 @@ import AppearanceSettings from './sections/AppearanceSettings';
 import LauncherSettings from './sections/LauncherSettings';
 import FontSettings from './sections/FontSettings';
 import LanguageSettings from './sections/LanguageSettings';
+import SoundSettings from './sections/SoundSettings';
 import ResetSettings from './sections/ResetSettings';
 import { useSettingsAppStore } from './settingsAppStore';
 import classes from './SettingsApp.module.css';
@@ -29,6 +30,7 @@ const SECTION_COMPONENTS: Record<SectionId, FC> = {
   launcher: LauncherSettings,
   font: FontSettings,
   language: LanguageSettings,
+  sound: SoundSettings,
   reset: ResetSettings,
 };
 
