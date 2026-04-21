@@ -12,6 +12,10 @@ export const BUILT_IN_SOUNDS: Record<string, string> = {
   wood: woodSound,
 };
 
+// Shared audio cache across all useSound() instances so that preloaded audio
+// in useSoundPreload/SoundSettings is available when useNotifications calls play().
+const sharedPreloadCache = new Map<string, HTMLAudioElement>();
+
 export type BuiltInSoundId = keyof typeof BUILT_IN_SOUNDS;
 
 export interface UseSoundReturn {
@@ -49,7 +53,6 @@ export interface UseSoundReturn {
 export function useSound(): UseSoundReturn {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentSoundRef = useRef<string | null>(null);
-  const preloadedAudiosRef = useRef<Map<string, HTMLAudioElement>>(new Map());
 
   const getSoundUrl = useCallback((soundIdOrUrl: string): string => {
     return BUILT_IN_SOUNDS[soundIdOrUrl] ?? soundIdOrUrl;
@@ -59,7 +62,7 @@ export function useSound(): UseSoundReturn {
     (soundIdOrUrl: string): Promise<void> => {
       const url = getSoundUrl(soundIdOrUrl);
 
-      if (preloadedAudiosRef.current.has(url)) {
+      if (sharedPreloadCache.has(url)) {
         return Promise.resolve();
       }
 
@@ -68,7 +71,7 @@ export function useSound(): UseSoundReturn {
         audio.preload = 'auto';
 
         const handleCanPlayThrough = () => {
-          preloadedAudiosRef.current.set(url, audio);
+          sharedPreloadCache.set(url, audio);
           resolve();
         };
 
@@ -87,7 +90,7 @@ export function useSound(): UseSoundReturn {
   const isLoaded = useCallback(
     (soundIdOrUrl: string): boolean => {
       const url = getSoundUrl(soundIdOrUrl);
-      return preloadedAudiosRef.current.has(url);
+      return sharedPreloadCache.has(url);
     },
     [getSoundUrl],
   );
@@ -101,7 +104,7 @@ export function useSound(): UseSoundReturn {
 
       const url = getSoundUrl(soundIdOrUrl);
 
-      const preloaded = preloadedAudiosRef.current.get(url);
+      const preloaded = sharedPreloadCache.get(url);
       const audio = preloaded ? preloaded : new Audio(url);
 
       audio.volume = Math.max(0, Math.min(100, volume)) / 100;
@@ -113,7 +116,7 @@ export function useSound(): UseSoundReturn {
         audio.addEventListener(
           'canplaythrough',
           () => {
-            preloadedAudiosRef.current.set(url, audio);
+            sharedPreloadCache.set(url, audio);
           },
           { once: true },
         );

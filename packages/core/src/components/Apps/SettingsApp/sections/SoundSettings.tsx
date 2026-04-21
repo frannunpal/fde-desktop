@@ -1,4 +1,4 @@
-import { type FC, useCallback, useEffect, useRef, useState } from 'react';
+import { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Group,
@@ -31,10 +31,11 @@ const SoundSettings: FC = () => {
   const { play, stop, isPlaying, preload, isLoaded, getBuiltInSoundIds } = useSound();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [previewingSound, setPreviewingSound] = useState<string | null>(null);
+  const [readySounds, setReadySounds] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(false);
 
-  const builtInSoundIds = getBuiltInSoundIds();
+  const builtInSoundIds = useMemo(() => getBuiltInSoundIds(), [getBuiltInSoundIds]);
 
   // Preload all built-in sounds once on mount
   useEffect(() => {
@@ -169,9 +170,9 @@ const SoundSettings: FC = () => {
   const isReady = (soundId: string): boolean => {
     if (soundId === 'custom') {
       const url = soundSettings.customSoundUrl;
-      return url ? isLoaded(url) : false;
+      return url ? readySounds.has(url) : false;
     }
-    return isLoaded(BUILT_IN_SOUNDS[soundId]);
+    return readySounds.has(soundId);
   };
 
   const canPlay = (soundId: string): boolean => {
