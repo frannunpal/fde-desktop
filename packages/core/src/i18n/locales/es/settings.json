@@ -23,6 +23,10 @@
     "language": {
       "label": "Idioma",
       "description": "Elige tu idioma preferido."
+    },
+    "sound": {
+      "label": "Sonidos",
+      "description": "Configura los sonidos de notificación."
     }
   },
   "wallpaper": {
@@ -84,6 +88,23 @@
     "selectPlaceholder": "Selecciona idioma",
     "english": "English",
     "spanish": "Español"
+  },
+  "sound": {
+    "title": "Sonidos de notificación",
+    "description": "Configura los sonidos para las notificaciones.",
+    "enabled": "Activar sonidos de notificación",
+    "volume": "Volumen",
+    "builtIn": "Sonidos integrados",
+    "custom": "Sonido personalizado",
+    "chooseFromFiles": "Elegir de archivos",
+    "uploadFromDisk": "Subir desde disco",
+    "preview": "Vista previa",
+    "playing": "Reproduciendo...",
+    "noCustomSound": "Ningún sonido personalizado seleccionado",
+    "hit": "Golpe",
+    "drip": "Goteo",
+    "wistle": "Silbido",
+    "wood": "Madera"
   },
   "all": "Todos los ajustes"
 }

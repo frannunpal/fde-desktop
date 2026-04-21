@@ -4,8 +4,25 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MessageList } from './components/MessageList';
 import { ChatInput } from './components/ChatInput';
 import { TypingIndicator } from './components/TypingIndicator';
-import type { ChatWindowProps } from './Types';
+import type { ChatWindowProps, ChatMessage } from './Types';
 import classes from './ChatWindow.module.css';
+
+// Type for the notifications hook from @fde-desktop/fde-core
+type UseNotifications = () => {
+  notify: (title: string, message: string, options?: { fcIcon?: string }) => string;
+};
+
+// Optional peer dependency - will be undefined if @fde-desktop/fde-core is not installed
+let useNotifications: UseNotifications | undefined;
+
+// Try to load the optional peer dependency at module initialization
+// This is a common pattern for optional dependencies in library code
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  useNotifications = require('@fde-desktop/fde-core').useNotifications;
+} catch {
+  // Package not installed - notifications feature will be disabled
+}
 
 const ChatWindow: FC<ChatWindowProps> = ({
   messages,
@@ -30,15 +47,53 @@ const ChatWindow: FC<ChatWindowProps> = ({
   maxAttachmentSize = 10 * 1024 * 1024,
   maxAttachments = 5,
   error,
+  enableNotifications = false,
+  onNotification,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
+  const prevMessagesRef = useRef<ChatMessage[]>([]);
+  const notifications = useNotifications?.();
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, typingText]);
+
+  useEffect(() => {
+    if (!enableNotifications || !notifications) return;
+
+    const prevMessages = prevMessagesRef.current;
+    const prevIds = new Set(prevMessages.map(m => m.id));
+
+    const newMessages = messages.filter(
+      m => !prevIds.has(m.id) && (m.sender === 'other' || m.sender === 'system'),
+    );
+
+    for (const msg of newMessages) {
+      const handled = onNotification?.(msg);
+      if (handled === true) continue;
+
+      const senderName = msg.senderName || (msg.sender === 'system' ? 'System' : 'Chat');
+      const title = senderName;
+      let messageText = msg.content;
+
+      if (messageText && messageText.length > 100) {
+        messageText = messageText.substring(0, 97) + '...';
+      }
+
+      if (msg.attachments && msg.attachments.length > 0) {
+        const attachmentText =
+          msg.attachments.length === 1 ? '1 attachment' : `${msg.attachments.length} attachments`;
+        messageText = messageText ? `${messageText}\n📎 ${attachmentText}` : attachmentText;
+      }
+
+      notifications.notify(title, messageText, { fcIcon: msg.avatarIcon });
+    }
+
+    prevMessagesRef.current = messages;
+  }, [messages, enableNotifications, notifications, onNotification]);
 
   const handleSend = useCallback(
     async (content: string, attachments?: File[]) => {

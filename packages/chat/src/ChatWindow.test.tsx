@@ -176,4 +176,8 @@ describe('ChatWindow', () => {
     render(<ChatWindow messages={[]} onSend={vi.fn()} allowAttachments={false} />, { wrapper });
     expect(screen.queryByTestId('attach-button')).not.toBeInTheDocument();
   });
+
+  // Note: Notification tests require @fde-desktop/fde-core to be installed.
+  // The notification feature is optional and gracefully degrades when the package is unavailable.
+  // Integration tests for notifications should be added in the consuming application.
 });
