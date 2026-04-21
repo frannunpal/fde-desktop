@@ -215,6 +215,75 @@ Large images take time. The production image includes:
 - Server bundle
 - Dependencies for apps watcher
 
+## Multi-Architecture Publishing (amd64 + arm64)
+
+The project now supports building Docker images for **linux/amd64** and **linux/arm64** using Docker Buildx with QEMU emulation.
+
+### Automatic CI/CD Publishing
+
+The `release.yml` workflow includes a `docker-publish` job that automatically builds and publishes multi-arch images on every release:
+
+- **Docker Buildx**: Creates a builder instance with QEMU for cross-platform builds
+- **docker/metadata-action**: Generates automatic tags (`vX.Y.Z`, `X.Y`, `latest`)
+- **GHA Cache**: Caches build layers for faster subsequent builds
+- **GHCR**: Publishes to `ghcr.io/frannunpal/fde-desktop`
+
+```yaml
+# Key steps in release.yml docker-publish job
+- name: Set up QEMU
+  uses: docker/setup-qemu-action@v3
+
+- name: Set up Docker Buildx
+  uses: docker/setup-buildx-action@v3
+
+- name: Build and push
+  uses: docker/build-push-action@v6
+  with:
+    context: .
+    platforms: linux/amd64,linux/arm64
+    push: true
+    tags: ${{ steps.meta.outputs.tags }}
+    cache-from: type=gha
+    cache-to: type=gha,mode=max
+```
+
+### Manual Multi-Arch Publishing
+
+Use the updated `scripts/docker-publish.sh` script:
+
+```bash
+# Build and push multi-arch image
+./scripts/docker-publish.sh v0.4.26
+```
+
+The script:
+
+1. Sets up Docker Buildx with QEMU
+2. Creates/uses a builder instance named `fde-builder`
+3. Builds for `linux/amd64,linux/arm64`
+4. Tags and pushes with the provided version tag
+
+### Pulling Multi-Arch Images
+
+Docker automatically selects the correct architecture:
+
+```bash
+# On amd64 — pulls amd64 image
+docker pull ghcr.io/frannunpal/fde-desktop:latest
+
+# On arm64 (Mac Apple Silicon) — pulls arm64 image
+docker pull ghcr.io/frannunpal/fde-desktop:latest
+```
+
+### Mac ARM with Podman
+
+The `arm64` image runs natively on Apple Silicon without Rosetta using Podman:
+
+```bash
+podman pull ghcr.io/frannunpal/fde-desktop:latest
+podman-compose -f docker-compose.ghcr.yml up
+```
+
 ## CI/CD Integration
 
 For automated publishing in GitHub Actions:

@@ -94,6 +94,12 @@ export const useSettingsStore = create<ISettingsState>()(
       themeSetManually: persistedMode !== null,
       customThemeColors: null as CustomThemeColors | null,
       language: persistedLanguage,
+      sound: {
+        enabled: true,
+        notificationSound: 'hit',
+        customSoundUrl: null,
+        volume: 50,
+      },
 
       setWallpaper: url => set({ wallpaper: url }),
       setWallpaperModule: module => set({ wallpaperModule: module }),
@@ -126,6 +132,12 @@ export const useSettingsStore = create<ISettingsState>()(
         set({ customThemeColors: colors });
       },
       setLanguage: lang => set({ language: lang }),
+      setSoundEnabled: enabled => set(state => ({ sound: { ...state.sound, enabled } })),
+      setNotificationSound: notificationSound =>
+        set(state => ({ sound: { ...state.sound, notificationSound } })),
+      setCustomSoundUrl: customSoundUrl =>
+        set(state => ({ sound: { ...state.sound, customSoundUrl } })),
+      setSoundVolume: volume => set(state => ({ sound: { ...state.sound, volume } })),
     }),
     {
       name: 'fde-desktop:settings',

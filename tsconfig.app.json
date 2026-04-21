@@ -38,7 +38,12 @@
       ],
       "@fde-desktop/cities/Integration/CitiesAppMenuBar": [
         "packages/cities/src/Integration/CitiesAppMenuBar.tsx"
-      ]
+      ],
+      "@fde-desktop/fde-core": ["packages/core/src"],
+      "@fde-desktop/fde-core/*": ["packages/core/src/*"],
+      "@fde-desktop/fde-core-test": ["packages/core/src/test"],
+      "@fde-desktop/fde-core-test/*": ["packages/core/src/test/*"],
+      "@fde-desktop/fde-core-playwright": ["packages/core/src/test/playwright"]
     }
   },
   "include": ["src"],

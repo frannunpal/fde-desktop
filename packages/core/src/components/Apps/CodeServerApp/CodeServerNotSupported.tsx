@@ -1,28 +1,16 @@
 import { type FC } from 'react';
-import { Center, Stack, Text } from '@mantine/core';
-import { FcInfo } from 'react-icons/fc';
 import { useTranslation } from 'react-i18next';
+import { NotSupportedPage } from '../../Shared';
 
 export const CodeServerNotSupported: FC = () => {
   const { t } = useTranslation('apps');
 
   return (
-    <Center data-testid="code-server-not-supported" style={{ width: '100%', height: '100%' }}>
-      <Stack align="center" gap="lg" p="xl" maw={400}>
-        <Text size="3rem">
-          <FcInfo />
-        </Text>
-        <Text size="lg" fw={700} ta="center">
-          {t('codeServer.notAvailable')}
-        </Text>
-        <Text size="sm" c="dimmed" ta="center">
-          {t('codeServer.notAvailableMessage')}
-        </Text>
-        <Text size="sm" c="dimmed" ta="center">
-          {t('codeServer.dockerRequired')}
-        </Text>
-      </Stack>
-    </Center>
+    <NotSupportedPage
+      testId="code-server-not-supported"
+      title={t('codeServer.notAvailable')}
+      messages={[t('codeServer.notAvailableMessage'), t('codeServer.dockerRequired')]}
+    />
   );
 };
 

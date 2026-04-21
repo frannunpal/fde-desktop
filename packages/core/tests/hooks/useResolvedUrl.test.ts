@@ -51,15 +51,15 @@ describe('useResolvedUrl', () => {
 
   it('prepends BASE_URL to relative URLs', () => {
     setTestBaseUrl('/');
-    const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_English.pdf'));
-    expect(result.current).toBe('/Desktop/CV_2026_English.pdf');
+    const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_EN_v4.pdf'));
+    expect(result.current).toBe('/Desktop/CV_2026_EN_v4.pdf');
   });
 
   it('handles subdirectory BASE_URL correctly', () => {
     setTestBaseUrl('/fde-desktop/');
     resetBaseUrlCache();
-    const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_English.pdf'));
-    expect(result.current).toBe('/fde-desktop/Desktop/CV_2026_English.pdf');
+    const { result } = renderHook(() => useResolvedUrl('Desktop/CV_2026_EN_v4.pdf'));
+    expect(result.current).toBe('/fde-desktop/Desktop/CV_2026_EN_v4.pdf');
   });
 
   it('handles BASE_URL without trailing slash', () => {

@@ -32,7 +32,7 @@ Access: http://localhost:5173
 
 ### Using Pre-built Image from ghcr.io
 
-If you want to run fde-desktop without building it locally, use the pre-built image from GitHub Container Registry:
+If you want to run fde-desktop without building it locally, use the pre-built image from GitHub Container Registry. Images are built for **linux/amd64** and **linux/arm64**:
 
 ```bash
 # Using the ghcr compose file (default tag: hola)
@@ -41,6 +41,8 @@ docker compose -f docker-compose.ghcr.yml up
 # Using a different tag
 IMAGE_TAG=latest docker compose -f docker-compose.ghcr.yml up
 ```
+
+> **Note for Mac ARM users:** The `arm64` image runs natively on Apple Silicon. With Podman, no Rosetta emulation is needed.
 
 Access: http://localhost:5173
 

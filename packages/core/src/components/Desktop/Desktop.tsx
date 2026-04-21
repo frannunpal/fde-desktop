@@ -4,6 +4,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import type { DesktopAreaProps } from '../../interfaces/IComponentProps';
 import { TASKBAR_HEIGHT } from '../../constants/layout';
 import { NOISE_WIDTH } from '../../constants/wallpaper';
+import { useDroppableArea, ACCEPTED_TYPES } from '../../hooks/useDragDrop';
 import classes from './Desktop.module.css';
 
 export interface DesktopProps extends DesktopAreaProps {
@@ -20,9 +21,21 @@ const Desktop: FC<DesktopProps> = ({
   backgroundColor,
 }) => {
   const setViewportSize = useDesktopStore(state => state.setViewportSize);
+  const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
   const rootRef = useRef<HTMLDivElement>(null);
   const wallpaperHasNoise = useSettingsStore(state => state.wallpaperHasNoise);
   const wallpaperNoiseOpacity = useSettingsStore(state => state.wallpaperNoiseOpacity);
+
+  const { setNodeRef: setDropRef, isOver: isDropOver } = useDroppableArea({
+    target: {
+      type: 'desktop',
+      id: desktopFolderId ?? 'desktop',
+      name: 'Desktop',
+      accepts: ACCEPTED_TYPES['desktop'],
+      metadata: { appId: 'files' },
+    },
+    disabled: !desktopFolderId,
+  });
 
   const { backgroundImage, noiseImageUrl } = useMemo(() => {
     if (wallpaperModule === 'gradient') {
@@ -66,11 +79,15 @@ const Desktop: FC<DesktopProps> = ({
 
   return (
     <div
-      ref={rootRef}
+      ref={(node: HTMLDivElement | null) => {
+        rootRef.current = node;
+        setDropRef(node);
+      }}
       className={classes.root}
       data-testid="desktop-area"
       style={style}
       onContextMenu={onContextMenu}
+      data-drop-active={isDropOver || undefined}
     >
       <div
         className={classes.background}

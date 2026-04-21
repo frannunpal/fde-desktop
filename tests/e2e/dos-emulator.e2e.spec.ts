@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { waitForDosBundle, closeDefaultWelcomeWindow } from '../helpers/e2e-helpers';
-import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 import { waitForFileSystem } from '../helpers/fs-helpers';
 
 test.describe('DOS Emulator E2E Tests', () => {

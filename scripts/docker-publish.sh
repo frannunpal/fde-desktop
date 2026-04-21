@@ -1,23 +1,33 @@
 #!/bin/bash
-# Publish production image to GitHub Container Registry
-# Usage: bun run publish
+# Publish multi-arch production image to GitHub Container Registry
+# Usage: ./scripts/docker-publish.sh [tag]
+#   tag: Image tag (default: prompts for input)
+#
+# Builds for linux/amd64 + linux/arm64 using Docker Buildx.
+# Requires: Docker with buildx support, QEMU for cross-arch emulation.
+#
+# Setup (one-time):
+#   docker buildx create --name multiarch --driver docker-container --use --bootstrap
+#   docker run --privileged --rm tonistiigi/binfmt --install all
 
 set -e
 
-IMAGE_PRIVATE="ghcr.io/frannunpal/fde-desktop"
-IMAGE_PUBLIC="ghcr.io/frannunpal/fde-desktop"
+IMAGE="ghcr.io/frannunpal/fde-desktop"
 GH_USER="frannunpal"
+PLATFORMS="linux/amd64,linux/arm64"
 
 echo "============================================"
-echo "  Publish FDE Desktop to GitHub Container Registry"
+echo "  Publish FDE Desktop (multi-arch) to GHCR"
 echo "============================================"
 echo ""
+echo "Platforms: $PLATFORMS"
+echo ""
 
-# Get GitHub username from git remote if available
+# ── Auth ──
+
 get_github_user() {
     local remote_url
     remote_url=$(git remote get-url origin 2>/dev/null || echo "")
-    
     if [[ "$remote_url" =~ github\.com[:/]([^/]+) ]]; then
         echo "${BASH_REMATCH[1]}"
         return 0
@@ -25,7 +35,6 @@ get_github_user() {
     echo "$GH_USER"
 }
 
-# Check if already authenticated to ghcr.io
 check_docker_auth() {
     if [ -f "$HOME/.docker/config.json" ]; then
         if grep -q '"ghcr.io"' "$HOME/.docker/config.json" 2>/dev/null; then
@@ -35,17 +44,14 @@ check_docker_auth() {
     return 1
 }
 
-# Authenticate using gh CLI token
 auth_with_gh() {
     if command -v gh &>/dev/null; then
         echo "Using GitHub CLI authentication..."
         local token
         token=$(gh auth token 2>/dev/null)
-        
         if [ -n "$token" ]; then
             local user
             user=$(gh api user --jq '.login' 2>/dev/null || echo "$GH_USER")
-            
             echo "$token" | docker login ghcr.io -u "$user" --password-stdin
             return $?
         fi
@@ -53,126 +59,101 @@ auth_with_gh() {
     return 1
 }
 
-# Authenticate with manual PAT
 auth_with_pat() {
     echo ""
     echo "Authentication Required"
     echo "----------------------"
-    echo "To publish to ghcr.io, you need a Personal Access Token (PAT) with 'write:packages' scope."
-    echo ""
+    echo "To publish to ghcr.io, you need a PAT with 'write:packages' scope."
     echo "Create one at: https://github.com/settings/tokens/new?scopes=write:packages"
-    echo ""
-    echo "Tip: If you have GitHub CLI installed, run 'gh auth login' first."
     echo ""
     read -p "Enter your GitHub PAT (input hidden): " -s CR_PAT
     echo ""
-    
     if [ -z "$CR_PAT" ]; then
         echo "Error: PAT cannot be empty"
         exit 1
     fi
-    
     local user
     user=$(get_github_user)
-    
     echo "Authenticating..."
     echo "$CR_PAT" | docker login ghcr.io -u "$user" --password-stdin
-    
     if [ $? -ne 0 ]; then
         echo "Error: Authentication failed"
         exit 1
     fi
-    
     echo "Successfully authenticated!"
 }
 
-# Step 1: Check and setup authentication
+# Step 1: Auth
 echo "Step 1: Checking authentication..."
-
 if check_docker_auth; then
     echo "Already authenticated to ghcr.io"
 else
     echo "Not authenticated to ghcr.io"
-    
-    # Try gh CLI first
     if auth_with_gh; then
-        echo "Successfully authenticated via GitHub CLI!"
+        echo "Authenticated via GitHub CLI!"
     else
-        # Fall back to manual PAT
         auth_with_pat
     fi
 fi
 
-# Step 2: Build production image
+# ── Buildx setup ──
+
 echo ""
-echo "Step 2: Build and push"
-echo "----------------------"
-echo "Images will be published as:"
-echo "  - $IMAGE_PRIVATE:<tag>"
-echo "  - $IMAGE_PUBLIC:<tag>"
-echo ""
-echo "Examples: latest, v0.2.0, v0.2.0-rc1, 2024-01-15"
-echo ""
-read -p "Enter the tag for this image: " TAG
+echo "Step 2: Setting up buildx..."
+BUILDER_NAME="multiarch"
+
+if ! docker buildx inspect "$BUILDER_NAME" >/dev/null 2>&1; then
+    echo "Creating buildx builder '$BUILDER_NAME'..."
+    docker buildx create --name "$BUILDER_NAME" --driver docker-container --use --bootstrap
+else
+    echo "Builder '$BUILDER_NAME' already exists, using it."
+    docker buildx use "$BUILDER_NAME"
+fi
+
+# ── Tag ──
+
+TAG="${1:-}"
+if [ -z "$TAG" ]; then
+    echo ""
+    echo "Step 3: Choose tag"
+    echo "------------------"
+    echo "Image: $IMAGE:<tag>"
+    echo "Examples: latest, v0.4.25, v0.4.25-rc1, 2026-04-17"
+    echo ""
+    read -p "Enter the tag for this image: " TAG
+fi
 
 if [ -z "$TAG" ]; then
     echo "Error: Tag cannot be empty"
     exit 1
 fi
 
-# Validate tag (basic validation - alphanumeric, dots, hyphens)
 if ! [[ "$TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
-    echo "Error: Invalid tag. Tags can only contain alphanumeric characters, dots, hyphens and underscores."
+    echo "Error: Invalid tag. Use alphanumeric, dots, hyphens, underscores."
     exit 1
 fi
 
-PRIVATE_IMAGE="$IMAGE_PRIVATE:$TAG"
-PUBLIC_IMAGE="$IMAGE_PUBLIC:$TAG"
+# ── Build & Push ──
 
 echo ""
-echo "Building $PRIVATE_IMAGE..."
+echo "Step 3: Build and push multi-arch image"
+echo "-----------------------------------------"
+echo "Image:   $IMAGE:$TAG"
+echo "Platforms: $PLATFORMS"
+echo ""
 
-docker build \
-  --build-arg USER_ID=$(id -u) \
-  --build-arg GROUP_ID=$(id -g) \
+docker buildx build \
+  --platform "$PLATFORMS" \
+  --build-arg USER_ID=1000 \
+  --build-arg GROUP_ID=1000 \
   --target production \
   -f docker/Dockerfile \
-  -t "$PRIVATE_IMAGE" \
+  -t "$IMAGE:$TAG" \
+  --push \
   .
 
 if [ $? -ne 0 ]; then
-    echo "Error: Build failed"
-    exit 1
-fi
-
-# Rebuild public image with label pointing to public repo
-echo ""
-echo "Building $PUBLIC_IMAGE..."
-
-docker build \
-  --build-arg USER_ID=$(id -u) \
-  --build-arg GROUP_ID=$(id -g) \
-  --target production \
-  -f docker/Dockerfile \
-  --label "org.opencontainers.image.source=https://github.com/frannunpal/frannunpal.github.io" \
-  -t "$PUBLIC_IMAGE" \
-  .
-
-echo ""
-echo "Pushing $PRIVATE_IMAGE..."
-docker push "$PRIVATE_IMAGE"
-
-if [ $? -ne 0 ]; then
-    echo "Error: Push to $PRIVATE_IMAGE failed"
-    exit 1
-fi
-
-echo ""
-echo "Pushing $PUBLIC_IMAGE..."
-docker push "$PUBLIC_IMAGE"
-
-if [ $? -ne 0 ]; then
-    echo "Error: Push to $PUBLIC_IMAGE failed"
+    echo "Error: Build and push failed"
     exit 1
 fi
 
@@ -181,10 +162,12 @@ echo "============================================"
 echo "  Successfully published!"
 echo "============================================"
 echo ""
-echo "Private: $PRIVATE_IMAGE"
-echo "Public:  $PUBLIC_IMAGE"
+echo "  $IMAGE:$TAG"
+echo "  Platforms: $PLATFORMS"
 echo ""
-echo "View packages at:"
+echo "Pull with:"
+echo "  docker pull $IMAGE:$TAG"
+echo ""
+echo "View at:"
 echo "  https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop"
-echo "  https://github.com/frannunpal/frannunpal.github.io/pkgs/container/fde-desktop"
 echo ""

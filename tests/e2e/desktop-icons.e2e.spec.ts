@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 
 test.describe('Desktop Icons Positioning E2E Tests', () => {
   test.beforeEach(async ({ page }) => {

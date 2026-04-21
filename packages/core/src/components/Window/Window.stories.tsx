@@ -1,9 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  Window,
-  useDesktopStore,
-  WindowButtonRegistryProvider,
-} from '@fde-desktop/fde-core';
+import { Window, useDesktopStore, WindowButtonRegistryProvider } from '@fde-desktop/fde-core';
 import CalendarAppComponent from '../Apps/CalendarApp/CalendarApp';
 import { useEffect } from 'react';
 import type { WindowEntity } from '@fde-desktop/fde-core';

@@ -8,6 +8,7 @@
   background: var(--mantine-color-gray-1);
   box-shadow: var(--mantine-shadow-md);
   pointer-events: none;
+  opacity: 0.9;
 }
 
 [data-mantine-color-scheme='dark'] .dragOverlay {

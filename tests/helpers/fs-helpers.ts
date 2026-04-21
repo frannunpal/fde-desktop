@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export const SEEDED_FILES = {
   DESKTOP: [
-    'CV_2026_English.pdf',
+    'CV_2026_EN_v4.pdf',
     'NotesAppWelcome.md',
     'wallpaper.jpg',
     'sample-image.png',

@@ -36,4 +36,11 @@
   flex: 1;
   overflow-y: auto;
   min-width: 0;
+  position: relative;
+}
+
+.content[data-is-over] {
+  outline: 2px dashed var(--color-primary);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--color-primary) 5%, transparent);
 }

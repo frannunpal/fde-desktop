@@ -107,7 +107,6 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'off',
     },
   },
-
   // ========================================
   // Config files (JS/MJS/Vite configs)
   // ========================================
@@ -116,6 +115,29 @@ export default tseslint.config(
     extends: [js.configs.recommended, prettierConfig],
     rules: {
       'prettier/prettier': 'error',
+    },
+  },
+
+  // ========================================
+  // Tests, Stories, and Config files (no type checking)
+  // ========================================
+  {
+    files: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      '**/*.spec.ts',
+      '**/*.spec.tsx',
+      '**/*.stories.ts',
+      '**/*.stories.tsx',
+      '**/test/**/*.ts',
+      '**/test/**/*.tsx',
+      '**/*.config.ts',
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: false,
+        projectService: false,
+      },
     },
   },
 

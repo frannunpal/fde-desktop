@@ -18,6 +18,7 @@ import { APPS, DEFAULT_WINDOW_DIMENSIONS, DESKTOP_APPS_ORDER } from '../constant
 import { getAppIdForMime } from '../utils/getAppIdForMime';
 import { useCustomAppStore } from './customAppStore';
 import { resolveUrl } from '../utils/getBaseUrl';
+import { resolveFileContent } from '../utils/resolveFileContent';
 
 type FsManifestWithSha = {
   folders: string[];
@@ -691,6 +692,25 @@ export const useDesktopStore = create<DesktopState>()(
           .windows.filter(w => w.content === appId)
           .forEach(w => get().closeWindow(w.id));
         useCustomAppStore.getState().clearApp(appId);
+      },
+      pendingFsDrop: null,
+      setPendingFsDrop: drop => set({ pendingFsDrop: drop }),
+      updateWindowContentData: (windowId, contentData) => {
+        set(state => ({
+          windows: state.windows.map(w =>
+            w.id === windowId ? { ...w, contentData: { ...w.contentData, ...contentData } } : w,
+          ),
+        }));
+      },
+      copyNode: async (id, newParentId) => {
+        const node = fileSystem.getNode(id);
+        if (!node || node.type !== 'file') return;
+        const f = node as FileNode;
+        const ext = f.name.lastIndexOf('.') > 0 ? f.name.slice(f.name.lastIndexOf('.')) : '';
+        const base = f.name.slice(0, f.name.length - ext.length);
+        const content = await resolveFileContent(f, fileSystem);
+        await fileSystem.createFile(`${base} (copia)${ext}`, content, newParentId, f.url);
+        set({ fsNodes: fileSystem.getAllNodes() });
       },
     }),
     {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { clearIndexedDB, waitForDesktopFiles, waitForFileSystem } from './fs-helpers';
-import { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 
 export {
   clearIndexedDB,
@@ -10,7 +10,7 @@ export {
   waitForFilesAppFolders,
   waitForDosBundle,
 } from './fs-helpers';
-export { closeDefaultWelcomeWindow } from '../../src/Shared/Testing/Utils/windowHelpers';
+export { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 
 /**
  * Clears all browser caches that might persist between test sessions.

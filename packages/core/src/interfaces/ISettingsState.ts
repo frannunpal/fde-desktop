@@ -8,6 +8,13 @@ export interface CustomThemeColors {
   accent: string;
 }
 
+export interface ISoundSettings {
+  enabled: boolean;
+  notificationSound: string;
+  customSoundUrl: string | null;
+  volume: number;
+}
+
 export interface ISettingsState {
   wallpaper: string | null;
   wallpaperModule: string;
@@ -22,6 +29,7 @@ export interface ISettingsState {
   themeSetManually: boolean;
   customThemeColors: CustomThemeColors | null;
   language: SupportedLanguage;
+  sound: ISoundSettings;
 
   setWallpaper: (url: string | null) => void;
   setWallpaperModule: (module: string) => void;
@@ -38,4 +46,8 @@ export interface ISettingsState {
   applySystemTheme: (mode: ThemeMode) => void;
   setCustomThemeColors: (colors: CustomThemeColors | null) => void;
   setLanguage: (lang: SupportedLanguage) => void;
+  setSoundEnabled: (enabled: boolean) => void;
+  setNotificationSound: (soundId: string) => void;
+  setCustomSoundUrl: (url: string | null) => void;
+  setSoundVolume: (volume: number) => void;
 }

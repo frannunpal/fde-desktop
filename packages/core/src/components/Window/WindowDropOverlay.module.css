@@ -1,0 +1,51 @@
+.overlayRoot {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  border: 2px dashed var(--color-primary);
+  border-radius: var(--radius-sm);
+  backdrop-filter: brightness(0.8);
+  background: transparent;
+  transition:
+    background var(--animation-duration, 0.3s) ease,
+    border-color var(--animation-duration, 0.3s) ease;
+}
+
+.overlay[data-is-over] {
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  border-width: 3px;
+}
+
+.overlay[data-incompatible] {
+  pointer-events: none;
+  border-color: var(--color-error);
+  backdrop-filter: brightness(0.7);
+  background: transparent;
+}
+
+.incompatibleText {
+  color: var(--color-error);
+  text-align: center;
+  max-width: 80%;
+}
+
+.badge {
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}

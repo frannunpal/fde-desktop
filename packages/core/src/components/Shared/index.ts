@@ -1,5 +1,6 @@
 export { default as AppIcon } from './AppIcon';
 export { default as VscIcon } from './VscIcon';
+export { default as UnicodeAnimation } from './UnicodeAnimation';
 export { default as AppLoading } from './AppLoading';
 export { default as DirtyIndicator } from './DirtyIndicator/DirtyIndicator';
 export { default as ContextMenuAnchor } from './ContextMenu/ContextMenuAnchor';
@@ -22,3 +23,7 @@ export { CustomAppLoader } from './CustomAppLoader';
 export { CustomAppLoadingScreen } from './CustomAppLoader/CustomAppLoadingScreen';
 export { CustomAppNotSupported } from './CustomAppLoader/CustomAppNotSupported';
 export { CustomAppOffline } from './CustomAppLoader/CustomAppOffline';
+export { UnsavedChangesModal } from './UnsavedChangesModal';
+export type { UnsavedChangesModalProps } from './UnsavedChangesModal';
+export { NotSupportedPage } from './NotSupportedPage';
+export type { NotSupportedPageProps } from './NotSupportedPage';

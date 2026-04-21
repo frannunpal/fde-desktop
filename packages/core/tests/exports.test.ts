@@ -1,177 +1,153 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
+
+let mod: typeof import('../src/index');
+
+beforeAll(async () => {
+  mod = await import('../src/index');
+}, 30000);
 
 describe('Package Exports', () => {
   describe('Apps exports', () => {
-    it('should export CORE_APPS', async () => {
-      const { CORE_APPS } = await import('../src/index');
-      expect(CORE_APPS).toBeDefined();
-      expect(Array.isArray(CORE_APPS)).toBe(true);
-      expect(CORE_APPS).toHaveLength(9);
+    it('should export CORE_APPS', () => {
+      expect(mod.CORE_APPS).toBeDefined();
+      expect(Array.isArray(mod.CORE_APPS)).toBe(true);
+      expect(mod.CORE_APPS).toHaveLength(9);
     });
 
-    it('should export CORE_APP_IDS', async () => {
-      const { CORE_APP_IDS } = await import('../src/index');
-      expect(CORE_APP_IDS).toBeDefined();
-      expect(Array.isArray(CORE_APP_IDS)).toBe(true);
+    it('should export CORE_APP_IDS', () => {
+      expect(mod.CORE_APP_IDS).toBeDefined();
+      expect(Array.isArray(mod.CORE_APP_IDS)).toBe(true);
     });
 
-    it('should export individual lazy apps', async () => {
-      const { FilesAppLazy, SettingsAppLazy } = await import('../src/index');
-      expect(FilesAppLazy).toBeDefined();
-      expect(typeof FilesAppLazy).toBe('object');
-      expect(SettingsAppLazy).toBeDefined();
-      expect(typeof SettingsAppLazy).toBe('object');
+    it('should export individual lazy apps', () => {
+      expect(mod.FilesAppLazy).toBeDefined();
+      expect(typeof mod.FilesAppLazy).toBe('object');
+      expect(mod.SettingsAppLazy).toBeDefined();
+      expect(typeof mod.SettingsAppLazy).toBe('object');
     });
 
-    it('should export DEFAULT_WINDOW_DIMENSIONS', async () => {
-      const { DEFAULT_WINDOW_DIMENSIONS } = await import('../src/index');
-      expect(DEFAULT_WINDOW_DIMENSIONS).toBeDefined();
-      expect(DEFAULT_WINDOW_DIMENSIONS.defaultWidth).toBe(800);
-      expect(DEFAULT_WINDOW_DIMENSIONS.defaultHeight).toBe(600);
+    it('should export DEFAULT_WINDOW_DIMENSIONS', () => {
+      expect(mod.DEFAULT_WINDOW_DIMENSIONS).toBeDefined();
+      expect(mod.DEFAULT_WINDOW_DIMENSIONS.defaultWidth).toBe(800);
+      expect(mod.DEFAULT_WINDOW_DIMENSIONS.defaultHeight).toBe(600);
     });
   });
 
   describe('Stores exports', () => {
-    it('should export useDesktopStore', async () => {
-      const { useDesktopStore } = await import('../src/index');
-      expect(typeof useDesktopStore).toBe('function');
+    it('should export useDesktopStore', () => {
+      expect(typeof mod.useDesktopStore).toBe('function');
     });
 
-    it('should export useSettingsStore', async () => {
-      const { useSettingsStore } = await import('../src/index');
-      expect(typeof useSettingsStore).toBe('function');
+    it('should export useSettingsStore', () => {
+      expect(typeof mod.useSettingsStore).toBe('function');
     });
 
-    it('should export useCustomAppStore', async () => {
-      const { useCustomAppStore } = await import('../src/index');
-      expect(typeof useCustomAppStore).toBe('function');
+    it('should export useCustomAppStore', () => {
+      expect(typeof mod.useCustomAppStore).toBe('function');
     });
 
-    it('should export useAppTempMemoryStore', async () => {
-      const { useAppTempMemoryStore } = await import('../src/index');
-      expect(typeof useAppTempMemoryStore).toBe('function');
+    it('should export useAppTempMemoryStore', () => {
+      expect(typeof mod.useAppTempMemoryStore).toBe('function');
     });
   });
 
   describe('Hooks exports', () => {
-    it('should export useOpenApp', async () => {
-      const { useOpenApp } = await import('../src/index');
-      expect(typeof useOpenApp).toBe('function');
+    it('should export useOpenApp', () => {
+      expect(typeof mod.useOpenApp).toBe('function');
     });
 
-    it('should export useNotifications', async () => {
-      const { useNotifications } = await import('../src/index');
-      expect(typeof useNotifications).toBe('function');
+    it('should export useNotifications', () => {
+      expect(typeof mod.useNotifications).toBe('function');
     });
 
-    it('should export useSystemTheme', async () => {
-      const { useSystemTheme } = await import('../src/index');
-      expect(typeof useSystemTheme).toBe('function');
+    it('should export useSystemTheme', () => {
+      expect(typeof mod.useSystemTheme).toBe('function');
     });
 
-    it('should export useClock', async () => {
-      const { useClock } = await import('../src/index');
-      expect(typeof useClock).toBe('function');
+    it('should export useClock', () => {
+      expect(typeof mod.useClock).toBe('function');
     });
 
-    it('should export useAdaptiveDimensions', async () => {
-      const { useAdaptiveDimensions } = await import('../src/index');
-      expect(typeof useAdaptiveDimensions).toBe('function');
+    it('should export useAdaptiveDimensions', () => {
+      expect(typeof mod.useAdaptiveDimensions).toBe('function');
     });
 
-    it('should export useCollapsible', async () => {
-      const { useCollapsible } = await import('../src/index');
-      expect(typeof useCollapsible).toBe('function');
+    it('should export useCollapsible', () => {
+      expect(typeof mod.useCollapsible).toBe('function');
     });
 
-    it('should export useDownload', async () => {
-      const { useDownload } = await import('../src/index');
-      expect(typeof useDownload).toBe('function');
+    it('should export useDownload', () => {
+      expect(typeof mod.useDownload).toBe('function');
     });
 
-    it('should export useSearchFilter', async () => {
-      const { useSearchFilter } = await import('../src/index');
-      expect(typeof useSearchFilter).toBe('function');
+    it('should export useSearchFilter', () => {
+      expect(typeof mod.useSearchFilter).toBe('function');
     });
   });
 
   describe('Utils exports', () => {
-    it('should export getRuntime', async () => {
-      const { getRuntime } = await import('../src/index');
-      expect(typeof getRuntime).toBe('function');
+    it('should export getRuntime', () => {
+      expect(typeof mod.getRuntime).toBe('function');
     });
 
-    it('should export isDocker', async () => {
-      const { isDocker } = await import('../src/index');
-      expect(typeof isDocker).toBe('function');
+    it('should export isDocker', () => {
+      expect(typeof mod.isDocker).toBe('function');
     });
 
-    it('should export isBrowser', async () => {
-      const { isBrowser } = await import('../src/index');
-      expect(typeof isBrowser).toBe('function');
+    it('should export isBrowser', () => {
+      expect(typeof mod.isBrowser).toBe('function');
     });
 
-    it('should export isElectron', async () => {
-      const { isElectron } = await import('../src/index');
-      expect(typeof isElectron).toBe('function');
+    it('should export isElectron', () => {
+      expect(typeof mod.isElectron).toBe('function');
     });
 
-    it('should export uuid', async () => {
-      const { generateUUID } = await import('../src/index');
-      expect(typeof generateUUID).toBe('function');
+    it('should export uuid', () => {
+      expect(typeof mod.generateUUID).toBe('function');
     });
 
-    it('should export formatBytes', async () => {
-      const { formatBytes } = await import('../src/index');
-      expect(typeof formatBytes).toBe('function');
+    it('should export formatBytes', () => {
+      expect(typeof mod.formatBytes).toBe('function');
     });
   });
 
   describe('Constants exports', () => {
-    it('should export TASKBAR_HEIGHT', async () => {
-      const { TASKBAR_HEIGHT } = await import('../src/index');
-      expect(TASKBAR_HEIGHT).toBeDefined();
-      expect(typeof TASKBAR_HEIGHT).toBe('number');
+    it('should export TASKBAR_HEIGHT', () => {
+      expect(mod.TASKBAR_HEIGHT).toBeDefined();
+      expect(typeof mod.TASKBAR_HEIGHT).toBe('number');
     });
 
-    it('should export ICON_COLUMN_WIDTH', async () => {
-      const { ICON_COLUMN_WIDTH } = await import('../src/index');
-      expect(ICON_COLUMN_WIDTH).toBeDefined();
+    it('should export ICON_COLUMN_WIDTH', () => {
+      expect(mod.ICON_COLUMN_WIDTH).toBeDefined();
     });
 
-    it('should export ANIMATION_DURATION', async () => {
-      const { ANIMATION_DURATION } = await import('../src/index');
-      expect(ANIMATION_DURATION).toBeDefined();
-      expect(typeof ANIMATION_DURATION).toBe('number');
+    it('should export ANIMATION_DURATION', () => {
+      expect(mod.ANIMATION_DURATION).toBeDefined();
+      expect(typeof mod.ANIMATION_DURATION).toBe('number');
     });
   });
 
   describe('Domain exports', () => {
-    it('should export createWindow', async () => {
-      const { createWindow } = await import('../src/index');
-      expect(typeof createWindow).toBe('function');
+    it('should export createWindow', () => {
+      expect(typeof mod.createWindow).toBe('function');
     });
 
-    it('should export createDesktopIcon', async () => {
-      const { createDesktopIcon } = await import('../src/index');
-      expect(typeof createDesktopIcon).toBe('function');
+    it('should export createDesktopIcon', () => {
+      expect(typeof mod.createDesktopIcon).toBe('function');
     });
   });
 
   describe('Infrastructure exports', () => {
-    it('should export IndexedDBFileSystem', async () => {
-      const { IndexedDBFileSystem } = await import('../src/index');
-      expect(IndexedDBFileSystem).toBeDefined();
+    it('should export IndexedDBFileSystem', () => {
+      expect(mod.IndexedDBFileSystem).toBeDefined();
     });
 
-    it('should export WindowManagerAdapter', async () => {
-      const { WindowManagerAdapter } = await import('../src/index');
-      expect(WindowManagerAdapter).toBeDefined();
+    it('should export WindowManagerAdapter', () => {
+      expect(mod.WindowManagerAdapter).toBeDefined();
     });
 
-    it('should export DockerFileSystemAdapter', async () => {
-      const { DockerFileSystemAdapter } = await import('../src/index');
-      expect(DockerFileSystemAdapter).toBeDefined();
+    it('should export DockerFileSystemAdapter', () => {
+      expect(mod.DockerFileSystemAdapter).toBeDefined();
     });
   });
 });

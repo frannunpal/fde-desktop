@@ -33,6 +33,7 @@ npm install zustand react-icons dayjs
 // src/main.tsx
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fde-desktop/fde-core/style';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import App from './App';
@@ -67,6 +68,8 @@ That's it! You now have a working desktop environment with:
 - Taskbar with clock
 - App launcher (start menu)
 - Built-in apps: Files, Settings, Notepad, Image Viewer, PDF Viewer, Calendar, etc.
+- File drag & drop between desktop and windows
+- Gradient wallpapers with noise overlays
 
 ## Adding Custom Apps
 

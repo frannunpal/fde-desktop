@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { setupE2eTest } from '../helpers/e2e-helpers';
-import { openAppFromLauncher } from '../../src/Shared/Testing/Utils/launcherHelpers';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 test.describe('Device Info App E2E', () => {
   test.beforeEach(async ({ page }) => {

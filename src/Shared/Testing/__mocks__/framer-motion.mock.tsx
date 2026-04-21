@@ -1,8 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createElement, type ReactNode, type ElementType } from 'react';
-import { MOTION_PROPS } from './framer-motion-utils';
+import { createElement, type ReactNode, type HTMLAttributes, type ElementType } from 'react';
+import { MOTION_PROPS, useAnimationControls } from './framer-motion-utils';
 
-type MotionProps = { children?: ReactNode; [key: string]: unknown };
+type MotionProps = HTMLAttributes<HTMLElement> & { children?: ReactNode; [key: string]: unknown };
 
 export const motion = new Proxy({} as Record<string, React.FC<MotionProps>>, {
   get: (_target, tag: string) => {
@@ -21,3 +21,5 @@ export const motion = new Proxy({} as Record<string, React.FC<MotionProps>>, {
 export function AnimatePresence({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
+
+export { useAnimationControls };

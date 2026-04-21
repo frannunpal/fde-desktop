@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '../../../src/Shared/Testing/Utils/windowHelpers';
-import { openAppFromLauncher } from '../../../src/Shared/Testing/Utils/launcherHelpers';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 // Helper: fresh isolated context with video recording per test
 async function setupPage(browser: import('@playwright/test').Browser, outputDir: string) {

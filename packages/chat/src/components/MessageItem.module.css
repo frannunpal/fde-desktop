@@ -1,0 +1,81 @@
+.message {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.sent {
+  flex-direction: row-reverse;
+}
+
+.received {
+  flex-direction: row;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  max-width: 70%;
+  min-width: 0;
+}
+
+.sent .content {
+  align-items: flex-end;
+}
+
+.received .content {
+  align-items: flex-start;
+}
+
+.bubble {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  word-wrap: break-word;
+  max-width: 100%;
+}
+
+.sent .bubble {
+  background-color: var(--mantine-color-blue-6);
+  color: white;
+  border-bottom-right-radius: var(--mantine-radius-xs);
+}
+
+.received .bubble {
+  background-color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-black);
+  border-bottom-left-radius: var(--mantine-radius-xs);
+}
+
+[data-mantine-color-scheme='dark'] .received .bubble {
+  background-color: var(--mantine-color-dark-4);
+  color: var(--mantine-color-white);
+}
+
+.errorBubble {
+  background-color: var(--mantine-color-red-6) !important;
+  color: white !important;
+}
+
+.text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.senderName {
+  margin-bottom: 2px;
+}
+
+.meta {
+  margin-top: 2px;
+}
+
+.timestamp {
+  opacity: 0.7;
+}
+
+.attachments {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.avatar {
+  flex-shrink: 0;
+}

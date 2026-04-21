@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MantineProvider, createTheme, type MantineThemeOverride } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +13,10 @@ import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from '../FdeProvider/FdeContext';
 import { WindowButtonRegistryProvider } from '../../hooks/useWindowButtonRegistry';
+import { DragDropProvider, DragOverlayComponent } from '../../hooks/useDragDrop';
+import { useDropMenu } from '../../hooks/useDropMenu';
+import { usePendingFsDropConsumer } from '../../hooks/usePendingFsDropConsumer';
+import { useGlobalDropHandler } from '../../hooks/useGlobalDropHandler';
 import Desktop from '../Desktop/Desktop';
 import Taskbar from '../Taskbar/Taskbar';
 import Window from '../Window/Window';
@@ -29,8 +33,10 @@ import { useSystemTheme } from '../../hooks/useSystemTheme';
 import { useAppUpdate } from '../../hooks/useAppUpdate';
 import { useApplyFont } from '../../hooks/useApplyFont';
 import { useLanguageSync } from '../../hooks/useLanguageSync';
+import { useSoundPreload } from '../../hooks/useSoundPreload';
 import { useCustomAppLifecycle } from '../../hooks/useCustomAppHMR';
 import { getAppIdForMime } from '../../utils/getAppIdForMime';
+import { buildPath } from '../../utils/buildBreadcrumbs';
 import { migrateStorage } from '../../infrastructure/Migration/migrateStorage';
 import { prefetchApps } from '../../infrastructure/prefetchApps';
 import { initializeFdeApi, isFdeApiInitialized } from '../../infrastructure/adapters/FdeApiAdapter';
@@ -44,6 +50,10 @@ const defaultQueryClient = new QueryClient({
     },
   },
 });
+
+// Initialize core registry synchronously at module load
+// This ensures apps can be resolved before first render
+initCoreRegistry();
 
 export interface FdeDesktopProps {
   children?: React.ReactNode;
@@ -97,12 +107,17 @@ function FdeDesktopContent({
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
   const [userDismissed, setUserDismissed] = useState(false);
+  const { showDropMenu: showDesktopDropMenu, DropMenuElement: DesktopDropMenuElement } =
+    useDropMenu({ desktopMode: true });
+  const { showDropMenu: showFilesDropMenu, DropMenuElement: FilesDropMenuElement } = useDropMenu();
+  usePendingFsDropConsumer(filesCurrentFolderId, showFilesDropMenu);
 
   useSystemTheme();
   useAppUpdate();
   useApplyFont();
   useLanguageSync();
   useCustomAppLifecycle();
+  useSoundPreload();
 
   useEffect(() => {
     if (!isFdeApiInitialized()) {
@@ -198,24 +213,17 @@ function FdeDesktopContent({
   );
 
   const buildFilesPath = (): string => {
-    const crumbs: string[] = ['/home'];
-    let id: string | null = filesCurrentFolderId;
-    const trail: string[] = [];
-    while (id !== null) {
-      const node = fsNodes.find(n => n.id === id);
-      if (!node) break;
-      trail.unshift(node.name);
-      id = node.parentId;
-    }
-    return [...crumbs, ...trail].join('/');
+    return buildPath(filesCurrentFolderId, fsNodes);
   };
+
+  const handleGlobalDrop = useGlobalDropHandler({ showDesktopDropMenu });
 
   if (!isFsReady) {
     return null;
   }
 
   return (
-    <>
+    <DragDropProvider onDrop={handleGlobalDrop}>
       {shouldShowWarning && !userDismissed && (
         <PortraitWarning onDismiss={() => setUserDismissed(true)} />
       )}
@@ -245,7 +253,10 @@ function FdeDesktopContent({
         parentId={filesCurrentFolderId}
         currentPath={buildFilesPath()}
       />
-    </>
+      <DragOverlayComponent />
+      {DesktopDropMenuElement}
+      {FilesDropMenuElement}
+    </DragDropProvider>
   );
 }
 
@@ -329,7 +340,6 @@ export function FdeDesktop({
 
     const init = async (): Promise<void> => {
       try {
-        initCoreRegistry();
         if (appEntries) {
           registerCustomApps(appEntries);
         }
@@ -361,7 +371,7 @@ export function FdeDesktop({
           registerComponents(enhancedApps);
         }
       } catch (err) {
-        console.error('[FdeDesktop] Failed to initialize core registry:', err);
+        console.error('[FdeDesktop] Failed to initialize app registry:', err);
       }
 
       if (!fileSystem) {
