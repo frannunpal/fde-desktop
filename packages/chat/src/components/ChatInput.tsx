@@ -102,6 +102,13 @@ const ChatInput: FC<ChatInputProps> = ({
     [maxAttachmentSize, onAttachmentSelect],
   );
 
+  const handleRemoveAttachment = useCallback(
+    (index: number) => {
+      onRemoveAttachment(index);
+    },
+    [onRemoveAttachment],
+  );
+
   // Cleanup URLs when attachments change (synchronous in effect is OK for cleanup)
   useEffect(() => {
     objectUrlManager.cleanup(pendingAttachments);
@@ -138,7 +145,7 @@ const ChatInput: FC<ChatInputProps> = ({
               key={attachment.id}
               attachment={attachment}
               showRemove
-              onRemove={() => onRemoveAttachment(index)}
+              onRemove={() => handleRemoveAttachment(index)}
             />
           ))}
         </div>

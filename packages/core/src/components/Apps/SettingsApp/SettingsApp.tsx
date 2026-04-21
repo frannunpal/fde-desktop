@@ -1,5 +1,5 @@
 import { type FC, useCallback, useState, useRef, useEffect } from 'react';
-import { Button, Card, SimpleGrid, Text } from '@mantine/core';
+import { Button, Card, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { getVersionString } from '../../../constants/version';
 import AppIcon from '../../Shared/AppIcon';
@@ -17,7 +17,6 @@ import AppearanceSettings from './sections/AppearanceSettings';
 import LauncherSettings from './sections/LauncherSettings';
 import FontSettings from './sections/FontSettings';
 import LanguageSettings from './sections/LanguageSettings';
-import SoundSettings from './sections/SoundSettings';
 import ResetSettings from './sections/ResetSettings';
 import { useSettingsAppStore } from './settingsAppStore';
 import classes from './SettingsApp.module.css';
@@ -30,7 +29,6 @@ const SECTION_COMPONENTS: Record<SectionId, FC> = {
   launcher: LauncherSettings,
   font: FontSettings,
   language: LanguageSettings,
-  sound: SoundSettings,
   reset: ResetSettings,
 };
 
@@ -282,12 +280,10 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
 
       <main className={classes.content}>
         {ActiveSection ? (
-          <div className={classes.sectionScroll}>
-            <ActiveSection />
-          </div>
+          <ActiveSection />
         ) : (
-          <div className={classes.overviewLayout}>
-            <div className={classes.overviewScroll}>
+          <Stack className={classes.overviewPadding} h="100%" justify="space-between" gap={0}>
+            <div>
               <Text fw={500} mb="md" size="sm" c="dimmed">
                 {t('all')}
               </Text>
@@ -296,41 +292,33 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
                   <Card
                     key={section.id}
                     withBorder
-                    padding="sm"
+                    padding="md"
                     radius="md"
                     className={classes.sectionCard}
                     onClick={() => handleSelectSection(section.id)}
                     role="button"
                     aria-label={`Open ${section.label} settings`}
                   >
-                    <div className={classes.sectionCardInner}>
-                      <AppIcon fcIcon={section.fcIcon} size={24} />
-                      <div>
-                        <Text size="sm" fw={500} lh={1.2}>
-                          {t(`sections.${section.id}.label`)}
-                        </Text>
-                        <Text size="xs" c="dimmed" lh={1.3}>
-                          {t(`sections.${section.id}.description`)}
-                        </Text>
-                      </div>
-                    </div>
+                    <Stack gap={6} align="flex-start">
+                      <AppIcon fcIcon={section.fcIcon} size={28} />
+                      <Text size="sm" fw={500}>
+                        {t(`sections.${section.id}.label`)}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {t(`sections.${section.id}.description`)}
+                      </Text>
+                    </Stack>
                   </Card>
                 ))}
               </SimpleGrid>
             </div>
-            <div className={classes.overviewFooter}>
-              <Button
-                gradient={{ from: 'blue', to: 'cyan', deg: 90 }}
-                onClick={handleContactMe}
-                fullWidth
-              >
-                FDE: Fran Desktop Environment
-              </Button>
-              <Text size="xs" c="dimmed" ta="center" className={classes.versionFooter}>
-                {getVersionString()}
-              </Text>
-            </div>
-          </div>
+            <Button gradient={{ from: 'blue', to: 'cyan', deg: 90 }} onClick={handleContactMe}>
+              FDE: Fran Desktop Environment
+            </Button>
+            <Text size="xs" c="dimmed" ta="center" className={classes.versionFooter}>
+              {getVersionString()}
+            </Text>
+          </Stack>
         )}
       </main>
     </div>

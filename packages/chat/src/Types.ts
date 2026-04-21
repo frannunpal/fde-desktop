@@ -54,8 +54,4 @@ export interface ChatWindowProps {
   maxAttachmentSize?: number;
   maxAttachments?: number;
   error?: string | null;
-  /** Enable desktop notifications for new messages (requires @fde-desktop/fde-core) */
-  enableNotifications?: boolean;
-  /** Custom notification handler. Receives message that triggered the notification. Return true to prevent default notification. */
-  onNotification?: (message: ChatMessage) => boolean | void;
 }

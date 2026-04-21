@@ -33,7 +33,6 @@ import { useSystemTheme } from '../../hooks/useSystemTheme';
 import { useAppUpdate } from '../../hooks/useAppUpdate';
 import { useApplyFont } from '../../hooks/useApplyFont';
 import { useLanguageSync } from '../../hooks/useLanguageSync';
-import { useSoundPreload } from '../../hooks/useSoundPreload';
 import { useCustomAppLifecycle } from '../../hooks/useCustomAppHMR';
 import { getAppIdForMime } from '../../utils/getAppIdForMime';
 import { buildPath } from '../../utils/buildBreadcrumbs';
@@ -117,7 +116,6 @@ function FdeDesktopContent({
   useApplyFont();
   useLanguageSync();
   useCustomAppLifecycle();
-  useSoundPreload();
 
   useEffect(() => {
     if (!isFdeApiInitialized()) {

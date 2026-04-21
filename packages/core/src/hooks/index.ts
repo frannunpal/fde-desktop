@@ -61,6 +61,3 @@ export type { DropTargetType } from './useDragDrop/types';
 export { useLanguageSync } from './useLanguageSync';
 export { useUnicodeAnimation, useUnicodeAnimationElement } from './useUnicodeAnimation';
 export type { BrailleSpinnerName } from './useUnicodeAnimation';
-export { useSound, BUILT_IN_SOUNDS } from './useSound';
-export type { UseSoundReturn, BuiltInSoundId } from './useSound';
-export { useSoundPreload } from './useSoundPreload';

@@ -23,10 +23,6 @@
     "language": {
       "label": "Language",
       "description": "Choose your preferred language."
-    },
-    "sound": {
-      "label": "Sounds",
-      "description": "Configure notification sounds."
     }
   },
   "wallpaper": {
@@ -88,23 +84,6 @@
     "selectPlaceholder": "Select language",
     "english": "English",
     "spanish": "Español"
-  },
-  "sound": {
-    "title": "Notification Sounds",
-    "description": "Configure sounds for notifications.",
-    "enabled": "Enable notification sounds",
-    "volume": "Volume",
-    "builtIn": "Built-in sounds",
-    "custom": "Custom sound",
-    "chooseFromFiles": "Choose from Files",
-    "uploadFromDisk": "Upload from Disk",
-    "preview": "Preview",
-    "playing": "Playing...",
-    "noCustomSound": "No custom sound selected",
-    "hit": "Hit",
-    "drip": "Drip",
-    "wistle": "Whistle",
-    "wood": "Wood"
   },
   "all": "All Settings"
 }

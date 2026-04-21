@@ -98,11 +98,10 @@ vi.mock('i18next', () => {
 });
 
 // Mock HTMLCanvasElement.getContext for canvas-related tests
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-(HTMLCanvasElement.prototype as any).getContext = function (
+
+HTMLCanvasElement.prototype.getContext = function (
   contextId: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  _options?: any,
+  _options?: unknown,
 ): RenderingContext | null {
   if (contextId === '2d') {
     return {
