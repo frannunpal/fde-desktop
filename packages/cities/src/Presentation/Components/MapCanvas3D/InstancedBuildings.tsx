@@ -24,6 +24,7 @@ import {
   Quaternion,
 } from 'three';
 import type { Building } from '../../../Domain/Entities';
+import { DEFAULT_MATERIAL_PROPS, DEFAULT_Z_LEVELS } from '../../../Shared/Constants';
 
 // ============================================================================
 // Types
@@ -33,6 +34,12 @@ export interface InstancedBuildingsProps {
   buildings: Building[];
   colorHex: string;
   centerOffset: Vector3;
+  /** Z offset for the building base (default: DEFAULT_Z_LEVELS.buildingsOffset) */
+  zOffset?: number;
+  /** PBR roughness (default: DEFAULT_MATERIAL_PROPS.buildingRoughness) */
+  roughness?: number;
+  /** PBR metalness (default: DEFAULT_MATERIAL_PROPS.buildingMetalness) */
+  metalness?: number;
   onInstanceClick?: (buildingId: string) => void;
   onInstanceHover?: (buildingId: string | null) => void;
 }
@@ -147,6 +154,9 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
   buildings,
   colorHex,
   centerOffset,
+  zOffset = DEFAULT_Z_LEVELS.buildingsOffset,
+  roughness = DEFAULT_MATERIAL_PROPS.buildingRoughness,
+  metalness = DEFAULT_MATERIAL_PROPS.buildingMetalness,
   onInstanceClick,
   onInstanceHover,
 }) => {
@@ -154,6 +164,8 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
 
   // Ref to the imperatively-created mesh so raycasting effects can access it
   const meshRef = useRef<InstancedMesh | null>(null);
+  // Ref to material for imperative roughness/metalness updates (avoids mesh rebuild)
+  const materialRef = useRef<MeshStandardMaterial | null>(null);
   // Track last hovered id to avoid firing on every frame
   const currentHoverIdRef = useRef<string | null>(null);
   // Pointer position in NDC [-1,1] updated on pointermove
@@ -170,7 +182,8 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
 
     // Build mesh
     const geometry = new BoxGeometry(1, 1, 1);
-    const material = new MeshStandardMaterial({ color: colorHex, roughness: 0.7, metalness: 0.1 });
+    const material = new MeshStandardMaterial({ color: colorHex, roughness, metalness });
+    materialRef.current = material;
     const mesh = new InstancedMesh(geometry, material, validBuildings.length);
     mesh.frustumCulled = false;
     mesh.castShadow = true;
@@ -180,14 +193,13 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
     const position = new Vector3();
     const scale = new Vector3();
     const quaternion = new Quaternion();
-    const Z_OFFSET = 0.015; // above terrain layers (main roads=0.012)
 
     for (let i = 0; i < validBuildings.length; i++) {
       const b = validBuildings[i];
       const obb = calculateOrientedBounds(b.footprint);
       const height = Math.max(b.height, 0.1);
 
-      position.set(obb.centerX, obb.centerY, Z_OFFSET + height / 2);
+      position.set(obb.centerX, obb.centerY, zOffset + height / 2);
       scale.set(obb.width, obb.depth, height);
       // Set rotation from footprint orientation (rotate around Z axis)
       quaternion.setFromAxisAngle(new Vector3(0, 0, 1), obb.angle);
@@ -216,6 +228,7 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
 
     return () => {
       meshRef.current = null;
+      materialRef.current = null;
       scene.remove(mesh);
       mesh.geometry.dispose();
       if (Array.isArray(mesh.material)) {
@@ -229,10 +242,19 @@ export const InstancedBuildings: FC<InstancedBuildingsProps> = ({
     validBuildings,
     colorHex,
     centerOffset,
+    zOffset,
     buildingIdLookup,
     onInstanceClick,
     onInstanceHover,
   ]);
+
+  // Imperative material update — no mesh rebuild on Theatre scrub
+  useEffect(() => {
+    if (!materialRef.current) return;
+    materialRef.current.roughness = roughness;
+    materialRef.current.metalness = metalness;
+    materialRef.current.needsUpdate = true;
+  }, [roughness, metalness]);
 
   // Track pointer position in NDC for raycasting
   useEffect(() => {

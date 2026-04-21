@@ -11,20 +11,12 @@ import { Select, Switch, Stack } from '@mantine/core';
 import { FaGlobe } from 'react-icons/fa';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { CollapsibleSection } from './InfoSidebar';
+import { ENVIRONMENT_PRESETS } from '../../../Shared/Constants';
 
-// All built-in presets from @react-three/drei Environment component
-const ENVIRONMENT_PRESETS = [
-  { value: 'apartment', label: 'Apartment' },
-  { value: 'city', label: 'City' },
-  { value: 'dawn', label: 'Dawn' },
-  { value: 'forest', label: 'Forest' },
-  { value: 'lobby', label: 'Lobby' },
-  { value: 'night', label: 'Night' },
-  { value: 'park', label: 'Park' },
-  { value: 'studio', label: 'Studio' },
-  { value: 'sunset', label: 'Sunset' },
-  { value: 'warehouse', label: 'Warehouse' },
-] as const;
+const ENVIRONMENT_PRESET_OPTIONS = ENVIRONMENT_PRESETS.map(value => ({
+  value,
+  label: value.charAt(0).toUpperCase() + value.slice(1),
+}));
 
 export const EnvironmentControls: FC = () => {
   const preset = useCitiesStore(s => s.environmentPreset);
@@ -37,7 +29,7 @@ export const EnvironmentControls: FC = () => {
       <Stack gap="xs">
         <Select
           size="xs"
-          data={ENVIRONMENT_PRESETS}
+          data={ENVIRONMENT_PRESET_OPTIONS}
           value={preset}
           onChange={v => v && setPreset(v)}
           allowDeselect={false}

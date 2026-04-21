@@ -505,7 +505,7 @@ async function watch(): Promise<void> {
   // biome-ignore lint/suspicious/noExplicitAny: Required for optional chokidar import
   let chokidar: any;
   try {
-    chokidar = await import(/* @vite-ignore */ 'chokidar' as string);
+    chokidar = await import('chokidar');
   } catch {
     warn('chokidar not installed — falling back to 5-second polling');
     await watchWithPolling();
