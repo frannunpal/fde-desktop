@@ -5,7 +5,9 @@ import { renderWithMantine } from '../../test/Utils/renderWithMantine';
 
 const { mockUseWindowDropZone, mockGetContentData } = vi.hoisted(() => ({
   mockUseWindowDropZone: vi.fn(),
-  mockGetContentData: vi.fn(() => null),
+  mockGetContentData: vi.fn(() => undefined) as ReturnType<typeof vi.fn> & {
+    mockReturnValue: (value: Record<string, unknown> | undefined) => void;
+  },
 }));
 
 vi.mock('../../hooks/useDragDrop', () => ({
@@ -155,9 +157,7 @@ describe('WindowDropOverlay', () => {
 
   it('passes currentFolderId from contentData to useWindowDropZone', () => {
     // Arrange
-    mockGetContentData.mockReturnValue({ currentFolderId: 'folder-xyz' } as ReturnType<
-      typeof mockGetContentData
-    >);
+    mockGetContentData.mockReturnValue({ currentFolderId: 'folder-xyz' });
     mockUseWindowDropZone.mockReturnValue({ ...defaultDropZone, isDragging: false });
 
     // Act

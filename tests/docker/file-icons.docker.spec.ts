@@ -99,14 +99,10 @@ test.describe('Docker: File Icons', () => {
     // Click OK
     const okButton = page.getByRole('button', { name: /^ok$/i });
     await okButton.click();
-    await page.waitForTimeout(1000);
 
-    // Verify folder was created via API
-    const response = await page.request.get(
-      'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
-    );
-    const files = await response.json();
-    expect(files.some((f: { name: string }) => f.name === folderName)).toBe(true);
+    // Verify folder appears on desktop (more reliable than API check for async creation)
+    const found = await waitForDesktopIconByName(page, folderName, 15000);
+    expect(found).toBe(true);
   });
 
   test('folder with custom icon preserves icon on reload', async ({ page }) => {

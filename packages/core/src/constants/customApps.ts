@@ -178,7 +178,7 @@ export async function syncWithServer(
     return { added: [], removed: [], manifest: null };
   }
 
-  const currentIds = Object.keys(currentRegisteredApps);
+  const currentIds: string[] = Object.keys(currentRegisteredApps);
   const serverIds = manifest.apps.map(a => a.id);
 
   const added = manifest.apps.filter(a => !currentIds.includes(a.id));

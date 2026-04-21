@@ -10,6 +10,7 @@ describe('getRuntime', () => {
   });
 
   it('should return "browser" when window is undefined', async () => {
+    // @ts-expect-error -- testing undefined window behavior
     delete global.window;
 
     const { getRuntime } = await import('../../src/utils/getRuntime');
@@ -106,6 +107,7 @@ describe('getRuntime', () => {
 
   describe('isDev', () => {
     it('should return false when window is undefined', async () => {
+      // @ts-expect-error -- testing undefined window behavior
       delete global.window;
 
       const { isDev } = await import('../../src/utils/getRuntime');
