@@ -186,7 +186,7 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
               </button>
             </Popover.Target>
             <Popover.Dropdown className={classes.notifDropdown}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 300 }}>
+              <div className={classes.notifList}>
                 {notifications.length === 0 ? (
                   <Notification title={t('empty.title')} onClose={() => setNotifOpen(false)}>
                     {t('empty.message')}

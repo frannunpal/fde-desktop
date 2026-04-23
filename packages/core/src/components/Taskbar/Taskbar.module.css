@@ -134,3 +134,16 @@
   padding: 8px;
   position: fixed;
 }
+
+.notifList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 300px;
+  min-height: 15px;
+  max-height: 400px;
+  overflow-y: auto;
+  transition:
+    min-height 0.2s ease-out,
+    opacity 0.15s ease-out;
+}
