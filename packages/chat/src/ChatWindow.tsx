@@ -49,6 +49,14 @@ const ChatWindow: FC<ChatWindowProps> = ({
   error,
   enableNotifications = false,
   onNotification,
+  // Story mode props
+  mode,
+  storyChoices,
+  onStoryChoice,
+  canContinueStory,
+  onStoryContinue,
+  // Action buttons props
+  actionButtons,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
@@ -187,6 +195,14 @@ const ChatWindow: FC<ChatWindowProps> = ({
         pendingAttachments={pendingAttachments}
         onAttachmentSelect={handleAttachmentSelect}
         onRemoveAttachment={handleRemoveAttachment}
+        // Story mode props
+        mode={mode}
+        storyChoices={storyChoices}
+        onStoryChoice={onStoryChoice}
+        canContinueStory={canContinueStory}
+        onStoryContinue={onStoryContinue}
+        // Action buttons props
+        actionButtons={actionButtons}
       />
     </Stack>
   );

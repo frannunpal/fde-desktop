@@ -1,0 +1,15 @@
+/* Root uses same styles as ChatInput.root for consistency */
+.root {
+  composes: root from './ChatInput.module.css';
+  padding: var(--mantine-spacing-sm);
+}
+
+/* Choice buttons extend actionButton styles */
+.choiceButton {
+  composes: actionButton from './ChatInput.module.css';
+  white-space: pre-wrap;
+}
+
+.continueButton {
+  margin-top: var(--mantine-spacing-xs);
+}

@@ -13,13 +13,18 @@ export const useNotifications = () => {
   const soundSettings = useSettingsStore(state => state.sound);
 
   const notify = useCallback(
-    (title: string, message: string, options?: { fcIcon?: string; onClose?: () => void }) => {
+    (
+      title: string,
+      message: string,
+      options?: { fcIcon?: string; onClose?: () => void; autoClose?: number },
+    ) => {
       const item: NotificationItem = {
         id: generateUUID(),
         title,
         message,
         fcIcon: options?.fcIcon,
         onClose: options?.onClose,
+        autoClose: options?.autoClose,
       };
       addNotification(item);
 

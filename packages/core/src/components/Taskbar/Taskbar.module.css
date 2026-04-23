@@ -126,3 +126,11 @@
 .langButton:hover {
   background: var(--color-surface-hover);
 }
+
+.notifDropdown {
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  position: fixed;
+}

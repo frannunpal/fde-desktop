@@ -24,6 +24,8 @@ export interface NotificationItem {
   message: string;
   onClose?: () => void;
   fcIcon?: string;
+  /** Auto-close timeout in milliseconds. If set, notification will dismiss automatically */
+  autoClose?: number;
 }
 
 export interface DesktopState {

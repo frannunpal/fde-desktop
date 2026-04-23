@@ -44,3 +44,12 @@
 .sendButton {
   flex-shrink: 0;
 }
+
+.actionButtons {
+  padding: var(--mantine-spacing-sm);
+}
+
+.actionButton {
+  justify-content: flex-start;
+  text-align: left;
+}

@@ -20,5 +20,13 @@
     "types": ["vitest/globals"]
   },
   "include": ["src/**/*", "src/vite-env.d.ts"],
-  "exclude": ["node_modules", "dist", "**/*.test.tsx", "**/*.test.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.test.tsx",
+    "**/*.test.ts",
+    "src/test/**",
+    "src/__mocks__/**",
+    "src/**/__mocks__/**"
+  ]
 }

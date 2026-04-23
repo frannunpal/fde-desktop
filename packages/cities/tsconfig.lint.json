@@ -11,6 +11,8 @@
     "dist",
     "**/*.test.ts",
     "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
     "**/*.stories.ts",
     "**/*.stories.tsx",
     "src/test-utils/**",

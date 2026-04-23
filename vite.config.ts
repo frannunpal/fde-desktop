@@ -211,7 +211,9 @@ export default defineConfig({
       '@presentation': resolve(__dirname, 'src/Presentation'),
       '@shared': resolve(__dirname, 'src/Shared'),
       '@fde-desktop/fde-core': resolve(__dirname, 'packages/core/src/index.ts'),
+      '@fde-desktop/chat': resolve(__dirname, 'packages/chat/src/index.ts'),
       '@fde-desktop/cities': resolve(__dirname, 'packages/cities/src'),
+      '@fde-desktop/ink': resolve(__dirname, 'packages/ink/src/index.ts'),
       '@fde-desktop/fde-core-test': resolve(__dirname, 'packages/core/src/test'),
       '@fde-desktop/fde-core-test/*': resolve(__dirname, 'packages/core/src/test/*'),
       '@fde-desktop/fde-core-playwright': resolve(

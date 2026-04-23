@@ -4,7 +4,7 @@
  * Exports:
  *  - TheatreEditorProvider    — controls UI visibility (render OUTSIDE Canvas)
  *  - TheatreEditorSheetProvider — provides R3F context (render INSIDE Canvas)
- *  - useTheatreValues         — returns live-edited lighting values when editor is active
+ *  - useTheatreValues         — returns live-edited values when editor is active
  *
  * Theatre.js v0.7 API used:
  *  - @theatre/studio         — must be initialized before getProject() in dev
@@ -14,6 +14,16 @@
  *  - studio.transaction(api)  — update prop values programmatically
  *  - studio.ui.hide/restore  — control UI panel visibility
  *  - SheetProvider           — context for r3f editables (@theatre/r3f)
+ *
+ * Object layout (one per group — visible as separate rows in Theatre panel):
+ *  - "Lighting"       — sunAngle, sunElevation, ambientIntensity, directionalIntensity
+ *  - "Sky"            — turbidity, rayleigh, mieCoefficient, mieDirectionalG
+ *  - "Z Layers"       — ground, parks, sea, river, minor/major/main roads, buildings
+ *  - "Roads"          — widths for main, major, minor
+ *  - "Materials"      — roughness/metalness per surface
+ *  - "Camera"         — fov, near, far, orbit distances
+ *  - "Environment"    — HDR preset index
+ *  - "Post-processing" — fog, tone mapping, vignette
  *
  * Synchronization (bidirectional):
  *  - Theatre → Store: onValuesChange updates Zustand store
@@ -36,10 +46,13 @@ import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { useShallow } from 'zustand/react/shallow';
 import {
   type TheatreValues,
-  THEATRE_PROPERTIES,
-  generateTheatreObjectConfig,
-  valuesAreEqual,
+  type TheatrePropertyConfig,
+  type TheatreGroupName,
+  THEATRE_GROUP_NAMES,
+  THEATRE_GROUPS,
   THEATRE_PROPERTY_KEYS,
+  generateGroupConfig,
+  valuesAreEqual,
   buildTheatreValues,
 } from './theatreSchema';
 
@@ -51,8 +64,10 @@ const isDev = import.meta.env.DEV;
 
 let cachedSheet: ISheet | null = null;
 let studioInitialized = false;
-let theatreObj: any = null;
-let theatreObjSubscription: (() => void) | null = null;
+
+// One Theatre object per group — populated on first useTheatreValues mount
+const theatreObjs: Partial<Record<TheatreGroupName, any>> = {};
+const theatreObjSubscriptions: Partial<Record<TheatreGroupName, () => void>> = {};
 
 function getSheet(): ISheet {
   if (cachedSheet) return cachedSheet;
@@ -133,6 +148,9 @@ export const TheatreEditorSheetProvider: FC<TheatreEditorSheetProviderProps> = (
 /**
  * Returns live-edited Theatre.js values when the editor is active, otherwise null.
  *
+ * Creates one Theatre object per group so the panel shows them as separate rows.
+ * All objects share the same Sheet so keyframes are synchronized.
+ *
  * Bidirectional synchronization:
  * - Theatre → Store: onValuesChange updates Zustand store via schema setters
  * - Store → Theatre: studio.transaction() with api.set() updates Theatre props
@@ -157,51 +175,63 @@ export function useTheatreValues(): TheatreValues | null {
   const isUpdatingFromTheatreRef = useRef(false);
   const prevValuesRef = useRef<TheatreValues | null>(null);
 
+  // Create one Theatre object per group and subscribe to changes
   useEffect(() => {
     if (!isDev || !showTheatreEditor) return;
-    if (theatreObj) return;
 
     const sheet = getSheet();
 
-    theatreObj = (sheet as any).object(
-      'Lighting & Scene',
-      generateTheatreObjectConfig(currentValues),
-      { reconfigure: true },
-    );
+    for (const groupName of THEATRE_GROUP_NAMES) {
+      if (theatreObjs[groupName]) continue;
 
-    theatreObjSubscription = theatreObj.onValuesChange((newValues: TheatreValues) => {
-      isUpdatingFromTheatreRef.current = true;
+      theatreObjs[groupName] = (sheet as any).object(
+        groupName,
+        generateGroupConfig(groupName, currentValues),
+        { reconfigure: true },
+      );
 
-      const store = useCitiesStore.getState() as unknown as Record<string, (v: number) => void>;
-      for (const key of THEATRE_PROPERTY_KEYS) {
-        const setterName = THEATRE_PROPERTIES[key].storeSetter;
-        store[setterName](newValues[key]);
-      }
+      theatreObjSubscriptions[groupName] = theatreObjs[groupName].onValuesChange(
+        (newGroupValues: Partial<TheatreValues>) => {
+          isUpdatingFromTheatreRef.current = true;
 
-      requestAnimationFrame(() => {
-        isUpdatingFromTheatreRef.current = false;
-      });
-    });
+          const store = useCitiesStore.getState() as unknown as Record<string, (v: number) => void>;
+          const groupProps = THEATRE_GROUPS[groupName] as Record<string, TheatrePropertyConfig>;
+          for (const key of Object.keys(groupProps)) {
+            const value = (newGroupValues as Record<string, number>)[key];
+            if (value !== undefined) store[groupProps[key].storeSetter](value);
+          }
+
+          requestAnimationFrame(() => {
+            isUpdatingFromTheatreRef.current = false;
+          });
+        },
+      );
+    }
 
     return () => {
-      if (theatreObjSubscription) {
-        theatreObjSubscription();
-        theatreObjSubscription = null;
+      for (const groupName of THEATRE_GROUP_NAMES) {
+        theatreObjSubscriptions[groupName]?.();
+        delete theatreObjSubscriptions[groupName];
+        delete theatreObjs[groupName];
       }
     };
   }, [showTheatreEditor]);
 
+  // Store → Theatre sync
   useEffect(() => {
-    if (!theatreObj || !isDev || !showTheatreEditor) return;
+    if (!isDev || !showTheatreEditor) return;
     if (isUpdatingFromTheatreRef.current) return;
-
     if (prevValuesRef.current && valuesAreEqual(prevValuesRef.current, currentValues)) return;
 
     prevValuesRef.current = currentValues;
 
     studio.transaction((api: { set: (pointer: unknown, value: unknown) => void }) => {
-      for (const key of THEATRE_PROPERTY_KEYS) {
-        api.set(theatreObj.props[key], currentValues[key]);
+      for (const groupName of THEATRE_GROUP_NAMES) {
+        const obj = theatreObjs[groupName];
+        if (!obj) continue;
+        for (const key of Object.keys(THEATRE_GROUPS[groupName]) as (keyof TheatreValues)[]) {
+          api.set(obj.props[key], currentValues[key]);
+        }
       }
     });
   }, [showTheatreEditor, currentValues]);

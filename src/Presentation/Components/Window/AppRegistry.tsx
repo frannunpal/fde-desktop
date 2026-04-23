@@ -98,6 +98,17 @@ export const userAppEntries: AppEntry[] = [
     minWidth: 800,
     minHeight: 600,
   },
+  {
+    id: 'ink-chat',
+    name: 'Ink Chat',
+    icon: '💬',
+    fcIcon: 'FcComments',
+    defaultWidth: 600,
+    defaultHeight: 500,
+    minWidth: 600,
+    minHeight: 500,
+    singleWindow: true,
+  },
 ];
 
 // Component registry — only contains component loading info
@@ -145,11 +156,13 @@ export const userApps: Record<string, AppRegistryEntry> = {
         /* webpackChunkName: "cities-menubar" */ '@fde-desktop/cities/Integration/CitiesAppMenuBar'
       ).then(m => ({ default: m.CitiesAppMenuBar })),
     isLazy: true,
-    appName: 'Cities',
-    defaultWidth: 1024,
-    defaultHeight: 768,
-    minWidth: 800,
-    minHeight: 600,
+  },
+  'ink-chat': {
+    loader: () =>
+      import(/* webpackChunkName: "ink-chat-app" */ '@fde-desktop/ink').then(m => ({
+        default: m.InkChatApp,
+      })),
+    isLazy: true,
   },
 };
 

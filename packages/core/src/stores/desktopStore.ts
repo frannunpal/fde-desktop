@@ -728,7 +728,8 @@ export const useDesktopStore = create<DesktopState>()(
       }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DesktopState>;
-        const TRANSIENT_WINDOWS = ['createItem'];
+        // In development, don't restore ink-chat window (it's under active development)
+        const TRANSIENT_WINDOWS = import.meta.env.DEV ? ['createItem', 'ink-chat'] : ['createItem'];
         const mergedWindows = (p.windows ?? [])
           .filter(w => !TRANSIENT_WINDOWS.includes(w.content))
           .map(w => {

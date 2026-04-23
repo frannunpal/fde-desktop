@@ -43,9 +43,17 @@
       "@fde-desktop/fde-core/*": ["packages/core/src/*"],
       "@fde-desktop/fde-core-test": ["packages/core/src/test"],
       "@fde-desktop/fde-core-test/*": ["packages/core/src/test/*"],
-      "@fde-desktop/fde-core-playwright": ["packages/core/src/test/playwright"]
+      "@fde-desktop/fde-core-playwright": ["packages/core/src/test/playwright"],
+      "@fde-desktop/ink": ["packages/ink/src/index.ts"],
+      "@fde-desktop/ink/*": ["packages/ink/src/*"]
     }
   },
   "include": ["src"],
-  "exclude": ["packages/core/src/server/**/*"]
+  "exclude": [
+    "packages/core/src/server/**/*",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.spec.ts",
+    "src/**/*.spec.tsx"
+  ]
 }

@@ -57,6 +57,43 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
   );
 };
 
+/** Component that handles auto-close functionality for notifications */
+const NotificationItemWithAutoClose: FC<{
+  notification: {
+    id: string;
+    title: string;
+    message: string;
+    onClose?: () => void;
+    fcIcon?: string;
+    autoClose?: number;
+  };
+  onRemove: (id: string) => void;
+}> = ({ notification, onRemove }) => {
+  useEffect(() => {
+    if (notification.autoClose && notification.autoClose > 0) {
+      const timer = setTimeout(() => {
+        onRemove(notification.id);
+        notification.onClose?.();
+      }, notification.autoClose);
+      return () => clearTimeout(timer);
+    }
+  }, [notification.id, notification.autoClose, notification.onClose, onRemove, notification]);
+
+  return (
+    <Notification
+      withBorder
+      icon={notification.fcIcon ? <AppIcon fcIcon={notification.fcIcon} size={18} /> : undefined}
+      title={notification.title}
+      onClose={() => {
+        onRemove(notification.id);
+        notification.onClose?.();
+      }}
+    >
+      {notification.message}
+    </Notification>
+  );
+};
+
 const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const { t } = useTranslation('notifications');
   const taskbarBackground = useSettingsStore(state => state.theme.colors.taskbar);
@@ -148,7 +185,7 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
                 <AppIcon fcIcon={notifOpen ? 'FcCollapse' : 'FcExpand'} size={18} />
               </button>
             </Popover.Target>
-            <Popover.Dropdown style={{ background: 'transparent', border: 'none', padding: 0 }}>
+            <Popover.Dropdown className={classes.notifDropdown}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 300 }}>
                 {notifications.length === 0 ? (
                   <Notification title={t('empty.title')} onClose={() => setNotifOpen(false)}>
@@ -156,18 +193,11 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
                   </Notification>
                 ) : (
                   notifications.map(n => (
-                    <Notification
+                    <NotificationItemWithAutoClose
                       key={n.id}
-                      withBorder
-                      icon={n.fcIcon ? <AppIcon fcIcon={n.fcIcon} size={18} /> : undefined}
-                      title={n.title}
-                      onClose={() => {
-                        removeNotification(n.id);
-                        n.onClose?.();
-                      }}
-                    >
-                      {n.message}
-                    </Notification>
+                      notification={n}
+                      onRemove={removeNotification}
+                    />
                   ))
                 )}
               </div>

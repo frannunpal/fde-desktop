@@ -22,6 +22,13 @@ import type {
   RiverConfig,
 } from '../../Application/Ports/IMapGenerator';
 import { seedToCoordinates } from '../../Application/UseCases/GeoCoordinates';
+import {
+  DEFAULT_Z_LEVELS,
+  DEFAULT_ROAD_WIDTHS,
+  DEFAULT_MATERIAL_PROPS,
+  ENVIRONMENT_PRESETS,
+  DEFAULT_ENVIRONMENT_PRESET_INDEX,
+} from '../../Shared/Constants';
 
 // ============================================================================
 // Generation Params Defaults
@@ -154,6 +161,58 @@ export interface CitiesState {
   /** Show Theatre.js visual editor — dev-only, NOT persisted */
   showTheatreEditor: boolean;
 
+  // --- Z Layers (terrain z-positions) ---
+  zGround: number;
+  zParks: number;
+  zSea: number;
+  zRiver: number;
+  zMinorRoads: number;
+  zMajorRoads: number;
+  zMainRoads: number;
+  zBuildingsOffset: number;
+
+  // --- Road Widths ---
+  roadWidthMain: number;
+  roadWidthMajor: number;
+  roadWidthMinor: number;
+
+  // --- Per-material PBR properties ---
+  buildingRoughness: number;
+  buildingMetalness: number;
+  seaRoughness: number;
+  seaMetalness: number;
+  parksRoughness: number;
+  parksMetalness: number;
+  riverRoughness: number;
+  riverMetalness: number;
+  roadRoughness: number;
+  roadMetalness: number;
+
+  // --- Environment Preset Index (numeric, maps to ENVIRONMENT_PRESETS array) ---
+  environmentPresetIndex: number;
+
+  // --- Sky atmosphere ---
+  skyTurbidity: number;
+  skyRayleigh: number;
+  skyMieCoefficient: number;
+  skyMieDirectionalG: number;
+
+  // --- Camera ---
+  cameraFov: number;
+  cameraNear: number;
+  cameraFar: number;
+  orbitMinDistance: number;
+  orbitMaxDistance: number;
+
+  // --- Post-processing ---
+  fogDensity: number;
+  fogColorR: number;
+  fogColorG: number;
+  fogColorB: number;
+  toneMappingExposure: number;
+  vignetteIntensity: number;
+  vignetteOffset: number;
+
   // Runtime state
   generation: GenerationState;
   mapData: GeneratedMapData | null;
@@ -223,6 +282,58 @@ export interface CitiesActions {
   setShowPerfOverlay: (show: boolean) => void;
   setShowTheatreEditor: (v: boolean) => void;
 
+  // Z Layers
+  setZGround: (v: number) => void;
+  setZParks: (v: number) => void;
+  setZSea: (v: number) => void;
+  setZRiver: (v: number) => void;
+  setZMinorRoads: (v: number) => void;
+  setZMajorRoads: (v: number) => void;
+  setZMainRoads: (v: number) => void;
+  setZBuildingsOffset: (v: number) => void;
+
+  // Road Widths
+  setRoadWidthMain: (v: number) => void;
+  setRoadWidthMajor: (v: number) => void;
+  setRoadWidthMinor: (v: number) => void;
+
+  // Per-material PBR
+  setBuildingRoughness: (v: number) => void;
+  setBuildingMetalness: (v: number) => void;
+  setSeaRoughness: (v: number) => void;
+  setSeaMetalness: (v: number) => void;
+  setParksRoughness: (v: number) => void;
+  setParksMetalness: (v: number) => void;
+  setRiverRoughness: (v: number) => void;
+  setRiverMetalness: (v: number) => void;
+  setRoadRoughness: (v: number) => void;
+  setRoadMetalness: (v: number) => void;
+
+  /** Atomically updates both environmentPresetIndex and environmentPreset string */
+  setEnvironmentPresetIndex: (index: number) => void;
+
+  // Sky
+  setSkyTurbidity: (v: number) => void;
+  setSkyRayleigh: (v: number) => void;
+  setSkyMieCoefficient: (v: number) => void;
+  setSkyMieDirectionalG: (v: number) => void;
+
+  // Camera
+  setCameraFov: (v: number) => void;
+  setCameraNear: (v: number) => void;
+  setCameraFar: (v: number) => void;
+  setOrbitMinDistance: (v: number) => void;
+  setOrbitMaxDistance: (v: number) => void;
+
+  // Post-processing
+  setFogDensity: (v: number) => void;
+  setFogColorR: (v: number) => void;
+  setFogColorG: (v: number) => void;
+  setFogColorB: (v: number) => void;
+  setToneMappingExposure: (v: number) => void;
+  setVignetteIntensity: (v: number) => void;
+  setVignetteOffset: (v: number) => void;
+
   // History
   clearHistory: () => void;
 
@@ -262,6 +373,58 @@ const DEFAULT_STATE: CitiesState = {
   environmentPreset: 'city',
   showPerfOverlay: false,
   showTheatreEditor: false,
+
+  // Z Layers
+  zGround: DEFAULT_Z_LEVELS.ground,
+  zParks: DEFAULT_Z_LEVELS.parks,
+  zSea: DEFAULT_Z_LEVELS.sea,
+  zRiver: DEFAULT_Z_LEVELS.river,
+  zMinorRoads: DEFAULT_Z_LEVELS.minorRoads,
+  zMajorRoads: DEFAULT_Z_LEVELS.majorRoads,
+  zMainRoads: DEFAULT_Z_LEVELS.mainRoads,
+  zBuildingsOffset: DEFAULT_Z_LEVELS.buildingsOffset,
+
+  // Road Widths
+  roadWidthMain: DEFAULT_ROAD_WIDTHS.main,
+  roadWidthMajor: DEFAULT_ROAD_WIDTHS.major,
+  roadWidthMinor: DEFAULT_ROAD_WIDTHS.minor,
+
+  // Per-material PBR
+  buildingRoughness: DEFAULT_MATERIAL_PROPS.buildingRoughness,
+  buildingMetalness: DEFAULT_MATERIAL_PROPS.buildingMetalness,
+  seaRoughness: DEFAULT_MATERIAL_PROPS.seaRoughness,
+  seaMetalness: DEFAULT_MATERIAL_PROPS.seaMetalness,
+  parksRoughness: DEFAULT_MATERIAL_PROPS.parksRoughness,
+  parksMetalness: DEFAULT_MATERIAL_PROPS.parksMetalness,
+  riverRoughness: DEFAULT_MATERIAL_PROPS.riverRoughness,
+  riverMetalness: DEFAULT_MATERIAL_PROPS.riverMetalness,
+  roadRoughness: DEFAULT_MATERIAL_PROPS.roadRoughness,
+  roadMetalness: DEFAULT_MATERIAL_PROPS.roadMetalness,
+
+  // Environment Preset Index
+  environmentPresetIndex: DEFAULT_ENVIRONMENT_PRESET_INDEX,
+
+  // Sky atmosphere
+  skyTurbidity: 8,
+  skyRayleigh: 0.5,
+  skyMieCoefficient: 0.005,
+  skyMieDirectionalG: 0.8,
+
+  // Camera
+  cameraFov: 45,
+  cameraNear: 0.1,
+  cameraFar: 10000,
+  orbitMinDistance: 10,
+  orbitMaxDistance: 10000,
+
+  // Post-processing
+  fogDensity: 0,
+  fogColorR: 0.53,
+  fogColorG: 0.81,
+  fogColorB: 0.92,
+  toneMappingExposure: 1.0,
+  vignetteIntensity: 0,
+  vignetteOffset: 0.5,
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -458,6 +621,61 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setShowPerfOverlay: (showPerfOverlay: boolean) => set({ showPerfOverlay }),
       setShowTheatreEditor: (showTheatreEditor: boolean) => set({ showTheatreEditor }),
 
+      // Z Layers
+      setZGround: (zGround: number) => set({ zGround }),
+      setZParks: (zParks: number) => set({ zParks }),
+      setZSea: (zSea: number) => set({ zSea }),
+      setZRiver: (zRiver: number) => set({ zRiver }),
+      setZMinorRoads: (zMinorRoads: number) => set({ zMinorRoads }),
+      setZMajorRoads: (zMajorRoads: number) => set({ zMajorRoads }),
+      setZMainRoads: (zMainRoads: number) => set({ zMainRoads }),
+      setZBuildingsOffset: (zBuildingsOffset: number) => set({ zBuildingsOffset }),
+
+      // Road Widths
+      setRoadWidthMain: (roadWidthMain: number) => set({ roadWidthMain }),
+      setRoadWidthMajor: (roadWidthMajor: number) => set({ roadWidthMajor }),
+      setRoadWidthMinor: (roadWidthMinor: number) => set({ roadWidthMinor }),
+
+      // Per-material PBR
+      setBuildingRoughness: (buildingRoughness: number) => set({ buildingRoughness }),
+      setBuildingMetalness: (buildingMetalness: number) => set({ buildingMetalness }),
+      setSeaRoughness: (seaRoughness: number) => set({ seaRoughness }),
+      setSeaMetalness: (seaMetalness: number) => set({ seaMetalness }),
+      setParksRoughness: (parksRoughness: number) => set({ parksRoughness }),
+      setParksMetalness: (parksMetalness: number) => set({ parksMetalness }),
+      setRiverRoughness: (riverRoughness: number) => set({ riverRoughness }),
+      setRiverMetalness: (riverMetalness: number) => set({ riverMetalness }),
+      setRoadRoughness: (roadRoughness: number) => set({ roadRoughness }),
+      setRoadMetalness: (roadMetalness: number) => set({ roadMetalness }),
+
+      // Environment Preset Index — atomically updates both index and string
+      setEnvironmentPresetIndex: (index: number) => {
+        const clamped = Math.max(0, Math.min(ENVIRONMENT_PRESETS.length - 1, Math.round(index)));
+        set({ environmentPresetIndex: clamped, environmentPreset: ENVIRONMENT_PRESETS[clamped] });
+      },
+
+      // Sky
+      setSkyTurbidity: (skyTurbidity: number) => set({ skyTurbidity }),
+      setSkyRayleigh: (skyRayleigh: number) => set({ skyRayleigh }),
+      setSkyMieCoefficient: (skyMieCoefficient: number) => set({ skyMieCoefficient }),
+      setSkyMieDirectionalG: (skyMieDirectionalG: number) => set({ skyMieDirectionalG }),
+
+      // Camera
+      setCameraFov: (cameraFov: number) => set({ cameraFov }),
+      setCameraNear: (cameraNear: number) => set({ cameraNear }),
+      setCameraFar: (cameraFar: number) => set({ cameraFar }),
+      setOrbitMinDistance: (orbitMinDistance: number) => set({ orbitMinDistance }),
+      setOrbitMaxDistance: (orbitMaxDistance: number) => set({ orbitMaxDistance }),
+
+      // Post-processing
+      setFogDensity: (fogDensity: number) => set({ fogDensity }),
+      setFogColorR: (fogColorR: number) => set({ fogColorR }),
+      setFogColorG: (fogColorG: number) => set({ fogColorG }),
+      setFogColorB: (fogColorB: number) => set({ fogColorB }),
+      setToneMappingExposure: (toneMappingExposure: number) => set({ toneMappingExposure }),
+      setVignetteIntensity: (vignetteIntensity: number) => set({ vignetteIntensity }),
+      setVignetteOffset: (vignetteOffset: number) => set({ vignetteOffset }),
+
       // History
       clearHistory: () => set({ generationHistory: [] }),
 
@@ -503,6 +721,51 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         directionalIntensity: state.directionalIntensity,
         environmentPreset: state.environmentPreset,
         showPerfOverlay: state.showPerfOverlay,
+        // Z Layers
+        zGround: state.zGround,
+        zParks: state.zParks,
+        zSea: state.zSea,
+        zRiver: state.zRiver,
+        zMinorRoads: state.zMinorRoads,
+        zMajorRoads: state.zMajorRoads,
+        zMainRoads: state.zMainRoads,
+        zBuildingsOffset: state.zBuildingsOffset,
+        // Road Widths
+        roadWidthMain: state.roadWidthMain,
+        roadWidthMajor: state.roadWidthMajor,
+        roadWidthMinor: state.roadWidthMinor,
+        // Per-material PBR
+        buildingRoughness: state.buildingRoughness,
+        buildingMetalness: state.buildingMetalness,
+        seaRoughness: state.seaRoughness,
+        seaMetalness: state.seaMetalness,
+        parksRoughness: state.parksRoughness,
+        parksMetalness: state.parksMetalness,
+        riverRoughness: state.riverRoughness,
+        riverMetalness: state.riverMetalness,
+        roadRoughness: state.roadRoughness,
+        roadMetalness: state.roadMetalness,
+        // Environment Preset Index
+        environmentPresetIndex: state.environmentPresetIndex,
+        // Sky
+        skyTurbidity: state.skyTurbidity,
+        skyRayleigh: state.skyRayleigh,
+        skyMieCoefficient: state.skyMieCoefficient,
+        skyMieDirectionalG: state.skyMieDirectionalG,
+        // Camera
+        cameraFov: state.cameraFov,
+        cameraNear: state.cameraNear,
+        cameraFar: state.cameraFar,
+        orbitMinDistance: state.orbitMinDistance,
+        orbitMaxDistance: state.orbitMaxDistance,
+        // Post-processing
+        fogDensity: state.fogDensity,
+        fogColorR: state.fogColorR,
+        fogColorG: state.fogColorG,
+        fogColorB: state.fogColorB,
+        toneMappingExposure: state.toneMappingExposure,
+        vignetteIntensity: state.vignetteIntensity,
+        vignetteOffset: state.vignetteOffset,
       }),
     },
   ),

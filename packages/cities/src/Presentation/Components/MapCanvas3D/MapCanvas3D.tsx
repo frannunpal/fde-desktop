@@ -25,8 +25,8 @@ import {
   Preload,
   Sky,
 } from '@react-three/drei';
-import { Color, Vector3 } from 'three';
-import type { WebGLRenderer } from 'three';
+import { Color, Vector3, FogExp2 } from 'three';
+import type { PerspectiveCamera, WebGLRenderer } from 'three';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { MapMeshBuilder } from '../../../Infrastructure/Adapters/MapMeshBuilder';
 import { COLOUR_SCHEMES } from '../../../Domain/Entities';
@@ -41,6 +41,8 @@ import {
   useTheatreValues,
 } from './TheatreEditor';
 import { getDefaultValues } from './theatreSchema';
+import { ENVIRONMENT_PRESETS } from '../../../Shared/Constants';
+import type { ZLevels, RoadWidths, TerrainMaterialProps } from '../../../Shared/Types';
 
 const terrainBuilder = new MapMeshBuilder();
 
@@ -63,22 +65,18 @@ const CAMERA_MODE_LABELS: Record<CameraMode, string> = {
 interface TerrainMeshesProps {
   mapData: GeneratedMapData | null;
   scheme: ColourScheme;
+  zLevels: ZLevels;
+  roadWidths: RoadWidths;
+  materialProps: TerrainMaterialProps;
 }
 
-// Z elevations for layer separation (prevent z-fighting)
-// Order: ground < parks < sea < river < minor < major < main < buildings
-const Z_LEVELS = {
-  ground: -0.5,
-  parks: 0.5,
-  sea: 1.0,
-  river: 1.5,
-  minorRoads: 2.0,
-  majorRoads: 2.5,
-  mainRoads: 3,
-  buildings: 3.5,
-} as const;
-
-const TerrainMeshes: FC<TerrainMeshesProps> = ({ mapData, scheme }) => {
+const TerrainMeshes: FC<TerrainMeshesProps> = ({
+  mapData,
+  scheme,
+  zLevels,
+  roadWidths,
+  materialProps,
+}) => {
   const meshes = useMemo(() => {
     if (!mapData) return null;
     return {
@@ -89,12 +87,28 @@ const TerrainMeshes: FC<TerrainMeshesProps> = ({ mapData, scheme }) => {
           : null,
       parks: terrainBuilder.buildParksMeshes(mapData.parks),
       roads: {
-        main: terrainBuilder.buildRoadMesh(mapData.roads.main, 8, Z_LEVELS.mainRoads),
-        major: terrainBuilder.buildRoadMesh(mapData.roads.major, 5, Z_LEVELS.majorRoads),
-        minor: terrainBuilder.buildRoadMesh(mapData.roads.minor, 2, Z_LEVELS.minorRoads),
+        main: terrainBuilder.buildRoadMesh(mapData.roads.main, roadWidths.main, zLevels.mainRoads),
+        major: terrainBuilder.buildRoadMesh(
+          mapData.roads.major,
+          roadWidths.major,
+          zLevels.majorRoads,
+        ),
+        minor: terrainBuilder.buildRoadMesh(
+          mapData.roads.minor,
+          roadWidths.minor,
+          zLevels.minorRoads,
+        ),
       },
     };
-  }, [mapData]);
+  }, [
+    mapData,
+    roadWidths.main,
+    roadWidths.major,
+    roadWidths.minor,
+    zLevels.mainRoads,
+    zLevels.majorRoads,
+    zLevels.minorRoads,
+  ]);
 
   if (!meshes) return null;
 
@@ -108,32 +122,56 @@ const TerrainMeshes: FC<TerrainMeshesProps> = ({ mapData, scheme }) => {
     <>
       {meshes.sea && (
         <mesh geometry={meshes.sea}>
-          <meshStandardMaterial color={seaColor} roughness={0.8} metalness={0} />
+          <meshStandardMaterial
+            color={seaColor}
+            roughness={materialProps.seaRoughness}
+            metalness={materialProps.seaMetalness}
+          />
         </mesh>
       )}
       {meshes.parks.map((geom, i) => (
         <mesh key={`park-${i}`} geometry={geom}>
-          <meshStandardMaterial color={grassColor} roughness={0.9} metalness={0} />
+          <meshStandardMaterial
+            color={grassColor}
+            roughness={materialProps.parksRoughness}
+            metalness={materialProps.parksMetalness}
+          />
         </mesh>
       ))}
       {meshes.river && (
         <mesh geometry={meshes.river}>
-          <meshStandardMaterial color="#1a5276" roughness={0.6} metalness={0} />
+          <meshStandardMaterial
+            color="#1a5276"
+            roughness={materialProps.riverRoughness}
+            metalness={materialProps.riverMetalness}
+          />
         </mesh>
       )}
       {meshes.roads.main && (
         <mesh geometry={meshes.roads.main}>
-          <meshStandardMaterial color={mainRoadColor} roughness={0.95} metalness={0} />
+          <meshStandardMaterial
+            color={mainRoadColor}
+            roughness={materialProps.roadRoughness}
+            metalness={materialProps.roadMetalness}
+          />
         </mesh>
       )}
       {meshes.roads.major && (
         <mesh geometry={meshes.roads.major}>
-          <meshStandardMaterial color={majorRoadColor} roughness={0.95} metalness={0} />
+          <meshStandardMaterial
+            color={majorRoadColor}
+            roughness={materialProps.roadRoughness}
+            metalness={materialProps.roadMetalness}
+          />
         </mesh>
       )}
       {meshes.roads.minor && (
         <mesh geometry={meshes.roads.minor}>
-          <meshStandardMaterial color={minorRoadColor} roughness={0.95} metalness={0} />
+          <meshStandardMaterial
+            color={minorRoadColor}
+            roughness={materialProps.roadRoughness}
+            metalness={materialProps.roadMetalness}
+          />
         </mesh>
       )}
     </>
@@ -147,9 +185,11 @@ const TerrainMeshes: FC<TerrainMeshesProps> = ({ mapData, scheme }) => {
 interface CameraControlsProps {
   mode: CameraMode;
   target: Vector3;
+  minDistance: number;
+  maxDistance: number;
 }
 
-const CameraControls: FC<CameraControlsProps> = ({ mode, target }) => {
+const CameraControls: FC<CameraControlsProps> = ({ mode, target, minDistance, maxDistance }) => {
   switch (mode) {
     case 'map':
       return <MapControls enablePan enableZoom enableRotate={false} target={target} />;
@@ -161,8 +201,8 @@ const CameraControls: FC<CameraControlsProps> = ({ mode, target }) => {
           enablePan
           enableZoom
           enableRotate
-          minDistance={10}
-          maxDistance={10000}
+          minDistance={minDistance}
+          maxDistance={maxDistance}
           target={target}
         />
       );
@@ -237,6 +277,26 @@ interface SceneProps {
   onBuildingHover?: (buildingId: string | null) => void;
   resetCameraRef: React.RefObject<(() => void) | null>;
   glRef?: React.RefObject<WebGLRenderer | null>;
+  // New Theatre-controllable props from store
+  zLevels: ZLevels;
+  roadWidths: RoadWidths;
+  materialProps: TerrainMaterialProps;
+  buildingRoughness: number;
+  buildingMetalness: number;
+  skyTurbidity: number;
+  skyRayleigh: number;
+  skyMieCoefficient: number;
+  skyMieDirectionalG: number;
+  cameraFov: number;
+  cameraNear: number;
+  cameraFar: number;
+  orbitMinDistance: number;
+  orbitMaxDistance: number;
+  fogDensity: number;
+  fogColorR: number;
+  fogColorG: number;
+  fogColorB: number;
+  toneMappingExposure: number;
 }
 
 const Scene: FC<SceneProps> = ({
@@ -255,8 +315,27 @@ const Scene: FC<SceneProps> = ({
   onBuildingHover,
   resetCameraRef,
   glRef,
+  zLevels,
+  roadWidths,
+  materialProps,
+  buildingRoughness,
+  buildingMetalness,
+  skyTurbidity,
+  skyRayleigh,
+  skyMieCoefficient,
+  skyMieDirectionalG,
+  cameraFov,
+  cameraNear,
+  cameraFar,
+  orbitMinDistance,
+  orbitMaxDistance,
+  fogDensity,
+  fogColorR,
+  fogColorG,
+  fogColorB,
+  toneMappingExposure,
 }) => {
-  const { camera, gl } = useThree();
+  const { camera, gl, scene } = useThree();
 
   useEffect(() => {
     if (glRef) glRef.current = gl;
@@ -265,11 +344,93 @@ const Scene: FC<SceneProps> = ({
   // Theatre.js live values — non-null only when editor is active in DEV
   const theatreValues = useTheatreValues();
   const theatreDefaults = getDefaultValues();
+
+  // Effective values: Theatre when active, store otherwise
   const ambientIntensity = theatreValues?.ambientIntensity ?? theatreDefaults.ambientIntensity;
   const directionalIntensity =
     theatreValues?.directionalIntensity ?? theatreDefaults.directionalIntensity;
   const effectiveSunAngle = theatreValues?.sunAngle ?? sunAngle;
   const effectiveSunElevation = theatreValues?.sunElevation ?? sunElevation;
+
+  const effectiveZLevels: ZLevels = {
+    ground: theatreValues?.zGround ?? zLevels.ground,
+    parks: theatreValues?.zParks ?? zLevels.parks,
+    sea: theatreValues?.zSea ?? zLevels.sea,
+    river: theatreValues?.zRiver ?? zLevels.river,
+    minorRoads: theatreValues?.zMinorRoads ?? zLevels.minorRoads,
+    majorRoads: theatreValues?.zMajorRoads ?? zLevels.majorRoads,
+    mainRoads: theatreValues?.zMainRoads ?? zLevels.mainRoads,
+    buildingsOffset: theatreValues?.zBuildingsOffset ?? zLevels.buildingsOffset,
+  };
+
+  const effectiveRoadWidths: RoadWidths = {
+    main: theatreValues?.roadWidthMain ?? roadWidths.main,
+    major: theatreValues?.roadWidthMajor ?? roadWidths.major,
+    minor: theatreValues?.roadWidthMinor ?? roadWidths.minor,
+  };
+
+  const effectiveMaterialProps: TerrainMaterialProps = {
+    seaRoughness: theatreValues?.seaRoughness ?? materialProps.seaRoughness,
+    seaMetalness: theatreValues?.seaMetalness ?? materialProps.seaMetalness,
+    parksRoughness: theatreValues?.parksRoughness ?? materialProps.parksRoughness,
+    parksMetalness: theatreValues?.parksMetalness ?? materialProps.parksMetalness,
+    riverRoughness: theatreValues?.riverRoughness ?? materialProps.riverRoughness,
+    riverMetalness: theatreValues?.riverMetalness ?? materialProps.riverMetalness,
+    roadRoughness: theatreValues?.roadRoughness ?? materialProps.roadRoughness,
+    roadMetalness: theatreValues?.roadMetalness ?? materialProps.roadMetalness,
+  };
+
+  const effectiveBuildingRoughness = theatreValues?.buildingRoughness ?? buildingRoughness;
+  const effectiveBuildingMetalness = theatreValues?.buildingMetalness ?? buildingMetalness;
+  const effectiveSkyTurbidity = theatreValues?.skyTurbidity ?? skyTurbidity;
+  const effectiveSkyRayleigh = theatreValues?.skyRayleigh ?? skyRayleigh;
+  const effectiveSkyMieCoefficient = theatreValues?.skyMieCoefficient ?? skyMieCoefficient;
+  const effectiveSkyMieDirectionalG = theatreValues?.skyMieDirectionalG ?? skyMieDirectionalG;
+  const effectiveCameraFov = theatreValues?.cameraFov ?? cameraFov;
+  const effectiveCameraNear = theatreValues?.cameraNear ?? cameraNear;
+  const effectiveCameraFar = theatreValues?.cameraFar ?? cameraFar;
+  const effectiveOrbitMinDistance = theatreValues?.orbitMinDistance ?? orbitMinDistance;
+  const effectiveOrbitMaxDistance = theatreValues?.orbitMaxDistance ?? orbitMaxDistance;
+  const effectiveFogDensity = theatreValues?.fogDensity ?? fogDensity;
+  const effectiveFogColorR = theatreValues?.fogColorR ?? fogColorR;
+  const effectiveFogColorG = theatreValues?.fogColorG ?? fogColorG;
+  const effectiveFogColorB = theatreValues?.fogColorB ?? fogColorB;
+  const effectiveToneMappingExposure = theatreValues?.toneMappingExposure ?? toneMappingExposure;
+
+  // Environment preset from index (Theatre) or string (store)
+  const effectivePreset = theatreValues
+    ? (ENVIRONMENT_PRESETS[Math.round(theatreValues.environmentPresetIndex)] ?? 'city')
+    : environmentPreset;
+
+  // Camera FOV/clip — imperative update
+  useEffect(() => {
+    const cam = camera as PerspectiveCamera;
+    if (!('fov' in cam)) return;
+    cam.fov = effectiveCameraFov;
+    cam.near = effectiveCameraNear;
+    cam.far = effectiveCameraFar;
+    cam.updateProjectionMatrix();
+  }, [camera, effectiveCameraFov, effectiveCameraNear, effectiveCameraFar]);
+
+  // Tone mapping exposure
+  useEffect(() => {
+    gl.toneMappingExposure = effectiveToneMappingExposure;
+  }, [gl, effectiveToneMappingExposure]);
+
+  // Fog — FogExp2 when density > 0, otherwise clear
+  useEffect(() => {
+    if (effectiveFogDensity > 0) {
+      scene.fog = new FogExp2(
+        new Color(effectiveFogColorR, effectiveFogColorG, effectiveFogColorB),
+        effectiveFogDensity,
+      );
+    } else {
+      scene.fog = null;
+    }
+    return () => {
+      scene.fog = null;
+    };
+  }, [scene, effectiveFogDensity, effectiveFogColorR, effectiveFogColorG, effectiveFogColorB]);
 
   const buildingColorHex = scheme.buildingColour ?? '#cccccc';
   const groundColor = useMemo(() => new Color(scheme.bgColour ?? '#e8e4df'), [scheme.bgColour]);
@@ -373,24 +534,31 @@ const Scene: FC<SceneProps> = ({
         />
       </directionalLight>
 
-      {/* Sky based on sun position */}
+      {/* Sky based on sun position and atmosphere params */}
       <Sky
         sunPosition={[sunPosition.x, sunPosition.y, sunPosition.z]}
-        turbidity={8}
-        rayleigh={0.5}
-        mieCoefficient={0.005}
-        mieDirectionalG={0.8}
+        turbidity={effectiveSkyTurbidity}
+        rayleigh={effectiveSkyRayleigh}
+        mieCoefficient={effectiveSkyMieCoefficient}
+        mieDirectionalG={effectiveSkyMieDirectionalG}
+        distance={45000}
       />
 
       {/* Terrain + ground + highlights in a group centered at origin */}
       <group position={centerOffset}>
         {/* Ground plane just below terrain layers */}
-        <mesh position={[0, 0, Z_LEVELS.ground]} receiveShadow>
+        <mesh position={[0, 0, effectiveZLevels.ground]} receiveShadow>
           <planeGeometry args={[groundSize * 1.5, groundSize * 1.5]} />
           <meshLambertMaterial color={groundColor} />
         </mesh>
 
-        <TerrainMeshes mapData={mapData} scheme={scheme} />
+        <TerrainMeshes
+          mapData={mapData}
+          scheme={scheme}
+          zLevels={effectiveZLevels}
+          roadWidths={effectiveRoadWidths}
+          materialProps={effectiveMaterialProps}
+        />
 
         <BuildingHighlights
           selectedBuilding={selectedBuilding}
@@ -406,11 +574,19 @@ const Scene: FC<SceneProps> = ({
         buildings={buildings}
         colorHex={buildingColorHex}
         centerOffset={centerOffset}
+        zOffset={effectiveZLevels.buildingsOffset}
+        roughness={effectiveBuildingRoughness}
+        metalness={effectiveBuildingMetalness}
         onInstanceClick={onBuildingClick}
         onInstanceHover={onBuildingHover}
       />
 
-      <CameraControls mode={cameraMode} target={cameraTarget} />
+      <CameraControls
+        mode={cameraMode}
+        target={cameraTarget}
+        minDistance={effectiveOrbitMinDistance}
+        maxDistance={effectiveOrbitMaxDistance}
+      />
 
       <GizmoHelper alignment="bottom-right" margin={[60, 60]}>
         <GizmoViewport axisColors={['#ff4060', '#40ff80', '#4080ff']} labelColor="white" />
@@ -418,7 +594,7 @@ const Scene: FC<SceneProps> = ({
 
       <Environment
         preset={
-          environmentPreset as
+          effectivePreset as
             | 'apartment'
             | 'city'
             | 'dawn'
@@ -456,11 +632,88 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
   const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
   const hoverBuilding = useCitiesStore(s => s.hoverBuilding);
 
+  // Z Layers
+  const zGround = useCitiesStore(s => s.zGround);
+  const zParks = useCitiesStore(s => s.zParks);
+  const zSea = useCitiesStore(s => s.zSea);
+  const zRiver = useCitiesStore(s => s.zRiver);
+  const zMinorRoads = useCitiesStore(s => s.zMinorRoads);
+  const zMajorRoads = useCitiesStore(s => s.zMajorRoads);
+  const zMainRoads = useCitiesStore(s => s.zMainRoads);
+  const zBuildingsOffset = useCitiesStore(s => s.zBuildingsOffset);
+
+  // Road Widths
+  const roadWidthMain = useCitiesStore(s => s.roadWidthMain);
+  const roadWidthMajor = useCitiesStore(s => s.roadWidthMajor);
+  const roadWidthMinor = useCitiesStore(s => s.roadWidthMinor);
+
+  // Materials
+  const buildingRoughness = useCitiesStore(s => s.buildingRoughness);
+  const buildingMetalness = useCitiesStore(s => s.buildingMetalness);
+  const seaRoughness = useCitiesStore(s => s.seaRoughness);
+  const seaMetalness = useCitiesStore(s => s.seaMetalness);
+  const parksRoughness = useCitiesStore(s => s.parksRoughness);
+  const parksMetalness = useCitiesStore(s => s.parksMetalness);
+  const riverRoughness = useCitiesStore(s => s.riverRoughness);
+  const riverMetalness = useCitiesStore(s => s.riverMetalness);
+  const roadRoughness = useCitiesStore(s => s.roadRoughness);
+  const roadMetalness = useCitiesStore(s => s.roadMetalness);
+
+  // Sky
+  const skyTurbidity = useCitiesStore(s => s.skyTurbidity);
+  const skyRayleigh = useCitiesStore(s => s.skyRayleigh);
+  const skyMieCoefficient = useCitiesStore(s => s.skyMieCoefficient);
+  const skyMieDirectionalG = useCitiesStore(s => s.skyMieDirectionalG);
+
+  // Camera
+  const cameraFov = useCitiesStore(s => s.cameraFov);
+  const cameraNear = useCitiesStore(s => s.cameraNear);
+  const cameraFar = useCitiesStore(s => s.cameraFar);
+  const orbitMinDistance = useCitiesStore(s => s.orbitMinDistance);
+  const orbitMaxDistance = useCitiesStore(s => s.orbitMaxDistance);
+
+  // Post-processing
+  const fogDensity = useCitiesStore(s => s.fogDensity);
+  const fogColorR = useCitiesStore(s => s.fogColorR);
+  const fogColorG = useCitiesStore(s => s.fogColorG);
+  const fogColorB = useCitiesStore(s => s.fogColorB);
+  const toneMappingExposure = useCitiesStore(s => s.toneMappingExposure);
+  const vignetteIntensity = useCitiesStore(s => s.vignetteIntensity);
+  const vignetteOffset = useCitiesStore(s => s.vignetteOffset);
+
   const [cameraMode, setCameraMode] = useState<CameraMode>('orbit');
   const resetCameraRef = useRef<(() => void) | null>(null);
   const glRef = useRef<WebGLRenderer | null>(null);
 
   const scheme = COLOUR_SCHEMES[colorSchemeId] ?? COLOUR_SCHEMES['default'];
+
+  const zLevels: ZLevels = {
+    ground: zGround,
+    parks: zParks,
+    sea: zSea,
+    river: zRiver,
+    minorRoads: zMinorRoads,
+    majorRoads: zMajorRoads,
+    mainRoads: zMainRoads,
+    buildingsOffset: zBuildingsOffset,
+  };
+
+  const roadWidths: RoadWidths = {
+    main: roadWidthMain,
+    major: roadWidthMajor,
+    minor: roadWidthMinor,
+  };
+
+  const materialProps: TerrainMaterialProps = {
+    seaRoughness,
+    seaMetalness,
+    parksRoughness,
+    parksMetalness,
+    riverRoughness,
+    riverMetalness,
+    roadRoughness,
+    roadMetalness,
+  };
 
   return (
     <>
@@ -475,6 +728,19 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
         />
 
         {showPerfOverlay && <PerfOverlay gl={glRef.current} />}
+
+        {/* Vignette overlay — CSS radial-gradient, outside Canvas, zero-cost */}
+        {vignetteIntensity > 0 && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              zIndex: 5,
+              background: `radial-gradient(ellipse at center, transparent ${Math.round(vignetteOffset * 100)}%, rgba(0,0,0,${vignetteIntensity}) 100%)`,
+            }}
+          />
+        )}
 
         {/* Camera initial position set in Scene.useMemo when buildings load.
             up=[0,0,1] so Z is visually "up" — correct for XY=map plane, Z=height.
@@ -506,6 +772,25 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
                 onBuildingHover={hoverBuilding}
                 resetCameraRef={resetCameraRef}
                 glRef={glRef}
+                zLevels={zLevels}
+                roadWidths={roadWidths}
+                materialProps={materialProps}
+                buildingRoughness={buildingRoughness}
+                buildingMetalness={buildingMetalness}
+                skyTurbidity={skyTurbidity}
+                skyRayleigh={skyRayleigh}
+                skyMieCoefficient={skyMieCoefficient}
+                skyMieDirectionalG={skyMieDirectionalG}
+                cameraFov={cameraFov}
+                cameraNear={cameraNear}
+                cameraFar={cameraFar}
+                orbitMinDistance={orbitMinDistance}
+                orbitMaxDistance={orbitMaxDistance}
+                fogDensity={fogDensity}
+                fogColorR={fogColorR}
+                fogColorG={fogColorG}
+                fogColorB={fogColorB}
+                toneMappingExposure={toneMappingExposure}
               />
             </Suspense>
           </TheatreEditorSheetProvider>

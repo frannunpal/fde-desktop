@@ -18,6 +18,7 @@ import {
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { act } from 'react';
 import { renderHook } from '@testing-library/react';
+import { getDefaultValues } from './theatreSchema';
 
 // ---------------------------------------------------------------------------
 // TheatreEditorProvider
@@ -67,12 +68,7 @@ describe('useTheatreValues', () => {
     });
 
     const { result } = renderHook(() => useTheatreValues());
-    expect(result.current).toEqual({
-      sunAngle: 225,
-      sunElevation: 45,
-      ambientIntensity: 0.6,
-      directionalIntensity: 0.8,
-    });
+    expect(result.current).toEqual(getDefaultValues());
   });
 });
 
