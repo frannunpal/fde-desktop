@@ -12,6 +12,7 @@ import {
   DeviceInfoAppLazy,
   CalendarAppLazy,
   CreateItemAppLazy,
+  WikiAppLazy,
   NotesMenuBarLazy,
   MenuEditMenuBarLazy,
   SettingsMenuBarLazy,
@@ -165,6 +166,11 @@ export function initCoreRegistry(): void {
     calendar: {
       component: CalendarAppLazy as AppComponent,
       appName: 'Calendar',
+      isLazy: true,
+    },
+    wiki: {
+      component: WikiAppLazy as AppComponent,
+      appName: 'Wiki',
       isLazy: true,
     },
   };

@@ -30,9 +30,6 @@ coverage
 # Local dev only — CI generates this at build time
 public/version.json
 
-# Copied during dev from docs/ to public/Documents/
-public/Documents/*.md
-
 # KDE directory customizations
 .directory
 
@@ -50,6 +47,7 @@ dist-electron
 
 # Docker build hash cache
 .docker-build-hash
+.wiki-build-hash
 
 storybook-static
 
@@ -67,3 +65,9 @@ dist-apps/
 .turbo
 packages/*/dist/
 .opencode
+
+# Quartz framework — compiled via Docker, not committed
+quartz/
+
+# Wiki compiled output — generated at build time
+public/wiki/

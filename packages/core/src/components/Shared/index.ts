@@ -15,6 +15,18 @@ export { default as IconColorPicker } from './IconColorPicker/IconColorPicker';
 export { GradientPicker } from './GradientPicker';
 export { default as SettingsSection } from './SettingsSection/SettingsSection';
 export { default as ExternalLinkApp } from './ExternalLinkApp/ExternalLinkApp';
+
+// Wiki
+export {
+  WikiPage,
+  parseWikiPage,
+  parseWikiPages,
+  extractWikiMeta,
+  extractPermalinks,
+  titleToPermalink,
+} from './Wiki';
+export type { WikiPageProps, WikiPageMeta, WikiLinkProps, ParsedWikiLink } from './Wiki';
+export type { WikiPage as WikiPageType } from './Wiki/types';
 export { default as LanguageFlag } from './LanguageFlag/LanguageFlag';
 export { default as CollapsibleSection } from './CollapsibleSection/CollapsibleSection';
 export type { AppLoadingProps } from './AppLoading';

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
-import { readFileSync, writeFileSync, existsSync, readdirSync, copyFileSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync } from 'fs';
 import { createHash } from 'crypto';
 
 const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8')) as {
@@ -35,49 +35,52 @@ function manifestShaPlugin() {
   };
 }
 
-function copyDocsPlugin() {
+function copyDistAssetsPlugin() {
   return {
-    name: 'copy-docs',
+    name: 'copy-dist-assets',
     writeBundle() {
-      const docsDir = resolve(__dirname, 'docs');
-      const destDir = resolve(__dirname, 'dist', 'Documents');
-
-      function copyMdRecursive(srcDir: string, destSubDir: string) {
-        if (!existsSync(destSubDir)) {
-          mkdirSync(destSubDir, { recursive: true });
-        }
-        const entries = readdirSync(srcDir, { withFileTypes: true });
-        for (const entry of entries) {
-          const srcPath = resolve(srcDir, entry.name);
-          const destPath = resolve(destSubDir, entry.name);
-          if (entry.isDirectory()) {
-            copyMdRecursive(srcPath, destPath);
-          } else if (entry.isFile() && entry.name.endsWith('.md')) {
-            copyFileSync(srcPath, destPath);
-          }
-        }
-      }
-
-      copyMdRecursive(docsDir, destDir);
-
-      // Copy README.md and wallpaper-open.png to dist root for GitHub Pages
       const distRoot = resolve(__dirname, 'dist');
-      const readmeSrc = resolve(__dirname, 'README.md');
-      const readmeDest = resolve(distRoot, 'README.md');
-      const wallpaperSrc = resolve(__dirname, 'wallpaper-open.png');
-      const wallpaperDest = resolve(distRoot, 'wallpaper-open.png');
-      const dockerComposeSrc = resolve(__dirname, 'docker-compose.ghcr.yml');
-      const dockerComposeDest = resolve(distRoot, 'docker-compose.yml');
+      const assets = [
+        [resolve(__dirname, 'README.md'), resolve(distRoot, 'README.md')],
+        [resolve(__dirname, 'wallpaper-open.png'), resolve(distRoot, 'wallpaper-open.png')],
+        [resolve(__dirname, 'docker-compose.ghcr.yml'), resolve(distRoot, 'docker-compose.yml')],
+      ] as const;
 
-      if (existsSync(readmeSrc)) {
-        copyFileSync(readmeSrc, readmeDest);
+      for (const [src, dest] of assets) {
+        if (existsSync(src)) copyFileSync(src, dest);
       }
-      if (existsSync(wallpaperSrc)) {
-        copyFileSync(wallpaperSrc, wallpaperDest);
-      }
-      if (existsSync(dockerComposeSrc)) {
-        copyFileSync(dockerComposeSrc, dockerComposeDest);
-      }
+    },
+  };
+}
+
+function wikiPrettyUrlsPlugin() {
+  return {
+    name: 'wiki-pretty-urls',
+    configureServer(server: import('vite').ViteDevServer) {
+      server.middlewares.use(
+        (
+          req: import('http').IncomingMessage,
+          _res: import('http').ServerResponse,
+          next: () => void,
+        ) => {
+          // Handle wiki requests
+          if (req.url?.startsWith('/wiki')) {
+            // /wiki/ → /wiki/index.html
+            if (req.url === '/wiki' || req.url === '/wiki/') {
+              req.url = '/wiki/index.html';
+            }
+            // /wiki/path/ (trailing slash) → /wiki/path/index.html
+            else if (req.url.endsWith('/') && !req.url.includes('.')) {
+              req.url = req.url.slice(0, -1) + '/index.html';
+            }
+            // /wiki/path/to/page → /wiki/path/to/page.html
+            else if (!req.url.includes('.')) {
+              req.url = req.url + '.html';
+            }
+          }
+          next();
+        },
+      );
     },
   };
 }
@@ -85,7 +88,7 @@ function copyDocsPlugin() {
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',
-  plugins: [react(), manifestShaPlugin(), copyDocsPlugin()],
+  plugins: [react(), manifestShaPlugin(), copyDistAssetsPlugin(), wikiPrettyUrlsPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -118,6 +121,10 @@ export default defineConfig({
     // In preview mode, serve dist-apps from dist directory
   },
   build: {
+    // app-dos (~390KB gzip) and app-notepad (~165KB gzip) include Mantine/TipTap because
+    // Rolldown does not honour manualChunks vendor splits for dynamically-imported chunks.
+    // Both are lazy-loaded so they don't affect initial load time.
+    chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
         sourcemap: false,
@@ -196,6 +203,11 @@ export default defineConfig({
             return 'external-link-apps';
           }
         },
+      },
+      onwarn(warning, defaultHandler) {
+        // gray-matter uses eval internally — nothing we can fix in third-party code
+        if (warning.code === 'EVAL' && warning.id?.includes('gray-matter')) return;
+        defaultHandler(warning);
       },
     },
   },

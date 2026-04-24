@@ -96,17 +96,27 @@ test.describe('Docker: File Icons', () => {
     await expect(input).toBeVisible({ timeout: 10000 });
     await input.fill(folderName);
 
-    // Click OK
+    // Click OK and wait for the modal to close
     const okButton = page.getByRole('button', { name: /^ok$/i });
     await okButton.click();
-    await page.waitForTimeout(1000);
+    await expect(input).not.toBeVisible({ timeout: 5000 });
 
-    // Verify folder was created via API
-    const response = await page.request.get(
-      'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
-    );
-    const files = await response.json();
-    expect(files.some((f: { name: string }) => f.name === folderName)).toBe(true);
+    // Poll the API until the folder appears (up to 5 seconds)
+    let found = false;
+    for (let i = 0; i < 10; i++) {
+      const response = await page.request.get(
+        'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
+      );
+      if (response.ok()) {
+        const files = await response.json();
+        if (files.some((f: { name: string }) => f.name === folderName)) {
+          found = true;
+          break;
+        }
+      }
+      await page.waitForTimeout(500);
+    }
+    expect(found).toBe(true);
   });
 
   test('folder with custom icon preserves icon on reload', async ({ page }) => {

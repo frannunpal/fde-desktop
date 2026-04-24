@@ -122,9 +122,6 @@ jobs:
       - name: Type check
         run: bunx tsc --noEmit
 
-      - name: Copy docs to public
-        run: bun run copy-docs
-
       - name: Run tests
         run: bun run test:unit
 
@@ -266,6 +263,13 @@ jobs:
       - name: Build Storybook
         run: bun run build-storybook --output-dir dist/storybook
 
+      - name: Upload wiki artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-${{ needs.bump-version.outputs.version }}
+          path: public/wiki/
+          retention-days: 1
+
       - name: Deploy to public repo
         run: |
           cd dist
@@ -278,7 +282,7 @@ jobs:
           git push --force https://x-access-token:${{ secrets.DEPLOY_TOKEN }}@github.com/frannunpal/frannunpal.github.io.git main
 
   docker-publish:
-    needs: [create-tag, bump-version]
+    needs: [create-tag, bump-version, deploy-pages]
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -311,6 +315,12 @@ jobs:
             type=semver,pattern={{version}},value=v${{ needs.bump-version.outputs.version }}
             type=semver,pattern={{major}}.{{minor}},value=v${{ needs.bump-version.outputs.version }}
             type=raw,value=latest
+
+      - name: Download wiki artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wiki-${{ needs.bump-version.outputs.version }}
+          path: public/wiki/
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v6

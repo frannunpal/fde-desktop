@@ -13,8 +13,8 @@ beforeAll(async () => {
 }, 30000);
 
 describe('Core Apps', () => {
-  it('should have 9 core apps', () => {
-    expect(CORE_APPS).toHaveLength(9);
+  it('should have 10 core apps', () => {
+    expect(CORE_APPS).toHaveLength(10);
   });
 
   it('should have correct core app IDs', () => {
@@ -28,6 +28,7 @@ describe('Core Apps', () => {
       'menuedit',
       'device-info',
       'calendar',
+      'wiki',
     ];
 
     expect(CORE_APP_IDS.sort()).toEqual(expectedIds.sort());
