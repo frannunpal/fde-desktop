@@ -121,91 +121,145 @@ export default defineConfig({
     // In preview mode, serve dist-apps from dist directory
   },
   build: {
-    // app-dos (~390KB gzip) and app-notepad (~165KB gzip) include Mantine/TipTap because
-    // Rolldown does not honour manualChunks vendor splits for dynamically-imported chunks.
-    // Both are lazy-loaded so they don't affect initial load time.
+    // Bundle optimization: separate vendor and shared chunks using Rolldown's codeSplitting
+    // See: https://rolldown.rs/reference/outputoptions.codesplitting
     chunkSizeWarningLimit: 1500,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         sourcemap: false,
+        codeSplitting: {
+          minSize: 10000, // 10KB minimum for shared chunks
+          minShareCount: 2, // Modules in 2+ chunks get separated
+          groups: [
+            // ═══════════════════════════════════════════════════════════════════
+            // VENDOR CHUNKS (Priority: Highest - must be assigned first)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'react-vendor',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'mantine',
+              test: /[\\/]node_modules[\\/]@mantine[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'tiptap',
+              test: /@tiptap/,
+              priority: 25,
+            },
+            {
+              name: 'tanstack-query',
+              test: /[\\/]node_modules[\\/]@tanstack[\\/]react-query[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'motion',
+              test: /[\\/]node_modules[\\/]framer-motion[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'icons-vsc',
+              test: /[\\/]node_modules[\\/]react-icons[\\/]vsc/,
+              priority: 15,
+            },
+            {
+              name: 'icons-fc',
+              test: /[\\/]node_modules[\\/]react-icons[\\/]fc/,
+              priority: 15,
+            },
+            {
+              name: 'icons-fi',
+              test: /[\\/]node_modules[\\/]react-icons[\\/]fi/,
+              priority: 15,
+            },
+            {
+              name: 'xterm',
+              test: /[\\/]node_modules[\\/]@xterm[\\/]/,
+              priority: 20,
+            },
+            // ═══════════════════════════════════════════════════════════════════
+            // SHARED UTILITIES (Priority: Medium - shared across apps)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'shared-utils',
+              test: /[\\/]packages[\\/]core[\\/](stores|utils|hooks)[\\/]/,
+              priority: 10,
+              minSize: 5000,
+            },
+            {
+              name: 'shared-components',
+              test: /[\\/]packages[\\/]core[\\/]components[\\/]Shared[\\/]/,
+              priority: 8,
+              minSize: 3000,
+            },
+            // ═══════════════════════════════════════════════════════════════════
+            // APP CHUNKS (Priority: Low - app-specific code)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'app-notepad',
+              test: /[\\/]Apps[\\/]NotesApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-dos',
+              test: /[\\/]Apps[\\/]DosEmulatorApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-device-info',
+              test: /[\\/]Apps[\\/]DeviceInfoApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-calendar',
+              test: /[\\/]Apps[\\/]CalendarApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-menuedit',
+              test: /[\\/]Apps[\\/]MenuEditApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-storybook',
+              test: /[\\/]Apps[\\/]StorybookApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-terminal',
+              test: /[\\/]Apps[\\/]TerminalApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'ExternalLinkApp',
+              test: /[\\/]Shared[\\/]ExternalLinkApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'external-link-apps',
+              test: /[\\/]Apps[\\/](LinkekinApp|GithubApp)[\\/]/,
+              priority: 5,
+            },
+            // ═══════════════════════════════════════════════════════════════════
+            // FALLBACK VENDOR (Priority: Lowest - catch remaining node_modules)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/]/,
+              priority: 1,
+            },
+          ],
+        },
         manualChunks(id) {
-          // ═══════════════════════════════════════════════════════════════════
-          // VENDOR CHUNKS
-          // ═══════════════════════════════════════════════════════════════════
-
-          // xterm is large (~300KB), used only in Docker Terminal app
-          if (id.includes('@xterm/') || id.includes('xterm.css')) {
+          // xterm CSS
+          if (id.includes('xterm.css')) {
             return 'xterm';
-          }
-
-          // Icons - loaded on demand across the app
-          if (id.includes('react-icons/vsc')) {
-            return 'icons-vsc';
-          }
-          if (id.includes('react-icons/fc')) {
-            return 'icons-fc';
-          }
-          if (id.includes('react-icons/fi')) {
-            return 'icons-fi';
-          }
-
-          // Core dependencies
-          if (
-            id.includes('@mantine/core') ||
-            id.includes('@mantine/hooks') ||
-            id.includes('@mantine/dates')
-          ) {
-            return 'mantine';
-          }
-          if (id.includes('framer-motion')) {
-            return 'motion';
-          }
-
-          // Editor
-          if (id.includes('@tiptap')) {
-            return 'tiptap';
-          }
-
-          // ═══════════════════════════════════════════════════════════════════
-          // APP CHUNKS
-          // ═══════════════════════════════════════════════════════════════════
-
-          if (id.includes('/Apps/NotesApp/')) {
-            return 'app-notepad';
-          }
-          if (id.includes('/Apps/MenuEditApp/')) {
-            return 'app-menuedit';
-          }
-          if (id.includes('/Apps/CalendarApp/')) {
-            return 'app-calendar';
-          }
-          if (id.includes('/Apps/DosEmulatorApp/')) {
-            return 'app-dos';
-          }
-          if (id.includes('/Apps/DeviceInfoApp/')) {
-            return 'app-device-info';
-          }
-          if (id.includes('/Apps/StorybookApp/')) {
-            return 'app-storybook';
-          }
-          if (id.includes('/Apps/TerminalApp/')) {
-            return 'app-terminal';
-          }
-          // ExternalLinkApp is a simple component, keep it separate from shared code
-          if (id.includes('/Shared/ExternalLinkApp/')) {
-            return 'ExternalLinkApp';
-          }
-          // Linkedin and Github apps both use ExternalLinkApp - group them together
-          if (id.includes('/Apps/LinkekinApp/')) {
-            return 'external-link-apps';
-          }
-          if (id.includes('/Apps/GithubApp/')) {
-            return 'external-link-apps';
           }
         },
       },
       onwarn(warning, defaultHandler) {
-        // gray-matter uses eval internally — nothing we can fix in third-party code
         if (warning.code === 'EVAL' && warning.id?.includes('gray-matter')) return;
         defaultHandler(warning);
       },
