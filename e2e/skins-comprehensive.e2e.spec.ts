@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { gotoDesktop, openSettingsAppearance, selectSkin, openFileManager } from './helpers/skin-helpers';
+import {
+  gotoDesktop,
+  openSettingsAppearance,
+  selectSkin,
+  openFileManager,
+} from './helpers/skin-helpers';
 
 test.describe('Skins E2E - Theme Integration', () => {
   test.beforeEach(async ({ page }) => {
@@ -88,9 +93,11 @@ test.describe('Skins E2E - Theme Integration', () => {
   test('should apply skin colors to windows', async ({ page }) => {
     // Open file manager with default skin
     await openFileManager(page);
-    const initialWindowColor = await page.locator('[data-testid="file-manager-window"]').evaluate(el => {
-      return window.getComputedStyle(el).backgroundColor;
-    });
+    const _initialWindowColor = await page
+      .locator('[data-testid="file-manager-window"]')
+      .evaluate(el => {
+        return window.getComputedStyle(el).backgroundColor;
+      });
 
     // Close window and switch skin
     await page.click('[data-testid="window-close"]');
@@ -100,9 +107,11 @@ test.describe('Skins E2E - Theme Integration', () => {
 
     // Reopen file manager
     await openFileManager(page);
-    const newWindowColor = await page.locator('[data-testid="file-manager-window"]').evaluate(el => {
-      return window.getComputedStyle(el).backgroundColor;
-    });
+    const newWindowColor = await page
+      .locator('[data-testid="file-manager-window"]')
+      .evaluate(el => {
+        return window.getComputedStyle(el).backgroundColor;
+      });
 
     // Colors should be different after skin change
     expect(newWindowColor).toBeDefined();

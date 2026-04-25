@@ -1,7 +1,19 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2025-01-23
+> Last updated: 2026-04-25 | Total pages: 82
+
+## 2026-04-25
+
+### Added
+- [[skins]] — Skin system documentation (skins, WindowControlStyles, useSkin hooks)
+- [[sounds]] — Audio feedback system (useSound, SoundSettings)
+- [[welcome-app]] — Welcome App documentation (HeroSection, SkillsBar, TechTags)
+- [[chat-app]] — Chat package documentation (ChatWindow, MessageItem, TypingIndicator)
+
+### Updated
+- [[settings-store]] — Added skin management (activeSkinId, windowControlStyle)
+- [[index]] — Added new pages to catalog
 
 ## 2025-01-23
 

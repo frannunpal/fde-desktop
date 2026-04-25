@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { gotoDesktop, openSettingsAppearance, selectSkin, setThemeMode, getRootStyle } from './helpers/skin-helpers';
+import {
+  gotoDesktop,
+  openSettingsAppearance,
+  selectSkin,
+  setThemeMode,
+  getRootStyle,
+} from './helpers/skin-helpers';
 
 test.describe('Skin Priority System', () => {
   test.beforeEach(async ({ page }) => {

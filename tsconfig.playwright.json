@@ -10,6 +10,8 @@
     "playwright.docker.config.ts",
     "tests/**/*.ts",
     "tests/**/*.tsx",
+    "e2e/**/*.ts",
+    "e2e/**/*.tsx",
     "src/**/*.ts",
     "src/**/*.tsx"
   ]

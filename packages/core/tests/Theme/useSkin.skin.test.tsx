@@ -2,15 +2,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { ThemeProvider } from '../../src/components/Theme/ThemeProvider';
-import { useSkin, useWindowControls, useWindowControlStyle } from '../../src/components/Theme/useSkin';
+import {
+  useSkin,
+  useWindowControls,
+  useWindowControlStyle,
+} from '../../src/components/Theme/useSkin';
 import type { FdeSkin } from '../../src/interfaces';
-import { draculaSkin, nordSkin, defaultSkin } from '../../src/skins';
 
 // Mock the settings store
 const mockSettingsStore = vi.fn();
 vi.mock('../../src/stores/settingsStore', () => ({
-  useSettingsStore: (selector: (state: { activeSkinId: string | null; windowControlStyle: string | null }) => unknown) =>
-    selector(mockSettingsStore()),
+  useSettingsStore: (
+    selector: (state: {
+      activeSkinId: string | null;
+      windowControlStyle: string | null;
+    }) => unknown,
+  ) => selector(mockSettingsStore()),
 }));
 
 function SkinCapture({ onCapture }: { onCapture: (skin: FdeSkin | null) => void }): null {
@@ -22,6 +29,12 @@ function SkinCapture({ onCapture }: { onCapture: (skin: FdeSkin | null) => void 
 function WindowControlsCapture({ onCapture }: { onCapture: (style: string) => void }): null {
   const style = useWindowControlStyle();
   onCapture(style);
+  return null;
+}
+
+function WindowControlsObjCapture({ onCapture }: { onCapture: (controls: unknown) => void }): null {
+  const controls = useWindowControls();
+  onCapture(controls);
   return null;
 }
 
@@ -206,20 +219,15 @@ describe('useWindowControls hook', () => {
   });
 
   it('should return undefined when no skin has custom controls', () => {
-    let controls: unknown = 'not-set';
-
-    const ControlsCapture = (): null => {
-      controls = useWindowControls();
-      return null;
-    };
+    const controlsRef = { current: undefined as unknown };
 
     render(
       <ThemeProvider>
-        <ControlsCapture />
+        <WindowControlsObjCapture onCapture={controls => (controlsRef.current = controls)} />
       </ThemeProvider>,
     );
 
-    expect(controls).toBeUndefined();
+    expect(controlsRef.current).toBeUndefined();
   });
 
   it('should return getWindowControls result when windowControlStyle is set', () => {
@@ -228,21 +236,16 @@ describe('useWindowControls hook', () => {
       windowControlStyle: 'macos',
     });
 
-    let controls: unknown = 'not-set';
-
-    const ControlsCapture = (): null => {
-      controls = useWindowControls();
-      return null;
-    };
+    const controlsRef = { current: undefined as unknown };
 
     render(
       <ThemeProvider>
-        <ControlsCapture />
+        <WindowControlsObjCapture onCapture={controls => (controlsRef.current = controls)} />
       </ThemeProvider>,
     );
 
     // Should return the macos windowControls object
-    expect(controls).toBeDefined();
-    expect(controls).toHaveProperty('close');
+    expect(controlsRef.current).toBeDefined();
+    expect(controlsRef.current).toHaveProperty('close');
   });
 });

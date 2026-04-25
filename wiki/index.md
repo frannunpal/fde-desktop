@@ -35,6 +35,8 @@
 - [[menu-edit]] — Launcher editor with drag & drop of apps in folders
 - [[device-info]] — Device and runtime information panel
 - [[calendar]] — Simple calendar with Mantine Dates
+- [[welcome-app]] — Personal portfolio with skills, experience, and animations
+- [[chat-app]] — Chat UI package with message list and typing indicators
 
 ### Stores
 
@@ -68,6 +70,8 @@
 - [[drag-and-drop]] — Complete drag & drop system with DragDropProvider
 - [[runtime-detection]] — Runtime detection: browser/docker/electron
 - [[runtime-flags]] — Runtime flags: __FDE_IN_DOCKER__, __IS_DEV__
+- [[skins]] — Skin system: themed appearances, window control styles, skin registry
+- [[sounds]] — Audio feedback system for user interactions
 
 ### Hooks
 

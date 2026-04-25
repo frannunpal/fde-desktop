@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getWindowControls, defaultWindowControls, macosWindowControls, WINDOW_CONTROL_STYLES } from '../../src/components/Shared/WindowControlStyles';
+import {
+  getWindowControls,
+  defaultWindowControls,
+  macosWindowControls,
+  WINDOW_CONTROL_STYLES,
+} from '../../src/components/Shared/WindowControlStyles';
 
 describe('WindowControlStyles', () => {
   describe('getWindowControls', () => {
@@ -20,7 +25,7 @@ describe('WindowControlStyles', () => {
     });
 
     it('should return default controls for invalid style (fallback)', () => {
-      const controls = getWindowControls('invalid-style' as any);
+      const controls = getWindowControls('invalid-style' as keyof typeof WINDOW_CONTROL_STYLES);
       expect(controls).toBeDefined();
       expect(controls).toBe(defaultWindowControls);
     });

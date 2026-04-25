@@ -28,7 +28,7 @@ function createSkin(config: SkinConfig): FdeSkin {
     shadow,
   };
 
-  const taskbar = colors ? { background: colors.taskbar } as FdeSkin['taskbar'] : undefined;
+  const taskbar = colors ? ({ background: colors.taskbar } as FdeSkin['taskbar']) : undefined;
 
   return {
     id,
@@ -209,4 +209,14 @@ export const getSkinById = (id: string | null): FdeSkin | null => {
   return SKINS_REGISTRY[id] ?? null;
 };
 
-export { defaultSkin, draculaSkin, nordSkin, monokaiSkin, monokaiLightSkin, solarizedDarkSkin, solarizedLightSkin, breezeDarkSkin, breezeLightSkin };
+export {
+  defaultSkin,
+  draculaSkin,
+  nordSkin,
+  monokaiSkin,
+  monokaiLightSkin,
+  solarizedDarkSkin,
+  solarizedLightSkin,
+  breezeDarkSkin,
+  breezeLightSkin,
+};

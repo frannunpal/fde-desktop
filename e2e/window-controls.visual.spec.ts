@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { gotoDesktop, openSettingsAppearance, selectSkin, openFileManager } from './helpers/skin-helpers';
+import {
+  gotoDesktop,
+  openSettingsAppearance,
+  selectSkin,
+  openFileManager,
+} from './helpers/skin-helpers';
 
 test.describe('Window Controls Skin Override', () => {
   test.beforeEach(async ({ page }) => {

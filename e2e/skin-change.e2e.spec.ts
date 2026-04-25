@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoDesktop, openSettingsAppearance, selectSkin, openFileManager } from './helpers/skin-helpers';
+import { gotoDesktop, openSettingsAppearance, selectSkin } from './helpers/skin-helpers';
 
 test.describe('Skin System', () => {
   test.beforeEach(async ({ page }) => {
