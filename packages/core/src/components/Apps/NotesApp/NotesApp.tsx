@@ -12,12 +12,7 @@ import { TEXT_MIME_TYPES } from '../../../utils/getAppIdForMime';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import classes from './NotesApp.module.css';
 import { useCloseInterceptor } from '../../../hooks/useCloseInterceptor';
-import {
-  useNotesStore,
-  setContentLoaded,
-  takeSnapshot,
-  getSnapshot,
-} from './notesStore';
+import { useNotesStore, setContentLoaded, takeSnapshot, getSnapshot } from './notesStore';
 import { TipTapEditorLazy } from './TipTapEditorLazy';
 
 const ACCEPTED_MD_TYPES = [...TEXT_MIME_TYPES];

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, waitFor } from '@testing-library/react';
 import { renderWithMantine as wrapper } from '../../../test/Utils/renderWithMantine';
 
 // Mock the stores
@@ -23,8 +22,9 @@ vi.mock('../../../stores/AppTempMemory', () => ({
 }));
 
 vi.mock('./notesStore', () => ({
-  useNotesStore: (selector: (s: { states: Record<string, { contentLoaded: boolean }> }) => unknown) => 
-    selector({ states: {} }),
+  useNotesStore: (
+    selector: (s: { states: Record<string, { contentLoaded: boolean }> }) => unknown,
+  ) => selector({ states: {} }),
   setContentLoaded: vi.fn(),
 }));
 
@@ -45,17 +45,20 @@ describe('MantineTiptapEditor', () => {
 
   it('should render the editor with toolbar controls', async () => {
     const { container } = render(<MantineTiptapEditor {...defaultProps} />, { wrapper });
-    
+
     // Wait for editor to initialize
-    await waitFor(() => {
-      expect(container.querySelector('.ProseMirror')).toBeInTheDocument();
-    }, { timeout: 3000 });
-    
+    await waitFor(
+      () => {
+        expect(container.querySelector('.ProseMirror')).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
+
     // Check for toolbar buttons - Mantine RichTextEditor renders buttons inside the toolbar
     // The toolbar container has class mantine-RichTextEditor-toolbar
     const toolbar = container.querySelector('.mantine-RichTextEditor-toolbar');
     expect(toolbar).toBeInTheDocument();
-    
+
     // Check that at least some toolbar buttons exist (Bold, Italic, etc.)
     const buttons = container.querySelectorAll('button[aria-label]');
     expect(buttons.length).toBeGreaterThan(0);
@@ -63,11 +66,11 @@ describe('MantineTiptapEditor', () => {
 
   it('should call onMarkdownReady with getMarkdown and setContent functions', async () => {
     render(<MantineTiptapEditor {...defaultProps} />, { wrapper });
-    
+
     await waitFor(() => {
       expect(defaultProps.onMarkdownReady).toHaveBeenCalled();
     });
-    
+
     const [getMarkdown, setContent] = defaultProps.onMarkdownReady.mock.calls[0];
     expect(typeof getMarkdown).toBe('function');
     expect(typeof setContent).toBe('function');
@@ -75,33 +78,27 @@ describe('MantineTiptapEditor', () => {
 
   it('should initialize with initialContent if provided', async () => {
     const initialContent = '# Hello World\n\nThis is **bold** text.';
-    
-    render(
-      <MantineTiptapEditor 
-        {...defaultProps} 
-        contentData={{ initialContent }}
-      />, 
-      { wrapper }
-    );
-    
+
+    render(<MantineTiptapEditor {...defaultProps} contentData={{ initialContent }} />, { wrapper });
+
     await waitFor(() => {
       expect(defaultProps.onMarkdownReady).toHaveBeenCalled();
     });
-    
+
     const [getMarkdown] = defaultProps.onMarkdownReady.mock.calls[0];
     const markdown = getMarkdown();
-    
+
     expect(markdown).toContain('Hello World');
     expect(markdown).toContain('bold');
   });
 
   it('should detect content changes and call onIsDirtyChange', async () => {
     const { container } = render(<MantineTiptapEditor {...defaultProps} />, { wrapper });
-    
+
     await waitFor(() => {
       expect(container.querySelector('.ProseMirror')).toBeInTheDocument();
     });
-    
+
     // Verify editor is rendered and editable
     const editorContent = container.querySelector('.ProseMirror');
     expect(editorContent).toBeInstanceOf(HTMLElement);
@@ -115,18 +112,17 @@ describe('MantineTiptapEditor', () => {
       text: () => Promise.resolve(mockContent),
     });
     global.fetch = mockFetch;
-    
-    render(
-      <MantineTiptapEditor 
-        {...defaultProps}
-        contentData={{ url: 'Desktop/test.md' }}
-      />,
-      { wrapper }
-    );
-    
+
+    render(<MantineTiptapEditor {...defaultProps} contentData={{ url: 'Desktop/test.md' }} />, {
+      wrapper,
+    });
+
     // Wait for content to load
-    await waitFor(() => {
-      expect(defaultProps.onMarkdownReady).toHaveBeenCalled();
-    }, { timeout: 3000 });
+    await waitFor(
+      () => {
+        expect(defaultProps.onMarkdownReady).toHaveBeenCalled();
+      },
+      { timeout: 3000 },
+    );
   });
 });

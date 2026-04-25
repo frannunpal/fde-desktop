@@ -1,7 +1,6 @@
 import { type FC, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Text, TextInput } from '@mantine/core';
-import { useSettingsStore } from '../../stores/settingsStore';
 import { useDesktopStore } from '../../stores/desktopStore';
 import { useAnimationDuration } from '../../hooks/useAnimationDuration';
 import { useFcIconElement } from '../../hooks/useDynamicIcon';
@@ -10,6 +9,7 @@ import { useFolderName } from '../../hooks/useFolderName';
 import { useAppName } from '../../hooks/useAppName';
 import { useSearchFilter } from '../../hooks/useSearchFilter';
 import { useCollapsible } from '../../hooks/useCollapsible';
+import { useTheme } from '../Theme/useTheme';
 import AppIcon from '../Shared/AppIcon';
 import CollapsibleSection from '../Shared/CollapsibleSection';
 import { APPS, type AppEntry } from '../../constants/apps';
@@ -100,11 +100,13 @@ const FolderSection: FC<FolderSectionProps> = ({ folder, isExpanded, apps, onTog
 };
 
 const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => {
+  const theme = useTheme();
+  const accentColor = theme.colors.accent;
+  const taskbarBackground = theme.colors.taskbar;
   const icon = useFcIconElement(fcIcon, { size: 22, style: { display: 'block' } });
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const openApp = useOpenApp();
-  const taskbarBackground = useSettingsStore(state => state.theme.colors.taskbar);
   const launcherFolders = useDesktopStore(state => state.launcherFolders);
   const customApps = useDesktopStore(state => state.customApps);
   const { panelVariants } = useAnimationDuration();
@@ -279,6 +281,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
     <div ref={rootRef}>
       <button
         className={classes.trigger}
+        style={{ backgroundColor: accentColor }}
         onClick={handleTriggerClick}
         onContextMenu={handleContextMenu}
         aria-label="Launcher"

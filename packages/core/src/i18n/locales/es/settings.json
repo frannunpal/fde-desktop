@@ -4,6 +4,10 @@
       "label": "Fondo de pantalla",
       "description": "Cambia la imagen de fondo del escritorio."
     },
+    "skins": {
+      "label": "Skins",
+      "description": "Elige un skin predefinido para personalizar la apariencia."
+    },
     "appearance": {
       "label": "Apariencia",
       "description": "Cambia entre modo claro y oscuro."
@@ -60,6 +64,20 @@
     "accent": "Acento",
     "animationDuration": "Duración de animación",
     "animationDescription": "Controla la velocidad de las animaciones de abrir/cerrar ventanas (0.1s - 1.0s), debes guardar para ver los cambios."
+  },
+  "skins": {
+    "title": "Skins",
+    "description": "Elige un skin predefinido para personalizar la apariencia de tu escritorio.",
+    "selectSkin": "Seleccionar skin {{name}}",
+    "active": "Activo",
+    "windowControls": {
+      "label": "Estilo de botones de ventana",
+      "description": "Sobrescribe el estilo de los botones de ventana independientemente del skin.",
+      "styles": {
+        "default": "Clásico",
+        "macos": "Semáforo"
+      }
+    }
   },
   "font": {
     "title": "Fuente",

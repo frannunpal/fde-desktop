@@ -10,6 +10,7 @@ import type { AppEntry } from '../../constants/apps';
 import { registerCustomApps } from '../../constants/apps';
 import { ThemeProvider } from '../Theme/ThemeProvider';
 import { useTheme } from '../Theme/useTheme';
+import { useSkin } from '../Theme/useSkin';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from '../FdeProvider/FdeContext';
 import { WindowButtonRegistryProvider } from '../../hooks/useWindowButtonRegistry';
@@ -331,6 +332,8 @@ export function FdeDesktop({
   const [error, setError] = useState<Error | null>(null);
   // Subscribe to settingsStore for mode so toggles from Taskbar propagate immediately
   const storeMode = useSettingsStore(state => state.theme.mode);
+  // Get the active skin (resolves from SKINS_REGISTRY via useSkin hook)
+  const activeSkin = useSkin();
   // initialMode prop overrides store only on first render; after that store is authoritative
   const [modeOverride] = useState<ThemeMode | undefined>(initialMode);
   const mode: ThemeMode = modeOverride ?? storeMode;
@@ -418,7 +421,7 @@ export function FdeDesktop({
   return (
     <QueryClientProvider client={queryClient}>
       <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
-        <ThemeProvider mode={mode} theme={theme}>
+        <ThemeProvider mode={mode} theme={theme} skin={activeSkin}>
           <FdeDesktopInner
             isReady={isReady}
             error={error}

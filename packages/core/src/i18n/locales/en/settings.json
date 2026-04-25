@@ -4,6 +4,10 @@
       "label": "Wallpaper",
       "description": "Change the desktop background image."
     },
+    "skins": {
+      "label": "Skins",
+      "description": "Choose a preset skin to customize the look."
+    },
     "appearance": {
       "label": "Appearance",
       "description": "Switch between light and dark mode."
@@ -60,6 +64,20 @@
     "accent": "Accent",
     "animationDuration": "Animation Duration",
     "animationDescription": "Controls the speed of window open/close animations (0.1s - 1.0s) must save to see changes."
+  },
+  "skins": {
+    "title": "Skins",
+    "description": "Choose a preset skin to customize the look of your desktop.",
+    "selectSkin": "Select {{name}} skin",
+    "active": "Active",
+    "windowControls": {
+      "label": "Window Controls Style",
+      "description": "Override the window button style regardless of skin.",
+      "styles": {
+        "default": "Classic",
+        "macos": "Traffic Lights"
+      }
+    }
   },
   "font": {
     "title": "Font",

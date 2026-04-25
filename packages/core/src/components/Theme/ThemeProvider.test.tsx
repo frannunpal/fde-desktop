@@ -33,7 +33,7 @@ describe('ThemeProvider', () => {
       );
 
       expect(themeRef.current!.mode).toBe('light');
-      expect(themeRef.current!.colors.accent).toBe('#339af0');
+      expect(themeRef.current!.colors.accent).toBe('rgb(5, 118, 210)');
     });
 
     it('should use initialMode when provided', () => {
@@ -46,7 +46,7 @@ describe('ThemeProvider', () => {
       );
 
       expect(themeRef.current!.mode).toBe('dark');
-      expect(themeRef.current!.colors.accent).toBe('#4dabf7');
+      expect(themeRef.current!.colors.accent).toBe('rgb(5, 118, 210)');
     });
   });
 

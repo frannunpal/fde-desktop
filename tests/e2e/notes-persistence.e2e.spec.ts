@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { setupE2eTest } from '../helpers/e2e-helpers';
+import { openAppFromLauncher } from '@/Shared/Testing/Utils';
 
 test.describe('Notes Save Persistence E2E', () => {
   test.beforeEach(async ({ page }) => {
@@ -25,7 +26,7 @@ test.describe('Notes Save Persistence E2E', () => {
         const el = document.querySelector('.ProseMirror');
         return el && el.textContent && el.textContent.trim().length > 5;
       },
-      { timeout: 10000 }
+      { timeout: 10000 },
     );
 
     // Clear and type new content
@@ -34,8 +35,9 @@ test.describe('Notes Save Persistence E2E', () => {
     await page.keyboard.type('# Test Persistence\nThis content should survive reload.');
     await page.waitForTimeout(300);
 
-    // Save via keyboard shortcut (Ctrl+S)
-    await page.keyboard.press('Control+s');
+    // Click SaveButton in toolbar
+    const saveButton = notepadWindow.locator('[aria-label="Save"]');
+    await saveButton.click();
     await page.waitForTimeout(500);
 
     // Verify dirty indicator disappears
@@ -60,7 +62,7 @@ test.describe('Notes Save Persistence E2E', () => {
     await expect(mdIconAfterReload).toBeVisible({ timeout: 10000 });
     await mdIconAfterReload.dblclick();
 
-    const notepadWindowAfterReload = page.locator('[data-testid="window-notepad"]');
+    const notepadWindowAfterReload = page.locator('[data-testid="window-notepad"]').first();
     await expect(notepadWindowAfterReload).toBeVisible({ timeout: 10000 });
 
     const editorAfterReload = notepadWindowAfterReload.locator('.ProseMirror').first();
@@ -72,7 +74,7 @@ test.describe('Notes Save Persistence E2E', () => {
         const el = document.querySelector('.ProseMirror');
         return el && el.textContent && el.textContent.includes('Test Persistence');
       },
-      { timeout: 10000 }
+      { timeout: 10000 },
     );
 
     // Verify content persisted
@@ -81,13 +83,8 @@ test.describe('Notes Save Persistence E2E', () => {
   });
 
   test('dirty indicator resets after save and reload', async ({ page }) => {
-    // Open notepad
-    const launcherButton = page.locator('[aria-label="Launcher"]');
-    await launcherButton.click();
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
-
-    const notepadItem = page.getByRole('menuitem', { name: /notepad/i });
-    await notepadItem.click();
+    // Open notepad using helper (handles i18n and search)
+    await openAppFromLauncher(page, 'notepad');
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 10000 });
@@ -104,14 +101,26 @@ test.describe('Notes Save Persistence E2E', () => {
     const dirtyIndicator = notepadWindow.locator('[title="Unsaved changes"]');
     await expect(dirtyIndicator).toBeVisible({ timeout: 2000 });
 
-    // Wait for welcome.md URL to be available for save
+    // Click SaveButton - opens Save As modal since there's no existing file
+    const saveButton = notepadWindow.locator('[aria-label="Save"]');
+    await saveButton.click();
     await page.waitForTimeout(500);
 
-    // Save with Ctrl+S
-    await page.keyboard.press('Control+s');
+    // Verify Save As modal opens (because no file was opened)
+    const saveModal = page.getByRole('dialog', { name: /save/i });
+    await expect(saveModal).toBeVisible({ timeout: 2000 });
+
+    // Type a filename and save - use getByRole for the textbox
+    const fileNameInput = page.getByRole('textbox', { name: /file|name/i });
+    await fileNameInput.fill('test-note');
+    await page.waitForTimeout(200);
+
+    // Click Save in modal
+    const confirmButton = saveModal.getByRole('button', { name: /save/i });
+    await confirmButton.click();
     await page.waitForTimeout(500);
 
-    // Verify dirty indicator is gone
+    // Verify dirty indicator is gone after successful save
     await expect(dirtyIndicator).not.toBeVisible({ timeout: 2000 });
   });
 });

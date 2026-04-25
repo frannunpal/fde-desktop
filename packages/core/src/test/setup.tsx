@@ -3,17 +3,9 @@ import '@testing-library/jest-dom';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import './__mocks__/react-icons.mock';
+import { createLocalStorageMock } from './__mocks__/localStorage.mock';
 
-const localStorageMock = {
-  getItem: (_key: string) => null,
-  setItem: () => {},
-  removeItem: () => {},
-  clear: () => {},
-  get length() {
-    return 0;
-  },
-  key: () => null,
-};
+const localStorageMock = createLocalStorageMock();
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock, writable: true });
 
 Object.defineProperty(globalThis, 'navigator', {
@@ -27,6 +19,7 @@ Object.defineProperty(globalThis, 'navigator', {
 vi.spyOn(console, 'log').mockImplementation(() => {});
 
 beforeEach(() => {
+  localStorageMock.clear();
   vi.clearAllMocks();
 });
 

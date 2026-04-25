@@ -92,14 +92,20 @@ test.describe('Docker: File Icons', () => {
     const createFolderOption = page.getByRole('menuitem', { name: /create folder/i }).first();
     await createFolderOption.click();
 
-    const input = page.getByRole('textbox', { name: /item name/i });
-    await expect(input).toBeVisible({ timeout: 10000 });
+    // Wait for the createItem window to appear and be focused before interacting
+    const createItemWindow = page.locator('[data-testid="window-createItem"]');
+    await createItemWindow.waitFor({ state: 'visible', timeout: 10000 });
+    // Click the title bar to ensure the window is focused (dismisses focusOverlay if present)
+    await createItemWindow.locator('[class*="titleBar"]').click();
+
+    const input = createItemWindow.getByRole('textbox', { name: /item name/i });
+    await expect(input).toBeVisible({ timeout: 5000 });
     await input.fill(folderName);
 
-    // Click OK and wait for the modal to close
-    const okButton = page.getByRole('button', { name: /^ok$/i });
+    // Click OK and wait for the window to close
+    const okButton = createItemWindow.getByRole('button', { name: /^ok$/i });
     await okButton.click();
-    await expect(input).not.toBeVisible({ timeout: 5000 });
+    await createItemWindow.waitFor({ state: 'detached', timeout: 5000 });
 
     // Poll the API until the folder appears (up to 5 seconds)
     let found = false;

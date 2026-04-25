@@ -1,0 +1,89 @@
+.skinCard {
+  cursor: pointer;
+  padding: var(--mantine-spacing-sm);
+  border: 2px solid transparent;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+  background-color: var(--mantine-color-body);
+
+  &:hover {
+    border-color: var(--mantine-color-gray-6);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-color-blue-5);
+    outline-offset: 2px;
+  }
+
+  &.active {
+    border-color: var(--mantine-color-blue-5);
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.preview {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--mantine-radius-sm);
+  overflow: hidden;
+}
+
+.desktopPreview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  padding: 4px;
+}
+
+.windowPreview {
+  width: 60%;
+  height: 50%;
+  border-radius: var(--mantine-radius-xs);
+  overflow: hidden;
+  margin-bottom: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.titleBar {
+  height: 8px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+}
+
+.titleBarButtons {
+  display: flex;
+  gap: 3px;
+  flex-flow: row-reverse;
+  flex: auto;
+}
+
+.buttonDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.taskbarPreview {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  right: 4px;
+  height: 12px;
+  border-radius: var(--mantine-radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: left;
+}
+
+.accentDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
