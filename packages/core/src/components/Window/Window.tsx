@@ -1,21 +1,22 @@
 import { createElement, type FC, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
-import { ActionIcon, Group, Text } from '@mantine/core';
+import { Group, Text } from '@mantine/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
 import { useCustomAppStore } from '../../stores/customAppStore';
 import { useCloseModalStore } from '../../stores/closeModalStore';
-import { useSettingsStore } from '../../stores/settingsStore';
 import { useWindowButtonRegistry } from '../../hooks/useWindowButtonRegistry';
 import { useAnimationDuration } from '../../hooks/useAnimationDuration';
 import { useAppName } from '../../hooks/useAppName';
 import { getCloseInterceptor } from '../../hooks/useCloseInterceptor';
+import { useTheme } from '../Theme/useTheme';
+import { useWindowControls } from '../Theme/useSkin';
+import { defaultWindowControls } from '../Shared/WindowControlStyles';
 import { minimizeVariant, restoreVariant, maximizeTransition } from '../../constants/Animations';
 import { APPS } from '../../constants/apps';
 import AppIcon from '../Shared/AppIcon';
-import VscIcon from '../Shared/VscIcon';
 import AppLoading from '../Shared/AppLoading';
 import AppMenuBar from '../AppMenuBar/AppMenuBar';
 import CustomAppLoader from '../Shared/CustomAppLoader/CustomAppLoader';
@@ -119,7 +120,7 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({
 };
 
 const Window: FC<WindowProps> = ({ window: winProp }) => {
-  const { t } = useTranslation('window');
+  const { t: _t } = useTranslation('window');
   const winFromStore = useDesktopStore(state => state.windows.find(w => w.id === winProp.id));
   const win = winFromStore ?? winProp;
   const translatedTitle = useAppName(win.content);
@@ -143,13 +144,15 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     })),
   );
 
-  const windowColor = useSettingsStore(state => state.theme.colors.window);
+  const theme = useTheme();
+  const windowColor = theme.colors.window;
   const isOpen = useCloseModalStore(state => state.isOpen);
   const modalWindowId = useCloseModalStore(state => state.windowId);
   const onSave = useCloseModalStore(state => state.onSave);
   const onDiscard = useCloseModalStore(state => state.onDiscard);
   const closeModal = useCloseModalStore(state => state.closeModal);
   const { windowVariants: animVariants, easeIn } = useAnimationDuration();
+  const windowControls = useWindowControls();
 
   const isFocused = useDesktopStore(state => {
     const thisWindow = state.windows.find(w => w.id === win.id);
@@ -292,39 +295,17 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
             {translatedTitle}
           </Text>
           <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
-            <ActionIcon
-              size="lg"
-              variant="subtle"
-              aria-label={t('window.ariaLabels.minimize')}
-              onClick={handleMinimize}
-            >
-              <VscIcon name="VscChromeMinimize" />
-            </ActionIcon>
-            {canMaximize && (
-              <ActionIcon
-                size="lg"
-                variant="subtle"
-                aria-label={
-                  isMaximized ? t('window.ariaLabels.restore') : t('window.ariaLabels.maximize')
-                }
-                onClick={() => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id))}
-              >
-                {isMaximized ? (
-                  <VscIcon name="VscChromeRestore" />
-                ) : (
-                  <VscIcon name="VscChromeMaximize" />
-                )}
-              </ActionIcon>
-            )}
-            <ActionIcon
-              size="lg"
-              variant="subtle"
-              color="red"
-              aria-label={t('window.ariaLabels.close')}
-              onClick={handleClose}
-            >
-              <VscIcon name="VscChromeClose" />
-            </ActionIcon>
+            {(windowControls?.minimize ?? defaultWindowControls.minimize)({
+              onClick: handleMinimize,
+            })}
+            {canMaximize &&
+              (windowControls?.maximize ?? defaultWindowControls.maximize)({
+                onClick: () => (isMaximized ? restoreWindow(win.id) : maximizeWindow(win.id)),
+                isMaximized,
+              })}
+            {(windowControls?.close ?? defaultWindowControls.close)({
+              onClick: handleClose,
+            })}
           </Group>
         </div>
         <AppReadyProvider>

@@ -8,6 +8,7 @@ import { useTheme } from '../Theme/useTheme';
 import { DEFAULT_MANTINE_THEME } from '../Theme/defaultMantineTheme';
 import { FdeContext } from './FdeContext';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { getSkinById } from '../../skins';
 
 const defaultQueryClient = new QueryClient({
   defaultOptions: {
@@ -74,6 +75,8 @@ export function FdeProvider({
   // Subscribe directly to store so MantineProvider and ThemeProvider always reflect current mode
   const mode = useSettingsStore(state => state.theme.mode);
   const setThemeModeStore = useSettingsStore(state => state.setThemeMode);
+  const activeSkinId = useSettingsStore(state => state.activeSkinId);
+  const skin = useMemo(() => getSkinById(activeSkinId), [activeSkinId]);
 
   // Apply initialMode prop on first render if provided
   useEffect(() => {
@@ -127,7 +130,7 @@ export function FdeProvider({
   return (
     <QueryClientProvider client={queryClient}>
       <MantineProvider theme={mergedMantineTheme} forceColorScheme={mode}>
-        <ThemeProvider mode={mode} theme={theme}>
+        <ThemeProvider mode={mode} theme={theme} skin={skin}>
           <FdeProviderInner fileSystem={fileSystem} isReady={isReady} error={error}>
             {children}
           </FdeProviderInner>

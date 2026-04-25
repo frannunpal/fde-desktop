@@ -37,6 +37,7 @@ export {
   SettingsAppLazy,
   DeviceInfoAppLazy,
   CalendarAppLazy,
+  WikiAppLazy,
   CreateItemAppLazy,
   NotesMenuBarLazy,
   MenuEditMenuBarLazy,

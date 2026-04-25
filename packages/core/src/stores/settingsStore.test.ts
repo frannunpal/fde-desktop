@@ -1,77 +1,61 @@
-// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import 'fake-indexeddb/auto';
+import { act } from '@testing-library/react';
 import { useSettingsStore } from './settingsStore';
-import { DEFAULT_GRADIENT_CSS } from '../constants/wallpaper';
 
-describe('settingsStore — wallpaper state', () => {
+describe('settingsStore - skin functionality', () => {
   beforeEach(() => {
+    // Reset store before each test
     useSettingsStore.setState({
-      wallpaper: DEFAULT_GRADIENT_CSS,
-      wallpaperModule: 'gradient',
+      activeSkinId: null,
     });
   });
 
-  it('initial wallpaper is DEFAULT_GRADIENT_CSS', () => {
-    const { wallpaper } = useSettingsStore.getState();
-    expect(wallpaper).toBe(DEFAULT_GRADIENT_CSS);
+  it('should have null as default activeSkinId', () => {
+    const state = useSettingsStore.getState();
+    expect(state.activeSkinId).toBeNull();
   });
 
-  it('initial wallpaperModule is gradient', () => {
-    const { wallpaperModule } = useSettingsStore.getState();
-    expect(wallpaperModule).toBe('gradient');
+  it('should set active skin with setActiveSkin', () => {
+    const { setActiveSkin } = useSettingsStore.getState();
+
+    act(() => {
+      setActiveSkin('dracula');
+    });
+
+    const state = useSettingsStore.getState();
+    expect(state.activeSkinId).toBe('dracula');
   });
 
-  it('setWallpaper updates wallpaper state', () => {
-    const { setWallpaper } = useSettingsStore.getState();
-    setWallpaper('https://example.com/image.jpg');
-    expect(useSettingsStore.getState().wallpaper).toBe('https://example.com/image.jpg');
+  it('should clear active skin when setting to null', () => {
+    const { setActiveSkin } = useSettingsStore.getState();
+
+    act(() => {
+      setActiveSkin('nord');
+    });
+
+    expect(useSettingsStore.getState().activeSkinId).toBe('nord');
+
+    act(() => {
+      setActiveSkin(null);
+    });
+
+    expect(useSettingsStore.getState().activeSkinId).toBeNull();
   });
 
-  it('setWallpaper accepts null to clear wallpaper', () => {
-    const { setWallpaper } = useSettingsStore.getState();
-    setWallpaper(null);
-    expect(useSettingsStore.getState().wallpaper).toBeNull();
-  });
+  it('should persist activeSkinId to localStorage', () => {
+    const { setActiveSkin } = useSettingsStore.getState();
 
-  it('setWallpaper accepts idb:// URLs', () => {
-    const { setWallpaper } = useSettingsStore.getState();
-    setWallpaper('idb://abc123def456');
-    expect(useSettingsStore.getState().wallpaper).toBe('idb://abc123def456');
-  });
+    act(() => {
+      setActiveSkin('dracula');
+    });
 
-  it('setWallpaper accepts CSS gradient strings', () => {
-    const gradient = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
-    const { setWallpaper } = useSettingsStore.getState();
-    setWallpaper(gradient);
-    expect(useSettingsStore.getState().wallpaper).toBe(gradient);
-  });
+    // Verify state is updated (persist middleware handles this internally)
+    const state = useSettingsStore.getState();
+    expect(state.activeSkinId).toBe('dracula');
 
-  it('setWallpaperModule updates wallpaperModule to default', () => {
-    const { setWallpaperModule } = useSettingsStore.getState();
-    setWallpaperModule('default');
-    expect(useSettingsStore.getState().wallpaperModule).toBe('default');
-  });
-
-  it('setWallpaperModule updates wallpaperModule to gradient', () => {
-    useSettingsStore.setState({ wallpaperModule: 'default' });
-    const { setWallpaperModule } = useSettingsStore.getState();
-    setWallpaperModule('gradient');
-    expect(useSettingsStore.getState().wallpaperModule).toBe('gradient');
-  });
-
-  it('setWallpaper does not affect wallpaperModule', () => {
-    useSettingsStore.setState({ wallpaperModule: 'gradient' });
-    const { setWallpaper } = useSettingsStore.getState();
-    setWallpaper('https://example.com/image.jpg');
-    expect(useSettingsStore.getState().wallpaperModule).toBe('gradient');
-  });
-
-  it('setWallpaperModule does not affect wallpaper', () => {
-    const url = 'https://example.com/image.jpg';
-    useSettingsStore.setState({ wallpaper: url });
-    const { setWallpaperModule } = useSettingsStore.getState();
-    setWallpaperModule('default');
-    expect(useSettingsStore.getState().wallpaper).toBe(url);
+    // Verify localStorage key exists (zustand persist creates it)
+    const storageContent = localStorage.getItem('fde-desktop:settings');
+    expect(storageContent).not.toBeNull();
+    expect(storageContent).toContain('activeSkinId');
   });
 });

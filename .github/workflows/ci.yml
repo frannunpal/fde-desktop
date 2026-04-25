@@ -22,8 +22,13 @@ jobs:
       - name: Type check
         run: bunx tsc --noEmit
 
-      - name: Copy docs to public
-        run: bun run copy-docs
+      - name: vCache
+        uses: actions/cache@v4
+        with:
+          path: .tests
+          key: v-cache-${{ hashFiles('**/*.ts', '**/*.tsx') }}
+          restore-keys: |
+            v-cache-
 
       - name: Run tests
         run: bun run test:unit

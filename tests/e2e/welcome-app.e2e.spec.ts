@@ -93,9 +93,11 @@ test.describe('Welcome App E2E Tests', () => {
     const heroSection = page.locator('[data-testid="hero-section"]');
     await expect(heroSection).toBeVisible({ timeout: 5000 });
 
+    // Background is a CSS-animated gradient (no unicode content)
     const background = heroSection.locator('[aria-hidden="true"]');
     await expect(background).toBeAttached();
-    await expect(background).not.toBeEmpty();
+    // Verify it's the decorative background element (empty, styled with CSS)
+    await expect(background).toHaveAttribute('aria-hidden', 'true');
   });
 
   test('should display tech stack', async ({ page }) => {

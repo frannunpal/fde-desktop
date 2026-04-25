@@ -99,6 +99,17 @@ export const CalendarApp: AppEntry = {
   singleWindow: true,
 };
 
+export const WikiApp: AppEntry = {
+  id: 'wiki',
+  name: 'Wiki',
+  icon: '📚',
+  fcIcon: 'FcWikipedia',
+  defaultWidth: 1200,
+  defaultHeight: 800,
+  minWidth: 800,
+  minHeight: 600,
+};
+
 export const CORE_APPS: AppEntry[] = [
   FilesApp,
   SettingsApp,
@@ -109,6 +120,7 @@ export const CORE_APPS: AppEntry[] = [
   MenuEditApp,
   DeviceInfoApp,
   CalendarApp,
+  WikiApp,
 ];
 
 export const CORE_APP_IDS = CORE_APPS.map(app => app.id);

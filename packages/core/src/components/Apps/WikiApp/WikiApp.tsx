@@ -1,0 +1,57 @@
+import { type FC, useEffect, useRef, useState } from 'react';
+import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
+import { useSettingsStore } from '../../../stores/settingsStore';
+import classes from './WikiApp.module.css';
+
+const WIKI_URL = `${import.meta.env.BASE_URL}wiki/index.html`;
+
+const WikiApp: FC<WindowContentProps> = ({ notifyReady, window: win }) => {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const hasNotified = useRef(false);
+  const [wikiReady, setWikiReady] = useState(false);
+  const themeMode = useSettingsStore(state => state.theme.mode);
+
+  // Enviar tema al iframe cuando cambie
+  useEffect(() => {
+    if (iframeRef.current && wikiReady) {
+      iframeRef.current.contentWindow?.postMessage({ type: 'fde-theme', mode: themeMode }, '*');
+    }
+  }, [themeMode, wikiReady]);
+
+  // Escuchar mensajes del iframe
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'wiki-ready') {
+        setWikiReady(true);
+        // Enviar tema actual inmediatamente
+        iframeRef.current?.contentWindow?.postMessage({ type: 'fde-theme', mode: themeMode }, '*');
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [themeMode]);
+
+  // Notificar ready
+  useEffect(() => {
+    if (hasNotified.current) return;
+    hasNotified.current = true;
+    notifyReady?.({
+      ...(win?.contentData ?? {}),
+    });
+  }, [notifyReady, win?.contentData]);
+
+  return (
+    <div className={classes.container}>
+      <iframe
+        ref={iframeRef}
+        src={WIKI_URL}
+        className={classes.frame}
+        title="FDE Desktop Wiki"
+        aria-label="Wiki documentation with graph view"
+      />
+    </div>
+  );
+};
+
+export default WikiApp;

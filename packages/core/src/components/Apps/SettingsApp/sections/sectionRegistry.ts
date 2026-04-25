@@ -1,5 +1,5 @@
 export interface SettingsSection {
-  id: 'wallpaper' | 'appearance' | 'launcher' | 'font' | 'language' | 'sound' | 'reset';
+  id: 'wallpaper' | 'appearance' | 'skins' | 'launcher' | 'font' | 'language' | 'sound' | 'reset';
   label: string;
   fcIcon: string;
   description: string;
@@ -11,6 +11,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Wallpaper',
     fcIcon: 'FcPicture',
     description: 'Change the desktop background image.',
+  },
+  {
+    id: 'skins',
+    label: 'Skins',
+    fcIcon: 'FcBiotech',
+    description: 'Choose a preset skin to customize the look.',
   },
   {
     id: 'appearance',

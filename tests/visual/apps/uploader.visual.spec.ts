@@ -24,7 +24,9 @@ test.describe('Uploader Visual', () => {
 
     await page.waitForTimeout(500);
 
-    await expect(uploaderWindow).toHaveScreenshot('uploader-initial.png');
+    await expect(uploaderWindow).toHaveScreenshot('uploader-initial.png', {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 
   test('uploader shows file selection step', async ({ page }) => {

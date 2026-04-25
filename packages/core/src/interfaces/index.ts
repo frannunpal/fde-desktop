@@ -35,6 +35,11 @@ export type {
   FdeTheme,
   PartialFdeTheme,
   IThemeProvider,
+  FdeSkin,
+  WindowControlProps,
+  MaximizeControlProps,
+  WindowControlsOverride,
+  WindowControlStyle,
 } from './IThemeProvider';
 export type {
   WindowProps,

@@ -1,10 +1,5 @@
 import { type FC, useCallback, useEffect, useRef, useState } from 'react';
-import { useEditor, EditorContent, useEditorState } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import { Markdown } from '@tiptap/markdown';
-import { Extension } from '@tiptap/core';
 import { useTranslation } from 'react-i18next';
-import VscIcon from '../../Shared/VscIcon';
 import type { FileNode } from '../../../interfaces/FileNode';
 import {
   FilePickerModal,
@@ -13,39 +8,20 @@ import {
 } from '../../Shared/FilePickerApp/FilePickerApp';
 import { useDesktopStore } from '../../../stores/desktopStore';
 import { resolveFileUrl } from '../../../stores/desktopStore';
-import { useAppTempMemoryStore } from '../../../stores/AppTempMemory';
 import { TEXT_MIME_TYPES } from '../../../utils/getAppIdForMime';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import classes from './NotesApp.module.css';
 import { useCloseInterceptor } from '../../../hooks/useCloseInterceptor';
-import { useNotesStore, setContentLoaded } from './notesStore';
+import { useNotesStore, setContentLoaded, takeSnapshot, getSnapshot } from './notesStore';
+import { TipTapEditorLazy } from './TipTapEditorLazy';
 
 const ACCEPTED_MD_TYPES = [...TEXT_MIME_TYPES];
-
-const ClearMarksOnEnter = Extension.create({
-  name: 'clearMarksOnEnter',
-  addKeyboardShortcuts() {
-    return {
-      Enter: ({ editor }) => {
-        const { state, dispatch } = editor.view;
-        const { selection, schema } = state;
-        const { $from, empty } = selection;
-        if (!empty || $from.parent.type !== schema.nodes.paragraph) return false;
-        const tr = state.tr.split($from.pos).setStoredMarks([]);
-        dispatch(tr);
-        return true;
-      },
-    };
-  },
-});
 
 export interface NotesAppActions {
   new: () => void;
   save: () => void;
   saveAs: () => void;
 }
-
-const WELCOME_URL = 'Desktop/NotesAppWelcome.md';
 
 const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const { t } = useTranslation('notes');
@@ -60,154 +36,76 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const pendingSaveMode = useRef<'save' | 'saveAs'>('save');
   const [fileId, setFileId] = useState<string | null>(contentData?.fileId ?? null);
-  const contentSnapshotRef = useRef<string | null>(contentData?.initialContent ?? '');
-  const [isDirty, setIsDirty] = useState(false);
 
-  const contentLoaded = useNotesStore(s => s.states[windowId ?? '']?.contentLoaded ?? false);
+  // Use store for dirty state instead of local state
+  const isDirty = useNotesStore(s => s.states[windowId ?? '']?.isDirty ?? false);
 
+  // Refs to communicate with TipTapEditor
+  const getMarkdownRef = useRef<(() => string) | null>(null);
+  const setContentRef = useRef<((content: string) => void) | null>(null);
+
+  // Initialize snapshot from initial content
   useEffect(() => {
     if (!windowId) return;
     useNotesStore.getState().reset(windowId);
-  }, [windowId]);
-
-  useEffect(() => {
-    if (!windowId) return;
-    useNotesStore.getState().setIsDirty(windowId, isDirty);
-  }, [windowId, isDirty]);
+    const initialContent = contentData?.initialContent ?? '';
+    if (initialContent) {
+      takeSnapshot(windowId, initialContent);
+    }
+  }, [windowId, contentData?.initialContent]);
 
   const createFile = useDesktopStore(state => state.createFile);
   const updateFile = useDesktopStore(state => state.updateFile);
-  const fsNodes = useDesktopStore(state => state.fsNodes);
 
-  const editor = useEditor({
-    extensions: [StarterKit, Markdown, ClearMarksOnEnter],
-    content: contentData?.initialContent ?? '',
-    contentType: 'markdown',
-    shouldRerenderOnTransaction: false,
-    onCreate: () => {
-      const initial = editor?.getMarkdown() ?? '';
-      contentSnapshotRef.current = initial;
-      if (appId) {
-        useAppTempMemoryStore.getState().setSnapshot(appId, initial);
+  // Handle TipTapEditor ready callback
+  const handleMarkdownReady = useCallback(
+    (getMarkdown: () => string, setContent: (content: string) => void) => {
+      getMarkdownRef.current = getMarkdown;
+      setContentRef.current = setContent;
+    },
+    [],
+  );
+
+  const handleIsDirtyChange = useCallback(
+    (dirty: boolean) => {
+      if (windowId) {
+        useNotesStore.getState().setIsDirty(windowId, dirty);
       }
     },
-    onUpdate: () => {
-      const current = editor?.getMarkdown() ?? '';
-      const dirty = current !== (contentSnapshotRef.current ?? '');
-      setIsDirty(dirty);
-      if (!dirty && appId) {
-        useAppTempMemoryStore.getState().setSnapshot(appId, current);
-      }
-    },
-  });
-
-  useEffect(() => {
-    if (!fileId || !editor || contentLoaded) return;
-    const node = fsNodes.find(n => n.id === fileId);
-    if (!node || node.type !== 'file') return;
-    const fileNode = node as FileNode;
-    if (fileNode.content && fileNode.content !== (contentSnapshotRef.current ?? '')) {
-      contentSnapshotRef.current = fileNode.content;
-      if (appId) {
-        useAppTempMemoryStore.getState().setSnapshot(appId, fileNode.content);
-      }
-      editor.commands.setContent(fileNode.content, { emitUpdate: false, contentType: 'markdown' });
-      setContentLoaded(windowId!, true);
-    }
-  }, [fileId, editor, appId, fsNodes, contentLoaded, windowId]);
-
-  useEffect(() => {
-    if (!editor || !windowId || contentLoaded) return;
-
-    let cancelled = false;
-    const abortController = new AbortController();
-
-    const loadContent = async () => {
-      try {
-        if (contentData?.initialContent) {
-          if (!cancelled) {
-            editor.commands.setContent(contentData.initialContent, {
-              emitUpdate: false,
-              contentType: 'markdown',
-            });
-            setContentLoaded(windowId, true);
-          }
-          return;
-        }
-
-        if (contentData?.url) {
-          const content = await resolveFileUrl(contentData.url, abortController.signal);
-          if (!cancelled && content) {
-            editor.commands.setContent(content, { emitUpdate: false, contentType: 'markdown' });
-            setContentLoaded(windowId, true);
-          }
-          return;
-        }
-
-        if (contentData?.fileId) {
-          return;
-        }
-
-        const base = import.meta.env.BASE_URL as string;
-        const response = await fetch(`${base}${WELCOME_URL}`, { signal: abortController.signal });
-        if (!cancelled && response.ok) {
-          const content = await response.text();
-          editor.commands.setContent(content, { emitUpdate: false, contentType: 'markdown' });
-          setContentLoaded(windowId, true);
-        }
-      } catch (error) {
-        if (!cancelled && error instanceof Error && error.name !== 'AbortError') {
-          console.warn('Failed to load content:', error);
-        }
-      }
-    };
-
-    loadContent();
-
-    return () => {
-      cancelled = true;
-      abortController.abort();
-    };
-  }, [editor, contentData, windowId, contentLoaded]);
-
-  const getMarkdown = useCallback((): string => {
-    if (!editor) return '';
-    return editor.getMarkdown();
-  }, [editor]);
+    [windowId],
+  );
 
   const handleNew = useCallback(() => {
-    editor?.commands.setContent('', { emitUpdate: false, contentType: 'markdown' });
+    setContentRef.current?.('');
     setFileId(null);
     setFileName('untitled.md');
-    contentSnapshotRef.current = '';
-    setIsDirty(false);
     if (windowId) {
+      takeSnapshot(windowId, '');
       setContentLoaded(windowId, true);
     }
-  }, [editor, windowId]);
+  }, [windowId]);
 
   const handleSave = useCallback(() => {
-    if (!editor) return;
+    if (!getMarkdownRef.current || !windowId) return;
+    const content = getMarkdownRef.current();
     if (fileId) {
-      updateFile(fileId, getMarkdown());
-      contentSnapshotRef.current = getMarkdown();
-      setIsDirty(false);
+      updateFile(fileId, content);
+      takeSnapshot(windowId ?? '', content);
     } else {
       pendingSaveMode.current = 'save';
       setSaveModalOpen(true);
     }
-  }, [editor, getMarkdown, updateFile, fileId]);
+  }, [updateFile, fileId, windowId]);
 
   const handleSaveAs = useCallback(() => {
-    if (!editor) return;
     pendingSaveMode.current = 'saveAs';
     setSaveModalOpen(true);
-  }, [editor]);
+  }, []);
 
   const handleSaveConfirm = useCallback(
     async ({ parentId, name }: FileSaveResult) => {
-      if (!editor) return;
-      const content = getMarkdown();
+      if (!getMarkdownRef.current || !windowId) return;
+      const content = getMarkdownRef.current();
       if (pendingSaveMode.current === 'saveAs' || !fileId) {
         const file = await createFile(name, content, parentId);
         setFileId(file.id);
@@ -215,11 +113,10 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       } else {
         await updateFile(fileId, content);
       }
-      contentSnapshotRef.current = content;
-      setIsDirty(false);
+      takeSnapshot(windowId, content);
       setSaveModalOpen(false);
     },
-    [editor, getMarkdown, createFile, updateFile, fileId],
+    [createFile, updateFile, fileId, windowId],
   );
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -228,23 +125,25 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     (node: FileNode) => {
       setFileId(node.id);
       setFileName(node.name);
-      contentSnapshotRef.current = node.content ?? '';
-      setIsDirty(false);
       setPickerOpen(false);
       const url = node.url;
       if (url) {
         resolveFileUrl(url).then(md => {
-          if (md) {
-            editor?.commands.setContent(md, { emitUpdate: false, contentType: 'markdown' });
-            if (windowId) setContentLoaded(windowId, true);
+          if (md && windowId) {
+            setContentRef.current?.(md);
+            takeSnapshot(windowId, md);
+            setContentLoaded(windowId, true);
           }
         });
       } else if (node.content) {
-        editor?.commands.setContent(node.content, { emitUpdate: false, contentType: 'markdown' });
-        if (windowId) setContentLoaded(windowId, true);
+        setContentRef.current?.(node.content);
+        if (windowId) {
+          takeSnapshot(windowId, node.content);
+          setContentLoaded(windowId, true);
+        }
       }
     },
-    [editor, windowId],
+    [windowId],
   );
 
   const setPickerOpenCallback = useCallback(() => setPickerOpen(true), []);
@@ -260,159 +159,32 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   }, [handleNew, handleSave, handleSaveAs, win, notifyReady, setPickerOpenCallback, isDirty]);
 
   const isDirtyGetter = useCallback(() => {
-    const current = editor?.getMarkdown() ?? '';
-    return current !== (contentSnapshotRef.current ?? '');
-  }, [editor]);
+    const current = getMarkdownRef.current?.() ?? '';
+    const snapshot = getSnapshot(windowId ?? '');
+    return current !== (snapshot ?? '');
+  }, [windowId]);
 
   useCloseInterceptor({
     isDirtyGetter,
     windowId,
     onDiscard: () => {
-      if (!editor) return;
-      const snapshot = contentSnapshotRef.current ?? '';
-      editor.commands.setContent(snapshot, { emitUpdate: false, contentType: 'markdown' });
-      setIsDirty(false);
+      const snapshot = getSnapshot(windowId ?? '');
+      setContentRef.current?.(snapshot ?? '');
     },
     onSave: handleSave,
   });
 
-  const editorState = useEditorState({
-    editor,
-    selector: ctx => ({
-      canUndo: ctx.editor?.can().undo() ?? false,
-      canRedo: ctx.editor?.can().redo() ?? false,
-      isBold: ctx.editor?.isActive('bold') ?? false,
-      isItalic: ctx.editor?.isActive('italic') ?? false,
-      isStrike: ctx.editor?.isActive('strike') ?? false,
-      isCode: ctx.editor?.isActive('code') ?? false,
-      isH1: ctx.editor?.isActive('heading', { level: 1 }) ?? false,
-      isH2: ctx.editor?.isActive('heading', { level: 2 }) ?? false,
-      isBulletList: ctx.editor?.isActive('bulletList') ?? false,
-      isOrderedList: ctx.editor?.isActive('orderedList') ?? false,
-      isBlockquote: ctx.editor?.isActive('blockquote') ?? false,
-      isCodeBlock: ctx.editor?.isActive('codeBlock') ?? false,
-    }),
-  });
-
   return (
     <div className={classes.container} data-windowid={win?.id}>
-      <div className={classes.toolbar} role="toolbar" aria-label={t('toolbar.formatting')}>
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isBold ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleBold().run()}
-          disabled={!editor?.can().chain().focus().toggleBold().run()}
-          title={t('toolbar.bold')}
-          aria-label={t('toolbar.bold')}
-        >
-          <VscIcon name="VscBold" />
-        </button>
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isItalic ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleItalic().run()}
-          disabled={!editor?.can().chain().focus().toggleItalic().run()}
-          title={t('toolbar.italic')}
-          aria-label={t('toolbar.italic')}
-        >
-          <VscIcon name="VscItalic" />
-        </button>
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isStrike ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleStrike().run()}
-          disabled={!editor?.can().chain().focus().toggleStrike().run()}
-          title={t('toolbar.strikethrough')}
-          aria-label={t('toolbar.strikethrough')}
-        >
-          <s>S</s>
-        </button>
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isCode ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleCode().run()}
-          disabled={!editor?.can().chain().focus().toggleCode().run()}
-          title={t('toolbar.inlineCode')}
-          aria-label={t('toolbar.inlineCode')}
-        >
-          <VscIcon name="VscCode" />
-        </button>
-        <span className={classes.separator} />
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isH1 ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-          title={t('toolbar.heading1')}
-          aria-label={t('toolbar.heading1')}
-        >
-          <strong>H1</strong>
-        </button>
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isH2 ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-          title={t('toolbar.heading2')}
-          aria-label={t('toolbar.heading2')}
-        >
-          <strong>H2</strong>
-        </button>
-        <span className={classes.separator} />
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isBulletList ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-          title={t('toolbar.bulletList')}
-          aria-label={t('toolbar.bulletList')}
-        >
-          <VscIcon name="VscListUnordered" />
-        </button>
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isOrderedList ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-          title={t('toolbar.orderedList')}
-          aria-label={t('toolbar.orderedList')}
-        >
-          <VscIcon name="VscListOrdered" />
-        </button>
-        <span className={classes.separator} />
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isBlockquote ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-          title={t('toolbar.blockquote')}
-          aria-label={t('toolbar.blockquote')}
-        >
-          <VscIcon name="VscQuote" />
-        </button>
-        <button
-          className={`${classes.toolbarBtn} ${editorState?.isCodeBlock ? classes.active : ''}`}
-          onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
-          title={t('toolbar.codeBlock')}
-          aria-label={t('toolbar.codeBlock')}
-        >
-          <VscIcon name="VscTerminal" />
-        </button>
-        <button
-          className={classes.toolbarBtn}
-          onClick={() => editor?.chain().focus().setHorizontalRule().run()}
-          title={t('toolbar.horizontalRule')}
-          aria-label={t('toolbar.horizontalRule')}
-        >
-          <VscIcon name="VscHorizontalRule" />
-        </button>
-        <span className={classes.separator} />
-        <button
-          className={classes.toolbarBtn}
-          onClick={() => editor?.chain().focus().undo().run()}
-          disabled={!editorState?.canUndo}
-          title={t('common:actions.undo')}
-          aria-label={t('common:actions.undo')}
-        >
-          <VscIcon name="VscDiscard" />
-        </button>
-        <button
-          className={classes.toolbarBtn}
-          onClick={() => editor?.chain().focus().redo().run()}
-          disabled={!editorState?.canRedo}
-          title={t('common:actions.redo')}
-          aria-label={t('common:actions.redo')}
-        >
-          <VscIcon name="VscRedo" />
-        </button>
-      </div>
-      <EditorContent editor={editor} className={classes.editorContent} />
+      <TipTapEditorLazy
+        windowId={windowId}
+        appId={appId}
+        contentData={contentData}
+        onIsDirtyChange={handleIsDirtyChange}
+        onMarkdownReady={handleMarkdownReady}
+        onSave={handleSave}
+        isDirty={isDirty}
+      />
       <FilePickerModal
         opened={pickerOpen}
         acceptedMimeTypes={ACCEPTED_MD_TYPES}

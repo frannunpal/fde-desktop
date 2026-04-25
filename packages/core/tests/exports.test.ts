@@ -11,7 +11,7 @@ describe('Package Exports', () => {
     it('should export CORE_APPS', () => {
       expect(mod.CORE_APPS).toBeDefined();
       expect(Array.isArray(mod.CORE_APPS)).toBe(true);
-      expect(mod.CORE_APPS).toHaveLength(9);
+      expect(mod.CORE_APPS).toHaveLength(10);
     });
 
     it('should export CORE_APP_IDS', () => {
