@@ -5,6 +5,7 @@ import type {
   PartialFdeTheme,
   ThemeMode,
   IThemeProvider,
+  FdeSkin,
 } from '../../interfaces/IThemeProvider';
 import { ThemeContext } from './ThemeContext';
 import { DEFAULT_FDE_THEME } from './defaultTheme';
@@ -15,6 +16,8 @@ export interface ThemeProviderProps {
   /** External mode override - when provided, syncs internal state with this value */
   mode?: ThemeMode;
   theme?: PartialFdeTheme;
+  /** Active skin to apply (from SKINS_REGISTRY) */
+  skin?: FdeSkin | null;
 }
 
 export function ThemeProvider({
@@ -22,9 +25,11 @@ export function ThemeProvider({
   initialMode = 'light',
   mode: externalMode,
   theme,
+  skin,
 }: ThemeProviderProps): React.ReactElement {
   const [internalMode, setInternalMode] = useState<ThemeMode>(initialMode);
   const customColorsRef = useRef<CustomThemeColors | null>(null);
+  const prevSkinCssVarsRef = useRef<Record<string, string> | null>(null);
 
   const mode = externalMode ?? internalMode;
 
@@ -44,56 +49,78 @@ export function ThemeProvider({
     const baseTheme = DEFAULT_FDE_THEME[mode];
     const custom = customColorsRef.current;
 
-    if (custom) {
-      return {
-        ...baseTheme,
-        colors: {
-          desktop: theme?.colors?.desktop ?? baseTheme.colors.desktop,
-          taskbar: custom.taskbar,
-          window: custom.window,
-          accent: custom.accent,
-        },
-        window: {
-          ...baseTheme.window,
-          ...theme?.window,
-        },
-        taskbar: {
-          ...baseTheme.taskbar,
-          ...theme?.taskbar,
-        },
-        desktop: {
-          ...baseTheme.desktop,
-          ...theme?.desktop,
-        },
-      };
-    }
+    // Build colors with priority: base < skin < theme.colors < custom
+    const skinColors = skin?.colors;
+    const themeColors = theme?.colors;
+    const customColors = custom;
 
-    if (!theme) {
-      return baseTheme;
-    }
+    const mergedColors = {
+      desktop:
+        customColors?.desktop ??
+        themeColors?.desktop ??
+        skinColors?.desktop ??
+        baseTheme.colors.desktop,
+      taskbar:
+        customColors?.taskbar ??
+        themeColors?.taskbar ??
+        skinColors?.taskbar ??
+        baseTheme.colors.taskbar,
+      window:
+        customColors?.window ??
+        themeColors?.window ??
+        skinColors?.window ??
+        baseTheme.colors.window,
+      accent:
+        customColors?.accent ??
+        themeColors?.accent ??
+        skinColors?.accent ??
+        baseTheme.colors.accent,
+    };
 
     return {
-      mode: theme.mode ?? baseTheme.mode,
-      colors: {
-        desktop: theme.colors?.desktop ?? baseTheme.colors.desktop,
-        taskbar: theme.colors?.taskbar ?? baseTheme.colors.taskbar,
-        window: theme.colors?.window ?? baseTheme.colors.window,
-        accent: theme.colors?.accent ?? baseTheme.colors.accent,
-      },
+      mode: theme?.mode ?? baseTheme.mode,
+      colors: mergedColors,
       window: {
         ...baseTheme.window,
-        ...theme.window,
+        ...skin?.window,
+        ...theme?.window,
       },
       taskbar: {
         ...baseTheme.taskbar,
-        ...theme.taskbar,
+        ...skin?.taskbar,
+        ...theme?.taskbar,
       },
       desktop: {
         ...baseTheme.desktop,
-        ...theme.desktop,
+        ...skin?.desktop,
+        ...theme?.desktop,
       },
     };
-  }, [mode, theme]);
+  }, [mode, theme, skin]);
+
+  // Apply CSS variables from skin
+  useEffect(() => {
+    const root = document.documentElement;
+    const skinCssVars = skin?.cssVars ?? null;
+    const prevVars = prevSkinCssVarsRef.current;
+
+    // Clear previous skin CSS vars
+    if (prevVars) {
+      Object.keys(prevVars).forEach(key => {
+        root.style.removeProperty(key);
+      });
+    }
+
+    // Apply new skin CSS vars
+    if (skinCssVars) {
+      Object.entries(skinCssVars).forEach(([key, value]) => {
+        root.style.setProperty(key, value);
+      });
+    }
+
+    // Store for next cleanup
+    prevSkinCssVarsRef.current = skinCssVars;
+  }, [skin]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('color-scheme', mode);

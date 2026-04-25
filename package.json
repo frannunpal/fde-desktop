@@ -1,7 +1,7 @@
 {
   "name": "@frannunpal/fde-desktop",
   "private": true,
-  "version": "0.4.36",
+  "version": "0.4.38",
   "packageManager": "bun@1.3.11",
   "workspaces": [
     "packages/*"
@@ -60,10 +60,10 @@
     }
   },
   "scripts": {
-    "dev": "bun run copy-docs && vite",
+    "dev": "bun x vite",
     "dev:api": "IN_DOCKER=true WORKSPACE_PATH=/app/workspace bun run packages/core/src/server/index.ts",
-    "copy-docs": "mkdir -p public/Documents && cp docs/*.md public/Documents/ 2>/dev/null; for d in docs/*/; do subdir=\"public/Documents/$(basename $d)\"; mkdir -p \"$subdir\" && cp \"$d\"*.md \"$subdir/\" 2>/dev/null; done; true",
-    "build": "bun run copy-docs && bun run --cwd packages/core build && tsc -b && vite build",
+    "build:wiki": "bun scripts/build-wiki.ts",
+    "build": "bun run build:wiki && bun run --cwd packages/core build && tsc -b && vite build",
     "build:prod": "bun run build && bun run prerender",
     "prerender": "bun scripts/prerender.ts",
     "typecheck": "bun run --cwd packages/core typecheck && tsc -b",
@@ -94,8 +94,8 @@
     "test:docker:rebuild": "bash scripts/docker-build-check.sh --force-rebuild --no-cache",
     "test:docker:force": "bun run test:docker:teardown && bash scripts/docker-build-check.sh --force-rebuild --no-cache && playwright test --config=playwright.docker.config.ts && bun run test:docker:teardown",
     "seed:test": "bun test docker/seed-workspace.test.ts",
-    "test:playwright": "playwright test",
-    "test:playwright:local": "playwright test --project=chromium-e2e --project=chromium-accessibility --project=chromium-integration --project=chromium-visual --project=chromium-visual-core",
+    "test:playwright": "playwright test --only-changed",
+    "test:playwright:local": "playwright test --only-changed --project=chromium-e2e --project=chromium-accessibility --project=chromium-integration --project=chromium-visual --project=chromium-visual-core",
     "test:all": "bun run test:unit && bun run test:docker:force && bun run test:playwright:local",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
@@ -115,7 +115,7 @@
     "publish:npm": "./scripts/publish-npm.sh",
     "sync-version": "node scripts/sync-package-version.js",
     "build:core": "bun run --cwd packages/core build",
-    "ci:check": "bun install && bun run copy-docs && bunx tsc --noEmit && bun run test:unit && bun run build:core && cd packages/core && bun run test"
+    "ci:check": "bun install && bunx tsc --noEmit && bun run test:unit && bun run build:core && cd packages/core && bun run test"
   },
   "dependencies": {
     "@fde-desktop/fde-core": "workspace:*",
@@ -142,6 +142,7 @@
     "@playwright/test": "^1.58.2",
     "@prerenderer/prerenderer": "^1.2.5",
     "@prerenderer/renderer-puppeteer": "^1.2.4",
+    "@raegen/vite-plugin-vitest-cache": "^0.3.7",
     "@storybook/react-vite": "10.3.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

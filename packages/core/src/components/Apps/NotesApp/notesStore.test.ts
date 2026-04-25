@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useNotesStore } from './notesStore';
+import { useNotesStore, takeSnapshot, getSnapshot } from './notesStore';
 
 describe('notesStore', () => {
   beforeEach(() => {
@@ -83,6 +83,49 @@ describe('notesStore', () => {
 
       expect(useNotesStore.getState().getIsDirty('window-1')).toBe(false);
       expect(useNotesStore.getState().getIsDirty('window-2')).toBe(true);
+    });
+  });
+
+  describe('takeSnapshot', () => {
+    it('should store snapshot for a window', () => {
+      takeSnapshot('window-1', '# Hello World');
+
+      const snapshot = useNotesStore.getState().getState('window-1').snapshot;
+      expect(snapshot).toBe('# Hello World');
+    });
+
+    it('should clear isDirty when taking snapshot', () => {
+      useNotesStore.getState().setIsDirty('window-1', true);
+
+      takeSnapshot('window-1', 'content');
+
+      expect(useNotesStore.getState().getIsDirty('window-1')).toBe(false);
+    });
+
+    it('should overwrite previous snapshot', () => {
+      takeSnapshot('window-1', 'first content');
+      takeSnapshot('window-1', 'second content');
+
+      const snapshot = useNotesStore.getState().getState('window-1').snapshot;
+      expect(snapshot).toBe('second content');
+    });
+  });
+
+  describe('getSnapshot', () => {
+    it('should return stored snapshot', () => {
+      takeSnapshot('window-1', '# My Note');
+
+      expect(getSnapshot('window-1')).toBe('# My Note');
+    });
+
+    it('should return null for unknown window', () => {
+      expect(getSnapshot('unknown-window')).toBe(null);
+    });
+
+    it('should return null when no snapshot was taken', () => {
+      useNotesStore.getState().reset('window-1');
+
+      expect(getSnapshot('window-1')).toBe(null);
     });
   });
 });

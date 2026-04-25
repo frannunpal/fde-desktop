@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
-import { readFileSync, writeFileSync, existsSync, readdirSync, copyFileSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync } from 'fs';
 import { createHash } from 'crypto';
 
 const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8')) as {
@@ -35,49 +35,52 @@ function manifestShaPlugin() {
   };
 }
 
-function copyDocsPlugin() {
+function copyDistAssetsPlugin() {
   return {
-    name: 'copy-docs',
+    name: 'copy-dist-assets',
     writeBundle() {
-      const docsDir = resolve(__dirname, 'docs');
-      const destDir = resolve(__dirname, 'dist', 'Documents');
-
-      function copyMdRecursive(srcDir: string, destSubDir: string) {
-        if (!existsSync(destSubDir)) {
-          mkdirSync(destSubDir, { recursive: true });
-        }
-        const entries = readdirSync(srcDir, { withFileTypes: true });
-        for (const entry of entries) {
-          const srcPath = resolve(srcDir, entry.name);
-          const destPath = resolve(destSubDir, entry.name);
-          if (entry.isDirectory()) {
-            copyMdRecursive(srcPath, destPath);
-          } else if (entry.isFile() && entry.name.endsWith('.md')) {
-            copyFileSync(srcPath, destPath);
-          }
-        }
-      }
-
-      copyMdRecursive(docsDir, destDir);
-
-      // Copy README.md and wallpaper-open.png to dist root for GitHub Pages
       const distRoot = resolve(__dirname, 'dist');
-      const readmeSrc = resolve(__dirname, 'README.md');
-      const readmeDest = resolve(distRoot, 'README.md');
-      const wallpaperSrc = resolve(__dirname, 'wallpaper-open.png');
-      const wallpaperDest = resolve(distRoot, 'wallpaper-open.png');
-      const dockerComposeSrc = resolve(__dirname, 'docker-compose.ghcr.yml');
-      const dockerComposeDest = resolve(distRoot, 'docker-compose.yml');
+      const assets = [
+        [resolve(__dirname, 'README.md'), resolve(distRoot, 'README.md')],
+        [resolve(__dirname, 'wallpaper-open.png'), resolve(distRoot, 'wallpaper-open.png')],
+        [resolve(__dirname, 'docker-compose.ghcr.yml'), resolve(distRoot, 'docker-compose.yml')],
+      ] as const;
 
-      if (existsSync(readmeSrc)) {
-        copyFileSync(readmeSrc, readmeDest);
+      for (const [src, dest] of assets) {
+        if (existsSync(src)) copyFileSync(src, dest);
       }
-      if (existsSync(wallpaperSrc)) {
-        copyFileSync(wallpaperSrc, wallpaperDest);
-      }
-      if (existsSync(dockerComposeSrc)) {
-        copyFileSync(dockerComposeSrc, dockerComposeDest);
-      }
+    },
+  };
+}
+
+function wikiPrettyUrlsPlugin() {
+  return {
+    name: 'wiki-pretty-urls',
+    configureServer(server: import('vite').ViteDevServer) {
+      server.middlewares.use(
+        (
+          req: import('http').IncomingMessage,
+          _res: import('http').ServerResponse,
+          next: () => void,
+        ) => {
+          // Handle wiki requests
+          if (req.url?.startsWith('/wiki')) {
+            // /wiki/ → /wiki/index.html
+            if (req.url === '/wiki' || req.url === '/wiki/') {
+              req.url = '/wiki/index.html';
+            }
+            // /wiki/path/ (trailing slash) → /wiki/path/index.html
+            else if (req.url.endsWith('/') && !req.url.includes('.')) {
+              req.url = req.url.slice(0, -1) + '/index.html';
+            }
+            // /wiki/path/to/page → /wiki/path/to/page.html
+            else if (!req.url.includes('.')) {
+              req.url = req.url + '.html';
+            }
+          }
+          next();
+        },
+      );
     },
   };
 }
@@ -85,7 +88,7 @@ function copyDocsPlugin() {
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',
-  plugins: [react(), manifestShaPlugin(), copyDocsPlugin()],
+  plugins: [react(), manifestShaPlugin(), copyDistAssetsPlugin(), wikiPrettyUrlsPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -118,84 +121,147 @@ export default defineConfig({
     // In preview mode, serve dist-apps from dist directory
   },
   build: {
-    rollupOptions: {
+    // Bundle optimization: separate vendor and shared chunks using Rolldown's codeSplitting
+    // See: https://rolldown.rs/reference/outputoptions.codesplitting
+    chunkSizeWarningLimit: 1500,
+    rolldownOptions: {
       output: {
         sourcemap: false,
+        codeSplitting: {
+          minSize: 10000, // 10KB minimum for shared chunks
+          minShareCount: 2, // Modules in 2+ chunks get separated
+          groups: [
+            // ═══════════════════════════════════════════════════════════════════
+            // VENDOR CHUNKS (Priority: Highest - must be assigned first)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'react-vendor',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'mantine',
+              test: /[\\/]node_modules[\\/]@mantine[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'tiptap',
+              test: /@tiptap/,
+              priority: 25,
+            },
+            {
+              name: 'tanstack-query',
+              test: /[\\/]node_modules[\\/]@tanstack[\\/]react-query[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'motion',
+              test: /[\\/]node_modules[\\/]framer-motion[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'icons-vsc',
+              test: /[\\/]node_modules[\\/]react-icons[\\/]vsc/,
+              priority: 15,
+            },
+            {
+              name: 'icons-fc',
+              test: /[\\/]node_modules[\\/]react-icons[\\/]fc/,
+              priority: 15,
+            },
+            {
+              name: 'icons-fi',
+              test: /[\\/]node_modules[\\/]react-icons[\\/]fi/,
+              priority: 15,
+            },
+            {
+              name: 'xterm',
+              test: /[\\/]node_modules[\\/]@xterm[\\/]/,
+              priority: 20,
+            },
+            // ═══════════════════════════════════════════════════════════════════
+            // SHARED UTILITIES (Priority: Medium - shared across apps)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'shared-utils',
+              test: /[\\/]packages[\\/]core[\\/](stores|utils|hooks)[\\/]/,
+              priority: 10,
+              minSize: 5000,
+            },
+            {
+              name: 'shared-components',
+              test: /[\\/]packages[\\/]core[\\/]components[\\/]Shared[\\/]/,
+              priority: 8,
+              minSize: 3000,
+            },
+            // ═══════════════════════════════════════════════════════════════════
+            // APP CHUNKS (Priority: Low - app-specific code)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'app-notepad',
+              test: /[\\/]Apps[\\/]NotesApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-dos',
+              test: /[\\/]Apps[\\/]DosEmulatorApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-device-info',
+              test: /[\\/]Apps[\\/]DeviceInfoApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-calendar',
+              test: /[\\/]Apps[\\/]CalendarApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-menuedit',
+              test: /[\\/]Apps[\\/]MenuEditApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-storybook',
+              test: /[\\/]Apps[\\/]StorybookApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'app-terminal',
+              test: /[\\/]Apps[\\/]TerminalApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'ExternalLinkApp',
+              test: /[\\/]Shared[\\/]ExternalLinkApp[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'external-link-apps',
+              test: /[\\/]Apps[\\/](LinkekinApp|GithubApp)[\\/]/,
+              priority: 5,
+            },
+            // ═══════════════════════════════════════════════════════════════════
+            // FALLBACK VENDOR (Priority: Lowest - catch remaining node_modules)
+            // ═══════════════════════════════════════════════════════════════════
+            {
+              name: 'vendor',
+              test: /[\\/]node_modules[\\/]/,
+              priority: 1,
+            },
+          ],
+        },
         manualChunks(id) {
-          // ═══════════════════════════════════════════════════════════════════
-          // VENDOR CHUNKS
-          // ═══════════════════════════════════════════════════════════════════
-
-          // xterm is large (~300KB), used only in Docker Terminal app
-          if (id.includes('@xterm/') || id.includes('xterm.css')) {
+          // xterm CSS
+          if (id.includes('xterm.css')) {
             return 'xterm';
           }
-
-          // Icons - loaded on demand across the app
-          if (id.includes('react-icons/vsc')) {
-            return 'icons-vsc';
-          }
-          if (id.includes('react-icons/fc')) {
-            return 'icons-fc';
-          }
-          if (id.includes('react-icons/fi')) {
-            return 'icons-fi';
-          }
-
-          // Core dependencies
-          if (
-            id.includes('@mantine/core') ||
-            id.includes('@mantine/hooks') ||
-            id.includes('@mantine/dates')
-          ) {
-            return 'mantine';
-          }
-          if (id.includes('framer-motion')) {
-            return 'motion';
-          }
-
-          // Editor
-          if (id.includes('@tiptap')) {
-            return 'tiptap';
-          }
-
-          // ═══════════════════════════════════════════════════════════════════
-          // APP CHUNKS
-          // ═══════════════════════════════════════════════════════════════════
-
-          if (id.includes('/Apps/NotesApp/')) {
-            return 'app-notepad';
-          }
-          if (id.includes('/Apps/MenuEditApp/')) {
-            return 'app-menuedit';
-          }
-          if (id.includes('/Apps/CalendarApp/')) {
-            return 'app-calendar';
-          }
-          if (id.includes('/Apps/DosEmulatorApp/')) {
-            return 'app-dos';
-          }
-          if (id.includes('/Apps/DeviceInfoApp/')) {
-            return 'app-device-info';
-          }
-          if (id.includes('/Apps/StorybookApp/')) {
-            return 'app-storybook';
-          }
-          if (id.includes('/Apps/TerminalApp/')) {
-            return 'app-terminal';
-          }
-          // ExternalLinkApp is a simple component, keep it separate from shared code
-          if (id.includes('/Shared/ExternalLinkApp/')) {
-            return 'ExternalLinkApp';
-          }
-          // Linkedin and Github apps both use ExternalLinkApp - group them together
-          if (id.includes('/Apps/LinkekinApp/')) {
-            return 'external-link-apps';
-          }
-          if (id.includes('/Apps/GithubApp/')) {
-            return 'external-link-apps';
-          }
         },
+      },
+      onwarn(warning, defaultHandler) {
+        if (warning.code === 'EVAL' && warning.id?.includes('gray-matter')) return;
+        defaultHandler(warning);
       },
     },
   },

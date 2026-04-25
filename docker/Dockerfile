@@ -148,10 +148,11 @@ COPY --from=deps /app/packages/core/node_modules ./packages/core/node_modules
 COPY package.json bun.lock ./
 
 # Copy source files
+# NOTE: public/wiki/ must be pre-built on the host before running docker build.
+# Run 'bun run build:wiki' first. The docker-build-check.sh script does this automatically.
 COPY src src
 COPY public public
 COPY apps apps
-COPY docs docs
 COPY packages packages
 COPY scripts/prerender.ts scripts/prerender.ts
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json tsconfig.playwright.json ./

@@ -1,0 +1,137 @@
+# Wiki Index
+
+> Content catalog. Each listed page with one-line summary.
+> Read first to find relevant pages.
+> Last updated: 2026-04-24 | Total pages: 78
+
+## Overview
+
+- [[documentation-index]] — Complete documentation index with Quick Start and architecture guides
+- [[npm-package]] — NPM package overview: @fde-desktop/fde-core exports
+
+## Entities
+
+### Core Components
+
+- [[fde-desktop]] — Root component that orchestrates the entire desktop environment
+- [[desktop]] — Work area with wallpaper and icon container
+- [[window]] — Draggable/resizable window for apps
+- [[taskbar]] — Taskbar with launcher, window buttons and language
+- [[launcher]] — Application panel with search and organized sections
+- [[app-menu-bar]] — Customizable menu bar for apps with menus, switches, sliders
+- [[desktop-icon]] — Draggable desktop icon with double-click and context menu
+
+### Apps
+
+- [[files-app]] — File explorer with breadcrumbs and drag & drop
+- [[settings-app]] — System configuration with dirty tracking and single window
+- [[notepad]] — Rich text editor with TipTap and markdown
+- [[image-viewer]] — Image viewer with zoom and fit-to-window
+- [[pdf-viewer]] — PDF viewer via iframe
+- [[uploader]] — Upload assistant with 4-step wizard and hash deduplication
+- [[terminal]] — Terminal emulator with xterm.js and WebSocket PTY (Docker only)
+- [[codeserver]] — Embedded VS Code via iframe (Docker only)
+- [[storybook]] — External component viewer via iframe
+- [[menu-edit]] — Launcher editor with drag & drop of apps in folders
+- [[device-info]] — Device and runtime information panel
+- [[calendar]] — Simple calendar with Mantine Dates
+
+### Stores
+
+- [[desktop-store]] — Main state: windows, icons, filesystem, clipboard, notifications
+- [[settings-store]] — User configuration: theme, wallpaper, fonts, language, sound
+- [[custom-app-store]] — Custom apps state with HMR
+- [[close-modal-store]] — Confirmation modal for closing with unsaved changes
+- [[temp-memory-store]] — Temporary snapshots for dirty state
+
+### Infrastructure
+
+- [[indexeddb-filesystem]] — File system in IndexedDB (browser mode)
+- [[docker-filesystem]] — File system via REST API (Docker mode)
+- [[window-manager-adapter]] — Window management with z-index strategy
+- [[fde-api-adapter]] — Public API window.__FDE_API__ for custom apps
+
+### Server
+
+- [[bun-server]] — HTTP/WebSocket server with Bun
+- [[pty-websocket]] — WebSocket for terminal PTY with bun-pty
+
+## Concepts
+
+### Architecture
+
+- [[architecture]] — Complete architecture: layers, components, data flow, state management
+- [[hexagonal-architecture]] — Hexagonal architecture: Domain → Infrastructure → Presentation
+- [[app-registration]] — Registration system at 3 levels: core, user, custom
+- [[folder-structure]] — Project organization: packages/core + src hierarchy
+- [[state-management]] — State with Zustand: stores, persist, snapshot pattern
+- [[drag-and-drop]] — Complete drag & drop system with DragDropProvider
+- [[runtime-detection]] — Runtime detection: browser/docker/electron
+- [[runtime-flags]] — Runtime flags: __FDE_IN_DOCKER__, __IS_DEV__
+
+### Hooks
+
+- [[hooks-overview]] — 48 hooks in 11 categories with naming patterns
+- [[app-management-hooks]] — useOpenApp, useAppName, useFdeAPI, useCustomAppHMR
+- [[window-hooks]] — useCloseInterceptor, useWindowButtonRegistry, notifyReady
+- [[drag-drop-hooks]] — useDraggableItem, useDroppableArea, useWindowDropZone
+- [[file-hooks]] — useFileOperations, useFolderName, useResolvedUrl
+- [[ui-hooks]] — useNotifications, useSystemTheme, useClock, useCollapsible
+
+### Docker
+
+- [[docker-overview]] — Overview: multi-stage Dockerfile, supervisord, gosu
+- [[docker-architecture]] — Container architecture: layers, supervisord, nginx, gosu
+- [[docker-development]] — Development with bind mounts, HMR, WebSocket PTY
+- [[docker-production]] — Production: bundled server, nginx, non-root user
+- [[docker-publishing]] — Publishing workflow: multi-arch builds, image variants
+- [[docker-testing]] — Docker integration testing guide
+- [[docker-troubleshooting]] — Common Docker issues and solutions
+- [[docker-apps-development]] — Developing user apps with Docker and HMR
+
+### NPM Package
+
+- [[npm-overview]] — @fde-desktop/fde-core: dual packages/core + src/
+- [[npm-installation]] — Installation and quick start with customApps and fileSystem
+- [[npm-api-reference]] — API: Components, Apps, Domain, Helpers, Types
+
+### App Development
+
+- [[custom-apps]] — How to create standalone apps that run inside fde-desktop
+- [[how-to-create-app]] — Step-by-step guide to create built-in apps
+- [[how-to-menubar-filepicker]] — Adding menu bars and file pickers to apps
+- [[adding-games-dos-emulator]] — Adding DOS games to the emulator
+- [[i18n]] — Internationalization with react-i18next and multiple namespaces
+- [[testing]] — Unit testing guide with Vitest and React Testing Library
+
+### Cities Package
+
+- [[cities-cga-architecture]] — Cities CGA Shape Grammar architecture
+- [[cities-react-architecture]] — Cities React integration and components
+
+## Guides
+
+- [[docker-development]] — Development workflow with Docker
+- [[docker-production]] — Production deployment (supervisord hybrid)
+- [[docker-quickstart]] — Quick start: profiles, environment variables
+- [[npm-getting-started]] — Full tutorial: build a desktop app from zero
+- [[npm-package-integration]] — Integration guide for npm package
+
+## Reference
+
+- [[hooks]] — Complete hooks reference with all documented hooks
+- [[npm-api-reference]] — Complete API reference for @fde-desktop/fde-core
+- [[server-api]] — Server API reference (Docker mode): REST and WebSocket endpoints
+
+## Plans
+
+- [[wiki-quartz-implementation]] — Plan for integrating Quartz 4 wiki with fde-desktop
+- [[wiki-renderer-implementation]] — Plan for wiki markdown renderer component
+
+## Comparisons
+
+<!-- Comparative analysis -->
+
+## Queries
+
+<!-- Preserved query results -->

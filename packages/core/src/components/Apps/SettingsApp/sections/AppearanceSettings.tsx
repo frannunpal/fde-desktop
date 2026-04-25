@@ -31,6 +31,7 @@ const AppearanceSettings: FC = () => {
         setCustomThemeColors(null);
       } else if (value === 'custom') {
         setCustomThemeColors({
+          desktop: '#f0f4f8',
           taskbar: '#339af0',
           window: '#ffffff',
           accent: '#339af0',
@@ -69,6 +70,7 @@ const AppearanceSettings: FC = () => {
       <Text size="sm" c="dimmed">
         {t('appearance.description')}
       </Text>
+
       <SegmentedControl
         value={currentValue}
         onChange={handleChange}

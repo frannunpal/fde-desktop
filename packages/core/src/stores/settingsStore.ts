@@ -2,11 +2,13 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { DefaultThemeProvider } from '../infrastructure/adapters/DefaultThemeProvider';
 import { DEFAULT_GRADIENT_CSS } from '../constants/wallpaper';
+import { getSkinById } from '../skins';
 import type {
   ISettingsState,
   CustomThemeColors,
   ThemeMode,
   SupportedLanguage,
+  WindowControlStyle,
 } from '../interfaces';
 
 const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['en', 'es'];
@@ -93,6 +95,8 @@ export const useSettingsStore = create<ISettingsState>()(
       theme: themeProvider.getTheme(),
       themeSetManually: persistedMode !== null,
       customThemeColors: null as CustomThemeColors | null,
+      activeSkinId: null as string | null,
+      windowControlStyle: null as WindowControlStyle | null,
       language: persistedLanguage,
       sound: {
         enabled: true,
@@ -131,6 +135,17 @@ export const useSettingsStore = create<ISettingsState>()(
       setCustomThemeColors: colors => {
         set({ customThemeColors: colors });
       },
+      setActiveSkin: id => {
+        const skin = getSkinById(id);
+        // Sync theme mode with skin's mode
+        if (skin?.mode) {
+          themeProvider.setMode(skin.mode);
+          set({ activeSkinId: id, theme: themeProvider.getTheme(), themeSetManually: true });
+        } else {
+          set({ activeSkinId: id });
+        }
+      },
+      setWindowControlStyle: style => set({ windowControlStyle: style }),
       setLanguage: lang => set({ language: lang }),
       setSoundEnabled: enabled => set(state => ({ sound: { ...state.sound, enabled } })),
       setNotificationSound: notificationSound =>

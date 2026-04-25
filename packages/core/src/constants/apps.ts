@@ -11,6 +11,7 @@ import {
   MenuEditApp,
   DeviceInfoApp,
   CalendarApp,
+  WikiApp,
 } from './coreApps';
 export type { AppEntry };
 
@@ -25,13 +26,14 @@ export {
   MenuEditApp,
   DeviceInfoApp,
   CalendarApp,
+  WikiApp,
 };
 
 export { CORE_APPS, CORE_APP_IDS } from './coreApps';
 
 export const APPS: AppEntry[] = [...CORE_APPS];
 
-export const DESKTOP_APPS_ORDER: string[] = ['uploader', 'settings', 'notepad', 'files'];
+export const DESKTOP_APPS_ORDER: string[] = ['uploader', 'settings', 'notepad', 'files', 'wiki'];
 
 export function registerCustomApps(apps: AppEntry[]): void {
   for (const app of apps) {

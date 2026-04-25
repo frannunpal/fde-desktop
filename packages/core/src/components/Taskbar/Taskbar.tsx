@@ -6,7 +6,8 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { useClock } from '../../hooks/useClock';
 import { useWindowButtonRegistry } from '../../hooks/useWindowButtonRegistry';
 import { useTaskbarContextMenu } from '../../hooks/useTaskbarContextMenu';
-import Launcher from '../Launcher';
+import { useTheme } from '../Theme/useTheme';
+import Launcher from '../Launcher/Launcher';
 import AppIcon from '../Shared/AppIcon';
 import TaskbarContextMenu from '../TaskbarContextMenu';
 import LanguageSelector from './LanguageSelector';
@@ -59,7 +60,8 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
 
 const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const { t } = useTranslation('notifications');
-  const taskbarBackground = useSettingsStore(state => state.theme.colors.taskbar);
+  const theme = useTheme();
+  const taskbarBackground = theme.colors.taskbar;
   const themeMode = useSettingsStore(state => state.theme.mode);
   const toggleTheme = useSettingsStore(state => state.toggleTheme);
   const launcherIcon = useSettingsStore(state => state.launcherIcon);

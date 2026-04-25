@@ -68,7 +68,7 @@ describe('coreApps exports', () => {
 
   describe('CORE_APPS array', () => {
     it('should contain all core apps', () => {
-      expect(CORE_APPS).toHaveLength(9);
+      expect(CORE_APPS).toHaveLength(10);
       expect(CORE_APPS).toContain(FilesApp);
       expect(CORE_APPS).toContain(SettingsApp);
       expect(CORE_APPS).toContain(NotepadApp);

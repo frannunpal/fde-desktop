@@ -4,6 +4,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 HASH_FILE="$PROJECT_ROOT/.docker-build-hash"
+WIKI_HASH_FILE="$PROJECT_ROOT/.wiki-build-hash"
 
 cd "$PROJECT_ROOT"
 
@@ -21,12 +22,45 @@ compute_hash() {
     echo "$hash" | md5sum | cut -d' ' -f1
 }
 
+compute_wiki_hash() {
+    find wiki/ -type f | sort | xargs md5sum 2>/dev/null | md5sum | cut -d' ' -f1
+}
+
+wiki_needs_rebuild() {
+    if [ ! -d "public/wiki" ] || [ -z "$(ls -A public/wiki 2>/dev/null)" ]; then
+        log "public/wiki/ is missing or empty, building wiki..."
+        return 0
+    fi
+    if [ ! -f "$WIKI_HASH_FILE" ]; then
+        log "No previous wiki hash found, building wiki..."
+        return 0
+    fi
+    local current
+    current=$(compute_wiki_hash)
+    local saved
+    saved=$(cat "$WIKI_HASH_FILE")
+    if [ "$current" != "$saved" ]; then
+        log "wiki/ content changed, rebuilding wiki..."
+        return 0
+    fi
+    log "Wiki content unchanged, skipping wiki build"
+    return 1
+}
+
+build_wiki() {
+    log "Building wiki with Quartz..."
+    bun run build:wiki
+    compute_wiki_hash > "$WIKI_HASH_FILE"
+    log "Wiki built and hash saved"
+}
+
 container_exists() {
     docker compose ps -q prod 2>/dev/null | grep -q .
 }
 
 container_running() {
-    local state=$(docker compose ps prod --format json 2>/dev/null | jq -r '.State' 2>/dev/null || echo "")
+    local state
+    state=$(docker compose ps prod --format json 2>/dev/null | jq -r '.State' 2>/dev/null || echo "")
     [ "$state" = "running" ]
 }
 
@@ -45,25 +79,27 @@ needs_rebuild() {
         log "Force rebuild requested"
         return 0
     fi
-    
+
     if ! image_exists; then
         log "No Docker image found, need to build"
         return 0
     fi
-    
+
     if [ ! -f "$HASH_FILE" ]; then
         log "No previous build hash found, need to build"
         return 0
     fi
-    
-    local current_hash=$(compute_hash)
-    local saved_hash=$(cat "$HASH_FILE")
-    
+
+    local current_hash
+    current_hash=$(compute_hash)
+    local saved_hash
+    saved_hash=$(cat "$HASH_FILE")
+
     if [ "$current_hash" != "$saved_hash" ]; then
         log "Files changed since last build, rebuilding..."
         return 0
     fi
-    
+
     log "No relevant files changed, skipping build"
     return 1
 }
@@ -78,27 +114,27 @@ wait_for_ready() {
     local max_retries=180
     local retry=0
     local wait_time=3
-    
+
     while [ $retry -lt $max_retries ]; do
         if health_ready; then
             log "Container ready after ${retry}s!"
             return 0
         fi
-        
+
         if [ $wait_time -lt 15 ]; then
             wait_time=$((wait_time * 2))
         fi
-        
+
         sleep $wait_time
         retry=$((retry + wait_time))
-        
+
         if [ $((retry % 15)) -eq 0 ]; then
             info "Still waiting... (${retry}s elapsed)"
             docker logs fde-desktop-prod-1 --tail 3 2>/dev/null || true
             docker port fde-desktop-prod-1 5173 2>/dev/null || true
         fi
     done
-    
+
     warn "Container not ready after ${max_retries}s"
     docker logs fde-desktop-prod-1 --tail 30
     docker port fde-desktop-prod-1
@@ -128,6 +164,11 @@ fi
 if container_exists && ! container_running; then
     log "Found stopped container, removing..."
     docker compose down
+fi
+
+# Build wiki before docker build if content changed (runs outside Docker)
+if wiki_needs_rebuild; then
+    build_wiki
 fi
 
 if needs_rebuild; then
