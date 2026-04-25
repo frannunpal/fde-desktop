@@ -3,15 +3,39 @@
     "formatting": "Formato de texto",
     "bold": "Negrita",
     "italic": "Cursiva",
+    "underline": "Subrayado",
     "strikethrough": "Tachado",
+    "clearFormatting": "Quitar formato",
     "inlineCode": "Código en línea",
     "heading1": "Título 1",
     "heading2": "Título 2",
+    "heading3": "Título 3",
+    "heading4": "Título 4",
     "bulletList": "Lista con viñetas",
     "orderedList": "Lista ordenada",
     "blockquote": "Cita",
     "codeBlock": "Bloque de código",
-    "horizontalRule": "Línea horizontal"
+    "horizontalRule": "Línea horizontal",
+    "link": "Enlace",
+    "unlink": "Quitar enlace",
+    "alignLeft": "Alinear izquierda",
+    "alignCenter": "Centrar",
+    "alignRight": "Alinear derecha",
+    "alignJustify": "Justificar",
+    "highlight": "Resaltar",
+    "textColor": "Color de texto"
+  },
+  "linkEditor": {
+    "url": "Introduce URL",
+    "openExternal": "Abrir en nueva pestaña",
+    "openInternal": "Abrir en misma pestaña"
+  },
+  "colorPicker": {
+    "cancel": "Cancelar",
+    "clear": "Quitar color",
+    "picker": "Selector de color",
+    "palette": "Paleta",
+    "color": "Color de texto {{color}}"
   },
   "untitled": "sin-titulo.md"
 }

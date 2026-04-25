@@ -8,66 +8,7 @@
   background-color: var(--mantine-color-body);
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  background-color: var(--mantine-color-default);
-  flex-shrink: 0;
-}
-
-.toolbarBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid transparent;
-  border-radius: var(--mantine-radius-sm);
-  background: transparent;
-  color: var(--mantine-color-text);
-  cursor: pointer;
-  font-size: 16px; /* controls SVG icon size — must be here, not on children */
-  line-height: 1;
-  flex-shrink: 0;
-  transition:
-    background-color 80ms ease,
-    border-color 80ms ease;
-}
-
-.toolbarBtn svg {
-  width: 1em;
-  height: 1em;
-  flex-shrink: 0;
-}
-
-.toolbarBtn:hover:not(:disabled) {
-  background-color: var(--mantine-color-default-hover);
-  border-color: var(--mantine-color-default-border);
-}
-
-.toolbarBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.toolbarBtn.active {
-  background-color: var(--mantine-color-blue-light);
-  border-color: var(--mantine-color-blue-light-hover);
-  color: var(--mantine-color-blue-light-color);
-}
-
-.separator {
-  width: 1px;
-  height: 18px;
-  background-color: var(--mantine-color-default-border);
-  margin: 0 4px;
-  flex-shrink: 0;
-}
-
+/* Editor content styling - Mantine handles toolbar internally */
 .editorContent {
   flex: 1;
   overflow-y: auto;

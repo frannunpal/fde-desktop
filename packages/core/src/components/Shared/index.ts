@@ -39,3 +39,5 @@ export { UnsavedChangesModal } from './UnsavedChangesModal';
 export type { UnsavedChangesModalProps } from './UnsavedChangesModal';
 export { NotSupportedPage } from './NotSupportedPage';
 export type { NotSupportedPageProps } from './NotSupportedPage';
+export { SaveButton } from './SaveButton';
+export type { SaveButtonProps } from './SaveButton';

@@ -3,17 +3,28 @@ import { createWindowStateStoreWithDirty } from '../../../stores/factories/creat
 interface NotesWindowState {
   isDirty: boolean;
   contentLoaded: boolean;
+  snapshot: string | null; // Snapshot for save cycle
 }
 
 const DEFAULT_STATE: NotesWindowState = {
   isDirty: false,
   contentLoaded: false,
+  snapshot: null,
 };
 
 const store = createWindowStateStoreWithDirty<NotesWindowState>({
   defaultState: DEFAULT_STATE,
   getDirtyValue: s => s.isDirty,
 });
+
+// Snapshot management methods
+export const takeSnapshot = (windowId: string, content: string): void => {
+  store.getState().setState(windowId, { isDirty: false, snapshot: content });
+};
+
+export const getSnapshot = (windowId: string): string | null => {
+  return store.getState().getState(windowId).snapshot;
+};
 
 export const useNotesStore = store;
 
