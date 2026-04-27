@@ -1,8 +1,7 @@
 .terminalContainer {
+  composes: flexColumn from '../../Shared/common.module.css';
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
   background-color: #1e1e1e;
 }
 
@@ -31,10 +30,8 @@
 }
 
 .statusBar {
+  composes: flexStart gap8 from '../../Shared/common.module.css';
   height: 24px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   padding: 0 8px;
   background-color: #2d2d2d;
   border-top: 1px solid #3d3d3d;
@@ -43,8 +40,7 @@
 }
 
 .statusIndicator {
-  display: flex;
-  align-items: center;
+  composes: flex from '../../Shared/common.module.css';
 }
 
 .statusIndicator[data-status='idle'] {

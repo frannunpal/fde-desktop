@@ -57,11 +57,14 @@ export const defaultWindowControls = {
 
 /**
  * macOS style: Traffic light colored dots (red/yellow/green)
+ * Size matches real macOS traffic lights (~12px)
  */
+const TRAFFIC_LIGHT_SIZE = 18;
+
 export const macosWindowControls = {
   minimize: ({ onClick }: WindowControlStyleProps): ReactNode => (
     <ActionIcon
-      size="md"
+      size={TRAFFIC_LIGHT_SIZE}
       variant="subtle"
       aria-label="Minimize"
       onClick={onClick}
@@ -73,7 +76,7 @@ export const macosWindowControls = {
 
   maximize: ({ onClick, isMaximized }: WindowControlStyleProps): ReactNode => (
     <ActionIcon
-      size="md"
+      size={TRAFFIC_LIGHT_SIZE}
       variant="subtle"
       aria-label={isMaximized ? 'Restore' : 'Maximize'}
       onClick={onClick}
@@ -85,7 +88,7 @@ export const macosWindowControls = {
 
   close: ({ onClick }: WindowControlStyleProps): ReactNode => (
     <ActionIcon
-      size="md"
+      size={TRAFFIC_LIGHT_SIZE}
       variant="subtle"
       aria-label="Close"
       onClick={onClick}

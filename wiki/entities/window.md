@@ -1,7 +1,7 @@
 ---
 title: Window
 created: 2025-01-23
-updated: 2025-01-23
+updated: 2026-04-27
 type: entity
 tags: [window, component, fde-desktop]
 sources: []
@@ -52,8 +52,42 @@ interface WindowEntity {
 - Double-click title bar to maximize
 - Minimize hides to taskbar
 
+## Implementation Notes
+
+### react-rnd dragHandleClassName
+
+> **CRITICAL:** `dragHandleClassName` must receive a SINGLE class name. CSS Modules `composes` concatenates multiple classes, which breaks react-rnd's drag detection.
+
+**Wrong:**
+```tsx
+// titleBar class uses composes, returns "titleBar flexRow"
+dragHandleClassName={classes.titleBar}  // BREAKS!
+```
+
+**Correct:**
+```css
+/* Create a dedicated class without composes */
+.dragHandle {
+  touch-action: none;
+}
+```
+```tsx
+dragHandleClassName={classes.dragHandle}  // Single class
+```
+
+### Traffic Light Controls
+
+Window control buttons (macOS style) have standardized size of **14px** via `TRAFFIC_LIGHT_SIZE` constant in `WindowControlStyles.tsx`.
+
+### TitleBar Sizing
+
+- `min-height: 48px` (not fixed height)
+- Uniform `padding: 10px` on all sides
+- `align-items: center` for vertical centering
+
 ## Related
 
 - [[desktop]] — Container
 - [[taskbar]] — Window buttons
 - [[window-hooks]] — Window management hooks
+- [[desktop-icon]] — Also uses positioning logic

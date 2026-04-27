@@ -2,6 +2,15 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppMenuElement } from '../../../interfaces/IAppMenuElement';
 import { appendDirtyIndicator } from '../../../hooks/useMenuBarUtils';
+import {
+  createNewMenuItem,
+  createOpenMenuItem,
+  createSaveMenuItem,
+  createSaveAsMenuItem,
+  createExitMenuItem,
+  createDivider,
+  createFileMenu,
+} from '../../../hooks/menuBarItemFactory';
 import { useIsDirty } from './notesStore';
 import type { NotesAppActions } from './NotesApp';
 
@@ -22,45 +31,15 @@ export const useNotesMenuBarElements = (options: UseNotesMenuBarOptions): AppMen
 
   return useMemo(() => {
     const items: AppMenuElement[] = [
-      {
-        type: 'menu' as const,
-        label: t('menu.file'),
-        items: [
-          {
-            type: 'item' as const,
-            label: t('actions.new'),
-            icon: 'FcEditImage',
-            onClick: () => actions?.new?.(),
-          },
-          {
-            type: 'item' as const,
-            label: t('actions.open'),
-            icon: 'FcOpenedFolder',
-            onClick: () => setPickerOpen?.(),
-          },
-          { type: 'divider' as const },
-          {
-            type: 'item' as const,
-            label: t('actions.save'),
-            icon: 'FcInspection',
-            onClick: () => actions?.save?.(),
-            disabled: !isDirty,
-          },
-          {
-            type: 'item' as const,
-            label: t('actions.saveAs'),
-            icon: 'FcDeployment',
-            onClick: () => actions?.saveAs?.(),
-          },
-          { type: 'divider' as const },
-          {
-            type: 'item' as const,
-            label: t('actions.exit'),
-            icon: 'FcLeft',
-            onClick: onExit,
-          },
-        ],
-      },
+      createFileMenu(t, [
+        createNewMenuItem(() => actions?.new?.(), t),
+        createOpenMenuItem(() => setPickerOpen?.(), t),
+        createDivider(),
+        createSaveMenuItem(() => actions?.save?.(), t, !isDirty),
+        createSaveAsMenuItem(() => actions?.saveAs?.(), t),
+        createDivider(),
+        createExitMenuItem(onExit, t),
+      ]),
     ];
 
     return appendDirtyIndicator(items, isDirty);

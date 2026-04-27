@@ -1,12 +1,10 @@
 .header {
-  display: flex;
-  align-items: center;
+  composes: flexStart gap8 from '../../Shared/common.module.css';
   width: 100%;
   padding: 6px 8px;
   border-radius: 4px;
   cursor: pointer;
   transition: background-color 0.15s ease;
-  gap: 6px;
 }
 
 .header:hover {
@@ -18,9 +16,7 @@
 }
 
 .iconContainer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  composes: flexCenter from '../../Shared/common.module.css';
   width: 16px;
   height: 16px;
 }
@@ -34,19 +30,14 @@
 }
 
 .icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  composes: flexCenter from '../../Shared/common.module.css';
 }
 
 .title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  composes: truncate from '../../Shared/common.module.css';
 }
 
 .content {
-  display: flex;
-  flex-direction: column;
+  composes: flexColumn from '../../Shared/common.module.css';
   padding-left: 24px;
 }

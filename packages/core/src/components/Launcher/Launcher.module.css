@@ -1,4 +1,5 @@
 .trigger {
+  composes: flexCenter from '../Shared/common.module.css';
   height: 36px;
   width: 36px;
   border-radius: var(--radius-md);
@@ -6,14 +7,11 @@
   background: var(--color-surface-hover);
   cursor: pointer;
   font-size: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: var(--transition-bg);
   flex-shrink: 0;
   overflow: visible;
   padding: 0;
   line-height: 0;
+  transition: var(--transition-bg);
 }
 
 .trigger:hover {
@@ -21,6 +19,7 @@
 }
 
 .panel {
+  composes: flexColumn from '../Shared/common.module.css';
   position: fixed;
   bottom: 56px;
   left: 8px;
@@ -28,11 +27,9 @@
   max-height: calc(100vh - 100px);
   border-radius: var(--radius-lg);
   padding: 12px;
+  gap: 8px;
   backdrop-filter: blur(64px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   z-index: 9998;
 }
 
@@ -48,20 +45,15 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  composes: flexColumn gap4 from '../Shared/common.module.css';
 }
 
 .appsSection {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  composes: flexColumn gap4 from '../Shared/common.module.css';
 }
 
 .appButton {
-  display: flex;
-  align-items: center;
+  composes: flexStart from '../Shared/common.module.css';
   gap: 12px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
@@ -82,5 +74,5 @@
 .appIcon {
   font-size: 20px;
   width: 28px;
-  text-align: center;
+  composes: textCenter from '../Shared/common.module.css';
 }

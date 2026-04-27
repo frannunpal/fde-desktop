@@ -2,6 +2,11 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppMenuElement } from '../../../interfaces/IAppMenuElement';
 import { appendDirtyIndicator } from '../../../hooks/useMenuBarUtils';
+import {
+  createExitMenuItem,
+  createDivider,
+  createFileMenu,
+} from '../../../hooks/menuBarItemFactory';
 import { useIsDirty } from './settingsAppStore';
 
 interface UseSettingsMenuBarOptions {
@@ -22,26 +27,17 @@ export const useSettingsMenuBarElements = (
 
   return useMemo(() => {
     const items: AppMenuElement[] = [
-      {
-        type: 'menu' as const,
-        label: t('menu.file'),
-        items: [
-          {
-            type: 'item' as const,
-            label: t('actions.discard'),
-            icon: 'FcCancel',
-            onClick: () => discard?.(),
-            disabled: !isDirty,
-          },
-          { type: 'divider' as const },
-          {
-            type: 'item' as const,
-            label: t('actions.exit'),
-            icon: 'FcLeft',
-            onClick: onExit,
-          },
-        ],
-      },
+      createFileMenu(t, [
+        {
+          type: 'item' as const,
+          label: t('actions.discard'),
+          icon: 'FcCancel',
+          onClick: () => discard?.(),
+          disabled: !isDirty,
+        },
+        createDivider(),
+        createExitMenuItem(onExit, t),
+      ]),
     ];
 
     return appendDirtyIndicator(items, isDirty);

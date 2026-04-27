@@ -1,3 +1,17 @@
+/**
+ * Desktop Store
+ *
+ * The main application store managing desktop icons, windows, file system,
+ * and application state. Uses raw persist() directly because it requires:
+ *
+ * 1. Complex partialize() - only persists specific keys
+ * 2. Custom merge() - handles window restoration, launcher folders, etc.
+ *
+ * DO NOT refactor to createPersistedStore - this store's complexity requires
+ * direct persist() usage. See createPersistedStore for simpler stores.
+ *
+ * For new window-scoped state, use createWindowStateStore factory.
+ */
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { WindowManagerAdapter } from '../infrastructure/adapters/WindowManagerAdapter';

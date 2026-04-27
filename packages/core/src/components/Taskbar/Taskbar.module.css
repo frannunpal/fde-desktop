@@ -1,11 +1,10 @@
 .root {
+  composes: flexStart from '../Shared/common.module.css';
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   height: 48px;
-  display: flex;
-  align-items: center;
   padding: 0 8px;
   gap: 4px;
   z-index: 9999;
@@ -13,12 +12,11 @@
 }
 
 .windowButton {
+  composes: flexStart from '../Shared/common.module.css';
   height: 36px;
   min-width: 120px;
   max-width: 200px;
   padding: 0 12px;
-  display: flex;
-  align-items: center;
   gap: 8px;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -43,12 +41,11 @@
 
 .systemTray {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  composes: flexStart gap4 from '../Shared/common.module.css';
 }
 
 .themeToggle {
+  composes: flexCenter from '../Shared/common.module.css';
   height: 28px;
   width: 28px;
   border-radius: var(--radius-sm);
@@ -56,9 +53,6 @@
   background: transparent;
   cursor: pointer;
   font-size: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: var(--transition-bg);
   color: inherit;
 }
@@ -68,6 +62,7 @@
 }
 
 .clock {
+  composes: flexStart from '../Shared/common.module.css';
   height: 36px;
   padding: 0 8px;
   white-space: nowrap;
@@ -75,8 +70,6 @@
   background: transparent;
   cursor: pointer;
   border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
   color: inherit;
   transition: var(--transition-bg);
 }
@@ -86,15 +79,13 @@
 }
 
 .notifButton {
+  composes: flexCenter from '../Shared/common.module.css';
   height: 28px;
   width: 28px;
   border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: var(--transition-bg);
   color: inherit;
   overflow: visible;
@@ -107,15 +98,13 @@
 }
 
 .langButton {
+  composes: flexCenter from '../Shared/common.module.css';
   height: 28px;
   width: 28px;
   border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: var(--transition-bg);
   color: inherit;
   overflow: visible;

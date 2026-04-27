@@ -1,7 +1,7 @@
 ---
 title: Testing
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-04-27
 type: concept
 tags: [testing, vitest, playwright, e2e, visual, unit-test]
 sources: [raw/../docs/testing/testing.md]
@@ -405,6 +405,21 @@ import 'fake-indexeddb/auto';
 ```
 
 This makes `IndexedDBFileSystem` and `IndexedDBBlobStore` work in jsdom without any additional mocking.
+
+### Canvas API in Tests
+
+> **CRITICAL:** jsdom does NOT implement the Canvas API. Any code using `document.createElement('canvas')` will fail unless mocked.
+
+The `jsdom-setup.tsx` includes a mock for `createNoiseDataUrl`:
+
+```typescript
+// In jsdom-setup.tsx
+vi.mock('@utils/createNoise', () => ({
+  createNoiseDataUrl: () => 'data:image/png;base64,mock',
+}));
+```
+
+This allows components that generate noise textures (wallpapers, backgrounds) to work in tests without actual Canvas rendering.
 
 ### Using createI18nMock
 

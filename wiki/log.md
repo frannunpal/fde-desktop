@@ -1,7 +1,18 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-04-25 | Total pages: 82
+> Last updated: 2026-04-27 | Total pages: 82
+
+## 2026-04-27
+
+### Updated
+- [[desktop-icon]] — Added implementation note: `position: absolute` is critical for `left`/`top` positioning
+- [[window]] — Added implementation notes: react-rnd `dragHandleClassName` must be single class (CSS Modules composes breaks it), traffic lights 14px, titleBar sizing
+- [[testing]] — Added Canvas API mock note for jsdom (createNoiseDataUrl)
+
+### Bug Fixes Documented
+- Desktop icons stacking at (0,0): caused by `position: relative` instead of `absolute` in CSS Modules
+- Windows not draggable: `dragHandleClassName` received multiple classes from `composes`, react-rnd expects single class
 
 ## 2026-04-25
 

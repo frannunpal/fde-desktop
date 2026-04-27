@@ -1,8 +1,17 @@
 import type { FileNode } from '../interfaces';
 
+/**
+ * Configuration for mapping MIME types to applications.
+ *
+ * Used by the file handler registry to determine which app should open
+ * a given file type and how to transform the file into content data.
+ */
 export interface AppFileHandler {
+  /** The application ID that handles this MIME type */
   appId: string;
+  /** MIME types this handler accepts (array for exact matches, function for predicates) */
   mimeTypes: string[] | ((mimeType: string) => boolean);
+  /** Transforms a file node into content data for the app */
   transformContentData: (node: FileNode) => Record<string, unknown>;
 }
 
@@ -73,6 +82,31 @@ function findHandler(mimeType: string | undefined): AppFileHandler | null {
   return null;
 }
 
+/**
+ * Finds the app ID for a given MIME type or file node.
+ *
+ * This function provides two overloads:
+ * 1. String overload: Returns the app ID for a MIME type string
+ * 2. Node overload: Returns the app ID with content data for a file node
+ *
+ * @param mimeType - MIME type string to look up
+ * @returns The app ID (e.g., "pdf", "image-viewer", "files" for unknown)
+ *
+ * @param node - File node with mimeType property
+ * @returns Object with appId and contentData, or null if no handler found
+ *
+ * @example
+ * ```ts
+ * // String overload
+ * getAppIdForMime('application/pdf')  // "pdf"
+ * getAppIdForMime('image/png')        // "image-viewer"
+ * getAppIdForMime('text/plain')       // "notepad"
+ *
+ * // Node overload
+ * getAppIdForMime({ mimeType: 'application/pdf', url: '/doc.pdf', name: 'doc.pdf' })
+ * // { appId: 'pdf', contentData: { src: '/doc.pdf' } }
+ * ```
+ */
 export function getAppIdForMime(mimeType: string | undefined): string;
 export function getAppIdForMime(
   node: FileNode,

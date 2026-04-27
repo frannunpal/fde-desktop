@@ -1,3 +1,21 @@
+/**
+ * App Temp Memory Store
+ *
+ * REFERENCE IMPLEMENTATION for simple Zustand persist pattern.
+ * Uses the standard persist + createJSONStorage pattern directly.
+ *
+ * Keep this store as a reference example for the full pattern.
+ * For new stores, consider using createPersistedStore factory from
+ * './factories/createPersistedStore' for simpler boilerplate.
+ *
+ * Use raw persist() when you need:
+ * - Simple localStorage without complex logic
+ * - Reference pattern documentation
+ *
+ * Use createPersistedStore factory when:
+ * - You want less boilerplate
+ * - You need paused-aware storage
+ */
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 

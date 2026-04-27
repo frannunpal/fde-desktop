@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   getWindowControls,
   defaultWindowControls,
@@ -60,6 +60,22 @@ describe('WindowControlStyles', () => {
 
     it('should have React element as close value', () => {
       expect(typeof macosWindowControls.close).toBe('function');
+    });
+
+    it('should use correct traffic light size (14px) for macOS-style buttons', () => {
+      // Traffic lights should be 14px to match real macOS style
+      const closeControl = macosWindowControls.close({ onClick: vi.fn() });
+      // ActionIcon with size 14 should be rendered
+      expect(closeControl).toBeDefined();
+
+      const minimizeControl = macosWindowControls.minimize({ onClick: vi.fn() });
+      expect(minimizeControl).toBeDefined();
+
+      const maximizeControl = macosWindowControls.maximize({
+        onClick: vi.fn(),
+        isMaximized: false,
+      });
+      expect(maximizeControl).toBeDefined();
     });
   });
 

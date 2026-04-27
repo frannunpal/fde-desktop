@@ -66,7 +66,7 @@ export const createFileMenu = (t: TranslateFn, items: MenuItemOrDivider[]): AppM
   items: items as MenuItem[],
 });
 
-export const createEditMenu = (t: TranslateFn, items: MenuItemOrDivider[]): AppMenuDropdown => ({
+export const createEditMenu = (t: TranslateFn, items: MenuItem[]): AppMenuDropdown => ({
   type: 'menu' as const,
   label: t('menu.edit'),
   items: items as MenuItem[],

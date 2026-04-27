@@ -1,8 +1,5 @@
 .root {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
+  composes: flexStart gap4 from '../Shared/common.module.css';
   padding: 0 6px;
   height: 50px;
   flex-shrink: 0;
@@ -18,8 +15,7 @@
 
 .menuTrigger {
   all: unset;
-  display: flex;
-  align-items: center;
+  composes: flexStart from '../Shared/common.module.css';
   gap: 6px;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
@@ -35,9 +31,7 @@
 }
 
 .element {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  composes: flexStart gap6 from '../Shared/common.module.css';
   padding: 0 4px;
 }
 

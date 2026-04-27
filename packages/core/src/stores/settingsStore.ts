@@ -1,3 +1,27 @@
+/**
+ * Settings Store
+ *
+ * Uses paused-aware storage to control when persistence happens.
+ * This prevents rapid updates from flooding localStorage when
+ * changing multiple settings in quick succession.
+ *
+ * ALTERNATIVE: Consider migrating to createPersistedStore factory:
+ * ```ts
+ * import { createPersistedStore } from './factories/createPersistedStore';
+ *
+ * const useSettingsStore = createPersistedStore<ISettingsState>({
+ *   name: 'fde-desktop:settings',
+ *   pausedAware: true,
+ *   createState: (set) => ({ ... }),
+ * });
+ *
+ * // Then use: pausePersist('fde-desktop:settings')
+ * ```
+ *
+ * This store is kept as-is because it has additional utilities:
+ * - getPersistedThemeMode() for reading theme without full store
+ * - pauseSettingsPersist/resumeSettingsPersist helpers
+ */
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { DefaultThemeProvider } from '../infrastructure/adapters/DefaultThemeProvider';

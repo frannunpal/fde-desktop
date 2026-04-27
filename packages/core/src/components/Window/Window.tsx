@@ -261,7 +261,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
         visibility: isMinimized ? 'hidden' : 'visible',
         pointerEvents: isMinimized ? 'none' : 'auto',
       }}
-      dragHandleClassName={classes.titleBar}
+      dragHandleClassName={classes.dragHandle}
       disableDragging={isMaximized || isMinimized}
       enableResizing={!isMaximized && !isMinimized}
       onMouseDown={() => focusWindow(win.id)}
@@ -283,7 +283,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
         transition={maximizeTransition}
         onContextMenu={handleContextMenu}
       >
-        <div className={classes.titleBar}>
+        <div className={`${classes.titleBar} ${classes.dragHandle}`}>
           <AppIcon
             fcIcon={win.fcIcon}
             iconUrl={win.iconUrl}

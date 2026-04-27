@@ -24,20 +24,14 @@
 }
 
 .preview {
-  width: 100%;
+  composes: fullWidth overflowHidden from '../../../Shared/common.module.css';
   aspect-ratio: 16 / 10;
   border-radius: var(--mantine-radius-sm);
-  overflow: hidden;
 }
 
 .desktopPreview {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  position: relative;
+  composes: flexColumnCenter relative from '../../../Shared/common.module.css';
+  composes: fullSize from '../../../Shared/common.module.css';
   padding: 4px;
 }
 
@@ -45,20 +39,19 @@
   width: 60%;
   height: 50%;
   border-radius: var(--mantine-radius-xs);
-  overflow: hidden;
+  composes: overflowHidden from '../../../Shared/common.module.css';
   margin-bottom: 4px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .titleBar {
   height: 8px;
-  display: flex;
-  align-items: center;
+  composes: flexStart from '../../../Shared/common.module.css';
   padding: 0 4px;
 }
 
 .titleBarButtons {
-  display: flex;
+  composes: flex from '../../../Shared/common.module.css';
   gap: 3px;
   flex-flow: row-reverse;
   flex: auto;
@@ -67,23 +60,21 @@
 .buttonDot {
   width: 4px;
   height: 4px;
-  border-radius: 50%;
+  composes: radiusFull from '../../../Shared/common.module.css';
 }
 
 .taskbarPreview {
-  position: absolute;
+  composes: absolute flexStart from '../../../Shared/common.module.css';
   bottom: 4px;
   left: 4px;
   right: 4px;
   height: 12px;
   border-radius: var(--mantine-radius-xs);
-  display: flex;
-  align-items: center;
   justify-content: left;
 }
 
 .accentDot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  composes: radiusFull from '../../../Shared/common.module.css';
 }
