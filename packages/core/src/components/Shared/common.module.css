@@ -1,0 +1,156 @@
+/**
+ * Common CSS utilities for composes pattern.
+ * Import and use with: composes: className from './Shared/common.module.css';
+ * 
+ * @example
+ * .myContainer {
+ *   composes: flexCenter from './Shared/common.module.css';
+ *   padding: 16px;
+ * }
+ */
+
+/* Flexbox layouts */
+.flex {
+  display: flex;
+}
+
+.flexCenter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flexColumn {
+  display: flex;
+  flex-direction: column;
+}
+
+.flexColumnCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.flexBetween {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.flexStart {
+  display: flex;
+  align-items: center;
+}
+
+.flexEnd {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.flexWrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* Border radius */
+.radiusSm {
+  border-radius: 4px;
+}
+
+.radiusMd {
+  border-radius: 8px;
+}
+
+.radiusLg {
+  border-radius: 12px;
+}
+
+.radiusFull {
+  border-radius: 50%;
+}
+
+/* Spacing utils */
+.gap2 {
+  gap: 2px;
+}
+
+.gap4 {
+  gap: 4px;
+}
+
+.gap8 {
+  gap: 8px;
+}
+
+.gap12 {
+  gap: 12px;
+}
+
+.gap16 {
+  gap: 16px;
+}
+
+/* Positioning */
+.relative {
+  position: relative;
+}
+
+.absolute {
+  position: absolute;
+}
+
+.fixed {
+  position: fixed;
+}
+
+/* Overflow */
+.overflowHidden {
+  overflow: hidden;
+}
+
+.overflowAuto {
+  overflow: auto;
+}
+
+/* Text */
+.textCenter {
+  text-align: center;
+}
+
+.textLeft {
+  text-align: left;
+}
+
+.textRight {
+  text-align: right;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Full size */
+.fullWidth {
+  width: 100%;
+}
+
+.fullHeight {
+  height: 100%;
+}
+
+.fullSize {
+  width: 100%;
+  height: 100%;
+}
+
+/* Interactive */
+.pointer {
+  cursor: pointer;
+}
+
+.noSelect {
+  user-select: none;
+}

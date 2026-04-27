@@ -2,6 +2,7 @@ import { useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useScrollback, useShell, useTerminalStore } from './terminalStore';
 import type { AppMenuElement, MenuItem } from '../../../interfaces/IAppMenuElement';
+import { createEditMenu } from '../../../hooks/menuBarItemFactory';
 
 const SHELL_OPTIONS = [
   { value: '/bin/sh', label: 'sh' },
@@ -106,11 +107,7 @@ export function useTerminalMenuBarElements(options: UseTerminalMenuBarOptions): 
     });
 
     return [
-      {
-        type: 'menu' as const,
-        label: t('menu.edit'),
-        items: menuItems,
-      },
+      createEditMenu(t, menuItems),
       {
         type: 'number-input' as const,
         label: tApps('terminal.scrollback'),

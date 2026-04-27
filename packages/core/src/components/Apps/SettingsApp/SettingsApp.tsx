@@ -13,6 +13,7 @@ import { useCloseInterceptor } from '../../../hooks/useCloseInterceptor';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import { SETTINGS_SECTIONS, type SettingsSection } from './sections/sectionRegistry';
 import WallpaperSettings from './sections/WallpaperSettings';
+import SkinsSettings from './sections/SkinsSettings';
 import AppearanceSettings from './sections/AppearanceSettings';
 import LauncherSettings from './sections/LauncherSettings';
 import FontSettings from './sections/FontSettings';
@@ -26,6 +27,7 @@ type SectionId = SettingsSection['id'];
 
 const SECTION_COMPONENTS: Record<SectionId, FC> = {
   wallpaper: WallpaperSettings,
+  skins: SkinsSettings,
   appearance: AppearanceSettings,
   launcher: LauncherSettings,
   font: FontSettings,
@@ -41,8 +43,10 @@ interface SettingsSnapshot {
   font: string;
   fontSize: number;
   launcherIcon: string;
-  customThemeColors: { taskbar: string; window: string; accent: string } | null;
+  customThemeColors: { desktop: string; taskbar: string; window: string; accent: string } | null;
   animationDuration: number;
+  activeSkinId: string | null;
+  windowControlStyle: 'default' | 'macos' | null;
 }
 
 function buildSnapshot(
@@ -52,8 +56,10 @@ function buildSnapshot(
   font: string,
   fontSize: number,
   launcherIcon: string,
-  customThemeColors: { taskbar: string; window: string; accent: string } | null,
+  customThemeColors: { desktop: string; taskbar: string; window: string; accent: string } | null,
   animationDuration: number,
+  activeSkinId: string | null,
+  windowControlStyle: 'default' | 'macos' | null,
 ): SettingsSnapshot {
   return {
     wallpaper,
@@ -64,6 +70,8 @@ function buildSnapshot(
     launcherIcon,
     customThemeColors,
     animationDuration,
+    activeSkinId,
+    windowControlStyle,
   };
 }
 
@@ -83,6 +91,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const launcherIcon = useSettingsStore(state => state.launcherIcon);
   const customThemeColors = useSettingsStore(state => state.customThemeColors);
   const animationDuration = useSettingsStore(state => state.animationDuration);
+  const activeSkinId = useSettingsStore(state => state.activeSkinId);
+  const windowControlStyle = useSettingsStore(state => state.windowControlStyle);
   const setWallpaper = useSettingsStore(state => state.setWallpaper);
   const setWallpaperModule = useSettingsStore(state => state.setWallpaperModule);
   const setFont = useSettingsStore(state => state.setFont);
@@ -92,6 +102,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const setCustomThemeColors = useSettingsStore(state => state.setCustomThemeColors);
   const setThemeAutomatic = useSettingsStore(state => state.setThemeAutomatic);
   const setAnimationDuration = useSettingsStore(state => state.setAnimationDuration);
+  const setActiveSkin = useSettingsStore(state => state.setActiveSkin);
+  const setWindowControlStyle = useSettingsStore(state => state.setWindowControlStyle);
 
   const snapshotRef = useRef<SettingsSnapshot | null>(null);
 
@@ -110,6 +122,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       launcherIcon,
       customThemeColors,
       animationDuration,
+      activeSkinId,
+      windowControlStyle,
     );
   }, [
     wallpaper,
@@ -120,6 +134,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     launcherIcon,
     customThemeColors,
     animationDuration,
+    activeSkinId,
+    windowControlStyle,
   ]);
 
   useEffect(() => {
@@ -134,6 +150,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       launcherIcon,
       customThemeColors,
       animationDuration,
+      activeSkinId,
+      windowControlStyle,
     );
 
     const dirty = JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
@@ -147,6 +165,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     launcherIcon,
     customThemeColors,
     animationDuration,
+    activeSkinId,
+    windowControlStyle,
   ]);
 
   const revertToSnapshot = useCallback(() => {
@@ -158,6 +178,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     setFontSize(snapshot.fontSize);
     setLauncherIcon(snapshot.launcherIcon);
     setAnimationDuration(snapshot.animationDuration);
+    setActiveSkin(snapshot.activeSkinId);
+    setWindowControlStyle(snapshot.windowControlStyle);
     if (snapshot.customThemeColors) {
       setCustomThemeColors(snapshot.customThemeColors);
     } else {
@@ -177,6 +199,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     setThemeMode,
     setCustomThemeColors,
     setThemeAutomatic,
+    setActiveSkin,
+    setWindowControlStyle,
   ]);
 
   useEffect(() => {
@@ -208,6 +232,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
       s.launcherIcon,
       s.customThemeColors,
       s.animationDuration,
+      s.activeSkinId,
+      s.windowControlStyle,
     );
     return JSON.stringify(current) !== JSON.stringify(snapshotRef.current);
   }, []);
@@ -226,6 +252,8 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
         launcherIcon,
         customThemeColors,
         animationDuration,
+        activeSkinId,
+        windowControlStyle,
       );
       setIsDirty(false);
       resumeSettingsPersist();

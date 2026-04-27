@@ -92,16 +92,36 @@ test.describe('Docker: File Icons', () => {
     const createFolderOption = page.getByRole('menuitem', { name: /create folder/i }).first();
     await createFolderOption.click();
 
-    const input = page.getByRole('textbox', { name: /item name/i });
-    await expect(input).toBeVisible({ timeout: 10000 });
+    // Wait for the createItem window to appear and be focused before interacting
+    const createItemWindow = page.locator('[data-testid="window-createItem"]');
+    await createItemWindow.waitFor({ state: 'visible', timeout: 10000 });
+    // Click the title bar to ensure the window is focused (dismisses focusOverlay if present)
+    await createItemWindow.locator('[class*="titleBar"]').click();
+
+    const input = createItemWindow.getByRole('textbox', { name: /item name/i });
+    await expect(input).toBeVisible({ timeout: 5000 });
     await input.fill(folderName);
 
-    // Click OK
-    const okButton = page.getByRole('button', { name: /^ok$/i });
+    // Click OK and wait for the window to close
+    const okButton = createItemWindow.getByRole('button', { name: /^ok$/i });
     await okButton.click();
+    await createItemWindow.waitFor({ state: 'detached', timeout: 5000 });
 
-    // Verify folder appears on desktop (more reliable than API check for async creation)
-    const found = await waitForDesktopIconByName(page, folderName, 15000);
+    // Poll the API until the folder appears (up to 5 seconds)
+    let found = false;
+    for (let i = 0; i < 10; i++) {
+      const response = await page.request.get(
+        'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
+      );
+      if (response.ok()) {
+        const files = await response.json();
+        if (files.some((f: { name: string }) => f.name === folderName)) {
+          found = true;
+          break;
+        }
+      }
+      await page.waitForTimeout(500);
+    }
     expect(found).toBe(true);
   });
 

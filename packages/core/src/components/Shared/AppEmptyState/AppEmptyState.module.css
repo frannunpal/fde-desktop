@@ -1,17 +1,13 @@
 .root {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  composes: flexCenter relative from '../common.module.css';
+  composes: fullSize from '../common.module.css';
 }
 
 .container {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
+  composes: flex from '../common.module.css';
   flex-wrap: wrap;
   gap: 10px;
   width: 300px;
@@ -27,11 +23,9 @@
 }
 
 .label {
+  composes: flexCenter from '../common.module.css';
   position: absolute;
   inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   margin: 0;
   font-size: 0.9rem;
   font-weight: 600;

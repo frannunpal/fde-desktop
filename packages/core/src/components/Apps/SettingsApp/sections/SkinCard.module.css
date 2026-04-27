@@ -1,0 +1,80 @@
+.skinCard {
+  cursor: pointer;
+  padding: var(--mantine-spacing-sm);
+  border: 2px solid transparent;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+  background-color: var(--mantine-color-body);
+
+  &:hover {
+    border-color: var(--mantine-color-gray-6);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-color-blue-5);
+    outline-offset: 2px;
+  }
+
+  &.active {
+    border-color: var(--mantine-color-blue-5);
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.preview {
+  composes: fullWidth overflowHidden from '../../../Shared/common.module.css';
+  aspect-ratio: 16 / 10;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.desktopPreview {
+  composes: flexColumnCenter relative from '../../../Shared/common.module.css';
+  composes: fullSize from '../../../Shared/common.module.css';
+  padding: 4px;
+}
+
+.windowPreview {
+  width: 60%;
+  height: 50%;
+  border-radius: var(--mantine-radius-xs);
+  composes: overflowHidden from '../../../Shared/common.module.css';
+  margin-bottom: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.titleBar {
+  height: 8px;
+  composes: flexStart from '../../../Shared/common.module.css';
+  padding: 0 4px;
+}
+
+.titleBarButtons {
+  composes: flex from '../../../Shared/common.module.css';
+  gap: 3px;
+  flex-flow: row-reverse;
+  flex: auto;
+}
+
+.buttonDot {
+  width: 4px;
+  height: 4px;
+  composes: radiusFull from '../../../Shared/common.module.css';
+}
+
+.taskbarPreview {
+  composes: absolute flexStart from '../../../Shared/common.module.css';
+  bottom: 4px;
+  left: 4px;
+  right: 4px;
+  height: 12px;
+  border-radius: var(--mantine-radius-xs);
+  justify-content: left;
+}
+
+.accentDot {
+  width: 6px;
+  height: 6px;
+  composes: radiusFull from '../../../Shared/common.module.css';
+}

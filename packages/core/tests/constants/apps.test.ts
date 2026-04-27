@@ -80,8 +80,8 @@ describe('CORE_APPS', () => {
     expect(ids).toContain('menuedit');
   });
 
-  it('should have exactly 9 core apps', () => {
-    expect(CORE_APPS).toHaveLength(9);
+  it('should have exactly 10 core apps', () => {
+    expect(CORE_APPS).toHaveLength(10);
   });
 
   it('CORE_APP_IDS should match CORE_APPS ids', () => {
@@ -95,7 +95,7 @@ describe('APPS equals CORE_APPS', () => {
     expect(APPS.map(a => a.id).sort()).toEqual(CORE_APPS.map(a => a.id).sort());
   });
 
-  it('APPS should have exactly 9 apps by default', () => {
-    expect(APPS).toHaveLength(9);
+  it('APPS should have exactly 10 apps by default', () => {
+    expect(APPS).toHaveLength(10);
   });
 });

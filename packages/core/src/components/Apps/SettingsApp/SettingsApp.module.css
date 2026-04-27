@@ -1,5 +1,5 @@
 .root {
-  display: flex;
+  composes: flex from '../../Shared/common.module.css';
   height: 100%;
   overflow: hidden;
   position: relative;
@@ -14,8 +14,7 @@
 }
 
 .navItem {
-  display: flex;
-  align-items: center;
+  composes: flexStart from '../../Shared/common.module.css';
   padding: 5px 8px;
   border-radius: 4px;
   cursor: pointer;
@@ -50,8 +49,7 @@
 }
 
 .overviewLayout {
-  display: flex;
-  flex-direction: column;
+  composes: flexColumn from '../../Shared/common.module.css';
   height: 100%;
 }
 
@@ -77,14 +75,11 @@
 }
 
 .sectionCardInner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  composes: flexStart gap10 from '../../Shared/common.module.css';
 }
 
 .toolbar {
-  display: flex;
-  align-items: center;
+  composes: flex from '../../Shared/common.module.css';
   justify-content: flex-end;
   padding: 6px 12px;
   border-bottom: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));

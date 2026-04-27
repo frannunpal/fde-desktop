@@ -2,6 +2,12 @@ import { useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDisplayZoom, useFitToWindow, useImageViewerStore } from './imageViewerStore';
 import type { AppMenuElement } from '../../../interfaces/IAppMenuElement';
+import {
+  createOpenMenuItem,
+  createExitMenuItem,
+  createDivider,
+  createFileMenu,
+} from '../../../hooks/menuBarItemFactory';
 
 const ZOOM_MARKS = [
   { value: 25, label: '25%' },
@@ -44,25 +50,11 @@ export const useImageViewerMenuBarElements = (
     const zoomLabel = `${tApps('imageViewer.zoom')}: ${displayZoom}%`;
 
     return [
-      {
-        type: 'menu' as const,
-        label: t('menu.file'),
-        items: [
-          {
-            type: 'item' as const,
-            label: t('actions.open'),
-            icon: 'FcOpenedFolder',
-            onClick: onOpenPicker ?? (() => {}),
-          },
-          { type: 'divider' as const },
-          {
-            type: 'item' as const,
-            label: t('actions.exit'),
-            icon: 'FcLeft',
-            onClick: onExit,
-          },
-        ],
-      },
+      createFileMenu(t, [
+        createOpenMenuItem(onOpenPicker ?? (() => {}), t),
+        createDivider(),
+        createExitMenuItem(onExit, t),
+      ]),
       {
         type: 'switch' as const,
         label: tApps('imageViewer.fitToWindow'),

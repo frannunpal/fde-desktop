@@ -1,12 +1,38 @@
+/**
+ * Settings Store
+ *
+ * Uses paused-aware storage to control when persistence happens.
+ * This prevents rapid updates from flooding localStorage when
+ * changing multiple settings in quick succession.
+ *
+ * ALTERNATIVE: Consider migrating to createPersistedStore factory:
+ * ```ts
+ * import { createPersistedStore } from './factories/createPersistedStore';
+ *
+ * const useSettingsStore = createPersistedStore<ISettingsState>({
+ *   name: 'fde-desktop:settings',
+ *   pausedAware: true,
+ *   createState: (set) => ({ ... }),
+ * });
+ *
+ * // Then use: pausePersist('fde-desktop:settings')
+ * ```
+ *
+ * This store is kept as-is because it has additional utilities:
+ * - getPersistedThemeMode() for reading theme without full store
+ * - pauseSettingsPersist/resumeSettingsPersist helpers
+ */
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { DefaultThemeProvider } from '../infrastructure/adapters/DefaultThemeProvider';
 import { DEFAULT_GRADIENT_CSS } from '../constants/wallpaper';
+import { getSkinById } from '../skins';
 import type {
   ISettingsState,
   CustomThemeColors,
   ThemeMode,
   SupportedLanguage,
+  WindowControlStyle,
 } from '../interfaces';
 
 const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['en', 'es'];
@@ -93,6 +119,8 @@ export const useSettingsStore = create<ISettingsState>()(
       theme: themeProvider.getTheme(),
       themeSetManually: persistedMode !== null,
       customThemeColors: null as CustomThemeColors | null,
+      activeSkinId: null as string | null,
+      windowControlStyle: null as WindowControlStyle | null,
       language: persistedLanguage,
       sound: {
         enabled: true,
@@ -131,6 +159,17 @@ export const useSettingsStore = create<ISettingsState>()(
       setCustomThemeColors: colors => {
         set({ customThemeColors: colors });
       },
+      setActiveSkin: id => {
+        const skin = getSkinById(id);
+        // Sync theme mode with skin's mode
+        if (skin?.mode) {
+          themeProvider.setMode(skin.mode);
+          set({ activeSkinId: id, theme: themeProvider.getTheme(), themeSetManually: true });
+        } else {
+          set({ activeSkinId: id });
+        }
+      },
+      setWindowControlStyle: style => set({ windowControlStyle: style }),
       setLanguage: lang => set({ language: lang }),
       setSoundEnabled: enabled => set(state => ({ sound: { ...state.sound, enabled } })),
       setNotificationSound: notificationSound =>

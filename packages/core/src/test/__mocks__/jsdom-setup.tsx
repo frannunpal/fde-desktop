@@ -46,6 +46,12 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// Mock createNoise for jsdom environment where Canvas API is not available
+vi.mock('../../utils/createNoise', () => ({
+  createNoiseDataUrl: () =>
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+}));
+
 vi.mock('react-i18next', () => ({
   useTranslation: (defaultNs?: string) => ({
     t: (key: string, options?: Record<string, unknown>) => {

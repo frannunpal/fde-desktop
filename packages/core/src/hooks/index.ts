@@ -64,3 +64,5 @@ export type { BrailleSpinnerName } from './useUnicodeAnimation';
 export { useSound, BUILT_IN_SOUNDS } from './useSound';
 export type { UseSoundReturn, BuiltInSoundId } from './useSound';
 export { useSoundPreload } from './useSoundPreload';
+export { useStoreSelector, createStoreSelectorHook } from './useStoreSelector';
+export type { StoreApi, UseBoundStore } from './useStoreSelector';

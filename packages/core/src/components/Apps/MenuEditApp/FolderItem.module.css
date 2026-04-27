@@ -1,15 +1,11 @@
 .appList {
-  display: flex;
+  composes: flex gap8 from '../../Shared/common.module.css';
   flex-wrap: wrap;
-  gap: 8px;
   margin-top: 8px;
 }
 
 .appItem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  composes: flexColumnCenter gap4 from '../../Shared/common.module.css';
   padding: 8px;
   border-radius: 4px;
   cursor: grab;

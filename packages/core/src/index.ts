@@ -1,6 +1,7 @@
 import '@mantine/core/styles.css';
 import '@mantine/charts/styles.css';
 import '@mantine/dates/styles.css';
+import '@mantine/tiptap/styles.css';
 import '@gfazioli/mantine-depth-select/styles.css';
 import './styles/variables.css';
 
@@ -58,6 +59,10 @@ export {
   type FdeTheme,
   type PartialFdeTheme,
   type IThemeProvider,
+  type FdeSkin,
+  type WindowControlProps,
+  type MaximizeControlProps,
+  type WindowControlsOverride,
   type WindowProps,
   type DesktopIconProps,
   type DesktopContextMenuProps,
@@ -66,6 +71,17 @@ export {
   type TaskbarContextMenuProps,
   type FileIconProps,
 } from './interfaces';
+
+// Skins
+export {
+  SKINS_REGISTRY,
+  getAllSkins,
+  getSkinById,
+  defaultSkin,
+  draculaSkin,
+  nordSkin,
+} from './skins';
+export { useSkin } from './components/Theme/useSkin';
 
 // Utils
 export * from './utils';

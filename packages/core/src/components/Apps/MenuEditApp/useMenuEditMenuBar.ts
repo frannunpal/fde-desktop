@@ -2,6 +2,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppMenuElement } from '../../../interfaces/IAppMenuElement';
 import { appendDirtyIndicator } from '../../../hooks/useMenuBarUtils';
+import {
+  createSaveMenuItem,
+  createExitMenuItem,
+  createDivider,
+  createFileMenu,
+} from '../../../hooks/menuBarItemFactory';
 import { useIsDirty } from './menuEditStore';
 
 interface UseMenuEditMenuBarOptions {
@@ -25,40 +31,25 @@ export const useMenuEditMenuBarElements = (
 
   return useMemo(() => {
     const items: AppMenuElement[] = [
-      {
-        type: 'menu' as const,
-        label: tCommon('menu.file'),
-        items: [
-          {
-            type: 'item' as const,
-            label: t('newFolder'),
-            icon: 'FcPlus',
-            onClick: () => createFolder?.(),
-          },
-          { type: 'divider' as const },
-          {
-            type: 'item' as const,
-            label: tCommon('actions.save'),
-            icon: 'FcInspection',
-            onClick: () => save?.(),
-            disabled: !isDirty,
-          },
-          {
-            type: 'item' as const,
-            label: tCommon('actions.discard'),
-            icon: 'FcCancel',
-            onClick: () => discard?.(),
-            disabled: !isDirty,
-          },
-          { type: 'divider' as const },
-          {
-            type: 'item' as const,
-            label: tCommon('actions.exit'),
-            icon: 'FcLeft',
-            onClick: onExit,
-          },
-        ],
-      },
+      createFileMenu(tCommon, [
+        {
+          type: 'item' as const,
+          label: t('newFolder'),
+          icon: 'FcPlus',
+          onClick: () => createFolder?.(),
+        },
+        createDivider(),
+        createSaveMenuItem(() => save?.(), tCommon, !isDirty),
+        {
+          type: 'item' as const,
+          label: tCommon('actions.discard'),
+          icon: 'FcCancel',
+          onClick: () => discard?.(),
+          disabled: !isDirty,
+        },
+        createDivider(),
+        createExitMenuItem(onExit, tCommon),
+      ]),
     ];
 
     return appendDirtyIndicator(items, isDirty);

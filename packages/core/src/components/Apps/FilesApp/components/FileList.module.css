@@ -1,5 +1,5 @@
 .grid {
-  display: flex;
+  composes: flex from '../../../Shared/common.module.css';
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 4px;
@@ -7,10 +7,7 @@
 }
 
 .item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  composes: flexColumnCenter gap4 from '../../../Shared/common.module.css';
   padding: 8px 6px;
   border-radius: 6px;
   width: 80px;
@@ -24,15 +21,13 @@
 }
 
 .icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  composes: flexCenter from '../../../Shared/common.module.css';
   width: 40px;
   height: 40px;
 }
 
 .name {
-  text-align: center;
+  composes: textCenter from '../../../Shared/common.module.css';
   width: 100%;
   max-width: 72px;
   word-break: break-word;
@@ -44,9 +39,7 @@
 }
 
 .empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  composes: flexCenter from '../../../Shared/common.module.css';
   height: 100%;
   padding: 24px;
 }

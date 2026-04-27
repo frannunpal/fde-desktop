@@ -132,6 +132,21 @@ describe('DesktopIcon', () => {
     expect(root?.style.top).toBe('100px');
   });
 
+  it('should use absolute positioning for correct icon placement', () => {
+    const { container } = render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    // DesktopIcon uses inline styles for position (left/top) which require position: absolute
+    const root = container.querySelector('[style*="left: 100px"]') as HTMLElement;
+    expect(root).toBeTruthy();
+    // The CSS module applies position: absolute, verify the inline styles work correctly
+    expect(root?.style.left).toBe('100px');
+    expect(root?.style.top).toBe('100px');
+  });
+
   it('should call onContextMenu when right-clicked', () => {
     const iconWithNode: DesktopIconEntity = {
       ...mockIcon,

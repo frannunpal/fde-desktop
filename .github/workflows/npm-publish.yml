@@ -3,13 +3,49 @@ name: Publish to NPM
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g., 0.4.35). If not provided, uses the latest release.'
+        required: false
+        type: string
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      ref: ${{ steps.version.outputs.ref }}
     steps:
+      - name: Determine version and ref
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -n "${{ inputs.version }}" ]; then
+              VERSION="${{ inputs.version }}"
+            else
+              # Get latest release version
+              VERSION=$(gh release list --repo ${{ github.repository }} --limit 1 --json tagName --jq '.[0].tagName' | sed 's/^v//')
+              if [ -z "$VERSION" ]; then
+                echo "Error: No releases found and no version provided"
+                exit 1
+              fi
+            fi
+            echo "version=$VERSION" >> $GITHUB_OUTPUT
+            echo "ref=v$VERSION" >> $GITHUB_OUTPUT
+          else
+            # Release event - extract version from tag
+            VERSION="${{ github.event.release.tag_name }}"
+            echo "version=${VERSION#v}" >> $GITHUB_OUTPUT
+            echo "ref=$VERSION" >> $GITHUB_OUTPUT
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.version.outputs.ref }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -38,6 +74,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.test.outputs.ref }}
 
       - name: Download build artifact
         uses: actions/download-artifact@v4
@@ -57,11 +95,13 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   sync-demo-repo:
-    needs: publish
+    needs: [test, publish]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout fde-desktop
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.test.outputs.ref }}
 
       - name: Get package version
         id: pkg
@@ -100,11 +140,13 @@ jobs:
           git push
 
   notify:
-    needs: sync-demo-repo
+    needs: [test, sync-demo-repo]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.test.outputs.ref }}
 
       - name: Get package version
         id: pkg
