@@ -192,6 +192,10 @@ export const THEATRE_GROUPS = {
     vignetteIntensity: { min: 0, max: 1, defaultValue: 0, storeSetter: 'setVignetteIntensity' },
     vignetteOffset: { min: 0, max: 1, defaultValue: 0.5, storeSetter: 'setVignetteOffset' },
   },
+  Debug: {
+    showBoundingBox: { min: 0, max: 1, defaultValue: 1, storeSetter: 'setShowBoundingBox' },
+    showWireframe: { min: 0, max: 1, defaultValue: 0, storeSetter: 'setShowWireframe' },
+  },
 } as const satisfies Record<string, Record<string, TheatrePropertyConfig>>;
 
 export type TheatreGroupName = keyof typeof THEATRE_GROUPS;
@@ -259,6 +263,9 @@ export interface TheatreValues {
   toneMappingExposure: number;
   vignetteIntensity: number;
   vignetteOffset: number;
+  // Debug
+  showBoundingBox: number;
+  showWireframe: number;
 }
 
 export const THEATRE_PROPERTY_KEYS = Object.keys(THEATRE_PROPERTIES) as TheatrePropertyKey[];

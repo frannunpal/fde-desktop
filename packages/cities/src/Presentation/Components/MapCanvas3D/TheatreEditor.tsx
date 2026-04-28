@@ -2,7 +2,7 @@
  * TheatreEditor - Theatre.js visual editor integration (dev-only)
  *
  * Exports:
- *  - TheatreEditorProvider    — controls UI visibility (render OUTSIDE Canvas)
+ *  - TheatreEditorProvider    — opens/closes the 'cities-devtools' desktop window (OUTSIDE Canvas)
  *  - TheatreEditorSheetProvider — provides R3F context (render INSIDE Canvas)
  *  - useTheatreValues         — returns live-edited values when editor is active
  *
@@ -12,10 +12,15 @@
  *  - obj.value               — synchronous snapshot of current prop values
  *  - obj.onValuesChange(cb)  — subscribe to all prop changes (high-level API)
  *  - studio.transaction(api)  — update prop values programmatically
- *  - studio.ui.hide/restore  — control UI panel visibility
+ *  - studio.ui.hide()        — always hidden; we use our own DevToolsWindowApp
  *  - SheetProvider           — context for r3f editables (@theatre/r3f)
  *
- * Object layout (one per group — visible as separate rows in Theatre panel):
+ * DevTools window (cities-devtools):
+ *  - Registered as a desktop app in registerCitiesApp.ts
+ *  - Opened programmatically by TheatreEditorProvider via useOpenApp
+ *  - Two-column layout: HierarchyPanel (left) + PropertiesPanel / TheatrePropertiesPanel (right)
+ *
+ * Object layout (one per group — Theatre sync still active):
  *  - "Lighting"       — sunAngle, sunElevation, ambientIntensity, directionalIntensity
  *  - "Sky"            — turbidity, rayleigh, mieCoefficient, mieDirectionalG
  *  - "Z Layers"       — ground, parks, sea, river, minor/major/main roads, buildings
@@ -37,6 +42,7 @@
  */
 
 import { type FC, type ReactNode, useState, useEffect, useRef, useMemo } from 'react';
+import { createRoot } from 'react-dom/client';
 import { SheetProvider } from '@theatre/r3f';
 import type { ISheet } from '@theatre/core';
 import { getProject } from '@theatre/core';
@@ -55,6 +61,9 @@ import {
   valuesAreEqual,
   buildTheatreValues,
 } from './theatreSchema';
+import { SceneDebuggerScanner } from './SceneDebugger/SceneDebuggerScanner';
+import { BoundingBoxHelper } from './SceneDebugger/BoundingBoxHelper';
+import { HierarchyPanel, PropertiesPanel } from './SceneDebugger/SceneDebuggerPanel';
 
 export type { TheatreValues } from './theatreSchema';
 
@@ -64,16 +73,65 @@ const isDev = import.meta.env.DEV;
 
 let cachedSheet: ISheet | null = null;
 let studioInitialized = false;
+let inspectorPaneInstance: { instanceId: string } | null = null;
 
-// One Theatre object per group — populated on first useTheatreValues mount
 const theatreObjs: Partial<Record<TheatreGroupName, any>> = {};
 const theatreObjSubscriptions: Partial<Record<TheatreGroupName, () => void>> = {};
+
+const INSPECTOR_PANE_CLASS = 'cities-scene-inspector';
 
 function getSheet(): ISheet {
   if (cachedSheet) return cachedSheet;
 
   studio.initialize();
   studio.extend(extension);
+  studio.extend({
+    id: 'cities-scene-inspector',
+    panes: [
+      {
+        class: INSPECTOR_PANE_CLASS,
+        mount: ({ node }: { paneId: string; node: HTMLElement }) => {
+          node.style.cssText =
+            'display:flex;flex-direction:column;height:100%;background:#1a1a1a;color:#e0e0e0;font-family:monospace;font-size:11px;overflow:hidden';
+
+          const root = createRoot(node);
+          root.render(
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <div
+                style={{
+                  padding: '6px 10px',
+                  display: 'flex',
+                  gap: 6,
+                  borderBottom: '1px solid rgba(255,255,255,0.08)',
+                }}
+              >
+                <BBoxWireButtons />
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  flex: 1,
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{ borderRight: '1px solid rgba(255,255,255,0.06)', overflow: 'hidden' }}
+                >
+                  <HierarchyPanel />
+                </div>
+                <div style={{ overflow: 'hidden' }}>
+                  <PropertiesPanel />
+                </div>
+              </div>
+            </div>,
+          );
+
+          return () => setTimeout(() => root.unmount(), 0);
+        },
+      },
+    ],
+  });
 
   const project = getProject('Cities Editor');
   cachedSheet = project.sheet('Scene');
@@ -81,32 +139,70 @@ function getSheet(): ISheet {
   return cachedSheet;
 }
 
+const BBoxWireButtons: FC = () => {
+  const showBoundingBox = useCitiesStore(s => s.showBoundingBox);
+  const showWireframe = useCitiesStore(s => s.showWireframe);
+  const setShowBoundingBox = useCitiesStore(s => s.setShowBoundingBox);
+  const setShowWireframe = useCitiesStore(s => s.setShowWireframe);
+  const btnBase: React.CSSProperties = {
+    padding: '3px 8px',
+    border: '1px solid rgba(255,255,255,0.2)',
+    borderRadius: 4,
+    color: '#fff',
+    fontSize: 10,
+    cursor: 'pointer',
+  };
+  return (
+    <>
+      <button
+        onClick={() => setShowBoundingBox(showBoundingBox >= 0.5 ? 0 : 1)}
+        style={{
+          ...btnBase,
+          background: showBoundingBox >= 0.5 ? 'rgba(74,170,153,0.35)' : 'rgba(255,255,255,0.08)',
+        }}
+      >
+        BBox
+      </button>
+      <button
+        onClick={() => setShowWireframe(showWireframe >= 0.5 ? 0 : 1)}
+        style={{
+          ...btnBase,
+          background: showWireframe >= 0.5 ? 'rgba(74,170,153,0.35)' : 'rgba(255,255,255,0.08)',
+        }}
+      >
+        Wire
+      </button>
+    </>
+  );
+};
+
 // ---------------------------------------------------------------------------
-// TheatreEditorProvider - Controls UI visibility (render OUTSIDE Canvas)
+// TheatreEditorProvider - Opens/closes the cities-devtools desktop window
 // ---------------------------------------------------------------------------
 
 /**
- * Controls Theatre.js UI panel visibility based on showTheatreEditor state.
+ * Opens the 'cities-devtools' desktop window when showTheatreEditor=true.
+ * Closes it when showTheatreEditor=false.
+ * Theatre Studio native UI is always hidden.
  * This component should be rendered OUTSIDE the Canvas component.
- * It does NOT render any children - it only controls the Theatre.js UI panel.
  */
 export const TheatreEditorProvider: FC = () => {
   const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
 
-  // Initialize studio once
   useEffect(() => {
-    if (!isDev) return;
-    if (studioInitialized) return;
+    if (!isDev || studioInitialized) return;
     studioInitialized = true;
     getSheet();
   }, []);
 
-  // Control UI panel visibility
   useEffect(() => {
     if (!isDev || !studioInitialized) return;
 
     if (showTheatreEditor) {
       studio.ui.restore();
+      if (!inspectorPaneInstance) {
+        inspectorPaneInstance = studio.createPane(INSPECTOR_PANE_CLASS);
+      }
     } else {
       studio.ui.hide();
     }
@@ -129,6 +225,7 @@ export interface TheatreEditorSheetProviderProps {
  */
 export const TheatreEditorSheetProvider: FC<TheatreEditorSheetProviderProps> = ({ children }) => {
   const [ready, setReady] = useState(false);
+  const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
 
   useEffect(() => {
     if (!isDev) return;
@@ -136,9 +233,21 @@ export const TheatreEditorSheetProvider: FC<TheatreEditorSheetProviderProps> = (
     setReady(true);
   }, []);
 
-  if (!ready || !cachedSheet) return <>{children}</>;
+  const content = (
+    <>
+      {children}
+      {isDev && showTheatreEditor && (
+        <>
+          <SceneDebuggerScanner />
+          <BoundingBoxHelper />
+        </>
+      )}
+    </>
+  );
 
-  return <SheetProvider sheet={cachedSheet}>{children}</SheetProvider>;
+  if (!ready || !cachedSheet) return content;
+
+  return <SheetProvider sheet={cachedSheet}>{content}</SheetProvider>;
 };
 
 // ---------------------------------------------------------------------------
@@ -175,7 +284,6 @@ export function useTheatreValues(): TheatreValues | null {
   const isUpdatingFromTheatreRef = useRef(false);
   const prevValuesRef = useRef<TheatreValues | null>(null);
 
-  // Create one Theatre object per group and subscribe to changes
   useEffect(() => {
     if (!isDev || !showTheatreEditor) return;
 
@@ -240,3 +348,36 @@ export function useTheatreValues(): TheatreValues | null {
 
   return currentValues;
 }
+
+// ---------------------------------------------------------------------------
+// SceneDebugger — re-exports (dev-only scene debugging tools)
+//
+// Components:
+//  - SceneDebuggerScanner  — render INSIDE Canvas, scans scene tree
+//  - SceneDebuggerPanel    — legacy composed view
+//  - HierarchyPanel        — left column
+//  - PropertiesPanel       — right column
+//  - BoundingBoxHelper     — render INSIDE Canvas, shows bounding box
+//  - TheatrePropertiesPanel — Theatre groups panel (right column default)
+// ---------------------------------------------------------------------------
+
+export { SceneDebuggerScanner } from './SceneDebugger/SceneDebuggerScanner';
+export {
+  SceneDebuggerPanel,
+  HierarchyPanel,
+  PropertiesPanel,
+} from './SceneDebugger/SceneDebuggerPanel';
+export { BoundingBoxHelper } from './SceneDebugger/BoundingBoxHelper';
+export { TheatrePropertiesPanel } from './TheatrePropertiesPanel';
+
+export {
+  useSceneDebugStore,
+  type SceneTreeNode,
+  type SceneTreeMap,
+  type SceneDebugState,
+  type SceneDebugActions,
+  getSelectedNode,
+  isNodeExpanded,
+  getNodeChildrenIds,
+  getFilteredRootNodeIds,
+} from './SceneDebugger/sceneDebugStore';

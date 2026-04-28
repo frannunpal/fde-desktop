@@ -160,6 +160,10 @@ export interface CitiesState {
   showPerfOverlay: boolean;
   /** Show Theatre.js visual editor — dev-only, NOT persisted */
   showTheatreEditor: boolean;
+  /** Show bounding box around selected scene object (0=off, 1=on) — Theatre Debug group */
+  showBoundingBox: number;
+  /** Show wireframe overlay on all meshes (0=off, 1=on) — Theatre Debug group */
+  showWireframe: number;
 
   // --- Z Layers (terrain z-positions) ---
   zGround: number;
@@ -281,6 +285,8 @@ export interface CitiesActions {
   setEnvironmentPreset: (preset: string) => void;
   setShowPerfOverlay: (show: boolean) => void;
   setShowTheatreEditor: (v: boolean) => void;
+  setShowBoundingBox: (v: number) => void;
+  setShowWireframe: (v: number) => void;
 
   // Z Layers
   setZGround: (v: number) => void;
@@ -373,6 +379,8 @@ const DEFAULT_STATE: CitiesState = {
   environmentPreset: 'city',
   showPerfOverlay: false,
   showTheatreEditor: false,
+  showBoundingBox: 1,
+  showWireframe: 0,
 
   // Z Layers
   zGround: DEFAULT_Z_LEVELS.ground,
@@ -620,6 +628,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setEnvironmentPreset: (environmentPreset: string) => set({ environmentPreset }),
       setShowPerfOverlay: (showPerfOverlay: boolean) => set({ showPerfOverlay }),
       setShowTheatreEditor: (showTheatreEditor: boolean) => set({ showTheatreEditor }),
+      setShowBoundingBox: (showBoundingBox: number) => set({ showBoundingBox }),
+      setShowWireframe: (showWireframe: number) => set({ showWireframe }),
 
       // Z Layers
       setZGround: (zGround: number) => set({ zGround }),
@@ -721,6 +731,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         directionalIntensity: state.directionalIntensity,
         environmentPreset: state.environmentPreset,
         showPerfOverlay: state.showPerfOverlay,
+        showBoundingBox: state.showBoundingBox,
+        showWireframe: state.showWireframe,
         // Z Layers
         zGround: state.zGround,
         zParks: state.zParks,

@@ -103,7 +103,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
   }, [status]);
 
   return (
-    <Box style={{ display: 'flex', height: '100%', width: '100%' }}>
+    <Box style={{ display: 'flex', height: '100%', width: '100%', position: 'relative' }}>
       {/* Main content area */}
       <Box style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         {/* Progress overlay during generation */}

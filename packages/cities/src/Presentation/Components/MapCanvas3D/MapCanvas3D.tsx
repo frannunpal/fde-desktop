@@ -729,6 +729,7 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
 
         {showPerfOverlay && <PerfOverlay gl={glRef.current} />}
 
+
         {/* Vignette overlay — CSS radial-gradient, outside Canvas, zero-cost */}
         {vignetteIntensity > 0 && (
           <div

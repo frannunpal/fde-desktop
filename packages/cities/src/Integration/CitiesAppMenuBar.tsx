@@ -142,7 +142,7 @@ export const CitiesAppMenuBar: FC = () => {
         size="xs"
       />
 
-      {/* Theatre.js editor toggle - dev only */}
+      {/* Dev-only toggles */}
       {import.meta.env.DEV && (
         <Switch
           size="xs"

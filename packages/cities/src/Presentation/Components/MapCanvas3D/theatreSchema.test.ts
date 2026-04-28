@@ -66,6 +66,9 @@ const ALL_KEYS = [
   'toneMappingExposure',
   'vignetteIntensity',
   'vignetteOffset',
+  // Debug
+  'showBoundingBox',
+  'showWireframe',
 ] as const;
 
 describe('theatreSchema', () => {
