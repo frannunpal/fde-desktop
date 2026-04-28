@@ -68,7 +68,7 @@ export type { CustomAppManifest, AppsManifest } from './customApps';
 
 export { APPS, DESKTOP_APPS_ORDER, registerCustomApps, registerDesktopApps } from './apps';
 
-export { GITHUB_RELEASES_REPO, GITHUB_LATEST_RELEASE_URL } from './electron';
+export { GITHUB_RELEASES_REPO, GITHUB_LATEST_RELEASE_URL } from './desktop';
 
 export { APP_VERSION, getVersionString, getEnvironment, getReleaseType } from './version';
 

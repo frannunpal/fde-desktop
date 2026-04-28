@@ -194,10 +194,10 @@ export function createFdeServer(options: FdeServerOptions = {}): void {
 export function autoStartServer(options?: FdeServerOptions): void {
   if (typeof window !== 'undefined') return;
 
+  // In Tauri, we don't run a Node server - this is for Docker/browser modes only
   const isDocker = process.env.IN_DOCKER === 'true';
-  const isElectron = typeof process !== 'undefined' && !!process.versions?.electron;
 
-  if (!isDocker && !isElectron) return;
+  if (!isDocker) return;
 
   createFdeServer(options);
 }
