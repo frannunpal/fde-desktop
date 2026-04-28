@@ -36,7 +36,7 @@ FdeDesktop
 
 ## Initialization
 
-1. Detect runtime (browser/docker/electron)
+1. Detect runtime (browser/docker/tauri)
 2. Initialize file system
 3. Load persisted state
 4. Setup HMR for Docker
