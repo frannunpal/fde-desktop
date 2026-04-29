@@ -1,7 +1,15 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-04-27 | Total pages: 82
+> Last updated: 2026-04-29 | Total pages: 83
+
+## 2026-04-29
+
+### Added
+- [[cities-theatre-editor]] — Theatre.js visual editor + Scene Inspector: architecture, groups, bidirectional sync, custom pane API, BBox/Wire toggles, store split (citiesStore vs sceneDebugStore), file map, testing notes
+
+### Updated
+- [[index]] — Added cities-theatre-editor to Cities Package section
 
 ## 2026-04-27
 

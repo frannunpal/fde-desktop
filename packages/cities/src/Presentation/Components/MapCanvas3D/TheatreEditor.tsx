@@ -42,7 +42,6 @@
  */
 
 import { type FC, type ReactNode, useState, useEffect, useRef, useMemo } from 'react';
-import { createRoot } from 'react-dom/client';
 import { SheetProvider } from '@theatre/r3f';
 import type { ISheet } from '@theatre/core';
 import { getProject } from '@theatre/core';
@@ -63,7 +62,6 @@ import {
 } from './theatreSchema';
 import { SceneDebuggerScanner } from './SceneDebugger/SceneDebuggerScanner';
 import { BoundingBoxHelper } from './SceneDebugger/BoundingBoxHelper';
-import { HierarchyPanel, PropertiesPanel } from './SceneDebugger/SceneDebuggerPanel';
 
 export type { TheatreValues } from './theatreSchema';
 
@@ -73,108 +71,21 @@ const isDev = import.meta.env.DEV;
 
 let cachedSheet: ISheet | null = null;
 let studioInitialized = false;
-let inspectorPaneInstance: { instanceId: string } | null = null;
 
 const theatreObjs: Partial<Record<TheatreGroupName, any>> = {};
 const theatreObjSubscriptions: Partial<Record<TheatreGroupName, () => void>> = {};
-
-const INSPECTOR_PANE_CLASS = 'cities-scene-inspector';
 
 function getSheet(): ISheet {
   if (cachedSheet) return cachedSheet;
 
   studio.initialize();
   studio.extend(extension);
-  studio.extend({
-    id: 'cities-scene-inspector',
-    panes: [
-      {
-        class: INSPECTOR_PANE_CLASS,
-        mount: ({ node }: { paneId: string; node: HTMLElement }) => {
-          node.style.cssText =
-            'display:flex;flex-direction:column;height:100%;background:#1a1a1a;color:#e0e0e0;font-family:monospace;font-size:11px;overflow:hidden';
-
-          const root = createRoot(node);
-          root.render(
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <div
-                style={{
-                  padding: '6px 10px',
-                  display: 'flex',
-                  gap: 6,
-                  borderBottom: '1px solid rgba(255,255,255,0.08)',
-                }}
-              >
-                <BBoxWireButtons />
-              </div>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  flex: 1,
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{ borderRight: '1px solid rgba(255,255,255,0.06)', overflow: 'hidden' }}
-                >
-                  <HierarchyPanel />
-                </div>
-                <div style={{ overflow: 'hidden' }}>
-                  <PropertiesPanel />
-                </div>
-              </div>
-            </div>,
-          );
-
-          return () => setTimeout(() => root.unmount(), 0);
-        },
-      },
-    ],
-  });
 
   const project = getProject('Cities Editor');
   cachedSheet = project.sheet('Scene');
 
   return cachedSheet;
 }
-
-const BBoxWireButtons: FC = () => {
-  const showBoundingBox = useCitiesStore(s => s.showBoundingBox);
-  const showWireframe = useCitiesStore(s => s.showWireframe);
-  const setShowBoundingBox = useCitiesStore(s => s.setShowBoundingBox);
-  const setShowWireframe = useCitiesStore(s => s.setShowWireframe);
-  const btnBase: React.CSSProperties = {
-    padding: '3px 8px',
-    border: '1px solid rgba(255,255,255,0.2)',
-    borderRadius: 4,
-    color: '#fff',
-    fontSize: 10,
-    cursor: 'pointer',
-  };
-  return (
-    <>
-      <button
-        onClick={() => setShowBoundingBox(showBoundingBox >= 0.5 ? 0 : 1)}
-        style={{
-          ...btnBase,
-          background: showBoundingBox >= 0.5 ? 'rgba(74,170,153,0.35)' : 'rgba(255,255,255,0.08)',
-        }}
-      >
-        BBox
-      </button>
-      <button
-        onClick={() => setShowWireframe(showWireframe >= 0.5 ? 0 : 1)}
-        style={{
-          ...btnBase,
-          background: showWireframe >= 0.5 ? 'rgba(74,170,153,0.35)' : 'rgba(255,255,255,0.08)',
-        }}
-      >
-        Wire
-      </button>
-    </>
-  );
-};
 
 // ---------------------------------------------------------------------------
 // TheatreEditorProvider - Opens/closes the cities-devtools desktop window
@@ -197,15 +108,8 @@ export const TheatreEditorProvider: FC = () => {
 
   useEffect(() => {
     if (!isDev || !studioInitialized) return;
-
-    if (showTheatreEditor) {
-      studio.ui.restore();
-      if (!inspectorPaneInstance) {
-        inspectorPaneInstance = studio.createPane(INSPECTOR_PANE_CLASS);
-      }
-    } else {
-      studio.ui.hide();
-    }
+    // Theatre Studio native UI is always hidden — we render our own inline inspector
+    studio.ui.hide();
   }, [showTheatreEditor]);
 
   return null;
@@ -358,7 +262,6 @@ export function useTheatreValues(): TheatreValues | null {
 //  - HierarchyPanel        — left column
 //  - PropertiesPanel       — right column
 //  - BoundingBoxHelper     — render INSIDE Canvas, shows bounding box
-//  - TheatrePropertiesPanel — Theatre groups panel (right column default)
 // ---------------------------------------------------------------------------
 
 export { SceneDebuggerScanner } from './SceneDebugger/SceneDebuggerScanner';
@@ -368,7 +271,6 @@ export {
   PropertiesPanel,
 } from './SceneDebugger/SceneDebuggerPanel';
 export { BoundingBoxHelper } from './SceneDebugger/BoundingBoxHelper';
-export { TheatrePropertiesPanel } from './TheatrePropertiesPanel';
 
 export {
   useSceneDebugStore,

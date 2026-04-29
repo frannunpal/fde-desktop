@@ -89,9 +89,6 @@ function wikiPrettyUrlsPlugin() {
 export default defineConfig({
   base: '/',
   plugins: [react(), manifestShaPlugin(), copyDistAssetsPlugin(), wikiPrettyUrlsPlugin()],
-  optimizeDeps: {
-    include: ['@theatre/studio', '@theatre/core', '@theatre/r3f'],
-  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

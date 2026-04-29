@@ -40,6 +40,7 @@ import {
   TheatreEditorSheetProvider,
   useTheatreValues,
 } from './TheatreEditor';
+import { SceneInspectorLayout } from './SceneInspectorLayout';
 import { getDefaultValues } from './theatreSchema';
 import { ENVIRONMENT_PRESETS } from '../../../Shared/Constants';
 import type { ZLevels, RoadWidths, TerrainMaterialProps } from '../../../Shared/Types';
@@ -720,7 +721,7 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
       {/* Theatre UI control - OUTSIDE Canvas, controls panel visibility */}
       <TheatreEditorProvider />
 
-      <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <SceneInspectorLayout>
         <Hud
           mode={cameraMode}
           onModeChange={setCameraMode}
@@ -796,7 +797,7 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({ onBuildingClick }) => {
             </Suspense>
           </TheatreEditorSheetProvider>
         </Canvas>
-      </div>
+      </SceneInspectorLayout>
     </>
   );
 };

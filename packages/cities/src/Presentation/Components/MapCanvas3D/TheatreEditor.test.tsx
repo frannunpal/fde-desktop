@@ -6,10 +6,13 @@
  *  - TheatreEditorSheetProvider renders children inside SheetProvider when ready
  *  - Store: showTheatreEditor starts false, setShowTheatreEditor changes it, NOT in partialize
  *  - useTheatreValues returns null when showTheatreEditor=false, values when true
+ *  - Regression: studio.createPane is NEVER called (floating pane removed)
+ *  - Regression: studio.ui.hide is always called when editor is toggled ON
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import studio from '@theatre/studio';
 import {
   TheatreEditorProvider,
   TheatreEditorSheetProvider,
@@ -129,5 +132,48 @@ describe('citiesStore — lighting properties', () => {
       useCitiesStore.getState().setDirectionalIntensity(2.0);
     });
     expect(useCitiesStore.getState().directionalIntensity).toBe(2.0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Regression: no floating pane, studio.ui always hidden
+// ---------------------------------------------------------------------------
+
+describe('TheatreEditorProvider — floating pane regression', () => {
+  beforeEach(() => {
+    vi.spyOn(studio.ui, 'hide');
+    vi.spyOn(studio, 'initialize');
+    vi.spyOn(studio, 'extend');
+    // studio.createPane must not exist; if someone adds it, the spy will detect the call
+    (studio as any).createPane = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (studio as any).createPane;
+  });
+
+  it('studio.createPane is never called when TheatreEditorProvider mounts', () => {
+    render(<TheatreEditorProvider />);
+    expect((studio as any).createPane).not.toHaveBeenCalled();
+  });
+
+  it('studio.ui.hide is called when showTheatreEditor becomes true', () => {
+    render(<TheatreEditorProvider />);
+    act(() => {
+      useCitiesStore.getState().setShowTheatreEditor(true);
+    });
+    expect(studio.ui.hide).toHaveBeenCalled();
+  });
+
+  it('studio.ui.restore is never called (Theatre UI stays hidden)', () => {
+    vi.spyOn(studio.ui, 'restore');
+    render(<TheatreEditorProvider />);
+    act(() => {
+      useCitiesStore.getState().setShowTheatreEditor(true);
+      useCitiesStore.getState().setShowTheatreEditor(false);
+      useCitiesStore.getState().setShowTheatreEditor(true);
+    });
+    expect(studio.ui.restore).not.toHaveBeenCalled();
   });
 });

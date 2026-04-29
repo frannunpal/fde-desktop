@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-04-24 | Total pages: 78
+> Last updated: 2026-04-29 | Total pages: 79
 
 ## Overview
 
@@ -112,6 +112,7 @@
 
 - [[cities-cga-architecture]] — Cities CGA Shape Grammar architecture
 - [[cities-react-architecture]] — Cities React integration and components
+- [[cities-theatre-editor]] — Theatre.js editor + Scene Inspector: groups, sync, custom pane, BBox/Wire
 
 ## Guides
 

@@ -1,89 +1,37 @@
 /**
- * SceneDebuggerPanel — DOM overlay for scene debugging UI
- *
- * Renders OUTSIDE the R3F Canvas as a DOM element.
- * Reads from sceneDebugStore for scene tree and selected object.
- * Supports: hierarchy browse, transform editing, material editing,
- * visibility toggle, bounding box, wireframe, FPS/stats.
+ * SceneDebuggerPanel — Blender-style inline scene inspector
  *
  * Exports:
- *  - HierarchyPanel  — left column: tree + search + stats + bbox/wire toggles
- *  - PropertiesPanel — right column: transform + material inspector for selected node
- *  - SceneDebuggerPanel — composed panel (both columns stacked, legacy)
+ *  - HierarchyPanel   — left column: tree + search + bbox/wire toggles + stats
+ *  - PropertiesPanel  — right column: transform + material inspector (selected node)
+ *  - SceneDebuggerPanel — legacy composed view (both stacked)
+ *  - StatsBar         — fps · tris · calls bar
  */
 
-import { type FC, useMemo, useCallback, useRef } from 'react';
+import { type FC, useMemo, useCallback, useRef, useState } from 'react';
+import {
+  ScrollArea,
+  TextInput,
+  Button,
+  Text,
+  Group,
+  Tooltip,
+} from '@mantine/core';
+import {
+  FaCube,
+  FaFolder,
+  FaFolderOpen,
+  FaLightbulb,
+  FaCamera,
+  FaCircle,
+  FaEye,
+  FaEyeSlash,
+  FaChevronRight,
+  FaChevronDown,
+} from 'react-icons/fa';
 import { useSceneDebugStore, getFilteredRootNodeIds, type SceneTreeNode } from './sceneDebugStore';
 import { useCitiesStore } from '../../../../Infrastructure/Stores/citiesStore';
-
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
-
-const SEARCH_STYLE: React.CSSProperties = {
-  width: '100%',
-  padding: '6px 8px',
-  background: 'rgba(0, 0, 0, 0.3)',
-  border: '1px solid rgba(255, 255, 255, 0.1)',
-  borderRadius: 4,
-  color: '#fff',
-  fontSize: 11,
-  outline: 'none',
-};
-
-const TREE_CONTAINER_STYLE: React.CSSProperties = {
-  flex: 1,
-  overflow: 'auto',
-  padding: '4px 0',
-  minHeight: 80,
-};
-
-const TREE_NODE_STYLE: React.CSSProperties = {
-  padding: '3px 8px 3px 12px',
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  gap: 4,
-};
-
-const TOGGLE_BTN_STYLE: React.CSSProperties = {
-  padding: '3px 7px',
-  background: 'rgba(255, 255, 255, 0.1)',
-  border: '1px solid rgba(255, 255, 255, 0.2)',
-  borderRadius: 4,
-  color: '#fff',
-  fontSize: 10,
-  cursor: 'pointer',
-};
-
-const SECTION_LABEL: React.CSSProperties = {
-  fontSize: 9,
-  opacity: 0.5,
-  textTransform: 'uppercase',
-  letterSpacing: 1,
-  marginBottom: 4,
-  marginTop: 8,
-};
-
-const PROP_ROW: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: '60px 1fr 1fr 1fr',
-  alignItems: 'center',
-  gap: 4,
-  padding: '2px 0',
-};
-
-const NUM_INPUT: React.CSSProperties = {
-  width: '100%',
-  background: 'rgba(255,255,255,0.07)',
-  border: '1px solid rgba(255,255,255,0.12)',
-  borderRadius: 3,
-  color: '#fff',
-  fontSize: 10,
-  padding: '2px 4px',
-  outline: 'none',
-  textAlign: 'right',
-};
+import styles from './SceneInspector.module.css';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -95,23 +43,31 @@ function getSceneObject(id: string): any | null {
   return scene.getObjectByProperty('uuid', id) ?? null;
 }
 
+function getTypeIcon(type: string) {
+  if (type === 'Mesh') return <FaCube size={10} />;
+  if (type === 'Group') return <FaFolder size={10} />;
+  if (type.includes('Light')) return <FaLightbulb size={10} />;
+  if (type.includes('Camera')) return <FaCamera size={10} />;
+  return <FaCircle size={8} />;
+}
+
 // ---------------------------------------------------------------------------
-// NumberInput
+// NumberInput (compact, inline)
 // ---------------------------------------------------------------------------
 
-interface NumberInputProps {
+interface NumInputProps {
   value: number;
   onChange: (v: number) => void;
   step?: number;
 }
 
-const NumberInput: FC<NumberInputProps> = ({ value, onChange, step = 0.01 }) => {
-  const inputRef = useRef<HTMLInputElement>(null);
+const NumInput: FC<NumInputProps> = ({ value, onChange, step = 0.01 }) => {
+  const ref = useRef<HTMLInputElement>(null);
   return (
     <input
-      ref={inputRef}
+      ref={ref}
       type="number"
-      style={NUM_INPUT}
+      className={styles.numInput}
       defaultValue={value.toFixed(3)}
       step={step}
       onBlur={e => {
@@ -119,7 +75,7 @@ const NumberInput: FC<NumberInputProps> = ({ value, onChange, step = 0.01 }) => 
         if (!isNaN(v)) onChange(v);
       }}
       onKeyDown={e => {
-        if (e.key === 'Enter') inputRef.current?.blur();
+        if (e.key === 'Enter') ref.current?.blur();
       }}
     />
   );
@@ -133,7 +89,11 @@ interface TransformEditorProps {
   node: SceneTreeNode;
 }
 
+const AXIS_COLORS = { x: '#e05252', y: '#52b052', z: '#5252e0' };
+
 const TransformEditor: FC<TransformEditorProps> = ({ node }) => {
+  const [open, setOpen] = useState(true);
+
   const applyTransform = useCallback(
     (prop: 'position' | 'rotation' | 'scale', axis: 'x' | 'y' | 'z', value: number) => {
       const obj = getSceneObject(node.id);
@@ -143,48 +103,43 @@ const TransformEditor: FC<TransformEditorProps> = ({ node }) => {
     [node.id],
   );
 
-  const rows: Array<{
-    label: string;
-    prop: 'position' | 'rotation' | 'scale';
-    color: string;
-    step: number;
-  }> = [
-    { label: 'Position', prop: 'position', color: '#ff6b6b', step: 0.1 },
-    { label: 'Rotation', prop: 'rotation', color: '#4ecdc4', step: 0.01 },
-    { label: 'Scale', prop: 'scale', color: '#ffe66d', step: 0.01 },
+  const rows: Array<{ label: string; prop: 'position' | 'rotation' | 'scale'; step: number }> = [
+    { label: 'Position', prop: 'position', step: 0.1 },
+    { label: 'Rotation', prop: 'rotation', step: 0.01 },
+    { label: 'Scale', prop: 'scale', step: 0.01 },
   ];
 
   return (
     <>
-      <div style={SECTION_LABEL}>Transform</div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '60px 1fr 1fr 1fr',
-          gap: 4,
-          marginBottom: 2,
-        }}
-      >
-        <span />
-        {['X', 'Y', 'Z'].map(ax => (
-          <span key={ax} style={{ fontSize: 9, opacity: 0.5, textAlign: 'center' }}>
-            {ax}
-          </span>
-        ))}
+      <div className={styles.sectionHeader} onClick={() => setOpen(o => !o)}>
+        <span className={styles.groupChevron}>{open ? <FaChevronDown /> : <FaChevronRight />}</span>
+        Transform
       </div>
-      {rows.map(({ label, prop, color, step }) => (
-        <div key={prop} style={{ ...PROP_ROW, color }}>
-          <span style={{ fontSize: 10 }}>{label}</span>
-          {(['x', 'y', 'z'] as const).map(axis => (
-            <NumberInput
-              key={axis}
-              value={node[prop][axis]}
-              step={step}
-              onChange={v => applyTransform(prop, axis, v)}
-            />
+      {open && (
+        <div className={styles.sectionBody}>
+          <div className={styles.propAxisHeader}>
+            <span />
+            {(['X', 'Y', 'Z'] as const).map(ax => (
+              <span key={ax} className={styles.axisLabel} style={{ color: AXIS_COLORS[ax.toLowerCase() as 'x'|'y'|'z'] }}>
+                {ax}
+              </span>
+            ))}
+          </div>
+          {rows.map(({ label, prop, step }) => (
+            <div key={prop} className={styles.propAxisRow}>
+              <span className={styles.propLabel}>{label}</span>
+              {(['x', 'y', 'z'] as const).map(axis => (
+                <NumInput
+                  key={axis}
+                  value={node[prop][axis]}
+                  step={step}
+                  onChange={v => applyTransform(prop, axis, v)}
+                />
+              ))}
+            </div>
           ))}
         </div>
-      ))}
+      )}
     </>
   );
 };
@@ -198,6 +153,7 @@ interface MaterialEditorProps {
 }
 
 const MaterialEditor: FC<MaterialEditorProps> = ({ node }) => {
+  const [open, setOpen] = useState(true);
   const { material } = node;
   if (!material) return null;
 
@@ -213,63 +169,95 @@ const MaterialEditor: FC<MaterialEditorProps> = ({ node }) => {
 
   return (
     <>
-      <div style={SECTION_LABEL}>Material</div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-        <span style={{ fontSize: 10, opacity: 0.7, width: 60 }}>Color</span>
-        <input
-          type="color"
-          defaultValue={material.color}
-          style={{
-            width: 28,
-            height: 18,
-            cursor: 'pointer',
-            border: 'none',
-            background: 'none',
-            padding: 0,
-          }}
-          onInput={e => {
-            const obj = getSceneObject(node.id);
-            if (obj?.material?.color) obj.material.color.set(e.currentTarget.value);
-          }}
-        />
-        <span style={{ fontSize: 10, opacity: 0.5 }}>{material.color}</span>
+      <div className={styles.sectionHeader} onClick={() => setOpen(o => !o)}>
+        <span className={styles.groupChevron}>{open ? <FaChevronDown /> : <FaChevronRight />}</span>
+        Material
       </div>
+      {open && (
+        <div className={styles.sectionBody}>
+          {/* Color */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0' }}>
+            <span className={styles.propLabel} style={{ width: 56 }}>Color</span>
+            <input
+              type="color"
+              defaultValue={material.color}
+              style={{ width: 28, height: 20, cursor: 'pointer', border: 'none', background: 'none', padding: 0, borderRadius: 3 }}
+              onInput={e => {
+                const obj = getSceneObject(node.id);
+                if (obj?.material?.color) obj.material.color.set(e.currentTarget.value);
+              }}
+            />
+            <span style={{ fontSize: 10, opacity: 0.4 }}>{material.color}</span>
+          </div>
 
-      {[
-        { label: 'Roughness', prop: 'roughness', value: material.roughness },
-        { label: 'Metalness', prop: 'metalness', value: material.metalness },
-        { label: 'Opacity', prop: 'opacity', value: material.opacity },
-      ].map(({ label, prop, value }) => (
-        <div key={prop} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-          <span style={{ fontSize: 10, opacity: 0.7, width: 60 }}>{label}</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            defaultValue={value}
-            style={{ flex: 1 }}
-            onInput={e => applyMaterial(prop, parseFloat(e.currentTarget.value))}
-          />
-          <span style={{ fontSize: 10, opacity: 0.5, width: 32, textAlign: 'right' }}>
-            {value.toFixed(2)}
-          </span>
+          {[
+            { label: 'Roughness', prop: 'roughness', value: material.roughness },
+            { label: 'Metalness', prop: 'metalness', value: material.metalness },
+            { label: 'Opacity',   prop: 'opacity',   value: material.opacity },
+          ].map(({ label, prop, value }) => (
+            <div key={prop} className={styles.propRow}>
+              <span className={styles.propLabel}>{label}</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={value}
+                style={{ width: '100%' }}
+                onInput={e => applyMaterial(prop, parseFloat(e.currentTarget.value))}
+              />
+              <span style={{ fontSize: 10, opacity: 0.5, textAlign: 'right' }}>{value.toFixed(2)}</span>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </>
   );
 };
 
 // ---------------------------------------------------------------------------
-// Stats bar
+// InfoSection
+// ---------------------------------------------------------------------------
+
+const InfoSection: FC<{ node: SceneTreeNode }> = ({ node }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className={styles.sectionHeader} onClick={() => setOpen(o => !o)}>
+        <span className={styles.groupChevron}>{open ? <FaChevronDown /> : <FaChevronRight />}</span>
+        Info
+      </div>
+      {open && (
+        <div className={styles.sectionBody}>
+          <div className={styles.infoRow}>
+            <span className={styles.infoKey}>Visible</span>
+            <span className={styles.infoValue} style={{ color: node.visible ? '#52b052' : '#e05252' }}>
+              {node.visible ? 'Yes' : 'No'}
+            </span>
+          </div>
+          <div className={styles.infoRow}>
+            <span className={styles.infoKey}>Children</span>
+            <span className={styles.infoValue}>{node.childIds.length}</span>
+          </div>
+          <div className={styles.infoRow}>
+            <span className={styles.infoKey}>UUID</span>
+            <span className={styles.infoValue} style={{ fontSize: 9, opacity: 0.5 }}>{node.id.slice(0, 12)}…</span>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// StatsBar
 // ---------------------------------------------------------------------------
 
 export const StatsBar: FC = () => {
   const stats = useSceneDebugStore(s => s.stats);
   return (
-    <div style={{ display: 'flex', gap: 10, fontSize: 9, opacity: 0.6 }}>
-      <span style={{ color: stats.fps < 30 ? '#f66' : stats.fps < 50 ? '#fa0' : '#4a9' }}>
+    <div className={styles.statsBar}>
+      <span style={{ color: stats.fps < 30 ? '#e05252' : stats.fps < 50 ? '#e0a052' : '#52b052' }}>
         {stats.fps} fps
       </span>
       <span>{(stats.triangles / 1000).toFixed(1)}k tris</span>
@@ -288,12 +276,12 @@ interface TreeNodeProps {
 }
 
 const TreeNode: FC<TreeNodeProps> = ({ node, depth }) => {
-  const sceneTree = useSceneDebugStore(s => s.sceneTree);
+  const sceneTree        = useSceneDebugStore(s => s.sceneTree);
   const selectedObjectId = useSceneDebugStore(s => s.selectedObjectId);
-  const expandedNodeIds = useSceneDebugStore(s => s.expandedNodeIds);
-  const selectObject = useSceneDebugStore(s => s.selectObject);
+  const expandedNodeIds  = useSceneDebugStore(s => s.expandedNodeIds);
+  const selectObject     = useSceneDebugStore(s => s.selectObject);
   const toggleNodeExpanded = useSceneDebugStore(s => s.toggleNodeExpanded);
-  const setNodeVisible = useSceneDebugStore(s => s.setNodeVisible);
+  const setNodeVisible   = useSceneDebugStore(s => s.setNodeVisible);
 
   const isSelected = selectedObjectId === node.id;
   const isExpanded = expandedNodeIds.has(node.id);
@@ -319,63 +307,45 @@ const TreeNode: FC<TreeNodeProps> = ({ node, depth }) => {
     });
   }, [isExpanded, hasChildren, node.childIds, sceneTree, depth]);
 
-  const typeIcon =
-    node.type === 'Mesh'
-      ? '▣'
-      : node.type === 'Group'
-        ? '▤'
-        : node.type === 'DirectionalLight' ||
-            node.type === 'AmbientLight' ||
-            node.type === 'PointLight'
-          ? '◉'
-          : '◦';
-
   return (
     <>
       <div
-        style={{
-          ...TREE_NODE_STYLE,
-          paddingLeft: 12 + depth * 12,
-          background: isSelected ? 'rgba(74, 170, 153, 0.25)' : 'transparent',
-        }}
+        className={`${styles.treeNode} ${isSelected ? styles.treeNodeSelected : ''}`}
+        style={{ paddingLeft: 8 + depth * 14 }}
         onClick={() => selectObject(node.id)}
       >
+        {/* Expand/collapse */}
         {hasChildren ? (
-          <span
-            style={{ width: 12, cursor: 'pointer', opacity: 0.5, flexShrink: 0 }}
-            onClick={e => {
-              e.stopPropagation();
-              toggleNodeExpanded(node.id);
-            }}
+          <button
+            className={styles.treeExpanderBtn}
+            onClick={e => { e.stopPropagation(); toggleNodeExpanded(node.id); }}
           >
-            {isExpanded ? '▾' : '▸'}
-          </span>
+            {isExpanded ? <FaChevronDown size={8} /> : <FaChevronRight size={8} />}
+          </button>
         ) : (
-          <span style={{ width: 12, flexShrink: 0 }} />
+          <span className={styles.treeExpander} />
         )}
 
-        <span
+        {/* Visibility toggle */}
+        <button
+          className={styles.treeVisBtn}
           title={node.visible ? 'Hide' : 'Show'}
-          style={{
-            opacity: node.visible ? 0.8 : 0.3,
-            cursor: 'pointer',
-            flexShrink: 0,
-            fontSize: 11,
-          }}
           onClick={toggleVisibility}
+          style={{ opacity: node.visible ? 0.6 : 0.25 }}
         >
-          {node.visible ? '◉' : '○'}
+          {node.visible ? <FaEye size={9} /> : <FaEyeSlash size={9} />}
+        </button>
+
+        {/* Type icon */}
+        <span className={styles.treeTypeIcon}>
+          {node.type === 'Group' && isExpanded ? <FaFolderOpen size={10} /> : getTypeIcon(node.type)}
         </span>
 
-        <span style={{ opacity: 0.5, flexShrink: 0 }}>{typeIcon}</span>
+        {/* Name */}
+        <span className={styles.treeName}>{node.name || node.type}</span>
 
-        <span
-          style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-        >
-          {node.name}
-        </span>
-
-        <span style={{ fontSize: 9, opacity: 0.35, flexShrink: 0 }}>{node.type}</span>
+        {/* Type label */}
+        <span className={styles.treeType}>{node.type}</span>
       </div>
       {childNodes}
     </>
@@ -387,14 +357,15 @@ const TreeNode: FC<TreeNodeProps> = ({ node, depth }) => {
 // ---------------------------------------------------------------------------
 
 export const HierarchyPanel: FC = () => {
-  const sceneTree = useSceneDebugStore(s => s.sceneTree);
-  const rootNodeIds = useSceneDebugStore(s => s.rootNodeIds);
-  const searchQuery = useSceneDebugStore(s => s.searchQuery);
+  const sceneTree      = useSceneDebugStore(s => s.sceneTree);
+  const rootNodeIds    = useSceneDebugStore(s => s.rootNodeIds);
+  const searchQuery    = useSceneDebugStore(s => s.searchQuery);
   const setSearchQuery = useSceneDebugStore(s => s.setSearchQuery);
-  const showBoundingBox = useCitiesStore(s => s.showBoundingBox);
-  const showWireframe = useCitiesStore(s => s.showWireframe);
+
+  const showBoundingBox    = useCitiesStore(s => s.showBoundingBox);
+  const showWireframe      = useCitiesStore(s => s.showWireframe);
   const setShowBoundingBox = useCitiesStore(s => s.setShowBoundingBox);
-  const setShowWireframe = useCitiesStore(s => s.setShowWireframe);
+  const setShowWireframe   = useCitiesStore(s => s.setShowWireframe);
 
   const filteredRootNodeIds = useMemo(
     () => getFilteredRootNodeIds({ sceneTree, rootNodeIds, searchQuery } as any),
@@ -402,67 +373,56 @@ export const HierarchyPanel: FC = () => {
   );
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden',
-      }}
-    >
+    <div className={styles.panel}>
       {/* Header */}
-      <div
-        style={{
-          padding: '8px 10px 6px',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <span style={{ fontWeight: 'bold', fontSize: 11 }}>Hierarchy</span>
-        <span style={{ fontSize: 9, opacity: 0.4 }}>{Object.keys(sceneTree).length} obj</span>
+      <div className={styles.panelHeader}>
+        <span className={styles.panelTitle}>Hierarchy</span>
+        <span className={styles.panelCount}>{Object.keys(sceneTree).length} obj</span>
       </div>
 
       {/* Search */}
-      <div style={{ padding: '6px 8px 4px' }}>
-        <input
-          type="text"
+      <div className={styles.searchWrap}>
+        <TextInput
           placeholder="Search nodes…"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
-          style={SEARCH_STYLE}
+          size="xs"
+          styles={{ input: { fontFamily: 'inherit', fontSize: 11 } }}
         />
       </div>
 
-      {/* Toggle buttons */}
-      <div style={{ padding: '0 8px 6px', display: 'flex', gap: 4 }}>
-        <button
-          onClick={() => setShowBoundingBox(showBoundingBox >= 0.5 ? 0 : 1)}
-          style={{
-            ...TOGGLE_BTN_STYLE,
-            background:
-              showBoundingBox >= 0.5 ? 'rgba(74, 170, 153, 0.35)' : 'rgba(255,255,255,0.08)',
-          }}
-        >
-          BBox
-        </button>
-        <button
-          onClick={() => setShowWireframe(showWireframe >= 0.5 ? 0 : 1)}
-          style={{
-            ...TOGGLE_BTN_STYLE,
-            background:
-              showWireframe >= 0.5 ? 'rgba(74, 170, 153, 0.35)' : 'rgba(255,255,255,0.08)',
-          }}
-        >
-          Wire
-        </button>
+      {/* BBox / Wire toggles */}
+      <div className={styles.toggleBar}>
+        <Tooltip label="Toggle bounding box" withArrow>
+          <Button
+            size="xs"
+            variant={showBoundingBox >= 0.5 ? 'filled' : 'default'}
+            color="teal"
+            onClick={() => setShowBoundingBox(showBoundingBox >= 0.5 ? 0 : 1)}
+            style={{ flex: 1 }}
+          >
+            BBox
+          </Button>
+        </Tooltip>
+        <Tooltip label="Toggle wireframe" withArrow>
+          <Button
+            size="xs"
+            variant={showWireframe >= 0.5 ? 'filled' : 'default'}
+            color="teal"
+            onClick={() => setShowWireframe(showWireframe >= 0.5 ? 0 : 1)}
+            style={{ flex: 1 }}
+          >
+            Wire
+          </Button>
+        </Tooltip>
       </div>
 
-      {/* Tree view */}
-      <div style={TREE_CONTAINER_STYLE}>
+      {/* Tree */}
+      <ScrollArea className={styles.treeScroll} type="scroll">
         {filteredRootNodeIds.length === 0 ? (
-          <div style={{ padding: 12, opacity: 0.4, textAlign: 'center' }}>No objects found</div>
+          <div style={{ padding: '16px 12px', opacity: 0.35, fontSize: 11, textAlign: 'center' }}>
+            {searchQuery ? 'No matches' : 'No objects in scene'}
+          </div>
         ) : (
           filteredRootNodeIds.map(id => {
             const node = sceneTree[id];
@@ -470,17 +430,10 @@ export const HierarchyPanel: FC = () => {
             return <TreeNode key={id} node={node} depth={0} />;
           })
         )}
-      </div>
+      </ScrollArea>
 
-      {/* Stats footer */}
-      <div
-        style={{
-          padding: '6px 10px',
-          borderTop: '1px solid rgba(255,255,255,0.08)',
-        }}
-      >
-        <StatsBar />
-      </div>
+      {/* Stats */}
+      <StatsBar />
     </div>
   );
 };
@@ -490,7 +443,7 @@ export const HierarchyPanel: FC = () => {
 // ---------------------------------------------------------------------------
 
 export const PropertiesPanel: FC = () => {
-  const sceneTree = useSceneDebugStore(s => s.sceneTree);
+  const sceneTree        = useSceneDebugStore(s => s.sceneTree);
   const selectedObjectId = useSceneDebugStore(s => s.selectedObjectId);
 
   const selectedNode = useMemo(
@@ -500,116 +453,51 @@ export const PropertiesPanel: FC = () => {
 
   if (!selectedNode) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            padding: '8px 10px 6px',
-            borderBottom: '1px solid rgba(255,255,255,0.08)',
-          }}
-        >
-          <span style={{ fontWeight: 'bold', fontSize: 11 }}>Inspector</span>
+      <div className={styles.inspectorPanel}>
+        <div className={styles.panelHeader}>
+          <span className={styles.panelTitle}>Inspector</span>
         </div>
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: 0.3,
-            fontSize: 10,
-          }}
-        >
-          Select an object
+        <div className={styles.emptyState}>
+          <FaCube size={20} style={{ opacity: 0.25 }} />
+          <Text size="xs" c="dimmed">Select an object</Text>
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          padding: '8px 10px 6px',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-        }}
-      >
-        <div style={{ fontWeight: 'bold', fontSize: 11 }}>{selectedNode.name}</div>
-        <div style={{ fontSize: 9, opacity: 0.5, marginTop: 2 }}>
-          {selectedNode.type} · {selectedNode.id.slice(0, 8)}…
-        </div>
+    <div className={styles.inspectorPanel}>
+      {/* Object header */}
+      <div className={styles.panelHeader}>
+        <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+          <span style={{ opacity: 0.6 }}>{getTypeIcon(selectedNode.type)}</span>
+          <div style={{ minWidth: 0 }}>
+            <div className={styles.panelTitle} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {selectedNode.name || selectedNode.type}
+            </div>
+            <div style={{ fontSize: 9, opacity: 0.4 }}>{selectedNode.type}</div>
+          </div>
+        </Group>
       </div>
 
-      {/* Inspector body */}
-      <div style={{ flex: 1, overflow: 'auto', padding: '8px 10px' }}>
+      <ScrollArea className={styles.inspectorScroll} type="scroll">
         <TransformEditor node={selectedNode} />
         <MaterialEditor node={selectedNode} />
-
-        <div style={{ ...SECTION_LABEL, marginTop: 8 }}>Info</div>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            padding: '2px 0',
-            fontSize: 10,
-          }}
-        >
-          <span style={{ opacity: 0.6 }}>Visible</span>
-          <span style={{ color: selectedNode.visible ? '#4a9' : '#f66' }}>
-            {selectedNode.visible ? 'Yes' : 'No'}
-          </span>
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            padding: '2px 0',
-            fontSize: 10,
-          }}
-        >
-          <span style={{ opacity: 0.6 }}>Children</span>
-          <span>{selectedNode.childIds.length}</span>
-        </div>
-      </div>
+        <InfoSection node={selectedNode} />
+      </ScrollArea>
     </div>
   );
 };
 
 // ---------------------------------------------------------------------------
-// SceneDebuggerPanel — legacy composed view (both columns stacked)
+// SceneDebuggerPanel — legacy composed view
 // ---------------------------------------------------------------------------
 
 export const SceneDebuggerPanel: FC<{ embedded?: boolean }> = () => {
   return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        background: 'transparent',
-        fontFamily: 'monospace',
-        fontSize: 11,
-        color: '#e0e0e0',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <HierarchyPanel />
-      <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', minHeight: 100 }}>
+      <div style={{ borderTop: '1px solid var(--color-surface-border, rgba(128,128,128,0.15))', minHeight: 150 }}>
         <PropertiesPanel />
       </div>
     </div>
