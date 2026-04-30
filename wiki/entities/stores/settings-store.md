@@ -1,10 +1,10 @@
 ---
 title: Settings Store
 created: 2025-01-23
-updated: 2026-04-25
+updated: 2026-04-29
 type: entity
 tags: [settings-store, zustand, store, skins]
-sources: []
+sources: [packages/core/src/stores/settingsStore.ts, packages/core/src/interfaces/ISettingsState.ts]
 ---
 
 # Settings Store
@@ -16,27 +16,37 @@ User preferences and configuration state with persistence.
 ```typescript
 interface ISettingsState {
   // Theme
-  colorScheme: ColorSchemeValue;
-  
-  // Skins
-  activeSkinId: string | null;
-  windowControlStyle: 'default' | 'macos' | null;
-  
+  theme: FdeTheme;
+  themeSetManually: boolean;
+  customThemeColors: CustomThemeColors | null;
+
+  // Skins (two independent axes)
+  activeSkinId: string | null; // null = 'default' color skin
+  windowControlStyle: WindowControlStyle; // never null, defaults to 'classic'
+
   // Wallpaper
-  wallpaper: string;
-  wallpaperFit: 'cover' | 'contain' | 'fill';
-  
+  wallpaper: string | null;
+  wallpaperModule: string;
+  wallpaperHasNoise: boolean;
+  wallpaperNoiseOpacity: number;
+
   // Fonts
+  font: string;
   fontSize: number;
-  
+
   // Language
-  language: string;
-  
+  language: SupportedLanguage; // 'en' | 'es'
+
   // Sounds
-  sounds: {
+  sound: {
     enabled: boolean;
+    notificationSound: string;
+    customSoundUrl: string | null;
     volume: number;
   };
+
+  // Animation
+  animationDuration: number;
 }
 ```
 
@@ -44,36 +54,62 @@ interface ISettingsState {
 
 ### activeSkinId
 
-Currently selected skin ID from the skin registry:
+Currently selected **color** skin ID. `null` means "default" (no color overrides):
 
 ```typescript
-// Available skins
-const skinIds = ['default', 'dracula', 'nord', 'monokai', 'monokai-light', 
-                 'solarized-dark', 'solarized-light', 'breeze-dark', 'breeze-light'];
+// Available color skin IDs
+[
+  'default',
+  'dracula',
+  'nord',
+  'monokai',
+  'monokai-light',
+  'solarized-dark',
+  'solarized-light',
+  'breeze-dark',
+  'breeze-light',
+];
 
-// Set skin
-setActiveSkinId('dracula');
+setActiveSkin('dracula'); // activates Dracula colors
+setActiveSkin(null); // back to default
 ```
+
+Setting a skin also syncs `theme.mode` to the skin's `mode` (`light`/`dark`).
 
 ### windowControlStyle
 
-Override for window control buttons:
+Active window button style. **Fully independent of `activeSkinId`** — any combination is valid:
 
 ```typescript
-// 'default' — Standard buttons
-// 'macos' — macOS traffic lights
-setWindowControlStyle('macos');
+type WindowControlStyle = 'classic' | 'macos' | 'win93' | 'winxd';
+
+setWindowControlStyle('win93'); // Win95 bevel buttons
+setWindowControlStyle('classic'); // VSCode-style icons
 ```
 
-Priority: `windowControlStyle` setting > skin's `windowControlStyle` > 'default'
+| Value     | Description                            |
+| --------- | -------------------------------------- |
+| `classic` | VSCode-style icons (−, □, ×) — default |
+| `macos`   | Traffic lights (🔴🟡🟢)                |
+| `win93`   | Windows 95 square bevel buttons        |
+| `winxd`   | Windows XP Luna gradient buttons       |
+
+> **Priority rule (old, removed):** Previously `windowControlStyle` could be null and deferred to the skin's own style. This is no longer the case — the store value is always authoritative.
 
 ## Theme Integration
 
 Settings are consumed by ThemeProvider:
 
 ```typescript
-const { colorScheme, activeSkinId } = useSettingsStore();
-const skin = activeSkinId ? getSkinById(activeSkinId) : null;
+const skin = getSkinById(activeSkinId);
+// merges: customThemeColors > theme > skin.colors > base theme
+```
+
+Window controls are resolved in `useWindowControls()`:
+
+```typescript
+// Single-step resolution — no skin fallback chain
+return getWindowControls(settingsStore.windowControlStyle);
 ```
 
 ## Persistence
@@ -82,54 +118,49 @@ Settings are persisted to localStorage via Zustand persist middleware:
 
 ```typescript
 // Store key
-const STORAGE_KEY = 'fde-settings';
-
-// Persist middleware
-persist(store, {
-  name: STORAGE_KEY,
-  partialize: (state) => ({
-    colorScheme: state.colorScheme,
-    activeSkinId: state.activeSkinId,
-    windowControlStyle: state.windowControlStyle,
-    // ... other persistable fields
-  }),
-});
+const STORAGE_KEY = 'fde-desktop:settings';
 ```
+
+Uses a "paused-aware" storage adapter to avoid flooding localStorage during rapid updates. Call `pauseSettingsPersist()` / `resumeSettingsPersist()` around bulk changes.
 
 ## Actions
 
 ```typescript
-// Set active skin
-setActiveSkinId: (skinId: string | null) => void;
+// Color skin
+setActiveSkin: (id: string | null) => void;
 
-// Set window control style
-setWindowControlStyle: (style: 'default' | 'macos' | null) => void;
+// Window controls (independent of skin)
+setWindowControlStyle: (style: WindowControlStyle) => void;
 
-// Set color scheme
-setColorScheme: (scheme: ColorSchemeValue) => void;
+// Theme
+setThemeMode: (mode: 'light' | 'dark') => void;
+toggleTheme: () => void;
+setThemeAutomatic: () => void;
+setCustomThemeColors: (colors: CustomThemeColors | null) => void;
 
-// Set wallpaper
-setWallpaper: (url: string) => void;
+// Wallpaper
+setWallpaper: (url: string | null) => void;
+setWallpaperModule: (module: string) => void;
 
-// Set language
-setLanguage: (lang: string) => void;
+// Font
+setFont: (font: string) => void;
+setFontSize: (size: number) => void;
 
-// Toggle sounds
-toggleSounds: () => void;
+// Language
+setLanguage: (lang: SupportedLanguage) => void;
+
+// Sounds
+setSoundEnabled: (enabled: boolean) => void;
+setSoundVolume: (volume: number) => void;
+setNotificationSound: (soundId: string) => void;
+
+// Animation
+setAnimationDuration: (duration: number) => void;
 ```
-
-## Testing
-
-Unit tests located at `packages/core/src/stores/settingsStore.test.ts`:
-
-- Get/set activeSkinId
-- Get/set windowControlStyle
-- Skin fallback behavior
-- Persistence behavior
 
 ## Related
 
 - [[settings-app]] — Settings UI
-- [[skins]] — Skin system
+- [[skins]] — Color skins and window control styles
 - [[sounds]] — Audio feedback
 - [[i18n]] — Internationalization

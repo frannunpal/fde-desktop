@@ -26,7 +26,7 @@ export interface MaximizeControlProps extends WindowControlProps {
  * Available window control button styles.
  * Each style provides a different visual appearance.
  */
-export type WindowControlStyle = 'default' | 'macos';
+export type WindowControlStyle = 'classic' | 'macos' | 'win93' | 'winxd';
 
 /**
  * Window controls override configuration.

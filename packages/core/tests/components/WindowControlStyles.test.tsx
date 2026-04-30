@@ -8,8 +8,8 @@ import {
 
 describe('WindowControlStyles', () => {
   describe('getWindowControls', () => {
-    it('should return default controls for "default" style', () => {
-      const controls = getWindowControls('default');
+    it('should return default controls for "classic" style', () => {
+      const controls = getWindowControls('classic');
       expect(controls).toBeDefined();
       expect(controls).toHaveProperty('close');
       expect(controls).toHaveProperty('minimize');
@@ -80,13 +80,15 @@ describe('WindowControlStyles', () => {
   });
 
   describe('WINDOW_CONTROL_STYLES', () => {
-    it('should contain expected style names as keys', () => {
-      expect(WINDOW_CONTROL_STYLES).toHaveProperty('default');
+    it('should contain all four style keys', () => {
+      expect(WINDOW_CONTROL_STYLES).toHaveProperty('classic');
       expect(WINDOW_CONTROL_STYLES).toHaveProperty('macos');
+      expect(WINDOW_CONTROL_STYLES).toHaveProperty('win93');
+      expect(WINDOW_CONTROL_STYLES).toHaveProperty('winxd');
     });
 
     it('should map styles to correct control objects', () => {
-      expect(WINDOW_CONTROL_STYLES.default).toBe(defaultWindowControls);
+      expect(WINDOW_CONTROL_STYLES.classic).toBe(defaultWindowControls);
       expect(WINDOW_CONTROL_STYLES.macos).toBe(macosWindowControls);
     });
   });
