@@ -7,7 +7,7 @@ import {
   useWindowControls,
   useWindowControlStyle,
 } from '../../src/components/Theme/useSkin';
-import type { FdeSkin } from '../../src/interfaces';
+import type { FdeSkin, WindowControlStyle } from '../../src/interfaces';
 
 // Mock the settings store
 const mockSettingsStore = vi.fn();
@@ -15,7 +15,7 @@ vi.mock('../../src/stores/settingsStore', () => ({
   useSettingsStore: (
     selector: (state: {
       activeSkinId: string | null;
-      windowControlStyle: string | null;
+      windowControlStyle: WindowControlStyle;
     }) => unknown,
   ) => selector(mockSettingsStore()),
 }));
@@ -43,7 +43,7 @@ describe('useSkin hook', () => {
     vi.clearAllMocks();
     mockSettingsStore.mockReturnValue({
       activeSkinId: null,
-      windowControlStyle: null,
+      windowControlStyle: 'classic',
     });
   });
 
@@ -62,7 +62,7 @@ describe('useSkin hook', () => {
   it('should return dracula skin when activeSkinId is dracula', () => {
     mockSettingsStore.mockReturnValue({
       activeSkinId: 'dracula',
-      windowControlStyle: null,
+      windowControlStyle: 'classic',
     });
 
     const skinRef = { current: null as FdeSkin | null };
@@ -81,7 +81,7 @@ describe('useSkin hook', () => {
   it('should return nord skin when activeSkinId is nord', () => {
     mockSettingsStore.mockReturnValue({
       activeSkinId: 'nord',
-      windowControlStyle: null,
+      windowControlStyle: 'classic',
     });
 
     const skinRef = { current: null as FdeSkin | null };
@@ -99,7 +99,7 @@ describe('useSkin hook', () => {
   it('should return default skin when activeSkinId is default', () => {
     mockSettingsStore.mockReturnValue({
       activeSkinId: 'default',
-      windowControlStyle: null,
+      windowControlStyle: 'classic',
     });
 
     const skinRef = { current: null as FdeSkin | null };
@@ -117,7 +117,7 @@ describe('useSkin hook', () => {
   it('should return null when unknown skinId', () => {
     mockSettingsStore.mockReturnValue({
       activeSkinId: 'unknown-skin',
-      windowControlStyle: null,
+      windowControlStyle: 'classic',
     });
 
     const skinRef = { current: null as FdeSkin | null };
@@ -128,7 +128,6 @@ describe('useSkin hook', () => {
       </ThemeProvider>,
     );
 
-    // getSkinById returns null for unknown IDs
     expect(skinRef.current).toBeNull();
   });
 });
@@ -138,11 +137,11 @@ describe('useWindowControlStyle hook', () => {
     vi.clearAllMocks();
     mockSettingsStore.mockReturnValue({
       activeSkinId: null,
-      windowControlStyle: null,
+      windowControlStyle: 'classic',
     });
   });
 
-  it('should return "default" when no skin and no override', () => {
+  it('should return "classic" when style is classic', () => {
     const styleRef = { current: '' };
 
     render(
@@ -151,48 +150,12 @@ describe('useWindowControlStyle hook', () => {
       </ThemeProvider>,
     );
 
-    expect(styleRef.current).toBe('default');
+    expect(styleRef.current).toBe('classic');
   });
 
-  it('should return skin windowControlStyle when skin has one', () => {
+  it('should return "macos" when style is macos', () => {
     mockSettingsStore.mockReturnValue({
       activeSkinId: 'dracula',
-      windowControlStyle: null,
-    });
-
-    const styleRef = { current: '' };
-
-    render(
-      <ThemeProvider>
-        <WindowControlsCapture onCapture={style => (styleRef.current = style)} />
-      </ThemeProvider>,
-    );
-
-    // Dracula skin has windowControlStyle: 'macos'
-    expect(styleRef.current).toBe('macos');
-  });
-
-  it('should return "default" for skin without windowControlStyle', () => {
-    mockSettingsStore.mockReturnValue({
-      activeSkinId: 'nord',
-      windowControlStyle: null,
-    });
-
-    const styleRef = { current: '' };
-
-    render(
-      <ThemeProvider>
-        <WindowControlsCapture onCapture={style => (styleRef.current = style)} />
-      </ThemeProvider>,
-    );
-
-    // Nord skin has no windowControlStyle
-    expect(styleRef.current).toBe('default');
-  });
-
-  it('should return override when windowControlStyle is set in settings', () => {
-    mockSettingsStore.mockReturnValue({
-      activeSkinId: 'nord',
       windowControlStyle: 'macos',
     });
 
@@ -204,8 +167,59 @@ describe('useWindowControlStyle hook', () => {
       </ThemeProvider>,
     );
 
-    // Override takes priority over skin style
     expect(styleRef.current).toBe('macos');
+  });
+
+  it('should return "win93" when style is win93', () => {
+    mockSettingsStore.mockReturnValue({
+      activeSkinId: null,
+      windowControlStyle: 'win93',
+    });
+
+    const styleRef = { current: '' };
+
+    render(
+      <ThemeProvider>
+        <WindowControlsCapture onCapture={style => (styleRef.current = style)} />
+      </ThemeProvider>,
+    );
+
+    expect(styleRef.current).toBe('win93');
+  });
+
+  it('should return "winxd" when style is winxd', () => {
+    mockSettingsStore.mockReturnValue({
+      activeSkinId: null,
+      windowControlStyle: 'winxd',
+    });
+
+    const styleRef = { current: '' };
+
+    render(
+      <ThemeProvider>
+        <WindowControlsCapture onCapture={style => (styleRef.current = style)} />
+      </ThemeProvider>,
+    );
+
+    expect(styleRef.current).toBe('winxd');
+  });
+
+  it('should be independent of active color skin', () => {
+    // Dracula skin + win93 controls — fully independent
+    mockSettingsStore.mockReturnValue({
+      activeSkinId: 'dracula',
+      windowControlStyle: 'win93',
+    });
+
+    const styleRef = { current: '' };
+
+    render(
+      <ThemeProvider>
+        <WindowControlsCapture onCapture={style => (styleRef.current = style)} />
+      </ThemeProvider>,
+    );
+
+    expect(styleRef.current).toBe('win93');
   });
 });
 
@@ -214,11 +228,11 @@ describe('useWindowControls hook', () => {
     vi.clearAllMocks();
     mockSettingsStore.mockReturnValue({
       activeSkinId: null,
-      windowControlStyle: null,
+      windowControlStyle: 'classic',
     });
   });
 
-  it('should return undefined when no skin has custom controls', () => {
+  it('should return classic controls when style is classic', () => {
     const controlsRef = { current: undefined as unknown };
 
     render(
@@ -227,10 +241,13 @@ describe('useWindowControls hook', () => {
       </ThemeProvider>,
     );
 
-    expect(controlsRef.current).toBeUndefined();
+    expect(controlsRef.current).toBeDefined();
+    expect(controlsRef.current).toHaveProperty('close');
+    expect(controlsRef.current).toHaveProperty('minimize');
+    expect(controlsRef.current).toHaveProperty('maximize');
   });
 
-  it('should return getWindowControls result when windowControlStyle is set', () => {
+  it('should return macos controls when style is macos', () => {
     mockSettingsStore.mockReturnValue({
       activeSkinId: null,
       windowControlStyle: 'macos',
@@ -244,7 +261,24 @@ describe('useWindowControls hook', () => {
       </ThemeProvider>,
     );
 
-    // Should return the macos windowControls object
+    expect(controlsRef.current).toBeDefined();
+    expect(controlsRef.current).toHaveProperty('close');
+  });
+
+  it('should return win93 controls when style is win93', () => {
+    mockSettingsStore.mockReturnValue({
+      activeSkinId: null,
+      windowControlStyle: 'win93',
+    });
+
+    const controlsRef = { current: undefined as unknown };
+
+    render(
+      <ThemeProvider>
+        <WindowControlsObjCapture onCapture={controls => (controlsRef.current = controls)} />
+      </ThemeProvider>,
+    );
+
     expect(controlsRef.current).toBeDefined();
     expect(controlsRef.current).toHaveProperty('close');
   });

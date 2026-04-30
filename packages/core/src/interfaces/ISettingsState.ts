@@ -31,8 +31,8 @@ export interface ISettingsState {
   customThemeColors: CustomThemeColors | null;
   /** Currently active skin ID, or null for no skin (use base theme) */
   activeSkinId: string | null;
-  /** Override window control style, or null to use skin/default */
-  windowControlStyle: WindowControlStyle | null;
+  /** Active window control style */
+  windowControlStyle: WindowControlStyle;
   language: SupportedLanguage;
   sound: ISoundSettings;
 
@@ -52,8 +52,8 @@ export interface ISettingsState {
   setCustomThemeColors: (colors: CustomThemeColors | null) => void;
   /** Set the active skin by ID, or null to disable skin */
   setActiveSkin: (id: string | null) => void;
-  /** Override window control style, or null to use skin/default */
-  setWindowControlStyle: (style: WindowControlStyle | null) => void;
+  /** Set the window control style */
+  setWindowControlStyle: (style: WindowControlStyle) => void;
   setLanguage: (lang: SupportedLanguage) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setNotificationSound: (soundId: string) => void;

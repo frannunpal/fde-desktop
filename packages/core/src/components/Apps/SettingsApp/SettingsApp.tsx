@@ -11,6 +11,7 @@ import {
 import { useDesktopStore } from '../../../stores/desktopStore';
 import { useCloseInterceptor } from '../../../hooks/useCloseInterceptor';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
+import type { WindowControlStyle } from '../../../interfaces';
 import { SETTINGS_SECTIONS, type SettingsSection } from './sections/sectionRegistry';
 import WallpaperSettings from './sections/WallpaperSettings';
 import SkinsSettings from './sections/SkinsSettings';
@@ -46,7 +47,7 @@ interface SettingsSnapshot {
   customThemeColors: { desktop: string; taskbar: string; window: string; accent: string } | null;
   animationDuration: number;
   activeSkinId: string | null;
-  windowControlStyle: 'default' | 'macos' | null;
+  windowControlStyle: WindowControlStyle;
 }
 
 function buildSnapshot(
@@ -59,7 +60,7 @@ function buildSnapshot(
   customThemeColors: { desktop: string; taskbar: string; window: string; accent: string } | null,
   animationDuration: number,
   activeSkinId: string | null,
-  windowControlStyle: 'default' | 'macos' | null,
+  windowControlStyle: WindowControlStyle,
 ): SettingsSnapshot {
   return {
     wallpaper,

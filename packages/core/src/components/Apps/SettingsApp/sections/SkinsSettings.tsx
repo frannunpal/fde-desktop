@@ -28,8 +28,7 @@ const SkinsSettings: FC = () => {
 
   const handleWindowControlStyleChange = useCallback(
     (value: string) => {
-      // 'default' means no override, use skin's style
-      setWindowControlStyle(value === 'default' ? null : (value as WindowControlStyle));
+      setWindowControlStyle(value as WindowControlStyle);
     },
     [setWindowControlStyle],
   );
@@ -37,7 +36,7 @@ const SkinsSettings: FC = () => {
   return (
     <SettingsSection title={t('skins.title')} description={t('skins.description')}>
       <Stack gap="md">
-        {/* Window controls style override */}
+        {/* Window controls style selector */}
         <Stack gap="xs">
           <Text size="sm" fw={500}>
             {t('skins.windowControls.label')}
@@ -46,17 +45,19 @@ const SkinsSettings: FC = () => {
             {t('skins.windowControls.description')}
           </Text>
           <SegmentedControl
-            value={windowControlStyle ?? 'default'}
+            value={windowControlStyle}
             onChange={handleWindowControlStyleChange}
             data={[
-              { value: 'default', label: t('skins.windowControls.styles.default') },
+              { value: 'classic', label: t('skins.windowControls.styles.classic') },
               { value: 'macos', label: t('skins.windowControls.styles.macos') },
+              { value: 'win93', label: 'Win93' },
+              { value: 'winxd', label: 'WinXD' },
             ]}
             fullWidth
           />
         </Stack>
 
-        {/* Skin selector */}
+        {/* Color skin selector */}
         <SimpleGrid cols={3} spacing="sm" data-testid="skin-cards-grid">
           {skins.map(skin => (
             <SkinCard
