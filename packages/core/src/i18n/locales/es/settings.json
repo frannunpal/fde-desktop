@@ -74,7 +74,7 @@
       "label": "Estilo de botones de ventana",
       "description": "Sobrescribe el estilo de los botones de ventana independientemente del skin.",
       "styles": {
-        "default": "Clásico",
+        "classic": "Clásico",
         "macos": "Semáforo"
       }
     }

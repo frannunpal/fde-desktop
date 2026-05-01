@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useDesktopStore, fetchFsManifest } from '../stores/desktopStore';
 import { useNotifications } from './useNotifications';
-import { isElectron } from '../utils/getRuntime';
+import { isTauri } from '../utils/getRuntime';
 import { isNewerVersion } from '../utils/isNewerVersion';
 import { fetchLatestRelease } from '../infrastructure/adapters/GitHubReleaseChecker';
 import { DESKTOP_APPS_ORDER } from '../constants/apps';
@@ -32,15 +32,15 @@ export const useAppUpdate = (): void => {
     if (appUpdateCheckStarted) return;
     appUpdateCheckStarted = true;
 
-    if (isElectron()) {
-      checkElectronUpdate(notify);
+    if (isTauri()) {
+      checkTauriUpdate(notify);
     } else {
       checkWebUpdate(mergeSeed, mergeDesktopApps, reorderDesktopApps, notify);
     }
   }, [mergeSeed, mergeDesktopApps, reorderDesktopApps, notify]);
 };
 
-const checkElectronUpdate = async (
+const checkTauriUpdate = async (
   notify: ReturnType<typeof useNotifications>['notify'],
 ): Promise<void> => {
   try {

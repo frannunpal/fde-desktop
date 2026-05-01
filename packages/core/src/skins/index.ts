@@ -9,6 +9,27 @@ const DEFAULT_SHADDS = {
   light: '0 8px 32px rgba(0, 0, 0, 0.15)',
 } as const;
 
+const TITLEBAR_TEXT_DEFAULTS = {
+  dark: 'rgba(255, 255, 255, 0.9)',
+  light: 'rgba(0, 0, 0, 0.85)',
+} as const;
+
+const WIN93_RADIUS_VARS = {
+  '--mantine-radius-xs': '0px',
+  '--mantine-radius-sm': '0px',
+  '--mantine-radius-md': '0px',
+  '--mantine-radius-lg': '0px',
+  '--mantine-radius-xl': '0px',
+} as const;
+
+const WINXD_RADIUS_VARS = {
+  '--mantine-radius-xs': '2px',
+  '--mantine-radius-sm': '3px',
+  '--mantine-radius-md': '4px',
+  '--mantine-radius-lg': '6px',
+  '--mantine-radius-xl': '8px',
+} as const;
+
 type SkinConfig = Pick<FdeSkin, 'id' | 'name' | 'mode' | 'colors'> &
   Partial<Pick<FdeSkin, 'windowControlStyle' | 'cssVars'>> & {
     borderRadius?: string;
@@ -30,6 +51,11 @@ function createSkin(config: SkinConfig): FdeSkin {
 
   const taskbar = colors ? ({ background: colors.taskbar } as FdeSkin['taskbar']) : undefined;
 
+  const mergedCssVars = {
+    '--color-title-bar-text': TITLEBAR_TEXT_DEFAULTS[mode],
+    ...cssVars,
+  };
+
   return {
     id,
     name,
@@ -37,7 +63,7 @@ function createSkin(config: SkinConfig): FdeSkin {
     ...(colors && { colors }),
     window,
     ...(taskbar && { taskbar }),
-    ...(cssVars && { cssVars }),
+    cssVars: mergedCssVars,
     ...(windowControlStyle && { windowControlStyle }),
   };
 }
@@ -64,7 +90,6 @@ const draculaSkin = createSkin({
     accent: '#bd93f9',
   },
   borderRadius: '8px',
-  windowControlStyle: 'macos',
   cssVars: {
     '--mantine-radius-sm': '4px',
     '--mantine-radius-md': '6px',
@@ -186,6 +211,78 @@ const breezeLightSkin = createSkin({
   },
 });
 
+const win93Skin = createSkin({
+  id: 'win93',
+  name: 'Win93',
+  mode: 'light',
+  colors: {
+    desktop: '#008080',
+    taskbar: '#c0c0c0',
+    window: '#c0c0c0',
+    accent: '#000080',
+  },
+  borderRadius: '0px',
+  cssVars: {
+    ...WIN93_RADIUS_VARS,
+    '--color-surface-subtle': '#000080',
+    '--color-title-bar-text': '#ffffff',
+  },
+});
+
+const win93DarkSkin = createSkin({
+  id: 'win93-dark',
+  name: 'Win93 Dark',
+  mode: 'dark',
+  colors: {
+    desktop: '#004040',
+    taskbar: '#2a2a2a',
+    window: '#383838',
+    accent: '#4040a0',
+  },
+  borderRadius: '0px',
+  cssVars: {
+    ...WIN93_RADIUS_VARS,
+    '--color-surface-subtle': '#000080',
+    '--color-title-bar-text': '#ffffff',
+  },
+});
+
+const winXDSkin = createSkin({
+  id: 'winxd',
+  name: 'WinXD',
+  mode: 'light',
+  colors: {
+    desktop: '#3a6e41',
+    taskbar: '#1f3a8a',
+    window: '#ece9d8',
+    accent: '#e67822',
+  },
+  borderRadius: '4px',
+  cssVars: {
+    ...WINXD_RADIUS_VARS,
+    '--color-surface-subtle': '#0058e1',
+    '--color-title-bar-text': '#ffffff',
+  },
+});
+
+const winXDDarkSkin = createSkin({
+  id: 'winxd-dark',
+  name: 'WinXD Dark',
+  mode: 'dark',
+  colors: {
+    desktop: '#1a3a1e',
+    taskbar: '#0f1f4a',
+    window: '#2d2b24',
+    accent: '#c4591a',
+  },
+  borderRadius: '4px',
+  cssVars: {
+    ...WINXD_RADIUS_VARS,
+    '--color-surface-subtle': '#0a246a',
+    '--color-title-bar-text': '#ffffff',
+  },
+});
+
 // =============================================================================
 // Registry & Exports
 // =============================================================================
@@ -200,6 +297,10 @@ export const SKINS_REGISTRY: Record<string, FdeSkin> = {
   'solarized-light': solarizedLightSkin,
   'breeze-dark': breezeDarkSkin,
   'breeze-light': breezeLightSkin,
+  win93: win93Skin,
+  'win93-dark': win93DarkSkin,
+  winxd: winXDSkin,
+  'winxd-dark': winXDDarkSkin,
 };
 
 export const getAllSkins = (): FdeSkin[] => Object.values(SKINS_REGISTRY);
@@ -219,4 +320,8 @@ export {
   solarizedLightSkin,
   breezeDarkSkin,
   breezeLightSkin,
+  win93Skin,
+  win93DarkSkin,
+  winXDSkin,
+  winXDDarkSkin,
 };

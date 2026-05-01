@@ -7,6 +7,11 @@
  *   2. Build a local Docker image from the official Quartz Dockerfile
  *   3. Run the container with wiki/ mounted as content
  *   4. Copy compiled output to public/wiki/
+ *
+ * Usage:
+ *   bun run build:wiki              # Development (baseUrl: localhost:5173/wiki)
+ *   bun run build:wiki:prod         # Production (baseUrl: frannunpal.github.io/wiki)
+ *   WIKI_ENV=production bun run build:wiki  # Also production
  */
 
 import { execSync, execFileSync } from 'child_process';
@@ -25,6 +30,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(__dirname, '..');
 const WIKI_DIR = resolve(ROOT_DIR, 'wiki');
 const PUBLIC_WIKI_DIR = resolve(ROOT_DIR, 'public/wiki');
+
+// Detect production mode: --prod flag, WIKI_ENV=production, or CI=true
+const isProduction =
+  process.argv.includes('--prod') ||
+  process.env.WIKI_ENV === 'production' ||
+  process.env.CI === 'true';
+
+const wikiEnv = isProduction ? 'production' : 'development';
+console.log(`🏗️  Building wiki in ${wikiEnv} mode`);
 
 if (!existsSync(WIKI_DIR)) {
   console.error(`❌ wiki/ directory not found at ${WIKI_DIR}`);
@@ -63,6 +77,10 @@ try {
       'run',
       '--name',
       CONTAINER_NAME,
+      '-e',
+      `WIKI_ENV=${wikiEnv}`,
+      '-e',
+      `CI=${process.env.CI || ''}`,
       '-v',
       `${WIKI_DIR}:/usr/src/app/content:ro`,
       QUARTZ_IMAGE_TAG,

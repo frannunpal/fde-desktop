@@ -36,7 +36,7 @@ describe('server index', () => {
       } else {
         (globalThis as { window: unknown }).window = originalWindow;
       }
-      delete (process as { versions?: { electron?: string } }).versions?.electron;
+      delete process.env.IN_DOCKER;
     });
 
     it('is exported as a function', async () => {
@@ -50,7 +50,7 @@ describe('server index', () => {
       expect(() => autoStartServer()).not.toThrow();
     });
 
-    it('returns early when not in Docker and not in Electron', async () => {
+    it('returns early when not in Docker', async () => {
       delete process.env.IN_DOCKER;
       const { autoStartServer } = await import('./index');
       expect(() => autoStartServer()).not.toThrow();
@@ -59,14 +59,6 @@ describe('server index', () => {
     it('starts server when IN_DOCKER is true', async () => {
       process.env.IN_DOCKER = 'true';
       process.env.PORT = '19998';
-      const { autoStartServer } = await import('./index');
-      expect(() => autoStartServer()).not.toThrow();
-    });
-
-    it('starts server when in Electron environment', async () => {
-      delete process.env.IN_DOCKER;
-      (process as { versions?: { electron?: string } }).versions = { electron: '1.0.0' };
-      process.env.PORT = '19997';
       const { autoStartServer } = await import('./index');
       expect(() => autoStartServer()).not.toThrow();
     });

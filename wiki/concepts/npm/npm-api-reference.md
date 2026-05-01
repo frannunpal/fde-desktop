@@ -351,7 +351,7 @@ REST-based file system for Docker mode (uses `/api/fs/*`).
 ```typescript
 import {
   generateUUID, uuidv4,
-  getRuntime, isDocker, isBrowser, isElectron, isDev,
+  getRuntime, isDocker, isBrowser, isTauri, isDev,
   formatBytes, getFileExtension, getMimeTypeFromExtension, getAppIdForMime,
   sortNodes, buildBreadcrumbs,
   isNewerVersion, clearBrowserData,
@@ -359,7 +359,7 @@ import {
 } from '@fde-desktop/fde-core';
 
 // Runtime detection
-const runtime = getRuntime(); // 'browser' | 'docker' | 'electron'
+const runtime = getRuntime(); // 'browser' | 'docker' | 'tauri'
 
 // Wait for DOM element (custom apps)
 const container = await waitForContainer('app-container-my-app', 10000);

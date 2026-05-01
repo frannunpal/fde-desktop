@@ -9,6 +9,8 @@ sources: [raw/../docs/custom-apps.md, raw/../docs/docker/apps-development.md]
 
 # Custom Apps
 
+![Custom Apps Architecture](../../assets/custom-apps-architecture.svg)
+
 Custom apps are standalone React applications that run inside fde-desktop windows. Each app is compiled independently with its own dependencies and communicates with the framework through the `window.__FDE_API__` interface.
 
 Custom apps are loaded at runtime from the `apps/` directory and can be added or modified without rebuilding the entire framework.

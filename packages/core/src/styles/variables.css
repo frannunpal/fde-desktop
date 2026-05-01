@@ -6,6 +6,10 @@
   --color-surface-border: rgba(128, 128, 128, 0.15);
   --color-surface-border-strong: rgba(128, 128, 128, 0.2);
 
+  /* Title bar text color — overridden by skins to guarantee contrast.
+     Default follows Mantine's color scheme via data attribute. */
+  --color-title-bar-text: rgba(255, 255, 255, 0.9);
+
   /* Border radii */
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -13,5 +17,9 @@
 
   /* Transitions */
   --transition-bg: background 0.15s;
+}
 
+/* Light mode default: title bar text should be dark since background is near-transparent over light content */
+[data-mantine-color-scheme='light'] {
+  --color-title-bar-text: rgba(0, 0, 0, 0.85);
 }

@@ -120,16 +120,21 @@ vi.mock('../Theme/useSkin', () => ({
   useWindowControls: () => undefined,
 }));
 
-vi.mock('../Shared/WindowControlStyles', () => ({
-  defaultWindowControls: {
+vi.mock('../Shared/WindowControlStyles', () => {
+  const controls = {
     minimize: ({ onClick }: WindowControlProps) =>
       createElement('button', { onClick, 'data-testid': 'minimize-btn' }, '−'),
     maximize: ({ onClick, isMaximized }: WindowControlProps) =>
       createElement('button', { onClick, 'data-testid': 'maximize-btn' }, isMaximized ? '⤓' : '□'),
     close: ({ onClick }: WindowControlProps) =>
       createElement('button', { onClick, 'data-testid': 'close-btn' }, '×'),
-  },
-}));
+  };
+  return {
+    defaultWindowControls: controls,
+    win93WindowControls: controls,
+    winXDWindowControls: controls,
+  };
+});
 
 vi.mock('./helperRegistry', () => ({
   getAppComponent: () => () => null,

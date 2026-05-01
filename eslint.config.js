@@ -8,27 +8,20 @@ import prettierConfig from 'eslint-config-prettier';
 import storybook from 'eslint-plugin-storybook';
 
 export default tseslint.config(
-  // ========================================
   // Global ignores
-  // ========================================
   {
     ignores: [
-      'dist/**',
-      'coverage/**',
-      'public/js-dos/**',
-      'electron/dist/**',
-      'storybook-static/**',
-      'packages/*/dist/**',
-      '**/*.stories.tsx',
-      '**/*.stories.ts',
-      '**/*.test.ts',
-      '**/*.test.tsx',
-      'packages/cities/src/test-utils/**',
+      'dist',
+      'coverage',
+      'public/js-dos',
+      'storybook-static',
+      'packages/*/dist',
+      'src-tauri/target',
     ],
   },
 
   // ========================================
-  // Main App (src/) - React app with React Refresh
+  // Main Source Files (src/)
   // ========================================
   {
     files: ['src/**/*.{ts,tsx}'],
@@ -144,32 +137,6 @@ export default tseslint.config(
     },
   },
 
-  // ========================================
-  // Config files (JS/MJS/Vite configs)
-  // ========================================
-  {
-    files: ['packages/cities/**/*.ts', 'packages/cities/**/*.tsx'],
-    extends: [js.configs.recommended, ...tseslint.configs.recommended, prettierConfig],
-    plugins: { prettier },
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser,
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-    rules: {
-      'prettier/prettier': 'error',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-      'react-refresh/only-export-components': 'off',
-      // Allow `any` for Three.js interop
-      '@typescript-eslint/no-explicit-any': 'off',
-    },
-  },
   // ========================================
   // Config files (JS/MJS/Vite configs, Storybook)
   // ========================================

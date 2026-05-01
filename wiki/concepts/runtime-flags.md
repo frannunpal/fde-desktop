@@ -3,7 +3,7 @@ title: Runtime Flags
 created: 2026-04-24
 updated: 2026-04-24
 type: concept
-tags: [runtime, flags, docker, browser, electron, environment]
+tags: [runtime, flags, docker, browser, tauri, environment]
 sources: [raw/../docs/runtime-flags.md]
 ---
 
@@ -15,7 +15,7 @@ FDE Desktop uses runtime flags to detect the execution environment and adapt its
 
 | Flag | Type | Description |
 | --- | --- | --- |
-| `window.__FDE_IN_DOCKER__` | `boolean` | `true` when running in Docker, `false` in local browser/Electron |
+| `window.__FDE_IN_DOCKER__` | `boolean` | `true` when running in Docker, `false` in local browser/Tauri |
 | `window.__IS_DEV__` | `boolean` | `true` in development mode (Docker dev), `false` in production. For local development (`bun run dev`), detected via hostname (`localhost`). |
 
 ## Helper Functions
@@ -24,10 +24,10 @@ All exported from `src/Shared/Utils/getRuntime.ts`:
 
 | Function | Return | Description |
 | --- | --- | --- |
-| `getRuntime()` | `Runtime` | Returns `'docker'`, `'browser'`, or `'electron'` |
+| `getRuntime()` | `Runtime` | Returns `'docker'`, `'browser'`, or `'tauri'` |
 | `isDocker()` | `boolean` | `true` when running inside Docker |
-| `isBrowser()` | `boolean` | `true` in standard web browser (not Docker, not Electron) |
-| `isElectron()` | `boolean` | `true` when running inside Electron |
+| `isBrowser()` | `boolean` | `true` in standard web browser (not Docker, not Tauri) |
+| `isTauri()` | `boolean` | `true` when running inside Tauri |
 | `isDev()` | `boolean` | `true` in Docker dev mode or localhost — uses hostname as fallback |
 
 ## Environment Detection
@@ -43,9 +43,9 @@ All exported from `src/Shared/Utils/getRuntime.ts`:
 ### TypeScript/React
 
 ```typescript
-import { getRuntime, isDocker, isBrowser, isElectron, isDev } from '@shared/Utils/getRuntime';
+import { getRuntime, isDocker, isBrowser, isTauri, isDev } from '@shared/Utils/getRuntime';
 
-// getRuntime() — returns 'docker' | 'browser' | 'electron'
+// getRuntime() — returns 'docker' | 'browser' | 'tauri'
 const runtime = getRuntime();
 
 // isDocker() — true when running inside a Docker container
@@ -55,13 +55,13 @@ if (isDocker()) {
   // Use IndexedDBFileSystem (local storage)
 }
 
-// isBrowser() — true in standard web browser (not Docker, not Electron)
+// isBrowser() — true in standard web browser (not Docker, not Tauri)
 if (isBrowser()) {
   // IndexedDB-only features
 }
 
-// isElectron() — true when running inside Electron
-if (isElectron()) {
+// isTauri() — true when running inside Tauri
+if (isTauri()) {
   // Native OS integrations
 }
 

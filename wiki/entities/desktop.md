@@ -9,6 +9,9 @@ sources: []
 
 # Desktop
 
+![Desktop Structure](../assets/desktop-structure.svg)
+
+
 Component that represents the main desktop area. Contains the wallpaper, desktop icons, and serves as the container for all windows.
 
 ## Purpose

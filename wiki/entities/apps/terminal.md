@@ -9,11 +9,14 @@ sources: [raw/../docs/terminal-app.md]
 
 # Terminal App
 
+![Terminal Architecture](../../assets/terminal-architecture.svg)
+
+
 A fully interactive terminal emulator that runs inside fde-desktop. Uses xterm.js for the frontend and connects to a WebSocket-based PTY backend when running in Docker mode.
 
 ## Overview
 
-The Terminal app provides a real shell experience inside the desktop environment. It's only available in Docker mode—the app shows a "not supported" message when running in browser or Electron mode.
+The Terminal app provides a real shell experience inside the desktop environment. It's only available in Docker mode—the app shows a "not supported" message when running in browser or Tauri mode.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -34,7 +37,7 @@ The Terminal app provides a real shell experience inside the desktop environment
 │  │   shell)        │                   │  (real shell)   │    │
 │  └─────────────────┘                   └─────────────────┘    │
 │                                                                  │
-│  Browser/Electron Mode:                                          │
+│  Browser/Tauri Mode:                                          │
 │  ┌─────────────────┐                                             │
 │  │ TerminalNotSupported │                                         │
 │  │  (placeholder)  │                                             │
@@ -59,7 +62,7 @@ The Terminal app provides a real shell experience inside the desktop environment
 The app uses `getRuntime()` to check the environment:
 
 ```typescript
-const runtime = getRuntime(); // 'browser' | 'docker' | 'electron'
+const runtime = getRuntime(); // 'browser' | 'docker' | 'tauri'
 
 if (runtime !== 'docker') {
   return <TerminalNotSupported />;

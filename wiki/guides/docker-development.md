@@ -9,6 +9,8 @@ sources: [raw/../docs/docker/development.md]
 
 # Docker Development Workflow
 
+![Docker Development Architecture](../../assets/docker-development-architecture.svg)
+
 Guide for developing fde-desktop in Docker with the unified architecture.
 
 ## Architecture

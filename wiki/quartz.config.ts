@@ -1,6 +1,16 @@
 import { QuartzConfig } from './quartz/cfg';
 import * as Plugin from './quartz/plugins';
 
+// Detect environment: production when CI=true or WIKI_ENV=production
+const isProduction = process.env.CI === 'true' || process.env.WIKI_ENV === 'production';
+
+// Quartz adds https:// automatically, so baseUrl should NOT include protocol
+const baseUrl = isProduction ? 'frannunpal.github.io/wiki' : 'localhost:5173/wiki';
+
+console.log(
+  `[quartz.config.ts] Building with baseUrl: ${baseUrl} (${isProduction ? 'production' : 'development'})`,
+);
+
 const config: QuartzConfig = {
   configuration: {
     pageTitle: 'FDE Desktop Wiki',
@@ -9,7 +19,7 @@ const config: QuartzConfig = {
     enablePopovers: true,
     analytics: null,
     locale: 'en-US',
-    baseUrl: 'localhost:5173/wiki',
+    baseUrl,
     ignorePatterns: ['private', 'templates', '.obsidian', 'quartz.config.ts'],
     defaultDateType: 'modified',
     theme: {

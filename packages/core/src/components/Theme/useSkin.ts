@@ -14,49 +14,20 @@ export function useSkin() {
 }
 
 /**
- * Hook to get the resolved window controls for the active skin.
- * Resolution order:
- * 1. settings.windowControlStyle override (user preference)
- * 2. skin.windowControls (custom render functions)
- * 3. getWindowControls(skin.windowControlStyle) (predefined styles)
- * 4. default controls (if no skin)
+ * Hook to get the resolved window controls for the current style setting.
+ * The window control style is fully independent of the active color skin.
  */
 export function useWindowControls(): WindowControlsOverride | undefined {
-  const skin = useSkin();
-  const windowControlStyleOverride = useSettingsStore(state => state.windowControlStyle);
+  const windowControlStyle = useSettingsStore(state => state.windowControlStyle);
 
   return useMemo(() => {
-    // 1. User has explicit style override in settings
-    if (windowControlStyleOverride) {
-      return getWindowControls(windowControlStyleOverride);
-    }
-
-    // 2. Skin has custom windowControls render functions
-    if (skin?.windowControls) {
-      return skin.windowControls;
-    }
-
-    // 3. Skin has a predefined style
-    if (skin?.windowControlStyle) {
-      return getWindowControls(skin.windowControlStyle);
-    }
-
-    // 4. No skin or no overrides - return undefined to use default
-    return undefined;
-  }, [skin, windowControlStyleOverride]);
+    return getWindowControls(windowControlStyle);
+  }, [windowControlStyle]);
 }
 
 /**
- * Get the effective window control style (for display purposes).
- * Returns the active style name, or 'default' if none set.
+ * Get the effective window control style.
  */
 export function useWindowControlStyle(): WindowControlStyle {
-  const windowControlStyleOverride = useSettingsStore(state => state.windowControlStyle);
-  const skin = useSkin();
-
-  if (windowControlStyleOverride) {
-    return windowControlStyleOverride;
-  }
-
-  return skin?.windowControlStyle ?? 'default';
+  return useSettingsStore(state => state.windowControlStyle);
 }

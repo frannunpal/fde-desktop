@@ -9,6 +9,8 @@ sources: [raw/../docs/architecture.md]
 
 # Architecture
 
+![Project Structure](../../assets/architecture-project-structure.svg)
+
 This project is a virtual desktop in the browser, like those web-based desktop environments you might find on certain web services. The idea is simple: recreate the feeling of a real operating system inside Chrome or Firefox.
 
 ## The Tech Stack
@@ -454,10 +456,10 @@ The framework automatically detects the runtime environment:
 
 ```typescript
 // src/Shared/Utils/getRuntime.ts
-export function getRuntime(): 'browser' | 'docker' | 'electron' {
+export function getRuntime(): 'browser' | 'docker' | 'tauri' {
   if (typeof window === 'undefined') return 'browser';
   if ((window as any).__FDE_IN_DOCKER__ === true) return 'docker';
-  if (/Electron/i.test(navigator.userAgent)) return 'electron';
+  if ((window as any).__TAURI__) return 'tauri';
   return 'browser';
 }
 ```
@@ -483,11 +485,11 @@ The filesystem uses the Adapter pattern from the Ports & Adapters architecture:
 ┌───────────────────────────┼─────────────────────────────────────┐
 │                    Infrastructure Layer                          │
 │  ┌─────────────────┐  ┌─────────────────┐  ┌────────────────┐  │
-│  │ IndexedDBFS     │  │ DockerFS        │  │ ElectronFS     │  │
+│  │ IndexedDBFS     │  │ DockerFS        │  │ TauriFS     │  │
 │  │ (Browser)       │  │ (Container)      │  │ (Desktop)      │  │
 │  │                 │  │                  │  │                │  │
 │  │ - IndexedDB API │  │ - fetch('/api') │  │ - Node fs      │  │
-│  │ - Blob storage  │  │ - REST endpoints │  │ - electron     │  │
+│  │ - Blob storage  │  │ - REST endpoints │  │ - tauri     │  │
 │  └─────────────────┘  └─────────────────┘  └────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```

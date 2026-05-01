@@ -1,4 +1,4 @@
-type Runtime = 'browser' | 'docker' | 'electron';
+type Runtime = 'browser' | 'docker' | 'tauri';
 
 export function getRuntime(): Runtime {
   if (typeof window === 'undefined') {
@@ -9,8 +9,9 @@ export function getRuntime(): Runtime {
     return 'docker';
   }
 
-  if (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)) {
-    return 'electron';
+  // Tauri injects __TAURI__ into window
+  if ((window as unknown as { __TAURI__: unknown }).__TAURI__) {
+    return 'tauri';
   }
 
   return 'browser';
@@ -20,8 +21,8 @@ export function isDocker(): boolean {
   return getRuntime() === 'docker';
 }
 
-export function isElectron(): boolean {
-  return getRuntime() === 'electron';
+export function isTauri(): boolean {
+  return getRuntime() === 'tauri';
 }
 
 export function isBrowser(): boolean {

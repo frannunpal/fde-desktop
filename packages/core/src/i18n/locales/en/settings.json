@@ -74,7 +74,7 @@
       "label": "Window Controls Style",
       "description": "Override the window button style regardless of skin.",
       "styles": {
-        "default": "Classic",
+        "classic": "Classic",
         "macos": "Traffic Lights"
       }
     }

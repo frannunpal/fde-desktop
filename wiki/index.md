@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-04-29 | Total pages: 79
+> Last updated: 2026-05-01 | Total pages: 79
 
 ## Overview
 
@@ -51,7 +51,7 @@
 - [[indexeddb-filesystem]] — File system in IndexedDB (browser mode)
 - [[docker-filesystem]] — File system via REST API (Docker mode)
 - [[window-manager-adapter]] — Window management with z-index strategy
-- [[fde-api-adapter]] — Public API window.__FDE_API__ for custom apps
+- [[fde-api-adapter]] — Public API window.**FDE_API** for custom apps
 
 ### Server
 
@@ -64,12 +64,13 @@
 
 - [[architecture]] — Complete architecture: layers, components, data flow, state management
 - [[hexagonal-architecture]] — Hexagonal architecture: Domain → Infrastructure → Presentation
+- [[wiki-system]] — Quartz wiki: build pipeline, CI integration, WikiApp iframe
 - [[app-registration]] — Registration system at 3 levels: core, user, custom
 - [[folder-structure]] — Project organization: packages/core + src hierarchy
 - [[state-management]] — State with Zustand: stores, persist, snapshot pattern
 - [[drag-and-drop]] — Complete drag & drop system with DragDropProvider
-- [[runtime-detection]] — Runtime detection: browser/docker/electron
-- [[runtime-flags]] — Runtime flags: __FDE_IN_DOCKER__, __IS_DEV__
+- [[runtime-detection]] — Runtime detection: browser/docker/tauri
+- [[runtime-flags]] — Runtime flags: **FDE_IN_DOCKER**, **IS_DEV**
 - [[skins]] — Skin system: themed appearances, window control styles, skin registry
 - [[sounds]] — Audio feedback system for user interactions
 
@@ -128,15 +129,10 @@
 - [[npm-api-reference]] — Complete API reference for @fde-desktop/fde-core
 - [[server-api]] — Server API reference (Docker mode): REST and WebSocket endpoints
 
-## Plans
-
-- [[wiki-quartz-implementation]] — Plan for integrating Quartz 4 wiki with fde-desktop
-- [[wiki-renderer-implementation]] — Plan for wiki markdown renderer component
-
-## Comparisons
+## Queries
 
 <!-- Comparative analysis -->
 
-## Queries
+## Preserved Results
 
 <!-- Preserved query results -->

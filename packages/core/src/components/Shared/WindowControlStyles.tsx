@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ActionIcon } from '@mantine/core';
 import type { WindowControlStyle } from '../../interfaces';
 import VscIcon from './VscIcon';
@@ -99,17 +99,137 @@ export const macosWindowControls = {
   ),
 };
 
+// =============================================================================
+// Win93 style: Windows 95 — square bevel buttons
+// =============================================================================
+
+const WIN93_BUTTON_BASE: CSSProperties = {
+  width: 20,
+  height: 20,
+  backgroundColor: '#c0c0c0',
+  border: '2px solid',
+  borderColor: '#ffffff #808080 #808080 #ffffff',
+  borderRadius: 0,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  fontSize: 9,
+  fontWeight: 'bold',
+  color: '#000000',
+  fontFamily: 'monospace',
+  lineHeight: 1,
+  userSelect: 'none',
+  flexShrink: 0,
+};
+
+export const win93WindowControls = {
+  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => (
+    <div style={WIN93_BUTTON_BASE} onClick={onClick} role="button" aria-label="Minimize">
+      _
+    </div>
+  ),
+
+  maximize: ({ onClick, isMaximized }: WindowControlStyleProps): ReactNode => (
+    <div
+      style={WIN93_BUTTON_BASE}
+      onClick={onClick}
+      role="button"
+      aria-label={isMaximized ? 'Restore' : 'Maximize'}
+    >
+      {isMaximized ? '❐' : '□'}
+    </div>
+  ),
+
+  close: ({ onClick }: WindowControlStyleProps): ReactNode => (
+    <div
+      style={{ ...WIN93_BUTTON_BASE, marginLeft: 2 }}
+      onClick={onClick}
+      role="button"
+      aria-label="Close"
+    >
+      ✕
+    </div>
+  ),
+};
+
+// =============================================================================
+// WinXD style: Windows XP Luna — rounded gradient buttons
+// =============================================================================
+
+const makeXPButtonStyle = (gradient: string, extraStyle?: CSSProperties): CSSProperties => ({
+  width: 24,
+  height: 22,
+  background: gradient,
+  borderRadius: '3px 3px 4px 4px',
+  border: '1px solid rgba(0,0,0,0.3)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  fontSize: 9,
+  color: 'white',
+  fontWeight: 'bold',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.4)',
+  userSelect: 'none',
+  flexShrink: 0,
+  ...extraStyle,
+});
+
+const XP_GRADIENTS = {
+  minimize: 'linear-gradient(180deg, #4a8ef9 0%, #2060e8 100%)',
+  maximize: 'linear-gradient(180deg, #4a8ef9 0%, #2060e8 100%)',
+  close: 'linear-gradient(180deg, #e8504a 0%, #c02020 100%)',
+} as const;
+
+export const winXDWindowControls = {
+  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => (
+    <div
+      style={makeXPButtonStyle(XP_GRADIENTS.minimize)}
+      onClick={onClick}
+      role="button"
+      aria-label="Minimize"
+    >
+      _
+    </div>
+  ),
+
+  maximize: ({ onClick, isMaximized }: WindowControlStyleProps): ReactNode => (
+    <div
+      style={makeXPButtonStyle(XP_GRADIENTS.maximize)}
+      onClick={onClick}
+      role="button"
+      aria-label={isMaximized ? 'Restore' : 'Maximize'}
+    >
+      {isMaximized ? '❐' : '□'}
+    </div>
+  ),
+
+  close: ({ onClick }: WindowControlStyleProps): ReactNode => (
+    <div
+      style={makeXPButtonStyle(XP_GRADIENTS.close)}
+      onClick={onClick}
+      role="button"
+      aria-label="Close"
+    >
+      ✕
+    </div>
+  ),
+};
+
 /**
  * Registry mapping style names to their implementations
  */
 export const WINDOW_CONTROL_STYLES: Record<WindowControlStyle, typeof defaultWindowControls> = {
-  default: defaultWindowControls,
+  classic: defaultWindowControls,
   macos: macosWindowControls,
+  win93: win93WindowControls,
+  winxd: winXDWindowControls,
 };
 
 /**
  * Get window controls for a given style.
- * Returns default controls if style not found.
+ * Returns classic controls if style not found.
  */
 export function getWindowControls(style: WindowControlStyle | undefined) {
   if (!style) return defaultWindowControls;

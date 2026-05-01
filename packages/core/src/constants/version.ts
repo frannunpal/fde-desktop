@@ -25,6 +25,7 @@ export const getEnvironment = (): string => {
 export const getReleaseType = (): string => {
   if (typeof window === 'undefined') return 'web';
   if (window.__FDE_IN_DOCKER__) return 'docker';
-  if (/Electron/i.test(navigator.userAgent)) return 'electron';
+  // Tauri injects __TAURI__ into window
+  if ((window as unknown as { __TAURI__?: unknown }).__TAURI__) return 'tauri';
   return 'web';
 };

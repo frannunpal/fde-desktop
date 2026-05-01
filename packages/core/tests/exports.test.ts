@@ -98,8 +98,8 @@ describe('Package Exports', () => {
       expect(typeof mod.isBrowser).toBe('function');
     });
 
-    it('should export isElectron', () => {
-      expect(typeof mod.isElectron).toBe('function');
+    it('should export isTauri', () => {
+      expect(typeof mod.isTauri).toBe('function');
     });
 
     it('should export uuid', () => {

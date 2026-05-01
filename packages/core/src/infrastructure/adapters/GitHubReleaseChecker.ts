@@ -1,4 +1,4 @@
-import { GITHUB_LATEST_RELEASE_URL } from '../../constants/electron';
+import { GITHUB_LATEST_RELEASE_URL } from '../../constants/desktop';
 
 export interface GitHubRelease {
   tag_name: string;

@@ -51,6 +51,13 @@ export const getPersistedThemeMode = (): ThemeMode | null => {
 
 const persistedMode = getPersistedThemeMode();
 
+const CONTROL_STYLE_DEFAULT_SKINS: Record<WindowControlStyle, { dark: string; light: string }> = {
+  classic: { dark: 'default', light: 'monokai-light' },
+  macos: { dark: 'default', light: 'monokai-light' },
+  win93: { dark: 'win93-dark', light: 'win93' },
+  winxd: { dark: 'winxd-dark', light: 'winxd' },
+};
+
 const detectBrowserLanguage = (): SupportedLanguage => {
   if (typeof navigator === 'undefined' || !navigator.language) {
     return DEFAULT_LANGUAGE;
@@ -106,7 +113,7 @@ export function resumeSettingsPersist(): void {
 
 export const useSettingsStore = create<ISettingsState>()(
   persist(
-    set => ({
+    (set, get) => ({
       wallpaper: DEFAULT_GRADIENT_CSS as string | null,
       wallpaperModule: 'gradient',
       wallpaperHasNoise: true,
@@ -120,7 +127,7 @@ export const useSettingsStore = create<ISettingsState>()(
       themeSetManually: persistedMode !== null,
       customThemeColors: null as CustomThemeColors | null,
       activeSkinId: null as string | null,
-      windowControlStyle: null as WindowControlStyle | null,
+      windowControlStyle: 'classic' as WindowControlStyle,
       language: persistedLanguage,
       sound: {
         enabled: true,
@@ -145,11 +152,33 @@ export const useSettingsStore = create<ISettingsState>()(
       setAnimationDuration: duration => set({ animationDuration: duration }),
       setThemeMode: mode => {
         themeProvider.setMode(mode);
-        set({ theme: themeProvider.getTheme(), themeSetManually: true });
+        // Pick the canonical skin for the new mode + current control style
+        const currentStyle = get().windowControlStyle;
+        const defaults = CONTROL_STYLE_DEFAULT_SKINS[currentStyle];
+        const canonicalSkinId = mode === 'light' ? defaults.light : defaults.dark;
+        set({
+          theme: themeProvider.getTheme(),
+          activeSkinId: canonicalSkinId === 'default' ? null : canonicalSkinId,
+          themeSetManually: true,
+        });
       },
       toggleTheme: () => {
         themeProvider.toggle();
-        set({ theme: themeProvider.getTheme(), themeSetManually: true });
+        const newMode = themeProvider.getTheme().mode;
+        // When toggling, pick the canonical skin for the new mode + current control style
+        const currentStyle = get().windowControlStyle;
+        const defaults = CONTROL_STYLE_DEFAULT_SKINS[currentStyle];
+        const canonicalSkinId = newMode === 'light' ? defaults.light : defaults.dark;
+        const skin = getSkinById(canonicalSkinId);
+        if (skin?.mode && skin.mode !== newMode) {
+          // canonical skin forces a different mode — keep the toggle mode
+          themeProvider.setMode(newMode);
+        }
+        set({
+          theme: themeProvider.getTheme(),
+          activeSkinId: canonicalSkinId === 'default' ? null : canonicalSkinId,
+          themeSetManually: true,
+        });
       },
       setThemeAutomatic: () => set({ themeSetManually: false }),
       applySystemTheme: mode => {
@@ -169,7 +198,21 @@ export const useSettingsStore = create<ISettingsState>()(
           set({ activeSkinId: id });
         }
       },
-      setWindowControlStyle: style => set({ windowControlStyle: style }),
+      setWindowControlStyle: (style: WindowControlStyle) => {
+        const currentMode = get().theme.mode;
+        const defaults = CONTROL_STYLE_DEFAULT_SKINS[style];
+        const canonicalSkinId = currentMode === 'light' ? defaults.light : defaults.dark;
+        const skin = getSkinById(canonicalSkinId);
+        if (skin?.mode) {
+          themeProvider.setMode(skin.mode);
+        }
+        set({
+          windowControlStyle: style,
+          activeSkinId: canonicalSkinId === 'default' ? null : canonicalSkinId,
+          theme: themeProvider.getTheme(),
+          themeSetManually: true,
+        });
+      },
       setLanguage: lang => set({ language: lang }),
       setSoundEnabled: enabled => set(state => ({ sound: { ...state.sound, enabled } })),
       setNotificationSound: notificationSound =>
