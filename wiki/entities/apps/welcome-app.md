@@ -9,6 +9,8 @@ sources: [src/Presentation/Components/Apps/WelcomeApp/]
 
 # Welcome App
 
+![Welcome App Components](../../assets/welcome-app-components.svg)
+
 Personal portfolio application for FDE Desktop. Showcases developer skills, experience, and projects.
 
 ## Overview

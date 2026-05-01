@@ -9,6 +9,8 @@ sources: [raw/../docs/docker/production.md]
 
 # Docker Production Deployment
 
+![Docker Production Architecture](../../assets/docker-production-architecture.svg)
+
 Guide for deploying fde-desktop in production with the unified architecture.
 
 ## Architecture

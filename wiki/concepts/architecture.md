@@ -9,6 +9,8 @@ sources: [raw/../docs/architecture.md]
 
 # Architecture
 
+![Project Structure](../../assets/architecture-project-structure.svg)
+
 This project is a virtual desktop in the browser, like those web-based desktop environments you might find on certain web services. The idea is simple: recreate the feeling of a real operating system inside Chrome or Firefox.
 
 ## The Tech Stack

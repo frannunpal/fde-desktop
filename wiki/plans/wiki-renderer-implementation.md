@@ -9,6 +9,8 @@ sources: [raw/../docs/plans/wiki-renderer-implementation.md]
 
 # Wiki Renderer Implementation Plan
 
+![Wiki Renderer Structure](../../assets/wiki-renderer-structure.svg)
+
 ## Contexto
 
 Implementar un componente para renderizar el wiki interno de fde-desktop, que usa:

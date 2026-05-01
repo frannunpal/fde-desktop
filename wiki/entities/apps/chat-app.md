@@ -9,6 +9,8 @@ sources: [packages/chat/]
 
 # Chat Package
 
+![Chat Package Structure](../../assets/chat-package-structure.svg)
+
 Standalone chat UI package for FDE Desktop with message list, input, and typing indicators.
 
 ## Overview

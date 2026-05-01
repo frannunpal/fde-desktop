@@ -9,6 +9,8 @@ sources: [raw/../docs/plans/wiki-quartz-implementation.md]
 
 # WikiApp con Quartz 4 - Plan de Implementación
 
+![Quartz Architecture](../../assets/quartz-architecture.svg)
+
 > **Para Hermes:** Usar subagent-driven-development para ejecutar task-by-task.
 
 **Goal:** Integrar el wiki de Obsidian en fde-desktop como una app con graph view, backlinks y búsqueda, usando Quartz 4 como generador estático.

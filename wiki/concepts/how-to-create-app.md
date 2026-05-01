@@ -9,6 +9,8 @@ sources: [raw/../docs/how-to-create-an-app.md]
 
 # How to Create an App
 
+![Create App Structure](../../assets/create-app-structure.svg)
+
 Want to add your own application to the desktop? Great, it's easier than you think. This document walks you through creating a new app step by step.
 
 ## Two Contexts

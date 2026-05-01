@@ -9,6 +9,8 @@ sources: [raw/../docs/docker/architecture.md]
 
 # Docker Architecture Overview
 
+![Docker Architecture Unified](../../assets/docker-architecture-unified.svg)
+
 Complete guide to Docker architecture, deployment, and development in fde-desktop.
 
 ## Overview

@@ -21,6 +21,8 @@ The FDE Desktop component provides:
 
 ## Structure
 
+![FDE Desktop Structure](../assets/fde-desktop-structure.svg)
+
 ```
 FdeDesktop
 ├── MantineProvider (theme)

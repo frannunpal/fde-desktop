@@ -9,6 +9,8 @@ sources: [raw/../docs/testing/testing.md]
 
 # Testing and You
 
+![Testing Structure](../../assets/testing-structure.svg)
+
 Tests are important. Yeah, I know nobody likes writing them, but this project has them and they work well. Here's how to test without losing your mind.
 
 ## Tools We Use

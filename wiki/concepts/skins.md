@@ -14,6 +14,8 @@ sources:
 
 # Skins System
 
+![Skins Architecture](../../assets/skins-architecture.svg)
+
 Appearance customization system for FDE Desktop with two independent axes: **color skins** and **window control styles**. Both are selected separately and can be combined freely.
 
 ## Overview
