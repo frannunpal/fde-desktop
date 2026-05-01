@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { GITHUB_RELEASES_REPO, GITHUB_LATEST_RELEASE_URL } from './electron';
+import { GITHUB_RELEASES_REPO, GITHUB_LATEST_RELEASE_URL } from './desktop';
 
-describe('electron constants', () => {
+describe('desktop constants', () => {
   it('should have the correct repo', () => {
     expect(GITHUB_RELEASES_REPO).toBe('frannunpal/frannunpal.github.io');
   });

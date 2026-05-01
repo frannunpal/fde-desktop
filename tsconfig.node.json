@@ -36,7 +36,6 @@
   },
   "include": [
     "vite.config.ts",
-    "vite.config.electron.ts",
     "vitest.config.ts",
     ".storybook/**/*.ts",
     ".storybook/**/*.tsx",

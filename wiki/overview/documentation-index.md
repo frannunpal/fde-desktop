@@ -119,7 +119,7 @@ The framework detects where it's running:
 
 - **Browser**: Standard web browser (IndexedDB filesystem)
 - **Docker**: Container environment (API filesystem)
-- **Electron**: Desktop app (Node.js filesystem)
+- **Tauri**: Desktop app (Node.js filesystem)
 
 ### State Management
 

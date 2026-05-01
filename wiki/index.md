@@ -68,7 +68,7 @@
 - [[folder-structure]] — Project organization: packages/core + src hierarchy
 - [[state-management]] — State with Zustand: stores, persist, snapshot pattern
 - [[drag-and-drop]] — Complete drag & drop system with DragDropProvider
-- [[runtime-detection]] — Runtime detection: browser/docker/electron
+- [[runtime-detection]] — Runtime detection: browser/docker/tauri
 - [[runtime-flags]] — Runtime flags: __FDE_IN_DOCKER__, __IS_DEV__
 - [[skins]] — Skin system: themed appearances, window control styles, skin registry
 - [[sounds]] — Audio feedback system for user interactions

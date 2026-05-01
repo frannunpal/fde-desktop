@@ -33,11 +33,6 @@ public/version.json
 # KDE directory customizations
 .directory
 
-# Electron.js release
-release
-electron/dist
-electron/fde-desktop
-dist-electron
 
 # Playwright
 /test-results/
@@ -71,3 +66,8 @@ quartz/
 
 # Wiki compiled output — generated at build time
 public/wiki/
+
+# Tauri
+src-tauri/target/
+src-tauri/WixTools/
+src-tauri/Cargo.lock

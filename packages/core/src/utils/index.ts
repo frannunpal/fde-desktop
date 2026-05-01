@@ -73,7 +73,7 @@ export type { Breadcrumb } from './buildBreadcrumbs';
 // ============================================================================
 
 /** Runtime environment detection */
-export { getRuntime, isDocker, isBrowser, isElectron, isDev } from './getRuntime';
+export { getRuntime, isDocker, isBrowser, isTauri, isDev } from './getRuntime';
 
 // ============================================================================
 // GRADIENT UTILITIES

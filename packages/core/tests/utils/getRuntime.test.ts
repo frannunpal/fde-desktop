@@ -26,19 +26,17 @@ describe('getRuntime', () => {
     expect(isDocker()).toBe(true);
   });
 
-  it('should return "electron" when userAgent contains Electron', async () => {
-    global.window = {} as Window & typeof globalThis;
-    global.navigator = {
-      userAgent:
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Electron/28.0.0',
-    } as Navigator;
+  it('should return "tauri" when window.__TAURI__ is defined', async () => {
+    global.window = {
+      __TAURI__: {},
+    } as unknown as Window & typeof globalThis;
 
-    const { getRuntime, isElectron } = await import('../../src/utils/getRuntime');
-    expect(getRuntime()).toBe('electron');
-    expect(isElectron()).toBe(true);
+    const { getRuntime, isTauri } = await import('../../src/utils/getRuntime');
+    expect(getRuntime()).toBe('tauri');
+    expect(isTauri()).toBe(true);
   });
 
-  it('should return "browser" when not in Docker or Electron', async () => {
+  it('should return "browser" when not in Docker or Tauri', async () => {
     global.window = {} as Window & typeof globalThis;
     global.navigator = {
       userAgent:
@@ -50,13 +48,11 @@ describe('getRuntime', () => {
     expect(isBrowser()).toBe(true);
   });
 
-  it('should prioritize Docker over Electron when both flags are set', async () => {
+  it('should prioritize Docker over Tauri when both flags are set', async () => {
     global.window = {
       __FDE_IN_DOCKER__: true,
+      __TAURI__: {},
     } as unknown as Window & typeof globalThis;
-    global.navigator = {
-      userAgent: 'Electron/28.0.0',
-    } as Navigator;
 
     const { getRuntime } = await import('../../src/utils/getRuntime');
     expect(getRuntime()).toBe('docker');
@@ -78,9 +74,9 @@ describe('getRuntime', () => {
     global.window = {} as Window & typeof globalThis;
     global.navigator = { userAgent: 'Chrome' } as Navigator;
 
-    const { isDocker, isElectron, isBrowser } = await import('../../src/utils/getRuntime');
+    const { isDocker, isTauri, isBrowser } = await import('../../src/utils/getRuntime');
     expect(isDocker()).toBe(false);
-    expect(isElectron()).toBe(false);
+    expect(isTauri()).toBe(false);
     expect(isBrowser()).toBe(true);
   });
 
@@ -88,19 +84,19 @@ describe('getRuntime', () => {
     global.window = { __FDE_IN_DOCKER__: true } as unknown as Window & typeof globalThis;
     global.navigator = { userAgent: 'Chrome' } as Navigator;
 
-    const { isDocker, isElectron, isBrowser } = await import('../../src/utils/getRuntime');
+    const { isDocker, isTauri, isBrowser } = await import('../../src/utils/getRuntime');
     expect(isDocker()).toBe(true);
-    expect(isElectron()).toBe(false);
+    expect(isTauri()).toBe(false);
     expect(isBrowser()).toBe(false);
   });
 
-  it('should return correct values for helper functions in electron mode', async () => {
-    global.window = {} as Window & typeof globalThis;
-    global.navigator = { userAgent: 'Electron/28.0.0' } as Navigator;
+  it('should return correct values for helper functions in tauri mode', async () => {
+    global.window = { __TAURI__: {} } as unknown as Window & typeof globalThis;
+    global.navigator = { userAgent: 'Chrome' } as Navigator;
 
-    const { isDocker, isElectron, isBrowser } = await import('../../src/utils/getRuntime');
+    const { isDocker, isTauri, isBrowser } = await import('../../src/utils/getRuntime');
     expect(isDocker()).toBe(false);
-    expect(isElectron()).toBe(true);
+    expect(isTauri()).toBe(true);
     expect(isBrowser()).toBe(false);
   });
 

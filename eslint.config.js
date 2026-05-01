@@ -18,9 +18,9 @@ export default defineConfig([
     'dist',
     'coverage',
     'public/js-dos',
-    'electron/dist',
     'storybook-static',
     'packages/*/dist',
+    'src-tauri/target',
   ]),
   {
     files: ['**/*.{ts,tsx}'],
