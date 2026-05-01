@@ -64,7 +64,7 @@ packages/*/dist/
 # Quartz framework — compiled via Docker, not committed
 quartz/
 
-# Wiki compiled output — generated at build time
+# Wiki compiled output — built in CI and distributed via artifact
 public/wiki/
 
 # Tauri

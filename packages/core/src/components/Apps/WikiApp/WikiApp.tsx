@@ -11,6 +11,23 @@ const WikiApp: FC<WindowContentProps> = ({ notifyReady, window: win }) => {
   const [wikiReady, setWikiReady] = useState(false);
   const themeMode = useSettingsStore(state => state.theme.mode);
 
+  // Reset scroll on iframe navigation
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    const handleLoad = () => {
+      try {
+        iframe.contentWindow?.scrollTo(0, 0);
+      } catch {
+        // Cross-origin restriction - ignore
+      }
+    };
+
+    iframe.addEventListener('load', handleLoad);
+    return () => iframe.removeEventListener('load', handleLoad);
+  }, []);
+
   // Enviar tema al iframe cuando cambie
   useEffect(() => {
     if (iframeRef.current && wikiReady) {
