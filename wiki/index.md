@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-04-24 | Total pages: 78
+> Last updated: 2026-05-01 | Total pages: 79
 
 ## Overview
 
@@ -64,6 +64,7 @@
 
 - [[architecture]] — Complete architecture: layers, components, data flow, state management
 - [[hexagonal-architecture]] — Hexagonal architecture: Domain → Infrastructure → Presentation
+- [[wiki-system]] — Quartz wiki: build pipeline, CI integration, WikiApp iframe
 - [[app-registration]] — Registration system at 3 levels: core, user, custom
 - [[folder-structure]] — Project organization: packages/core + src hierarchy
 - [[state-management]] — State with Zustand: stores, persist, snapshot pattern
@@ -127,15 +128,10 @@
 - [[npm-api-reference]] — Complete API reference for @fde-desktop/fde-core
 - [[server-api]] — Server API reference (Docker mode): REST and WebSocket endpoints
 
-## Plans
-
-- [[wiki-quartz-implementation]] — Plan for integrating Quartz 4 wiki with fde-desktop
-- [[wiki-renderer-implementation]] — Plan for wiki markdown renderer component
-
-## Comparisons
+## Queries
 
 <!-- Comparative analysis -->
 
-## Queries
+## Preserved Results
 
 <!-- Preserved query results -->
