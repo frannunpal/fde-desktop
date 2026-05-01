@@ -144,12 +144,11 @@ WORKDIR /app
 
 # Copy all deps (needed for tsc, vite, storybook, apps-builder)
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/packages/core/node_modules ./packages/core/node_modules
 COPY package.json bun.lock ./
 
 # Copy source files
-# NOTE: public/wiki/ must be pre-built on the host before running docker build.
-# Run 'bun run build:wiki' first. The docker-build-check.sh script does this automatically.
+# NOTE: public/wiki/ is expected to exist. In CI, it's downloaded as artifact.
+# For local builds, run 'bun run build:wiki' before docker build.
 COPY src src
 COPY public public
 COPY apps apps
@@ -158,6 +157,9 @@ COPY scripts/prerender.ts scripts/prerender.ts
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json tsconfig.playwright.json ./
 COPY docker/apps-builder.ts docker/
 COPY .storybook .storybook
+
+# Reinstall to ensure workspace dependencies are correctly linked
+RUN bun install
 
 RUN echo ">>> [build] Building framework..." && \
     bunx tsc -p tsconfig.docker.json && \
