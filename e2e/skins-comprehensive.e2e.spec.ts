@@ -93,11 +93,12 @@ test.describe('Skins E2E - Theme Integration', () => {
   test('should apply skin colors to windows', async ({ page }) => {
     // Open file manager with default skin
     await openFileManager(page);
-    const _initialWindowColor = await page
+    const initialWindowColor = await page
       .locator('[data-testid="file-manager-window"]')
       .evaluate(el => {
         return window.getComputedStyle(el).backgroundColor;
       });
+    void initialWindowColor; // Used for visual verification context
 
     // Close window and switch skin
     await page.click('[data-testid="window-close"]');

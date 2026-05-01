@@ -165,6 +165,14 @@ export interface CitiesState {
   /** Show wireframe overlay on all meshes (0=off, 1=on) — Theatre Debug group */
   showWireframe: number;
 
+  // --- Day/Night Cycle ---
+  /** Use real-time clock instead of manual timeOfDay */
+  useRealTime: boolean;
+  /** Hour of day (0-24, fractional) for manual mode */
+  timeOfDay: number;
+  /** Speed multiplier for time simulation (1 = real-time, 60 = 1 min = 1 hour) */
+  timeSpeed: number;
+
   // --- Z Layers (terrain z-positions) ---
   zGround: number;
   zParks: number;
@@ -288,6 +296,11 @@ export interface CitiesActions {
   setShowBoundingBox: (v: number) => void;
   setShowWireframe: (v: number) => void;
 
+  // Day/Night Cycle
+  setUseRealTime: (v: boolean) => void;
+  setTimeOfDay: (v: number) => void;
+  setTimeSpeed: (v: number) => void;
+
   // Z Layers
   setZGround: (v: number) => void;
   setZParks: (v: number) => void;
@@ -381,6 +394,11 @@ const DEFAULT_STATE: CitiesState = {
   showTheatreEditor: false,
   showBoundingBox: 1,
   showWireframe: 0,
+
+  // Day/Night Cycle
+  useRealTime: true,
+  timeOfDay: 12, // Noon
+  timeSpeed: 1,
 
   // Z Layers
   zGround: DEFAULT_Z_LEVELS.ground,
@@ -628,8 +646,13 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setEnvironmentPreset: (environmentPreset: string) => set({ environmentPreset }),
       setShowPerfOverlay: (showPerfOverlay: boolean) => set({ showPerfOverlay }),
       setShowTheatreEditor: (showTheatreEditor: boolean) => set({ showTheatreEditor }),
-      setShowBoundingBox: (showBoundingBox: number) => set({ showBoundingBox }),
-      setShowWireframe: (showWireframe: number) => set({ showWireframe }),
+ setShowBoundingBox: (showBoundingBox: number) => set({ showBoundingBox }),
+ setShowWireframe: (showWireframe: number) => set({ showWireframe }),
+
+ // Day/Night Cycle
+ setUseRealTime: (useRealTime: boolean) => set({ useRealTime }),
+ setTimeOfDay: (timeOfDay: number) => set({ timeOfDay }),
+ setTimeSpeed: (timeSpeed: number) => set({ timeSpeed }),
 
       // Z Layers
       setZGround: (zGround: number) => set({ zGround }),
@@ -776,9 +799,13 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         fogColorG: state.fogColorG,
         fogColorB: state.fogColorB,
         toneMappingExposure: state.toneMappingExposure,
-        vignetteIntensity: state.vignetteIntensity,
-        vignetteOffset: state.vignetteOffset,
-      }),
-    },
-  ),
+ vignetteIntensity: state.vignetteIntensity,
+ vignetteOffset: state.vignetteOffset,
+ // Day/Night Cycle
+ useRealTime: state.useRealTime,
+ timeOfDay: state.timeOfDay,
+ timeSpeed: state.timeSpeed,
+ }),
+ },
+ ),
 );

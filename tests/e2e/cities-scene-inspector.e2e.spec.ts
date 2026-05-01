@@ -33,8 +33,9 @@ async function toggleEditor(page: Page, on: boolean): Promise<void> {
 
   if ((on && !isChecked) || (!on && isChecked)) {
     await editorLabel.click();
+    // Wait for the checkbox state to actually change
+    await expect(checkbox).toBeChecked({ checked: on, timeout: 3000 });
   }
-  await page.waitForTimeout(300);
 }
 
 /** Switch to 3D view and enable the editor. */
@@ -86,7 +87,9 @@ test.describe('Cities Scene Inspector (inline 3-column editor)', () => {
     await enterEditorMode(page);
 
     const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({ timeout: 5000 });
+    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
+      timeout: 5000,
+    });
     await expect(win.locator('[data-testid="scene-hierarchy-panel"]')).toBeVisible();
     await expect(win.locator('[data-testid="scene-inspector-panel"]')).toBeVisible();
   });
@@ -95,7 +98,9 @@ test.describe('Cities Scene Inspector (inline 3-column editor)', () => {
     await enterEditorMode(page);
 
     const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({ timeout: 5000 });
+    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
+      timeout: 5000,
+    });
 
     // The R3F canvas element should still exist inside the layout
     const canvas = win.locator('canvas');
@@ -228,7 +233,9 @@ test.describe('Cities Scene Inspector (inline 3-column editor)', () => {
     await enterEditorMode(page);
 
     const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({ timeout: 5000 });
+    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
+      timeout: 5000,
+    });
 
     // Toggle OFF
     await toggleEditor(page, false);
@@ -242,7 +249,9 @@ test.describe('Cities Scene Inspector (inline 3-column editor)', () => {
     await enterEditorMode(page);
 
     const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({ timeout: 5000 });
+    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
+      timeout: 5000,
+    });
 
     await toggleEditor(page, false);
 
@@ -266,9 +275,7 @@ test.describe('Cities Scene Inspector (inline 3-column editor)', () => {
     await toggleEditor(page, false);
     await page.waitForTimeout(300);
 
-    const theatreErrors = errors.filter(e =>
-      /theatre|studio|createPane|orphan/i.test(e),
-    );
+    const theatreErrors = errors.filter(e => /theatre|studio|createPane|orphan/i.test(e));
     expect(theatreErrors).toHaveLength(0);
   });
 });

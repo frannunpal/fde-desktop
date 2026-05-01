@@ -23,6 +23,7 @@ export default tseslint.config(
       '**/*.stories.ts',
       '**/*.test.ts',
       '**/*.test.tsx',
+      'packages/cities/src/test-utils/**',
     ],
   },
 

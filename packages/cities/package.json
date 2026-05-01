@@ -42,7 +42,8 @@
     "jsts": "^2.12.1",
     "polyk": "^0.24.0",
     "simplex-noise": "^4.0.3",
-    "simplify-js": "^1.2.4"
+    "simplify-js": "^1.2.4",
+    "suncalc": "^1.9.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -62,6 +63,7 @@
     "@types/d3-quadtree": "^3.0.1",
     "@types/jsts": "^0.17.1",
     "@types/react": "^19.0.0",
+    "@types/suncalc": "^1.9.2",
     "@types/three": ">=0.160.0",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0",
