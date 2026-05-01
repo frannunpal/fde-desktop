@@ -466,7 +466,7 @@ jobs:
           retention-days: 7
 
   create-release:
-    needs: create-tag
+    needs: [create-tag, bump-version]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
