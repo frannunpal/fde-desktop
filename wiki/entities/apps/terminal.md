@@ -9,6 +9,9 @@ sources: [raw/../docs/terminal-app.md]
 
 # Terminal App
 
+![Terminal Architecture](../../assets/terminal-architecture.svg)
+
+
 A fully interactive terminal emulator that runs inside fde-desktop. Uses xterm.js for the frontend and connects to a WebSocket-based PTY backend when running in Docker mode.
 
 ## Overview

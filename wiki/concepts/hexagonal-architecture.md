@@ -46,6 +46,10 @@ Infrastructure depends on Domain interfaces, not vice versa.
 - **Flexibility** — Swap IndexedDB for REST API
 - **Maintainability** — Clear separation of concerns
 
+## Diagram
+
+![Hexagonal Architecture](../assets/architecture-hexagonal.svg)
+
 ## Related
 
 - [[state-management]] — Store patterns

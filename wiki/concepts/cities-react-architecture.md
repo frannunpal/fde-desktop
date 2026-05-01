@@ -9,6 +9,8 @@ sources: [raw/../docs/cities/react-architecture.md]
 
 # `@fde-desktop/cities` — React Architecture
 
+![Cities Architecture](../../assets/cities-architecture.svg)
+
 How to use the library from React: from simplest case to full control.
 
 ---

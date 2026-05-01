@@ -9,6 +9,8 @@ sources: [raw/../docs/server-api.md]
 
 # Server API Reference
 
+![Server API Architecture](../../assets/server-api-architecture.svg)
+
 The server layer provides API endpoints and WebSocket connections for Docker mode. It's built with Bun and runs inside the Docker container.
 
 ## Architecture
