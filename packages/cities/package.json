@@ -36,11 +36,14 @@
     "lint": "eslint src --report-unused-disable-directives"
   },
   "dependencies": {
+    "@react-three/postprocessing": "^3.0.4",
+    "@takram/three-geospatial-effects": "^0.6.3",
     "comlink": "^4.4.2",
     "d3-quadtree": "^3.0.1",
     "isect": "^3.0.2",
     "jsts": "^2.12.1",
     "polyk": "^0.24.0",
+    "postprocessing": "^6.39.1",
     "simplex-noise": "^4.0.3",
     "simplify-js": "^1.2.4",
     "suncalc": "^1.9.0"

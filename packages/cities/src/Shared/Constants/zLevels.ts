@@ -1,15 +1,21 @@
 /**
- * Z-layer defaults for 3D terrain rendering.
- * Order guarantees: ground < parks < sea < river < minorRoads < majorRoads < mainRoads < buildingsOffset
- * Prevents z-fighting between terrain layers.
+ * Z-Level defaults for terrain layering
+ *
+ * IMPORTANT: These are TEMPORARY placeholder values.
+ * Will be redefined during 3D rewrite with proper scale.
+ *
+ * @see PLAN-3D-Rewrite.md
  */
+
 export const DEFAULT_Z_LEVELS = {
-  ground: -0.5,
-  parks: 0.5,
-  sea: 1.0,
-  river: 1.5,
-  minorRoads: 2.0,
-  majorRoads: 2.5,
-  mainRoads: 3.0,
-  buildingsOffset: 3.5,
+  ground: 0,
+  parks: 0.001,
+  sea: 0.002,
+  river: 0.003,
+  minorRoads: 0.004,
+  majorRoads: 0.005,
+  mainRoads: 0.006,
+  buildingsOffset: 0.007,
 } as const;
+
+export type ZLevels = typeof DEFAULT_Z_LEVELS;

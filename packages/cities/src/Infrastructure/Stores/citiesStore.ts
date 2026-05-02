@@ -26,8 +26,6 @@ import {
   DEFAULT_Z_LEVELS,
   DEFAULT_ROAD_WIDTHS,
   DEFAULT_MATERIAL_PROPS,
-  ENVIRONMENT_PRESETS,
-  DEFAULT_ENVIRONMENT_PRESET_INDEX,
 } from '../../Shared/Constants';
 
 // ============================================================================
@@ -154,8 +152,6 @@ export interface CitiesState {
   ambientIntensity: number;
   /** Directional (sun) light intensity (0-3) — defaults must match theatreSchema.getDefaultValues() */
   directionalIntensity: number;
-  /** HDR environment preset for 3D view (drei Environment presets) */
-  environmentPreset: string;
   /** Show performance overlay in 3D view */
   showPerfOverlay: boolean;
   /** Show Theatre.js visual editor — dev-only, NOT persisted */
@@ -200,30 +196,9 @@ export interface CitiesState {
   roadRoughness: number;
   roadMetalness: number;
 
-  // --- Environment Preset Index (numeric, maps to ENVIRONMENT_PRESETS array) ---
-  environmentPresetIndex: number;
-
-  // --- Sky atmosphere ---
-  skyTurbidity: number;
-  skyRayleigh: number;
-  skyMieCoefficient: number;
-  skyMieDirectionalG: number;
-
-  // --- Camera ---
-  cameraFov: number;
-  cameraNear: number;
-  cameraFar: number;
+  // --- Camera Orbit ---
   orbitMinDistance: number;
   orbitMaxDistance: number;
-
-  // --- Post-processing ---
-  fogDensity: number;
-  fogColorR: number;
-  fogColorG: number;
-  fogColorB: number;
-  toneMappingExposure: number;
-  vignetteIntensity: number;
-  vignetteOffset: number;
 
   // Runtime state
   generation: GenerationState;
@@ -289,8 +264,7 @@ export interface CitiesActions {
   setAmbientIntensity: (intensity: number) => void;
   setDirectionalIntensity: (intensity: number) => void;
 
-  // Environment
-  setEnvironmentPreset: (preset: string) => void;
+  // --- Theatre.js Debug ---
   setShowPerfOverlay: (show: boolean) => void;
   setShowTheatreEditor: (v: boolean) => void;
   setShowBoundingBox: (v: number) => void;
@@ -328,30 +302,9 @@ export interface CitiesActions {
   setRoadRoughness: (v: number) => void;
   setRoadMetalness: (v: number) => void;
 
-  /** Atomically updates both environmentPresetIndex and environmentPreset string */
-  setEnvironmentPresetIndex: (index: number) => void;
-
-  // Sky
-  setSkyTurbidity: (v: number) => void;
-  setSkyRayleigh: (v: number) => void;
-  setSkyMieCoefficient: (v: number) => void;
-  setSkyMieDirectionalG: (v: number) => void;
-
-  // Camera
-  setCameraFov: (v: number) => void;
-  setCameraNear: (v: number) => void;
-  setCameraFar: (v: number) => void;
+  // --- Camera Orbit ---
   setOrbitMinDistance: (v: number) => void;
   setOrbitMaxDistance: (v: number) => void;
-
-  // Post-processing
-  setFogDensity: (v: number) => void;
-  setFogColorR: (v: number) => void;
-  setFogColorG: (v: number) => void;
-  setFogColorB: (v: number) => void;
-  setToneMappingExposure: (v: number) => void;
-  setVignetteIntensity: (v: number) => void;
-  setVignetteOffset: (v: number) => void;
 
   // History
   clearHistory: () => void;
@@ -389,7 +342,6 @@ const DEFAULT_STATE: CitiesState = {
   sunElevation: 45,
   ambientIntensity: 0.6,
   directionalIntensity: 0.8,
-  environmentPreset: 'city',
   showPerfOverlay: false,
   showTheatreEditor: false,
   showBoundingBox: 1,
@@ -427,30 +379,9 @@ const DEFAULT_STATE: CitiesState = {
   roadRoughness: DEFAULT_MATERIAL_PROPS.roadRoughness,
   roadMetalness: DEFAULT_MATERIAL_PROPS.roadMetalness,
 
-  // Environment Preset Index
-  environmentPresetIndex: DEFAULT_ENVIRONMENT_PRESET_INDEX,
-
-  // Sky atmosphere
-  skyTurbidity: 8,
-  skyRayleigh: 0.5,
-  skyMieCoefficient: 0.005,
-  skyMieDirectionalG: 0.8,
-
-  // Camera
-  cameraFov: 45,
-  cameraNear: 0.1,
-  cameraFar: 10000,
+  // Camera Orbit
   orbitMinDistance: 10,
   orbitMaxDistance: 10000,
-
-  // Post-processing
-  fogDensity: 0,
-  fogColorR: 0.53,
-  fogColorG: 0.81,
-  fogColorB: 0.92,
-  toneMappingExposure: 1.0,
-  vignetteIntensity: 0,
-  vignetteOffset: 0.5,
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -642,8 +573,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setAmbientIntensity: (ambientIntensity: number) => set({ ambientIntensity }),
       setDirectionalIntensity: (directionalIntensity: number) => set({ directionalIntensity }),
 
-      // Environment
-      setEnvironmentPreset: (environmentPreset: string) => set({ environmentPreset }),
+      // Theatre.js Debug
       setShowPerfOverlay: (showPerfOverlay: boolean) => set({ showPerfOverlay }),
       setShowTheatreEditor: (showTheatreEditor: boolean) => set({ showTheatreEditor }),
  setShowBoundingBox: (showBoundingBox: number) => set({ showBoundingBox }),
@@ -681,33 +611,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setRoadRoughness: (roadRoughness: number) => set({ roadRoughness }),
       setRoadMetalness: (roadMetalness: number) => set({ roadMetalness }),
 
-      // Environment Preset Index — atomically updates both index and string
-      setEnvironmentPresetIndex: (index: number) => {
-        const clamped = Math.max(0, Math.min(ENVIRONMENT_PRESETS.length - 1, Math.round(index)));
-        set({ environmentPresetIndex: clamped, environmentPreset: ENVIRONMENT_PRESETS[clamped] });
-      },
-
-      // Sky
-      setSkyTurbidity: (skyTurbidity: number) => set({ skyTurbidity }),
-      setSkyRayleigh: (skyRayleigh: number) => set({ skyRayleigh }),
-      setSkyMieCoefficient: (skyMieCoefficient: number) => set({ skyMieCoefficient }),
-      setSkyMieDirectionalG: (skyMieDirectionalG: number) => set({ skyMieDirectionalG }),
-
-      // Camera
-      setCameraFov: (cameraFov: number) => set({ cameraFov }),
-      setCameraNear: (cameraNear: number) => set({ cameraNear }),
-      setCameraFar: (cameraFar: number) => set({ cameraFar }),
+      // Camera Orbit
       setOrbitMinDistance: (orbitMinDistance: number) => set({ orbitMinDistance }),
       setOrbitMaxDistance: (orbitMaxDistance: number) => set({ orbitMaxDistance }),
-
-      // Post-processing
-      setFogDensity: (fogDensity: number) => set({ fogDensity }),
-      setFogColorR: (fogColorR: number) => set({ fogColorR }),
-      setFogColorG: (fogColorG: number) => set({ fogColorG }),
-      setFogColorB: (fogColorB: number) => set({ fogColorB }),
-      setToneMappingExposure: (toneMappingExposure: number) => set({ toneMappingExposure }),
-      setVignetteIntensity: (vignetteIntensity: number) => set({ vignetteIntensity }),
-      setVignetteOffset: (vignetteOffset: number) => set({ vignetteOffset }),
 
       // History
       clearHistory: () => set({ generationHistory: [] }),
@@ -752,7 +658,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         sunElevation: state.sunElevation,
         ambientIntensity: state.ambientIntensity,
         directionalIntensity: state.directionalIntensity,
-        environmentPreset: state.environmentPreset,
         showPerfOverlay: state.showPerfOverlay,
         showBoundingBox: state.showBoundingBox,
         showWireframe: state.showWireframe,
@@ -780,32 +685,14 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         riverMetalness: state.riverMetalness,
         roadRoughness: state.roadRoughness,
         roadMetalness: state.roadMetalness,
-        // Environment Preset Index
-        environmentPresetIndex: state.environmentPresetIndex,
-        // Sky
-        skyTurbidity: state.skyTurbidity,
-        skyRayleigh: state.skyRayleigh,
-        skyMieCoefficient: state.skyMieCoefficient,
-        skyMieDirectionalG: state.skyMieDirectionalG,
-        // Camera
-        cameraFov: state.cameraFov,
-        cameraNear: state.cameraNear,
-        cameraFar: state.cameraFar,
+        // Camera Orbit
         orbitMinDistance: state.orbitMinDistance,
         orbitMaxDistance: state.orbitMaxDistance,
-        // Post-processing
-        fogDensity: state.fogDensity,
-        fogColorR: state.fogColorR,
-        fogColorG: state.fogColorG,
-        fogColorB: state.fogColorB,
-        toneMappingExposure: state.toneMappingExposure,
- vignetteIntensity: state.vignetteIntensity,
- vignetteOffset: state.vignetteOffset,
- // Day/Night Cycle
- useRealTime: state.useRealTime,
- timeOfDay: state.timeOfDay,
- timeSpeed: state.timeSpeed,
- }),
+        // Day/Night Cycle
+        useRealTime: state.useRealTime,
+        timeOfDay: state.timeOfDay,
+        timeSpeed: state.timeSpeed,
+      }),
  },
  ),
 );

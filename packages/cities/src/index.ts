@@ -94,7 +94,6 @@ export { CanvasWrapper } from './Infrastructure/Adapters/CanvasWrapper';
 export { CanvasRenderer } from './Infrastructure/Adapters/CanvasRenderer';
 export { DebugRenderer, DEFAULT_DEBUG_OPTIONS } from './Infrastructure/Adapters/DebugRenderer';
 export type { DebugRenderOptions } from './Infrastructure/Adapters/DebugRenderer';
-export { BuildingMeshBuilder } from './Infrastructure/Adapters/BuildingMeshBuilder';
 
 // Infrastructure stores
 export { useCitiesStore } from './Infrastructure/Stores/citiesStore';

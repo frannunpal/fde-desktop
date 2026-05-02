@@ -14,7 +14,6 @@ import {
   ActionIcon,
   Tooltip,
   Select,
-  Switch,
 } from '@mantine/core';
 import { useFcIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
@@ -36,8 +35,6 @@ export const CitiesAppMenuBar: FC = () => {
   const setViewMode = useCitiesStore(s => s.setViewMode);
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
   const setColorSchemeId = useCitiesStore(s => s.setColorSchemeId);
-  const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
-  const setShowTheatreEditor = useCitiesStore(s => s.setShowTheatreEditor);
 
   const [inputSeed, setInputSeed] = useState(seed);
 
@@ -141,17 +138,6 @@ export const CitiesAppMenuBar: FC = () => {
         ]}
         size="xs"
       />
-
-      {/* Dev-only toggles */}
-      {import.meta.env.DEV && (
-        <Switch
-          size="xs"
-          labelPosition="left"
-          label="Editor"
-          checked={showTheatreEditor}
-          onChange={event => setShowTheatreEditor(event.currentTarget.checked)}
-        />
-      )}
     </Group>
   );
 };
