@@ -22,3 +22,16 @@ export type {
   RoadsConfig,
   BuildingsConfig,
 } from './Ports/IMapGenerator';
+
+// 3D Scene Services
+export {
+  SceneCoordinator,
+  DayNightCycleService,
+  BuildingWindowService,
+  ATMOSPHERE_PRESETS,
+  PHASE_INFO,
+} from './Services';
+export type {
+  TerrainGeometryParams,
+  BuildingMatrixParams,
+} from './Services';

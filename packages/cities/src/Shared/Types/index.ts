@@ -3,6 +3,19 @@
  * Used to group related Theatre-editable values into typed interfaces.
  */
 
+// Re-export from scene3d.ts
+export type {
+  DayPhase,
+  AtmosphereParams,
+  WindowLightPattern,
+  CanvasCoordinate,
+  WorldCoordinate,
+  SceneBounds,
+  BuildingInstance,
+  RoadRibbon,
+  AtmospherePreset,
+} from './scene3d'
+
 /** Z positions for each terrain layer (prevents z-fighting) */
 export interface ZLevels {
   ground: number;

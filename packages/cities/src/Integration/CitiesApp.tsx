@@ -15,6 +15,7 @@ import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
+import { MapCanvas3D } from '../Presentation/Components/MapCanvas3D';
 import { DebugCanvas } from '../Presentation/Components/DebugCanvas/DebugCanvas';
 import { InfoSidebar } from '../Presentation/Components/InfoSidebar/InfoSidebar';
 
@@ -119,19 +120,9 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
           />
         )}
 
-        {/* 3D view - WIP: Being rewritten with Takram integration */}
+        {/* 3D view */}
         {status === 'done' && mapData && viewMode === '3d' && (
-          <Box
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-              width: '100%',
-            }}
-          >
-            <h1>WIP</h1>
-          </Box>
+          <MapCanvas3D key={seed} />
         )}
 
         {/* Debug view - tensor field visualization */}

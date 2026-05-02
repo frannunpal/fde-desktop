@@ -1,25 +1,9 @@
 /**
- * Domain types barrel export
+ * Domain Value Objects
+ *
+ * Immutable value objects for the domain layer.
+ * These have no dependencies on Three.js or React.
  */
 
-export type {
-  Point2D,
-  SerializedPath,
-  SerializedPaths,
-  SerializedGenerationResult,
-  WorkerGenerationParams,
-} from './Serialization';
-
-export {
-  vectorToPoint,
-  pointToVector,
-  vectorsToPoints,
-  pointsToVectors,
-  serializePaths,
-  deserializePaths,
-  serializePoints,
-  deserializePoints,
-  toWorkerParams,
-  getTransferables,
-} from './Serialization';
-export type { ShapeData } from './Serialization';
+export { WorldCoordinate, canvasPolygonToWorld } from './WorldCoordinate'
+export { SceneBounds } from './SceneBounds'
