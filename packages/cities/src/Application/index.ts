@@ -26,8 +26,8 @@ export type {
 // 3D Scene Services
 export {
   SceneCoordinator,
-  DayNightCycleService,
   BuildingWindowService,
+  DayNightCycleService,
   ATMOSPHERE_PRESETS,
   PHASE_INFO,
 } from './Services';

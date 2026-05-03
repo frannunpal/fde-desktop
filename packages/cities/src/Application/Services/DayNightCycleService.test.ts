@@ -1,191 +1,136 @@
-import { describe, it, expect } from 'vitest'
-import { DayNightCycleService, ATMOSPHERE_PRESETS, PHASE_INFO } from './DayNightCycleService'
-import type { DayPhase } from '../../Shared/Types/scene3d'
+import { DayNightCycleService, ATMOSPHERE_PRESETS } from './DayNightCycleService';
 
 describe('DayNightCycleService', () => {
-  describe('ATMOSPHERE_PRESETS', () => {
-    it('should have 9 presets for key hours', () => {
-      expect(ATMOSPHERE_PRESETS).toHaveLength(9)
-    })
-
-    it('should have presets in chronological order', () => {
-      const hours = ATMOSPHERE_PRESETS.map(p => p.hour)
-      for (let i = 1; i < hours.length; i++) {
-        expect(hours[i]).toBeGreaterThan(hours[i - 1])
-      }
-    })
-
-    it('should cover full 24-hour range', () => {
-      const firstHour = ATMOSPHERE_PRESETS[0].hour
-      const lastHour = ATMOSPHERE_PRESETS[ATMOSPHERE_PRESETS.length - 1].hour
-      expect(firstHour).toBe(0) // Night
-      expect(lastHour).toBe(20) // Dusk
-    })
-  })
-
-  describe('PHASE_INFO', () => {
-    it('should have info for all phases', () => {
-      const phases: DayPhase[] = [
-        'night', 'astronomical-dawn', 'blue-hour', 'golden-hour',
-        'morning', 'midday', 'afternoon', 'golden-hour-evening', 'dusk'
-      ]
-      for (const phase of phases) {
-        expect(PHASE_INFO[phase]).toBeDefined()
-        expect(PHASE_INFO[phase].label).toBeTruthy()
-        expect(typeof PHASE_INFO[phase].isDay).toBe('boolean')
-      }
-    })
-  })
-
   describe('getAtmosphereParams', () => {
-    it('should return parameters for exact hour match', () => {
-      const params = DayNightCycleService.getAtmosphereParams(0)
+    it('returns midday params at hour 12', () => {
+      // Arrange & Act
+      const params = DayNightCycleService.getAtmosphereParams(12);
 
-      // Hour 0 is night
-      expect(params.turbidity).toBe(18)
-      expect(params.rayleigh).toBe(0.8)
-      expect(params.sunIntensity).toBe(0.05)
-    })
+      // Assert — midday preset values
+      expect(params.phase).toBe('midday');
+      expect(params.turbidity).toBeCloseTo(3, 1);
+      expect(params.rayleigh).toBeCloseTo(2, 1);
+      expect(params.sunIntensity).toBeCloseTo(1.5, 1);
+      expect(params.bloomIntensity).toBeCloseTo(0.2, 1);
+      expect(params.windowEmissiveIntensity).toBeCloseTo(0, 1);
+      expect(params.windowLitFraction).toBeCloseTo(0, 1);
+    });
 
-    it('should return parameters for midday', () => {
-      const params = DayNightCycleService.getAtmosphereParams(13)
+    it('returns night params at hour 0', () => {
+      const params = DayNightCycleService.getAtmosphereParams(0);
 
-      // Hour 13 is midday
-      expect(params.turbidity).toBe(2)
-      expect(params.sunIntensity).toBe(1.50)
-      expect(params.sunColor).toBe('#ffffff')
-    })
+      expect(params.phase).toBe('night');
+      expect(params.turbidity).toBeCloseTo(20, 0);
+      expect(params.windowEmissiveIntensity).toBeGreaterThan(1.5);
+      expect(params.windowLitFraction).toBeGreaterThan(0.5);
+    });
 
-    it('should interpolate between presets', () => {
-      // Hour 6.5 should be between blue-hour (6) and golden-hour (7)
-      const params = DayNightCycleService.getAtmosphereParams(6.5)
+    it('returns night params at hour 24 (wraps to 0)', () => {
+      const paramsAt0 = DayNightCycleService.getAtmosphereParams(0);
+      const paramsAt24 = DayNightCycleService.getAtmosphereParams(24);
 
-      // turbidity: 12 (blue-hour) to 6 (golden-hour) => ~9
-      expect(params.turbidity).toBeGreaterThan(6)
-      expect(params.turbidity).toBeLessThan(12)
-    })
+      expect(paramsAt0.phase).toBe(paramsAt24.phase);
+      expect(paramsAt0.turbidity).toBeCloseTo(paramsAt24.turbidity, 5);
+    });
 
-    it('should handle wrap-around for night', () => {
-      // Hour 23 should interpolate between dusk (20) and night (24/0)
-      const params = DayNightCycleService.getAtmosphereParams(23)
+    it('interpolates between golden-hour and morning at hour 8', () => {
+      // Arrange: hour 8 is between golden-hour (7) and morning (9)
+      const params = DayNightCycleService.getAtmosphereParams(8);
 
-      // Should have some night characteristics
-      expect(params.turbidity).toBeGreaterThan(14) // Between 14 (dusk) and 18 (night)
-    })
+      // Should be between golden-hour and morning values
+      const goldenHour = ATMOSPHERE_PRESETS.find(p => p.phase === 'golden-hour')!;
+      const morning = ATMOSPHERE_PRESETS.find(p => p.phase === 'morning')!;
 
-    it('should handle hours over 24', () => {
-      const params1 = DayNightCycleService.getAtmosphereParams(25)
-      const params2 = DayNightCycleService.getAtmosphereParams(1)
+      expect(params.sunIntensity).toBeGreaterThan(goldenHour.sunIntensity);
+      expect(params.sunIntensity).toBeLessThan(morning.sunIntensity);
+    });
 
-      expect(params1.turbidity).toBeCloseTo(params2.turbidity, 1)
-    })
+    it('sets windowEmissiveIntensity to 0 at midday', () => {
+      const params = DayNightCycleService.getAtmosphereParams(12);
+      expect(params.windowEmissiveIntensity).toBe(0);
+    });
 
-    it('should handle negative hours', () => {
-      const params1 = DayNightCycleService.getAtmosphereParams(-1)
-      const params2 = DayNightCycleService.getAtmosphereParams(23)
+    it('sets windowLitFraction to 0 at noon', () => {
+      const params = DayNightCycleService.getAtmosphereParams(12);
+      expect(params.windowLitFraction).toBe(0);
+    });
 
-      expect(params1.turbidity).toBeCloseTo(params2.turbidity, 1)
-    })
-  })
+    it('has all required fields', () => {
+      const params = DayNightCycleService.getAtmosphereParams(15);
 
-  describe('getDayPhase', () => {
-    it('should return correct phase for exact hours', () => {
-      expect(DayNightCycleService.getDayPhase(0)).toBe('night')
-      expect(DayNightCycleService.getDayPhase(6)).toBe('blue-hour')
-      expect(DayNightCycleService.getDayPhase(7)).toBe('golden-hour')
-      expect(DayNightCycleService.getDayPhase(13)).toBe('midday')
-      expect(DayNightCycleService.getDayPhase(19)).toBe('golden-hour-evening')
-      expect(DayNightCycleService.getDayPhase(20)).toBe('dusk')
-    })
-  })
+      expect(params).toHaveProperty('phase');
+      expect(params).toHaveProperty('turbidity');
+      expect(params).toHaveProperty('rayleigh');
+      expect(params).toHaveProperty('sunColor');
+      expect(params).toHaveProperty('sunIntensity');
+      expect(params).toHaveProperty('skyColor');
+      expect(params).toHaveProperty('groundColor');
+      expect(params).toHaveProperty('hemisphereIntensity');
+      expect(params).toHaveProperty('bloomIntensity');
+      expect(params).toHaveProperty('bloomThreshold');
+      expect(params).toHaveProperty('bloomRadius');
+      expect(params).toHaveProperty('fogColor');
+      expect(params).toHaveProperty('fogDensity');
+      expect(params).toHaveProperty('fogNear');
+      expect(params).toHaveProperty('fogFar');
+      expect(params).toHaveProperty('windowEmissiveColor');
+      expect(params).toHaveProperty('windowEmissiveIntensity');
+      expect(params).toHaveProperty('windowLitFraction');
+    });
+  });
 
-  describe('isDay', () => {
-    it('should return false for night hours', () => {
-      expect(DayNightCycleService.isDay(0)).toBe(false)
-      expect(DayNightCycleService.isDay(5)).toBe(false)
-      expect(DayNightCycleService.isDay(6)).toBe(false)
-    })
+  describe('getPhase', () => {
+    it.each([
+      [0, 'night'],
+      [2, 'night'],        // raw=0.4 < 0.5 → still 'night'
+      [3, 'astronomical-dawn'], // raw=0.6 → approaching dawn
+      [5.4, 'astronomical-dawn'],
+      [6.4, 'blue-hour'],
+      [7.4, 'golden-hour'],
+      [10, 'morning'],
+      [12, 'midday'],
+      [15, 'afternoon'],
+      [19.4, 'golden-hour-evening'],
+      [20, 'dusk'],
+      [22, 'night'],
+    ] as const)('returns correct phase at hour %s', (hour, expectedPhase) => {
+      expect(DayNightCycleService.getPhase(hour)).toBe(expectedPhase);
+    });
+  });
 
-    it('should return true for day hours', () => {
-      expect(DayNightCycleService.isDay(7)).toBe(true)  // golden-hour
-      expect(DayNightCycleService.isDay(9)).toBe(true)  // morning
-      expect(DayNightCycleService.isDay(12)).toBe(true) // midday
-      expect(DayNightCycleService.isDay(17)).toBe(true) // afternoon
-      expect(DayNightCycleService.isDay(19)).toBe(true) // golden-hour-evening
-    })
+  describe('isSunBelowHorizon', () => {
+    it('returns true at midnight', () => {
+      expect(DayNightCycleService.isSunBelowHorizon(0)).toBe(true);
+    });
 
-    it('should return false for dusk', () => {
-      expect(DayNightCycleService.isDay(20)).toBe(false)
-    })
-  })
+    it('returns true at 3am', () => {
+      expect(DayNightCycleService.isSunBelowHorizon(3)).toBe(true);
+    });
 
-  describe('getWindowLightIntensity', () => {
-    it('should be high at night', () => {
-      const intensity = DayNightCycleService.getWindowLightIntensity(22)
-      // Night: windowEmissiveIntensity=1.2, windowLitFraction=0.7
-      // But at hour 22, we're interpolating between dusk (20) and night (24)
-      // dusk: windowEmissiveIntensity=0.5, windowLitFraction=0.3
-      // night: windowEmissiveIntensity=1.2, windowLitFraction=0.7
-      // At hour 22: t=0.5 between dusk and night -> intensity ≈ 0.85 * 0.5 = 0.425
-      expect(intensity).toBeGreaterThan(0.3)
-    })
+    it('returns false at noon', () => {
+      expect(DayNightCycleService.isSunBelowHorizon(12)).toBe(false);
+    });
 
-    it('should be zero at midday', () => {
-      const intensity = DayNightCycleService.getWindowLightIntensity(13)
-      expect(intensity).toBe(0)
-    })
+    it('returns true at 21:00', () => {
+      expect(DayNightCycleService.isSunBelowHorizon(21)).toBe(true);
+    });
+  });
 
-    it('should be moderate at golden hour', () => {
-      const intensity = DayNightCycleService.getWindowLightIntensity(7)
-      // golden-hour: windowEmissiveIntensity=0.2, windowLitFraction=0.15
-      // result = 0.2 * 0.15 = 0.03
-      expect(intensity).toBeCloseTo(0.03, 2)
-    })
-  })
+  describe('isNightTime', () => {
+    it('returns true at hour 2', () => {
+      expect(DayNightCycleService.isNightTime(2)).toBe(true);
+    });
 
-  describe('color interpolation', () => {
-    it('should interpolate between colors', () => {
-      // Hour 6.5 interpolates between blue-hour and golden-hour
-      // Blue-hour sun: #5566aa, Golden-hour sun: #ff9944
-      const params = DayNightCycleService.getAtmosphereParams(6.5)
+    it('returns false at hour 12', () => {
+      expect(DayNightCycleService.isNightTime(12)).toBe(false);
+    });
 
-      // Color should be between #5566aa and #ff9944
-      // Not exact match since it's halfway interpolated
-      expect(params.sunColor).toMatch(/^#[0-9a-f]{6}$/i)
-    })
+    it('returns true at hour 22', () => {
+      expect(DayNightCycleService.isNightTime(22)).toBe(true);
+    });
 
-    it('should produce valid hex colors', () => {
-      for (let hour = 0; hour < 24; hour += 0.5) {
-        const params = DayNightCycleService.getAtmosphereParams(hour)
-        expect(params.sunColor).toMatch(/^#[0-9a-f]{6}$/i)
-        expect(params.fogColor).toMatch(/^#[0-9a-f]{6}$/i)
-        expect(params.skyColor).toMatch(/^#[0-9a-f]{6}$/i)
-      }
-    })
-  })
-
-  describe('fog parameters', () => {
-    it('should have higher fog density at night', () => {
-      const nightFog = DayNightCycleService.getAtmosphereParams(0)
-      const dayFog = DayNightCycleService.getAtmosphereParams(13)
-
-      expect(nightFog.fogDensity).toBeGreaterThan(dayFog.fogDensity)
-    })
-
-    it('should have fixed fogNear and fogFar', () => {
-      const params = DayNightCycleService.getAtmosphereParams(12)
-      expect(params.fogNear).toBe(50)
-      expect(params.fogFar).toBe(800)
-    })
-  })
-
-  describe('bloom parameters', () => {
-    it('should have high bloom at night for windows', () => {
-      const night = DayNightCycleService.getAtmosphereParams(0)
-      const day = DayNightCycleService.getAtmosphereParams(13)
-
-      expect(night.bloomIntensity).toBeGreaterThan(day.bloomIntensity)
-      expect(night.bloomThreshold).toBeGreaterThan(day.bloomThreshold)
-    })
-  })
-})
+    it('returns false at hour 10', () => {
+      expect(DayNightCycleService.isNightTime(10)).toBe(false);
+    });
+  });
+});

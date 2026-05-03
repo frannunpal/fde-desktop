@@ -1,55 +1,38 @@
 /**
- * DayNightSky - Cielo dinámico día/noche
+ * DayNightSky - Atmospheric sky driven by the day/night cycle hook.
  *
- * Usa el componente Sky de drei para el cielo atmosférico y
- * Stars de Takram para las estrellas (solo de noche).
- *
- * @see PLAN-3D-Refinado.md - FASE 4: Scene Components (MVP)
+ * Uses Three.js Sky (Preetham model) with parameters interpolated from
+ * DayNightCycleService. Stars appear when the sun is below the horizon.
  */
 
-import { Sky, Stars } from '@react-three/drei'
-import { useDayNightCycle } from '../../Hooks/useDayNightCycle'
-import { isSunBelowHorizon } from '../../Hooks/useDayNightCycle'
+import { Sky, Stars } from '@react-three/drei';
+import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
 
-/**
- * Cielo dinámico con estrellas condicionales
- *
- * @param sunPosition - Posición del sol [x, y, z] en world space
- */
-export function DayNightSky({
-  sunPosition = [0, 100, -100],
-}: {
-  sunPosition?: [number, number, number]
-}) {
-  const { atmosphereParams, timeOfDay } = useDayNightCycle()
-  const showStars = isSunBelowHorizon(timeOfDay)
+export function DayNightSky() {
+  const { atmosphereParams, sunPosition, isSunBelowHorizon } = useDayNightCycle();
 
   return (
     <>
-      {/* Cielo atmosférico Bruneton-style */}
       <Sky
         distance={450000}
         sunPosition={sunPosition}
-        inclination={0.5}
-        azimuth={0.25}
-        rayleigh={atmosphereParams.rayleigh}
         turbidity={atmosphereParams.turbidity}
-        mieCoefficient={0.005}
-        mieDirectionalG={0.8}
+        rayleigh={atmosphereParams.rayleigh}
+        mieCoefficient={atmosphereParams.mieCoefficient}
+        mieDirectionalG={atmosphereParams.mieDirectionalG}
       />
 
-      {/* Estrellas (solo de noche) */}
-      {showStars && (
+      {isSunBelowHorizon && (
         <Stars
-          radius={300}
-          depth={100}
+          radius={2000}
+          depth={500}
           count={5000}
-          factor={4}
+          factor={6}
           saturation={0.5}
           fade
           speed={0.5}
         />
       )}
     </>
-  )
+  );
 }

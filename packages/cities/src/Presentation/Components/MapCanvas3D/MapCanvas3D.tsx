@@ -2,7 +2,6 @@
  * MapCanvas3D - 3D canvas component for city visualization
  *
  * Wraps the R3F Canvas with OrbitControls and scene components.
- * Uses Scene3D compositior with AtmospherePipeline and PostProcessingPipeline.
  *
  * @see PLAN-3D-Refinado.md - FASE 6: Post-Processing & Polish
  */
@@ -24,10 +23,6 @@ export interface MapCanvas3DProps {
   cameraPosition?: [number, number, number]
   /** Enable shadows (expensive) */
   shadows?: boolean
-  /** Enable post-processing effects */
-  enablePostProcessing?: boolean
-  /** Use Takram Atmosphere (advanced) instead of SimpleSky */
-  useAdvancedAtmosphere?: boolean
 }
 
 // ============================================================================
@@ -40,15 +35,11 @@ export interface MapCanvas3DProps {
  * Configuración:
  * - Camera Y-up con OrbitControls
  * - Z-levels para evitar z-fighting
- * - Post-processing con N8AO, Bloom, Vignette, SMAA, Dithering
- * - Atmosphere pipeline con Takram (cielo, estrellas, luces)
  */
 export const MapCanvas3D: FC<MapCanvas3DProps> = ({
   showStats = false,
   cameraPosition = [0, 400, 600],
   shadows = false,
-  enablePostProcessing = true,
-  useAdvancedAtmosphere = true, // Takram Atmosphere por defecto
 }) => {
   const [statsEnabled, setStatsEnabled] = useState(showStats)
   const { isInitialized, cameraPosition: recommendedCamera } = useSceneCoordinator()
@@ -74,26 +65,24 @@ export const MapCanvas3D: FC<MapCanvas3DProps> = ({
       camera={{
         position: actualCameraPosition,
         fov: 45,
-        near: 0.1,
+        near: 1,
         far: 10000,
         up: [0, 1, 0], // Y-up estándar
       }}
       shadows={shadows}
       gl={{
         powerPreference: 'high-performance',
-        antialias: false, // SMAA lo reemplaza
+        antialias: true,
         alpha: false,
         depth: true,
-        stencil: false, // N8AO deshabilitado - stencil no necesario
+        stencil: false,
+        // ACESFilmic tone mapping compresses bright sky highlights into visible range
+        toneMapping: 4, // THREE.ACESFilmicToneMapping = 4
+        toneMappingExposure: 1.0,
       }}
     >
-      {/* Escena compuesta con AtmospherePipeline + PostProcessingPipeline */}
-      <Scene3D
-        enablePostProcessing={enablePostProcessing}
-        showStats={statsEnabled}
-        showGizmo={true}
-        useAdvancedAtmosphere={useAdvancedAtmosphere}
-      />
+      {/* Escena 3D */}
+      <Scene3D showStats={statsEnabled} showGizmo={true} />
 
       {/* Controles de órbita */}
       <OrbitControls

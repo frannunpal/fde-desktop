@@ -8,6 +8,6 @@
 export { SceneCoordinator } from './SceneCoordinator'
 export type { TerrainGeometryParams, BuildingMatrixParams } from './SceneCoordinator'
 
-export { DayNightCycleService, ATMOSPHERE_PRESETS, PHASE_INFO } from './DayNightCycleService'
-
 export { BuildingWindowService } from './BuildingWindowService'
+
+export { DayNightCycleService, ATMOSPHERE_PRESETS, PHASE_INFO } from './DayNightCycleService'

@@ -180,6 +180,36 @@ export class SunCalculationService {
       (hour % 1) * 60
     );
   }
+
+  /**
+   * Get sun position as tuple for a manual timeOfDay (0-24) using a parabolic arc.
+   * Sun rises at East (6h), reaches zenith at South (12h), sets at West (20h).
+   * Returns a unit-radius position for Three.js Sky shader.
+   */
+  static getSunPositionFromTimeOfDay(timeOfDay: number): [number, number, number] {
+    // Normalize to [0, 24)
+    const hour = ((timeOfDay % 24) + 24) % 24;
+
+    // Map 6-20 range to 0-PI arc (before 6 and after 20: sun below horizon)
+    const t = (hour - 6) / 14; // 0 at 6am, 1 at 8pm
+    const elevation = t >= 0 && t <= 1
+      ? Math.sin(t * Math.PI) * 30  // 0 → 30° → 0 degrees (Preetham gives blue sky below 35°)
+      : -10;                          // below horizon
+
+    // Azimuth: 90° (East) at sunrise → 180° (South) at noon → 270° (West) at sunset
+    const azimuth = t >= 0 && t <= 1
+      ? 90 + t * 180
+      : hour < 6 ? 90 : 270;
+
+    const altRad = elevation * (Math.PI / 180);
+    const azRad = azimuth * (Math.PI / 180);
+
+    return [
+      Math.cos(altRad) * Math.sin(azRad),
+      Math.sin(altRad),
+      Math.cos(altRad) * Math.cos(azRad),
+    ];
+  }
 }
 
 // Singleton instance for reuse

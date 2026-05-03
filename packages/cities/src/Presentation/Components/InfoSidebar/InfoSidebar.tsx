@@ -27,6 +27,7 @@ import { GenerationControls } from './GenerationControls';
 import { GenerationHistory } from './GenerationHistory';
 import { NeighborhoodList } from './NeighborhoodList';
 import { SunControls } from './SunControls';
+import { DayNightControls } from './DayNightControls';
 import { LocationControls } from './LocationControls';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -231,8 +232,11 @@ export const InfoSidebar: FC = () => {
         {/* Generation History */}
         <GenerationHistory />
 
- {/* Sun & Shadows (2D view only) */}
+        {/* Sun & Shadows (2D view only) */}
         {viewMode === '2d' && <SunControls />}
+
+        {/* Day/Night Cycle (3D view only) */}
+        {(viewMode === '3d' || viewMode === 'debug') && <DayNightControls />}
 
         <Divider />
 

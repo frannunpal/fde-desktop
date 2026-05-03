@@ -5,7 +5,6 @@
  */
 
 import { describe, it, expect } from 'bun:test'
-import { getDayPhaseFromTime, isNightTime, isSunBelowHorizon } from './useDayNightCycle'
 
 describe('useSceneCoordinator', () => {
   describe('SceneCoordinator integration', () => {

@@ -1,108 +1,105 @@
 /**
- * useDayNightCycle - React hook for day/night cycle state
+ * useDayNightCycle
  *
- * Provides AtmosphereParams based on the current timeOfDay from the store.
- * Returns interpolated values between the 9 day phases.
- *
- * @see PLAN-3D-Refinado.md - FASE 3: Presentation Hooks
+ * React hook that provides atmosphere params, sun position, and phase
+ * derived from the current time of day. Supports both real-time (suncalc)
+ * and manual (store-controlled) modes.
  */
 
-import { useMemo } from 'react'
-import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore'
-import { DayNightCycleService } from '../../Application/Services/DayNightCycleService'
-import type { AtmosphereParams, DayPhase } from '../../Shared/Types/scene3d'
+import { useState, useEffect } from 'react';
+import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
+import { DayNightCycleService } from '../../Application/Services/DayNightCycleService';
+import { SunCalculationService } from '../../Application/UseCases/SunCalculationService';
+import type { AtmosphereParams, DayPhase } from '../../Shared/Types/scene3d';
 
-/**
- * Day/night cycle state
- */
 export interface UseDayNightCycleReturn {
-  /** Current hour (0-24) */
-  timeOfDay: number
-  /** Current phase name */
-  phase: DayPhase
-  /** Whether it's daytime (sun is above horizon) */
-  isDay: boolean
-  /** Whether to use real-time clock */
-  useRealTime: boolean
-  /** Time simulation speed multiplier */
-  timeSpeed: number
-  /** Interpolated atmosphere parameters */
-  atmosphereParams: AtmosphereParams
-  /** Sun position (azimuth, elevation in degrees) - will be calculated by SunCalculationService */
-  sunPosition: {
-    azimuth: number
-    elevation: number
-  }
+  timeOfDay: number;
+  phase: DayPhase;
+  atmosphereParams: AtmosphereParams;
+  /** Unit-length [x,y,z] for Three.js Sky sunPosition prop */
+  sunPosition: [number, number, number];
+  isNight: boolean;
+  isSunBelowHorizon: boolean;
 }
 
-/**
- * Determine if it's daytime based on phase
- */
-function isDayByPhase(phase: DayPhase): boolean {
-  return phase !== 'night' &&
-         phase !== 'astronomical-dawn' &&
-         phase !== 'dusk'
-}
-
-/**
- * Hook for accessing day/night cycle state
- *
- * Returns interpolated atmosphere parameters based on timeOfDay.
- */
 export function useDayNightCycle(): UseDayNightCycleReturn {
-  const timeOfDay = useCitiesStore(s => s.timeOfDay)
-  const useRealTime = useCitiesStore(s => s.useRealTime)
-  const timeSpeed = useCitiesStore(s => s.timeSpeed)
-  const sunAngle = useCitiesStore(s => s.sunAngle)
-  const sunElevation = useCitiesStore(s => s.sunElevation)
+  const useRealTime = useCitiesStore(s => s.useRealTime);
+  const storedTimeOfDay = useCitiesStore(s => s.timeOfDay);
+  const timeSpeed = useCitiesStore(s => s.timeSpeed);
+  const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
 
-  // Calculate current phase and atmosphere params
-  const cycleState = useMemo(() => {
-    const result = DayNightCycleService.getAtmosphereParams(timeOfDay)
-    const phase = result.phase
+  // For accelerated mode: track where simulation started
+  const [simStart] = useState(() => ({ realMs: Date.now(), simHour: storedTimeOfDay }));
 
-    return {
-      phase,
-      isDay: isDayByPhase(phase),
-      atmosphereParams: result,
+  const [timeOfDay, setLocalTime] = useState(() => {
+    if (!useRealTime) return storedTimeOfDay;
+    return new SunCalculationService().getHourFromDate(new Date());
+  });
+
+  useEffect(() => {
+    // Manual, no acceleration: mirror store directly
+    if (!useRealTime && timeSpeed === 1) {
+      setLocalTime(storedTimeOfDay);
+      return;
     }
-  }, [timeOfDay])
+
+    const tick = () => {
+      if (!useRealTime) {
+        // Accelerated manual simulation
+        const elapsedH = ((Date.now() - simStart.realMs) / 3_600_000) * timeSpeed;
+        const next = ((simStart.simHour + elapsedH) % 24 + 24) % 24;
+        setLocalTime(next);
+        setTimeOfDay(next);
+      } else if (timeSpeed === 1) {
+        // Real clock, 1× speed
+        setLocalTime(new SunCalculationService().getHourFromDate(new Date()));
+      } else {
+        // Real clock, accelerated
+        const elapsedH = ((Date.now() - simStart.realMs) / 3_600_000) * timeSpeed;
+        const next = ((simStart.simHour + elapsedH) % 24 + 24) % 24;
+        setLocalTime(next);
+        setTimeOfDay(next);
+      }
+    };
+
+    const intervalMs = useRealTime && timeSpeed === 1 ? 5000 : 100;
+    const id = setInterval(tick, intervalMs);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useRealTime, timeSpeed]);
+
+  // When manual slider moves, pick it up immediately
+  useEffect(() => {
+    if (!useRealTime && timeSpeed === 1) {
+      setLocalTime(storedTimeOfDay);
+    }
+  }, [storedTimeOfDay, useRealTime, timeSpeed]);
+
+  const atmosphereParams = DayNightCycleService.getAtmosphereParams(timeOfDay);
+  const sunPosition = SunCalculationService.getSunPositionFromTimeOfDay(timeOfDay);
 
   return {
     timeOfDay,
-    phase: cycleState.phase,
-    isDay: cycleState.isDay,
-    useRealTime,
-    timeSpeed,
-    atmosphereParams: cycleState.atmosphereParams,
-    sunPosition: {
-      azimuth: sunAngle,
-      elevation: sunElevation,
-    },
-  }
+    phase: atmosphereParams.phase,
+    atmosphereParams,
+    sunPosition,
+    isNight: DayNightCycleService.isNightTime(timeOfDay),
+    isSunBelowHorizon: DayNightCycleService.isSunBelowHorizon(timeOfDay),
+  };
 }
 
-/**
- * Get the current day phase from time of day
- *
- * Utility function for one-off phase lookups
- */
+// ============================================================================
+// Pure helper exports
+// ============================================================================
+
 export function getDayPhaseFromTime(timeOfDay: number): DayPhase {
-  return DayNightCycleService.getAtmosphereParams(timeOfDay).phase
+  return DayNightCycleService.getPhase(timeOfDay);
 }
 
-/**
- * Check if it's night time
- */
 export function isNightTime(timeOfDay: number): boolean {
-  const phase = getDayPhaseFromTime(timeOfDay)
-  return phase === 'night' || phase === 'astronomical-dawn' || phase === 'dusk'
+  return DayNightCycleService.isNightTime(timeOfDay);
 }
 
-/**
- * Check if sun is below horizon
- */
 export function isSunBelowHorizon(timeOfDay: number): boolean {
-  // Before 6am or at/after 8pm (dusk starts at 20)
-  return timeOfDay < 6 || timeOfDay >= 20
+  return DayNightCycleService.isSunBelowHorizon(timeOfDay);
 }

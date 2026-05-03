@@ -25,9 +25,11 @@ export interface AtmosphereParams {
   /** Current day phase */
   phase: DayPhase
 
-  // Bruneton sky parameters
+  // Bruneton sky parameters (Three.js Sky / Preetham model)
   turbidity: number
   rayleigh: number
+  mieCoefficient: number   // 0–0.1: haze/aerosol density
+  mieDirectionalG: number  // 0–1: solar halo concentration (0.6 diffuse → 0.9 sharp)
 
   // Sun lighting
   sunColor: string
@@ -42,6 +44,7 @@ export interface AtmosphereParams {
   bloomIntensity: number
   bloomThreshold: number
   bloomRadius: number
+  vignetteIntensity: number  // 0.2 (día) → 0.6 (noche)
 
   // Fog
   fogColor: string
@@ -133,12 +136,15 @@ export interface AtmospherePreset {
   phase: DayPhase
   turbidity: number
   rayleigh: number
+  mieCoefficient: number
+  mieDirectionalG: number
   sunColor: string
   sunIntensity: number
   hemisphereIntensity: number
   bloomIntensity: number
   bloomThreshold: number
   bloomRadius: number
+  vignetteIntensity: number
   fogColor: string
   fogDensity: number
   windowEmissiveColor: string

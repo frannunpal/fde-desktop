@@ -1,80 +1,63 @@
 /**
- * CityLighting - Iluminación atmosférica para la ciudad
+ * CityLighting - Dynamic lighting driven by the day/night cycle.
  *
- * Proporciona HemisphereLight (cielo/suelo) y DirectionalLight (sol/luna)
- * con parámetros derivados de AtmosphereParams del DayNightCycleService.
- *
- * @see PLAN-3D-Refinado.md - FASE 4: Scene Components (MVP)
+ * Uses useFrame to mutate THREE objects directly each frame — this ensures
+ * lighting updates are visible without React re-renders.
  */
 
-import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
-import { useDayNightCycle } from '../../Hooks/useDayNightCycle'
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
 
-/**
- * Iluminación de la ciudad
- *
- * @param position - Posición del DirectionalLight (sol/luna)
- * @param castShadow - Si proyecta sombras (default: false para rendimiento)
- */
-export function CityLighting({
-  position = [100, 200, 100],
-  castShadow = false,
-}: {
-  position?: [number, number, number]
-  castShadow?: boolean
-}) {
-  const hemisphereLightRef = useRef<THREE.HemisphereLight>(null)
-  const directionalLightRef = useRef<THREE.DirectionalLight>(null)
+export function CityLighting() {
+  const hemisphereRef = useRef<THREE.HemisphereLight>(null);
+  const directionalRef = useRef<THREE.DirectionalLight>(null);
 
-  const { atmosphereParams } = useDayNightCycle()
+  const { atmosphereParams, sunPosition } = useDayNightCycle();
 
-  // Actualizar iluminación según ciclo día/noche
   useFrame(() => {
-    if (hemisphereLightRef.current) {
-      hemisphereLightRef.current.color.set(atmosphereParams.skyColor)
-      hemisphereLightRef.current.groundColor.set(atmosphereParams.groundColor)
-      hemisphereLightRef.current.intensity = atmosphereParams.hemisphereIntensity
+    if (hemisphereRef.current) {
+      hemisphereRef.current.color.set(atmosphereParams.skyColor);
+      hemisphereRef.current.groundColor.set(atmosphereParams.groundColor);
+      hemisphereRef.current.intensity = atmosphereParams.hemisphereIntensity;
     }
-
-    if (directionalLightRef.current) {
-      directionalLightRef.current.color.set(atmosphereParams.sunColor)
-      directionalLightRef.current.intensity = atmosphereParams.sunIntensity
+    if (directionalRef.current) {
+      directionalRef.current.color.set(atmosphereParams.sunColor);
+      directionalRef.current.intensity = atmosphereParams.sunIntensity;
+      directionalRef.current.position.set(...sunPosition);
     }
-  })
+  });
 
   return (
     <>
-      {/* Luz hemisférica: simula cielo y suelo */}
+      {/* Small ambient so the city is legible even at night */}
+      <ambientLight intensity={0.05} />
+
       <hemisphereLight
-        ref={hemisphereLightRef}
-        args={[
-          atmosphereParams.skyColor,
-          atmosphereParams.groundColor,
-          atmosphereParams.hemisphereIntensity,
-        ]}
+        ref={hemisphereRef}
+        args={[atmosphereParams.skyColor, atmosphereParams.groundColor, atmosphereParams.hemisphereIntensity]}
       />
 
-      {/* Luz direccional: sol/luna */}
       <directionalLight
-        ref={directionalLightRef}
-        position={position}
-        intensity={atmosphereParams.sunIntensity}
+        ref={directionalRef}
+        position={sunPosition}
         color={atmosphereParams.sunColor}
-        castShadow={castShadow}
-        {...(castShadow
-          ? {
-              'shadow-mapSize-width': 2048,
-              'shadow-mapSize-height': 2048,
-              'shadow-camera-far': 1000,
-              'shadow-camera-left': -500,
-              'shadow-camera-right': 500,
-              'shadow-camera-top': 500,
-              'shadow-camera-bottom': -500,
-            }
-          : {})}
+        intensity={atmosphereParams.sunIntensity}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-far={500}
+        shadow-camera-left={-200}
+        shadow-camera-right={200}
+        shadow-camera-top={200}
+        shadow-camera-bottom={-200}
+        shadow-bias={-0.0001}
+      />
+
+      <fogExp2
+        attach="fog"
+        args={[atmosphereParams.fogColor, atmosphereParams.fogDensity]}
       />
     </>
-  )
+  );
 }

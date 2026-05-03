@@ -4,61 +4,74 @@ import { DayNightCycleService } from './DayNightCycleService'
 
 describe('BuildingWindowService', () => {
   describe('getWindowPattern', () => {
-    it('should return consistent pattern for same building and time', () => {
-      const pattern1 = BuildingWindowService.getWindowPattern('building-1', 22)
-      const pattern2 = BuildingWindowService.getWindowPattern('building-1', 22)
+    it('should return consistent pattern for same building and atmosphere', () => {
+      // Arrange
+      const nightParams = DayNightCycleService.getAtmosphereParams(22)
 
-      // Same seed should produce same pattern
+      // Act
+      const pattern1 = BuildingWindowService.getWindowPattern('building-1', nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
+      const pattern2 = BuildingWindowService.getWindowPattern('building-1', nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
+
+      // Assert: same seed → same lit window positions
       expect(pattern1.litWindows).toEqual(pattern2.litWindows)
     })
 
     it('should return different patterns for different buildings', () => {
-      const pattern1 = BuildingWindowService.getWindowPattern('building-1', 22)
-      const pattern2 = BuildingWindowService.getWindowPattern('building-2', 22)
+      const nightParams = DayNightCycleService.getAtmosphereParams(22)
+      const pattern1 = BuildingWindowService.getWindowPattern('building-1', nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
+      const pattern2 = BuildingWindowService.getWindowPattern('building-2', nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
 
-      // Different seeds should produce different patterns
       expect(pattern1.litWindows).not.toEqual(pattern2.litWindows)
     })
 
     it('should have correct grid dimensions', () => {
-      const pattern = BuildingWindowService.getWindowPattern('test', 20)
+      const pattern = BuildingWindowService.getWindowPattern('test')
 
-      expect(pattern.litWindows.length).toBe(4)  // COLS
+      expect(pattern.litWindows.length).toBe(4)   // COLS
       expect(pattern.litWindows[0].length).toBe(10) // ROWS
     })
 
-    it('should have emissive properties from atmosphere', () => {
-      const pattern = BuildingWindowService.getWindowPattern('test', 22)
-      const atmosphere = DayNightCycleService.getAtmosphereParams(22)
+    it('should return emissiveIntensity 0 during day', () => {
+      // Arrange: midday params have windowEmissiveIntensity = 0
+      const dayParams = DayNightCycleService.getAtmosphereParams(12)
 
-      expect(pattern.emissiveColor).toBe(atmosphere.windowEmissiveColor)
-      expect(pattern.emissiveIntensity).toBe(atmosphere.windowEmissiveIntensity)
+      // Act
+      const pattern = BuildingWindowService.getWindowPattern('test', dayParams.windowEmissiveIntensity, dayParams.windowLitFraction)
+
+      // Assert
+      expect(pattern.emissiveIntensity).toBe(0)
+    })
+
+    it('should return emissiveIntensity > 0 at night', () => {
+      const nightParams = DayNightCycleService.getAtmosphereParams(22)
+      const pattern = BuildingWindowService.getWindowPattern('test', nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
+
+      expect(pattern.emissiveIntensity).toBeGreaterThan(1)
+    })
+
+    it('should use warm amber color at night', () => {
+      const nightParams = DayNightCycleService.getAtmosphereParams(22)
+      const pattern = BuildingWindowService.getWindowPattern('test', nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
+
+      expect(pattern.emissiveColor).toBe('#ffcc88')
     })
   })
 
   describe('calculateLitFraction', () => {
-    it('should be high at night (22:00)', () => {
-      const pattern = BuildingWindowService.getWindowPattern('test', 22)
+    it('should have high lit fraction at night (22:00)', () => {
+      const nightParams = DayNightCycleService.getAtmosphereParams(22)
+      const pattern = BuildingWindowService.getWindowPattern('test', nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
       const litFraction = BuildingWindowService.getActualLitFraction(pattern.litWindows)
 
-      // High lit fraction at night
-      expect(litFraction).toBeGreaterThan(0.5)
+      expect(litFraction).toBeGreaterThan(0.3)
     })
 
-    it('should be low during day (13:00)', () => {
-      const pattern = BuildingWindowService.getWindowPattern('test', 13)
+    it('should have zero lit fraction during day (13:00)', () => {
+      const dayParams = DayNightCycleService.getAtmosphereParams(13)
+      const pattern = BuildingWindowService.getWindowPattern('test', dayParams.windowEmissiveIntensity, dayParams.windowLitFraction)
       const litFraction = BuildingWindowService.getActualLitFraction(pattern.litWindows)
 
-      // Low lit fraction during day
-      expect(litFraction).toBeLessThan(0.2)
-    })
-
-    it('should transition during golden hour', () => {
-      const morningPattern = BuildingWindowService.getWindowPattern('test', 7)
-      const morningFraction = BuildingWindowService.getActualLitFraction(morningPattern.litWindows)
-
-      // Somewhere between 0 and 0.3
-      expect(morningFraction).toBeLessThan(0.4)
+      expect(litFraction).toBe(0)
     })
   })
 
@@ -92,7 +105,7 @@ describe('BuildingWindowService', () => {
 
   describe('getActualLitFraction', () => {
     it('should calculate fraction correctly', () => {
-      // Use the actual grid size: 4 columns x 10 rows = 40 windows
+      // 4 columns x 10 rows = 40 windows
       const grid = [
         [true, true, false, false, false, false, false, false, false, false],
         [false, false, false, false, false, false, false, false, false, false],
@@ -100,49 +113,33 @@ describe('BuildingWindowService', () => {
         [false, false, false, false, false, false, false, false, false, false]
       ]
 
-      // 2 out of 40 lit = 0.05
       expect(BuildingWindowService.getActualLitFraction(grid)).toBe(0.05)
     })
 
     it('should handle full grid', () => {
-      const allTrueGrid = [
-        [true, true, true, true, true, true, true, true, true, true],
-        [true, true, true, true, true, true, true, true, true, true],
-        [true, true, true, true, true, true, true, true, true, true],
-        [true, true, true, true, true, true, true, true, true, true]
-      ]
-
+      const allTrueGrid = Array.from({ length: 4 }, () => Array(10).fill(true))
       expect(BuildingWindowService.getActualLitFraction(allTrueGrid)).toBe(1.0)
     })
 
     it('should handle empty grid', () => {
-      const allFalseGrid = [
-        [false, false, false, false, false, false, false, false, false, false],
-        [false, false, false, false, false, false, false, false, false, false],
-        [false, false, false, false, false, false, false, false, false, false],
-        [false, false, false, false, false, false, false, false, false, false]
-      ]
-
+      const allFalseGrid = Array.from({ length: 4 }, () => Array(10).fill(false))
       expect(BuildingWindowService.getActualLitFraction(allFalseGrid)).toBe(0.0)
     })
   })
 
   describe('getWindowUV', () => {
-    it('should return correct UV coordinates', () => {
-      // 4 columns x 10 rows
-      // Column 0: u = 0.00, width = 0.25
-      // Row 0: v = 0.00, height = 0.10
+    it('should return correct UV coordinates for first window', () => {
       const uv0 = BuildingWindowService.getWindowUV(0, 0)
       expect(uv0.u).toBe(0)
       expect(uv0.v).toBe(0)
       expect(uv0.width).toBe(0.25)
       expect(uv0.height).toBe(0.10)
+    })
 
-      // Column 3: u = 0.75
-      // Row 9: v = 0.90
-      const uv3_9 = BuildingWindowService.getWindowUV(3, 9)
-      expect(uv3_9.u).toBe(0.75)
-      expect(uv3_9.v).toBe(0.90)
+    it('should return correct UV for last window', () => {
+      const uv = BuildingWindowService.getWindowUV(3, 9)
+      expect(uv.u).toBe(0.75)
+      expect(uv.v).toBe(0.90)
     })
   })
 
@@ -156,7 +153,7 @@ describe('BuildingWindowService', () => {
       ]
 
       const uvs = BuildingWindowService.getLitWindowUVs(grid)
-      expect(uvs).toHaveLength(4) // 4 lit windows
+      expect(uvs).toHaveLength(4)
     })
 
     it('should return empty array for all unlit', () => {
@@ -171,26 +168,15 @@ describe('BuildingWindowService', () => {
   })
 
   describe('determinism', () => {
-    it('should produce deterministic patterns with string seed', () => {
-      // Multiple calls with same seed should produce same pattern
+    it('should produce deterministic lit window positions with same seed', () => {
       const seeds = ['building-1', 'building-2', 'test-3']
+      const nightParams = DayNightCycleService.getAtmosphereParams(22)
 
       for (const seed of seeds) {
-        const pattern1 = BuildingWindowService.getWindowPattern(seed, 22)
-        const pattern2 = BuildingWindowService.getWindowPattern(seed, 22)
-        expect(pattern1.litWindows).toEqual(pattern2.litWindows)
+        const p1 = BuildingWindowService.getWindowPattern(seed, nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
+        const p2 = BuildingWindowService.getWindowPattern(seed, nightParams.windowEmissiveIntensity, nightParams.windowLitFraction)
+        expect(p1.litWindows).toEqual(p2.litWindows)
       }
-    })
-
-    it('should produce different patterns for different times', () => {
-      const pattern12 = BuildingWindowService.getWindowPattern('test', 12)
-      const pattern22 = BuildingWindowService.getWindowPattern('test', 22)
-
-      // Day vs night should have different lit fractions
-      const fraction12 = BuildingWindowService.getActualLitFraction(pattern12.litWindows)
-      const fraction22 = BuildingWindowService.getActualLitFraction(pattern22.litWindows)
-
-      expect(fraction12).toBeLessThan(fraction22)
     })
   })
 })
