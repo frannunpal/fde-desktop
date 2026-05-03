@@ -103,9 +103,26 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
   }, [status]);
 
   return (
-    <Box style={{ display: 'flex', height: '100%', width: '100%', position: 'relative' }}>
+    <Box
+      style={{
+        display: 'flex',
+        height: '100%',
+        width: '100%',
+        minHeight: 0,
+        minWidth: 0,
+        position: 'relative',
+      }}
+    >
       {/* Main content area */}
-      <Box style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+      <Box
+        style={{
+          flex: 1,
+          minHeight: 0,
+          minWidth: 0,
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
         {/* Progress overlay during generation */}
         {status === 'generating' && (
           <ProgressOverlay phase={phase} progress={progress} onCancel={cancel} />
@@ -121,9 +138,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
         )}
 
         {/* 3D view */}
-        {status === 'done' && mapData && viewMode === '3d' && (
-          <MapCanvas3D key={seed} />
-        )}
+        {status === 'done' && mapData && viewMode === '3d' && <MapCanvas3D key={seed} />}
 
         {/* Debug view - tensor field visualization */}
         {status === 'done' && mapData && viewMode === 'debug' && <DebugCanvas key={seed} />}

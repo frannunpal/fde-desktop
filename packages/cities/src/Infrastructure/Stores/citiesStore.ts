@@ -21,6 +21,8 @@ import type {
   CoastlineConfig,
   RiverConfig,
 } from '../../Application/Ports/IMapGenerator';
+import type { CityCacheEntry } from '../../Application/Ports/ICityCache';
+import { recipeToTensorField } from '../../Application/UseCases/SerializeTensorField';
 import { seedToCoordinates } from '../../Application/UseCases/GeoCoordinates';
 import {
   DEFAULT_Z_LEVELS,
@@ -246,6 +248,8 @@ export interface CitiesActions {
   ) => void;
   setTensorField: (tensorField: TensorField | null) => void;
   resetGeneration: () => void;
+  /** Restore a previously generated city from cache (no re-generation). */
+  loadFromCache: (entry: CityCacheEntry) => void;
 
   // Building selection
   selectBuilding: (id: string | null) => void;
@@ -551,6 +555,35 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           tensorField: null,
           selectedBuildingId: null,
           hoveredBuildingId: null,
+        }),
+
+      loadFromCache: (entry: CityCacheEntry) =>
+        set(state => {
+          const newHistoryEntry: GenerationHistoryEntry = {
+            seed: entry.seed,
+            timestamp: Date.now(),
+            derivedFromParams: false,
+          };
+          const filteredHistory = state.generationHistory.filter(h => h.seed !== entry.seed);
+          const updatedHistory = [newHistoryEntry, ...filteredHistory].slice(0, 20);
+          const geoCoordinates = state.geoCoordinatesOverride
+            ? state.geoCoordinates
+            : seedToCoordinates(entry.seed);
+          return {
+            seed: entry.seed,
+            seedDerivedFromParams: false,
+            mapData: entry.mapData,
+            buildings: entry.buildings,
+            tensorField: entry.tensorFieldRecipe
+              ? recipeToTensorField(entry.tensorFieldRecipe)
+              : null,
+            generation: { status: 'done', phase: 'complete', progress: 1, error: null },
+            selectedBuildingId: null,
+            hoveredBuildingId: null,
+            highlightedNeighborhoodId: null,
+            generationHistory: updatedHistory,
+            geoCoordinates,
+          };
         }),
 
       // Building selection

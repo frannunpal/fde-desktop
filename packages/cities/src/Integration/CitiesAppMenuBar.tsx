@@ -6,14 +6,16 @@
  * @see packages/core/src/components/AppMenuBar for reference
  */
 
-import { type FC, useState, useCallback } from 'react';
+import { type FC, useState, useCallback, useMemo } from 'react';
 import {
   Group,
-  TextInput,
+  Autocomplete,
   SegmentedControl,
   ActionIcon,
   Tooltip,
   Select,
+  Badge,
+  Text,
 } from '@mantine/core';
 import { useFcIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
@@ -28,15 +30,27 @@ import { COLOUR_SCHEMES, getSchemeIds } from '../Domain/Entities';
  * Menu bar with generation controls and view mode switcher.
  */
 export const CitiesAppMenuBar: FC = () => {
-  const { status, generate, cancel } = useMapGeneration();
+  const { status, generate, cancel, loadFromCache } = useMapGeneration();
   const seed = useCitiesStore(s => s.seed);
   const setSeed = useCitiesStore(s => s.setSeed);
   const viewMode = useCitiesStore(s => s.viewMode);
   const setViewMode = useCitiesStore(s => s.setViewMode);
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
   const setColorSchemeId = useCitiesStore(s => s.setColorSchemeId);
+  const generationHistory = useCitiesStore(s => s.generationHistory);
 
   const [inputSeed, setInputSeed] = useState(seed);
+
+  const seedOptions = useMemo(
+    () =>
+      generationHistory.map(h => ({
+        value: h.seed,
+        timestamp: h.timestamp,
+        derived: h.derivedFromParams,
+      })),
+    [generationHistory],
+  );
+  const seedData = useMemo(() => seedOptions.map(o => o.value), [seedOptions]);
 
   // Dynamic icons to avoid static imports that break code-splitting
   const refreshIcon = useFcIconElement('FcRefresh', { size: 16 });
@@ -62,6 +76,17 @@ export const CitiesAppMenuBar: FC = () => {
     [handleGenerate],
   );
 
+  const handleSelectHistorySeed = useCallback(
+    async (picked: string) => {
+      if (isGenerating) return;
+      setInputSeed(picked);
+      setSeed(picked);
+      const hit = await loadFromCache(picked);
+      if (!hit) generate({ seed: picked, width: 800, height: 600 });
+    },
+    [isGenerating, setSeed, loadFromCache, generate],
+  );
+
   const handleExportPng = useCallback(() => {
     // Find the 2D canvas specifically using data-testid
     const canvas = document.querySelector(
@@ -78,15 +103,40 @@ export const CitiesAppMenuBar: FC = () => {
 
   return (
     <Group gap="xs" align="center">
-      {/* Seed input */}
-      <TextInput
+      {/* Seed input — type a new seed (Enter to generate) or pick a previous one */}
+      <Autocomplete
         placeholder="City seed"
         value={inputSeed}
-        onChange={e => setInputSeed(e.currentTarget.value)}
+        onChange={setInputSeed}
         onKeyDown={handleKeyDown}
+        onOptionSubmit={handleSelectHistorySeed}
+        data={seedData}
         disabled={isGenerating}
         size="xs"
-        style={{ width: 150 }}
+        style={{ width: 220 }}
+        comboboxProps={{ withinPortal: false }}
+        renderOption={({ option }) => {
+          const meta = seedOptions.find(o => o.value === option.value);
+          return (
+            <Group justify="space-between" w="100%" wrap="nowrap" gap={4}>
+              <Text size="xs" ff="monospace">
+                {option.value}
+              </Text>
+              <Group gap={4} wrap="nowrap">
+                {meta?.derived && (
+                  <Badge size="xs" color="violet" variant="light">
+                    params
+                  </Badge>
+                )}
+                {meta && (
+                  <Text size="xs" c="dimmed">
+                    {new Date(meta.timestamp).toLocaleTimeString()}
+                  </Text>
+                )}
+              </Group>
+            </Group>
+          );
+        }}
       />
 
       {/* Generate/Stop button */}
@@ -125,6 +175,7 @@ export const CitiesAppMenuBar: FC = () => {
         size="xs"
         style={{ width: 150 }}
         comboboxProps={{ withinPortal: false }}
+        disabled={!canExport}
       />
 
       {/* View mode switcher */}

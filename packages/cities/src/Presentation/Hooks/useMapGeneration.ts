@@ -9,12 +9,39 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GenerationParams, GenerationPhase } from '../../Application/Ports/IMapGenerator';
+import type { GeneratedMapData } from '../../Application/Ports/IMapGenerator';
 import { MapGenerationService } from '../../Application/UseCases/MapGenerationService';
+import { tensorFieldToRecipe } from '../../Application/UseCases/SerializeTensorField';
+import type { Building } from '../../Domain/Entities';
+import type { TensorField } from '../../Domain/Geometry/TensorField';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
+import { IndexedDBCityCache } from '../../Infrastructure/Adapters/IndexedDBCityCache';
 import {
   MapGenerationWorkerProxy,
   getMapGenerationWorker,
 } from '../../Infrastructure/Workers/MapGenerationWorkerProxy';
+
+const cityCache = new IndexedDBCityCache();
+const CACHE_MAX_ENTRIES = 20;
+
+function writeCacheEntry(
+  seed: string,
+  result: { map2D: GeneratedMapData; buildings: Building[] },
+  tensorField: TensorField | null,
+): void {
+  void cityCache
+    .put({
+      seed,
+      timestamp: Date.now(),
+      mapData: result.map2D,
+      buildings: result.buildings,
+      tensorFieldRecipe: tensorField ? tensorFieldToRecipe(tensorField, seed) : null,
+    })
+    .then(() => cityCache.prune(CACHE_MAX_ENTRIES))
+    .catch(err => {
+      console.warn('[useMapGen] cache write failed:', err);
+    });
+}
 
 /**
  * Generation status hook return type
@@ -32,6 +59,8 @@ export interface UseMapGenerationReturn {
   generate: (params: GenerationParams) => Promise<void>;
   /** Cancel generation */
   cancel: () => void;
+  /** Try to restore a city from the IndexedDB cache. Resolves true on hit. */
+  loadFromCache: (seed: string) => Promise<boolean>;
   /** Whether ready - true for main thread, depends on worker init */
   isReady: boolean;
   /** Whether using worker (false = main thread fallback) */
@@ -129,6 +158,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
             // For worker, we don't have tensorField in the result
             // The main thread will need to handle this
             setGenerationDone(result.map2D, result.buildings, null);
+            writeCacheEntry(params.seed, result, null);
             return;
           }
 
@@ -152,6 +182,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
         console.log('[useMapGen] Main thread done, buildings:', result.buildings.length);
         const tensorField = service.getTensorField();
         setGenerationDone(result.map2D, result.buildings, tensorField);
+        writeCacheEntry(params.seed, result, tensorField);
       } catch (err) {
         console.error('[useMapGen] Error:', err);
         const message = err instanceof Error ? err.message : 'Generation failed';
@@ -180,6 +211,18 @@ export function useMapGeneration(): UseMapGenerationReturn {
     resetGeneration();
   }, [resetGeneration]);
 
+  const loadFromCache = useCallback(async (seed: string): Promise<boolean> => {
+    try {
+      const entry = await cityCache.get(seed);
+      if (!entry) return false;
+      useCitiesStore.getState().loadFromCache(entry);
+      return true;
+    } catch (err) {
+      console.warn('[useMapGen] cache read failed:', err);
+      return false;
+    }
+  }, []);
+
   return {
     status,
     phase,
@@ -187,6 +230,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
     error,
     generate,
     cancel,
+    loadFromCache,
     isReady,
     usingWorker,
   };
@@ -233,6 +277,7 @@ export function useMapGenerationMainThread(): UseMapGenerationReturn {
 
         const tensorField = service.getTensorField();
         setGenerationDone(result.map2D, result.buildings, tensorField);
+        writeCacheEntry(params.seed, result, tensorField);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Generation failed';
         setGenerationError(message);
@@ -256,6 +301,18 @@ export function useMapGenerationMainThread(): UseMapGenerationReturn {
     resetGeneration();
   }, [status, resetGeneration]);
 
+  const loadFromCache = useCallback(async (seed: string): Promise<boolean> => {
+    try {
+      const entry = await cityCache.get(seed);
+      if (!entry) return false;
+      useCitiesStore.getState().loadFromCache(entry);
+      return true;
+    } catch (err) {
+      console.warn('[useMapGenMainThread] cache read failed:', err);
+      return false;
+    }
+  }, []);
+
   return {
     status,
     phase,
@@ -263,6 +320,7 @@ export function useMapGenerationMainThread(): UseMapGenerationReturn {
     error,
     generate,
     cancel,
+    loadFromCache,
     isReady: true,
     usingWorker: false,
   };
