@@ -336,7 +336,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: |
+            ghcr.io/${{ github.repository }}
+            ghcr.io/${{ github.repository_owner }}/frannunpal.github.io
           tags: |
             type=semver,pattern={{version}},value=v${{ needs.bump-version.outputs.version }}
             type=semver,pattern={{major}}.{{minor}},value=v${{ needs.bump-version.outputs.version }}
@@ -363,6 +365,27 @@ jobs:
             GROUP_ID=1000
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          provenance: false
+          sbom: false
+
+      - name: Make container packages public
+        env:
+          GH_TOKEN: ${{ secrets.GHCR_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "GHCR_PAT secret not set; skipping visibility change."
+            echo "To enable automatic public visibility, add a PAT with 'write:packages' scope as the GHCR_PAT secret."
+            exit 0
+          fi
+          for pkg in fde-desktop frannunpal.github.io; do
+            echo "Setting $pkg to public..."
+            gh api \
+              --method PATCH \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "/user/packages/container/$pkg" \
+              -f visibility=public || echo "Warning: failed to set $pkg public (may not exist yet)"
+          done
 
   build-tauri:
     needs: [bump-version, create-tag, create-release, build-wiki]
