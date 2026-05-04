@@ -25,7 +25,12 @@ describe('River Generation', () => {
       width: 600,
       height: 600,
       coastline: { enabled: true, noise: { enabled: true, size: 200, angle: 30 } },
-      river: { enabled: true, noise: { enabled: true, size: 100, angle: 20 }, bankSize: 10, size: 20 },
+      river: {
+        enabled: true,
+        noise: { enabled: true, size: 100, angle: 20 },
+        bankSize: 10,
+        size: 20,
+      },
     });
 
     // River polygon should exist
@@ -39,7 +44,12 @@ describe('River Generation', () => {
       width: 300,
       height: 300,
       coastline: { enabled: false, noise: { enabled: false, size: 100, angle: 30 } },
-      river: { enabled: false, noise: { enabled: false, size: 50, angle: 20 }, bankSize: 5, size: 15 },
+      river: {
+        enabled: false,
+        noise: { enabled: false, size: 50, angle: 20 },
+        bankSize: 5,
+        size: 15,
+      },
     });
 
     // River polygon should be empty when disabled
@@ -132,7 +142,12 @@ describe('River + Parks Integration', () => {
       width: 600,
       height: 600,
       coastline: { enabled: true, noise: { enabled: true, size: 200, angle: 30 } },
-      river: { enabled: true, noise: { enabled: true, size: 100, angle: 20 }, bankSize: 10, size: 20 },
+      river: {
+        enabled: true,
+        noise: { enabled: true, size: 100, angle: 20 },
+        bankSize: 10,
+        size: 20,
+      },
       parks: {
         enabled: true,
         numBigParks: 2,
@@ -164,7 +179,12 @@ describe('Generation Phases', () => {
         width: 500,
         height: 500,
         coastline: { enabled: false, noise: { enabled: false, size: 100, angle: 30 } },
-        river: { enabled: false, noise: { enabled: false, size: 50, angle: 20 }, bankSize: 5, size: 15 },
+        river: {
+          enabled: false,
+          noise: { enabled: false, size: 50, angle: 20 },
+          bankSize: 5,
+          size: 15,
+        },
         parks: {
           enabled: true,
           numBigParks: 1,

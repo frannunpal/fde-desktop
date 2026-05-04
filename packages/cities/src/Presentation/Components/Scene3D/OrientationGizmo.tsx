@@ -7,16 +7,16 @@
  * @see PLAN-3D-Refinado.md - FASE 6.7: GizmoHelper
  */
 
-import { GizmoHelper, GizmoViewport } from '@react-three/drei'
+import { GizmoHelper, GizmoViewport } from '@react-three/drei';
 
 /**
  * Props para OrientationGizmo
  */
 export interface OrientationGizmoProps {
   /** Posición del gizmo (default: "bottom-right") */
-  alignment?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+  alignment?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
   /** Margen [x, y] en pixels (default: [80, 80]) */
-  margin?: [number, number]
+  margin?: [number, number];
 }
 
 /**
@@ -45,7 +45,7 @@ export function OrientationGizmo({
         labelColor="white"
       />
     </GizmoHelper>
-  )
+  );
 }
 
 /**

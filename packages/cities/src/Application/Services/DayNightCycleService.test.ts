@@ -6,10 +6,10 @@ describe('DayNightCycleService', () => {
       // Arrange & Act
       const params = DayNightCycleService.getAtmosphereParams(12);
 
-      // Assert — midday preset values
+      // Assert — midday preset values (clear blue sky, low turbidity)
       expect(params.phase).toBe('midday');
-      expect(params.turbidity).toBeCloseTo(3, 1);
-      expect(params.rayleigh).toBeCloseTo(2, 1);
+      expect(params.turbidity).toBeCloseTo(0.8, 1);
+      expect(params.rayleigh).toBeCloseTo(0.3, 1);
       expect(params.sunIntensity).toBeCloseTo(1.5, 1);
       expect(params.bloomIntensity).toBeCloseTo(0.2, 1);
       expect(params.windowEmissiveIntensity).toBeCloseTo(0, 1);
@@ -20,7 +20,7 @@ describe('DayNightCycleService', () => {
       const params = DayNightCycleService.getAtmosphereParams(0);
 
       expect(params.phase).toBe('night');
-      expect(params.turbidity).toBeCloseTo(20, 0);
+      expect(params.turbidity).toBeCloseTo(2, 0);
       expect(params.windowEmissiveIntensity).toBeGreaterThan(1.5);
       expect(params.windowLitFraction).toBeGreaterThan(0.5);
     });
@@ -82,7 +82,7 @@ describe('DayNightCycleService', () => {
   describe('getPhase', () => {
     it.each([
       [0, 'night'],
-      [2, 'night'],        // raw=0.4 < 0.5 → still 'night'
+      [2, 'night'], // raw=0.4 < 0.5 → still 'night'
       [3, 'astronomical-dawn'], // raw=0.6 → approaching dawn
       [5.4, 'astronomical-dawn'],
       [6.4, 'blue-hour'],

@@ -8,7 +8,12 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Vector2 } from 'three';
-import { serializePaths, deserializePaths, serializePoints, deserializePoints } from '../../Domain/ValueObjects/Serialization';
+import {
+  serializePaths,
+  deserializePaths,
+  serializePoints,
+  deserializePoints,
+} from '../../Domain/ValueObjects/Serialization';
 
 // Mock the Worker constructor
 const mockWorker = {
@@ -53,11 +58,7 @@ describe('MapGenerationWorkerProxy', () => {
       });
 
       it('should serialize single path', () => {
-        const paths: Vector2[][] = [[
-          new Vector2(0, 0),
-          new Vector2(10, 5),
-          new Vector2(20, 10),
-        ]];
+        const paths: Vector2[][] = [[new Vector2(0, 0), new Vector2(10, 5), new Vector2(20, 10)]];
 
         const serialized = serializePaths(paths);
 
@@ -83,10 +84,7 @@ describe('MapGenerationWorkerProxy', () => {
       });
 
       it('should handle negative coordinates', () => {
-        const paths: Vector2[][] = [[
-          new Vector2(-100, -200),
-          new Vector2(-50, -75),
-        ]];
+        const paths: Vector2[][] = [[new Vector2(-100, -200), new Vector2(-50, -75)]];
 
         const serialized = serializePaths(paths);
         const deserialized = deserializePaths(serialized);
@@ -98,10 +96,9 @@ describe('MapGenerationWorkerProxy', () => {
       });
 
       it('should handle floating point precision', () => {
-        const paths: Vector2[][] = [[
-          new Vector2(0.123456789, 0.987654321),
-          new Vector2(-0.5, 0.000001),
-        ]];
+        const paths: Vector2[][] = [
+          [new Vector2(0.123456789, 0.987654321), new Vector2(-0.5, 0.000001)],
+        ];
 
         const serialized = serializePaths(paths);
         const deserialized = deserializePaths(serialized);
@@ -120,10 +117,7 @@ describe('MapGenerationWorkerProxy', () => {
           const path: Vector2[] = [];
           const len = Math.floor(Math.random() * 10) + 1;
           for (let j = 0; j < len; j++) {
-            path.push(new Vector2(
-              Math.random() * 1000 - 500,
-              Math.random() * 1000 - 500,
-            ));
+            path.push(new Vector2(Math.random() * 1000 - 500, Math.random() * 1000 - 500));
           }
           paths.push(path);
         }
@@ -144,11 +138,7 @@ describe('MapGenerationWorkerProxy', () => {
 
     describe('serializePoints / deserializePoints', () => {
       it('should serialize single array of points', () => {
-        const points: Vector2[] = [
-          new Vector2(0, 0),
-          new Vector2(100, 100),
-          new Vector2(200, 200),
-        ];
+        const points: Vector2[] = [new Vector2(0, 0), new Vector2(100, 100), new Vector2(200, 200)];
 
         const serialized = serializePoints(points);
         const deserialized = deserializePoints(serialized);
@@ -221,7 +211,8 @@ describe('MapGenerationWorkerProxy', () => {
 
 describe('Vector2 conversion utilities', () => {
   it('should convert Vector2 to Point2D and back', async () => {
-    const { vectorToPoint, pointToVector } = await import('../../Domain/ValueObjects/Serialization');
+    const { vectorToPoint, pointToVector } =
+      await import('../../Domain/ValueObjects/Serialization');
 
     const v = new Vector2(10, 20);
     const p = vectorToPoint(v);
@@ -235,7 +226,8 @@ describe('Vector2 conversion utilities', () => {
   });
 
   it('should convert arrays', async () => {
-    const { vectorsToPoints, pointsToVectors } = await import('../../Domain/ValueObjects/Serialization');
+    const { vectorsToPoints, pointsToVectors } =
+      await import('../../Domain/ValueObjects/Serialization');
 
     const vectors = [new Vector2(1, 2), new Vector2(3, 4)];
     const points = vectorsToPoints(vectors);

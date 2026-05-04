@@ -42,8 +42,7 @@ const mockAtmosphereParams: AtmosphereParams = {
   windowLitFraction: 0,
 };
 
-const renderWithMantine = (ui: React.ReactNode) =>
-  render(<MantineProvider>{ui}</MantineProvider>);
+const renderWithMantine = (ui: React.ReactNode) => render(<MantineProvider>{ui}</MantineProvider>);
 
 describe('DayNightControls', () => {
   const mockStore = {

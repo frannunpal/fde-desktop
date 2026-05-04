@@ -25,8 +25,12 @@ describe('ColourScheme', () => {
     it('colors are valid CSS colors', () => {
       // Color format validation (basic) - supports hex, rgb(), rgba(), hsl(), hsla(), and named colors
       Object.values(COLOUR_SCHEMES).forEach(scheme => {
-        expect(scheme.bgColour).toMatch(/^(#[a-fA-F0-9]+|rgb\(.*\)|rgba\(.*\)|hsl\(.*\)|hsla\(.*\)|[a-z]+)$/);
-        expect(scheme.seaColour).toMatch(/^(#[a-fA-F0-9]+|rgb\(.*\)|rgba\(.*\)|hsl\(.*\)|hsla\(.*\)|[a-z]+)$/);
+        expect(scheme.bgColour).toMatch(
+          /^(#[a-fA-F0-9]+|rgb\(.*\)|rgba\(.*\)|hsl\(.*\)|hsla\(.*\)|[a-z]+)$/,
+        );
+        expect(scheme.seaColour).toMatch(
+          /^(#[a-fA-F0-9]+|rgb\(.*\)|rgba\(.*\)|hsl\(.*\)|hsla\(.*\)|[a-z]+)$/,
+        );
       });
     });
   });

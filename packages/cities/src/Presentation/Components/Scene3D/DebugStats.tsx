@@ -7,15 +7,15 @@
  * @see PLAN-3D-Refinado.md - FASE 6.6: StatsGl toggle
  */
 
-import { useEffect, useState } from 'react'
-import { StatsGl } from '@react-three/drei'
+import { useEffect, useState } from 'react';
+import { StatsGl } from '@react-three/drei';
 
 /**
  * Props para DebugStats
  */
 export interface DebugStatsProps {
   /** Mostrar el panel (default: false) */
-  show?: boolean
+  show?: boolean;
 }
 
 /**
@@ -28,27 +28,27 @@ export interface DebugStatsProps {
  * @param show - Forzar visibilidad
  */
 export function DebugStats({ show = false }: DebugStatsProps) {
-  const [visible, setVisible] = useState(show)
+  const [visible, setVisible] = useState(show);
 
   // Toggle con Ctrl+Shift+S
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && e.key === 'S') {
-        e.preventDefault()
-        setVisible((v) => !v)
+        e.preventDefault();
+        setVisible(v => !v);
       }
-    }
+    };
 
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [])
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 
   // No renderizar si no es visible
-  if (!visible) return null
+  if (!visible) return null;
 
   // StatsGl acepta props de StatsOptions parcialmente
   // id, clearStatsGlStyle, showPanel, className, parent, ref
-  return <StatsGl />
+  return <StatsGl />;
 }
 
 /**

@@ -5,5 +5,5 @@
  * These have no dependencies on Three.js or React.
  */
 
-export { WorldCoordinate, canvasPolygonToWorld } from './WorldCoordinate'
-export { SceneBounds } from './SceneBounds'
+export { WorldCoordinate, canvasPolygonToWorld } from './WorldCoordinate';
+export { SceneBounds } from './SceneBounds';

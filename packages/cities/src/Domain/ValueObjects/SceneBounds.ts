@@ -7,22 +7,22 @@
  * @see PLAN-3D-Refinado.md - Section 1.1: Capas Hexagonales
  */
 
-import type { CanvasCoordinate } from '../../Shared/Types/scene3d'
+import type { CanvasCoordinate } from '../../Shared/Types/scene3d';
 
 /**
  * Immutable scene bounds in world coordinates
  */
 export class SceneBounds {
-  readonly minX: number
-  readonly maxX: number
-  readonly minZ: number
-  readonly maxZ: number
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
 
   private constructor(minX: number, maxX: number, minZ: number, maxZ: number) {
-    this.minX = minX
-    this.maxX = maxX
-    this.minZ = minZ
-    this.maxZ = maxZ
+    this.minX = minX;
+    this.maxX = maxX;
+    this.minZ = minZ;
+    this.maxZ = maxZ;
   }
 
   /**
@@ -34,17 +34,17 @@ export class SceneBounds {
    */
   static fromCanvasDimensions(canvasWidth: number, canvasHeight: number): SceneBounds {
     // Center at origin: coords range from -width/2 to +width/2
-    const halfWidth = canvasWidth / 2
-    const halfHeight = canvasHeight / 2
+    const halfWidth = canvasWidth / 2;
+    const halfHeight = canvasHeight / 2;
 
     // In world space: x = canvasX - centerX, z = -(canvasY - centerY)
     // So min/max are:
     return new SceneBounds(
-      -halfWidth,   // minX
-      halfWidth,    // maxX
-      -halfHeight,  // minZ
-      halfHeight    // maxZ
-    )
+      -halfWidth, // minX
+      halfWidth, // maxX
+      -halfHeight, // minZ
+      halfHeight, // maxZ
+    );
   }
 
   /**
@@ -55,44 +55,41 @@ export class SceneBounds {
    */
   static fromCanvasPolygon(polygon: CanvasCoordinate[]): SceneBounds {
     if (polygon.length === 0) {
-      throw new Error('Cannot create SceneBounds from empty polygon')
+      throw new Error('Cannot create SceneBounds from empty polygon');
     }
 
     // Find bounds in canvas space
-    let minX = Infinity, maxX = -Infinity
-    let minY = Infinity, maxY = -Infinity
+    let minX = Infinity,
+      maxX = -Infinity;
+    let minY = Infinity,
+      maxY = -Infinity;
 
     for (const point of polygon) {
-      minX = Math.min(minX, point.x)
-      maxX = Math.max(maxX, point.x)
-      minY = Math.min(minY, point.y)
-      maxY = Math.max(maxY, point.y)
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
     }
 
     // Center offsets
-    const centerX = (minX + maxX) / 2
-    const centerY = (minY + maxY) / 2
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
 
     // Convert to world space: x = canvasX - centerX, z = -(canvasY - centerY)
     // The transformation mirrors and centers, so min/max swap for Z:
     return new SceneBounds(
-      minX - centerX,          // worldMinX
-      maxX - centerX,          // worldMaxX
-      -(maxY - centerY),       // worldMinZ (negated max becomes min)
-      -(minY - centerY)        // worldMaxZ (negated min becomes max)
-    )
+      minX - centerX, // worldMinX
+      maxX - centerX, // worldMaxX
+      -(maxY - centerY), // worldMinZ (negated max becomes min)
+      -(minY - centerY), // worldMaxZ (negated min becomes max)
+    );
   }
 
   /**
    * Create from explicit world coordinates
    */
-  static fromWorldBounds(
-    minX: number,
-    maxX: number,
-    minZ: number,
-    maxZ: number
-  ): SceneBounds {
-    return new SceneBounds(minX, maxX, minZ, maxZ)
+  static fromWorldBounds(minX: number, maxX: number, minZ: number, maxZ: number): SceneBounds {
+    return new SceneBounds(minX, maxX, minZ, maxZ);
   }
 
   /**
@@ -101,8 +98,8 @@ export class SceneBounds {
   get center(): { x: number; z: number } {
     return {
       x: (this.minX + this.maxX) / 2,
-      z: (this.minZ + this.maxZ) / 2
-    }
+      z: (this.minZ + this.maxZ) / 2,
+    };
   }
 
   /**
@@ -111,31 +108,31 @@ export class SceneBounds {
   get size(): { x: number; z: number } {
     return {
       x: this.maxX - this.minX,
-      z: this.maxZ - this.minZ
-    }
+      z: this.maxZ - this.minZ,
+    };
   }
 
   /**
    * Get the maximum dimension (for camera fitting)
    */
   get maxDimension(): number {
-    return Math.max(this.size.x, this.size.z)
+    return Math.max(this.size.x, this.size.z);
   }
 
   /**
    * Get the diagonal length
    */
   get diagonal(): number {
-    const sx = this.size.x
-    const sz = this.size.z
-    return Math.sqrt(sx * sx + sz * sz)
+    const sx = this.size.x;
+    const sz = this.size.z;
+    return Math.sqrt(sx * sx + sz * sz);
   }
 
   /**
    * Check if a point is inside the bounds (XZ plane only)
    */
   containsPoint(x: number, z: number): boolean {
-    return x >= this.minX && x <= this.maxX && z >= this.minZ && z <= this.maxZ
+    return x >= this.minX && x <= this.maxX && z >= this.minZ && z <= this.maxZ;
   }
 
   /**
@@ -143,9 +140,13 @@ export class SceneBounds {
    */
   toBox3Array(): [number, number, number, number, number, number] {
     return [
-      this.minX, 0, this.minZ,  // min
-      this.maxX, 0, this.maxZ   // max (ground level)
-    ]
+      this.minX,
+      0,
+      this.minZ, // min
+      this.maxX,
+      0,
+      this.maxZ, // max (ground level)
+    ];
   }
 
   /**
@@ -156,8 +157,8 @@ export class SceneBounds {
       this.minX - margin,
       this.maxX + margin,
       this.minZ - margin,
-      this.maxZ + margin
-    )
+      this.maxZ + margin,
+    );
   }
 
   /**
@@ -168,15 +169,15 @@ export class SceneBounds {
       Math.min(this.minX, other.minX),
       Math.max(this.maxX, other.maxX),
       Math.min(this.minZ, other.minZ),
-      Math.max(this.maxZ, other.maxZ)
-    )
+      Math.max(this.maxZ, other.maxZ),
+    );
   }
 
   /**
    * String representation for debugging
    */
   toString(): string {
-    return `SceneBounds(X:[${this.minX.toFixed(1)}, ${this.maxX.toFixed(1)}], Z:[${this.minZ.toFixed(1)}, ${this.maxZ.toFixed(1)}])`
+    return `SceneBounds(X:[${this.minX.toFixed(1)}, ${this.maxX.toFixed(1)}], Z:[${this.minZ.toFixed(1)}, ${this.maxZ.toFixed(1)}])`;
   }
 
   /**
@@ -188,6 +189,6 @@ export class SceneBounds {
       this.maxX === other.maxX &&
       this.minZ === other.minZ &&
       this.maxZ === other.maxZ
-    )
+    );
   }
 }

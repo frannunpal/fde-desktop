@@ -104,7 +104,10 @@ describe('useMapGeneration', () => {
 
       for (const { phase, progress } of testPhases) {
         store.setGenerationPhase(phase as never, progress);
-        phases.push({ phase: useCitiesStore.getState().generation.phase, progress: useCitiesStore.getState().generation.progress });
+        phases.push({
+          phase: useCitiesStore.getState().generation.phase,
+          progress: useCitiesStore.getState().generation.progress,
+        });
       }
 
       // Verify all phases were tracked
@@ -131,7 +134,15 @@ describe('useMapGeneration', () => {
 
       // Simulate completion - setGenerationDone resets state
       store.setGenerationDone(
-        { roads: { main: [], major: [], minor: [] }, coastline: [], seaPolygon: [], riverPolygon: [], coastlineRoads: [], secondaryRiver: [], parks: [] },
+        {
+          roads: { main: [], major: [], minor: [] },
+          coastline: [],
+          seaPolygon: [],
+          riverPolygon: [],
+          coastlineRoads: [],
+          secondaryRiver: [],
+          parks: [],
+        },
         [],
         null,
       );
@@ -196,7 +207,15 @@ describe('useMapGeneration', () => {
       ];
 
       store.setGenerationDone(
-        { roads: { main: [], major: [], minor: [] }, coastline: [], seaPolygon: [], riverPolygon: [], coastlineRoads: [], secondaryRiver: [], parks: [] },
+        {
+          roads: { main: [], major: [], minor: [] },
+          coastline: [],
+          seaPolygon: [],
+          riverPolygon: [],
+          coastlineRoads: [],
+          secondaryRiver: [],
+          parks: [],
+        },
         mockBuildings,
         null,
       );

@@ -23,9 +23,5 @@ export type {
 } from './GeometryFactory';
 
 // Road Ribbon Builder
-export {
-  RoadRibbonBuilder,
-  buildRoadGeometries,
-  DEFAULT_ROAD_WIDTHS,
-} from './RoadRibbonBuilder';
+export { RoadRibbonBuilder, buildRoadGeometries, DEFAULT_ROAD_WIDTHS } from './RoadRibbonBuilder';
 export type { RoadType, RoadRibbonConfig, RoadRibbonResult } from './RoadRibbonBuilder';

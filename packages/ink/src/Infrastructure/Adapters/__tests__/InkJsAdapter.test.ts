@@ -56,7 +56,7 @@ describe('InkJsAdapter', () => {
       adapter.continue({ maximally: true });
       const choices = adapter.getCurrentChoices();
       expect(Array.isArray(choices)).toBe(true);
-      
+
       if (choices.length > 0) {
         expect(choices[0]).toHaveProperty('id');
         expect(choices[0]).toHaveProperty('text');
@@ -92,11 +92,11 @@ describe('InkJsAdapter', () => {
     it('should save and load state', () => {
       adapter.initialize(testStoryJson);
       adapter.continue({ maximally: true });
-      
+
       const saved = adapter.save();
       expect(saved).toBeTruthy();
       expect(saved.length).toBeGreaterThanOrEqual(2);
-      
+
       adapter.load(saved);
       // Should not throw
       expect(adapter.isInitialized()).toBe(true);
@@ -108,7 +108,7 @@ describe('InkJsAdapter', () => {
       adapter.initialize(testStoryJson);
       adapter.continue();
       adapter.reset();
-      
+
       expect(adapter.isInitialized()).toBe(false);
       expect(adapter.getState().currentText).toBe('');
       expect(adapter.getState().history.length).toBe(0);
@@ -119,25 +119,25 @@ describe('InkJsAdapter', () => {
     it('should notify on events', () => {
       const events: string[] = [];
       adapter.subscribe({
-        onStoryEvent: (e: { type: string }) => events.push(e.type)
+        onStoryEvent: (e: { type: string }) => events.push(e.type),
       });
-      
+
       adapter.initialize(testStoryJson);
       adapter.continue();
-      
+
       expect(events.length).toBeGreaterThan(0);
     });
 
     it('should allow unsubscribe', () => {
       let count = 0;
       const observer = { onStoryEvent: () => count++ };
-      
+
       const unsubscribe = adapter.subscribe(observer);
       unsubscribe();
-      
+
       adapter.initialize(testStoryJson);
       adapter.continue();
-      
+
       expect(count).toBe(0);
     });
   });

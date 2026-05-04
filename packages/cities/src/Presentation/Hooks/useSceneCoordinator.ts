@@ -10,39 +10,39 @@
  * @see PLAN-3D-Refinado.md - FASE 3: Presentation Hooks
  */
 
-import { useMemo } from 'react'
-import { Vector2 } from 'three'
-import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore'
-import { SceneCoordinator } from '../../Application/Services/SceneCoordinator'
-import type { Building } from '../../Domain/Entities/Building'
-import type { WorldCoordinate } from '../../Domain/ValueObjects/WorldCoordinate'
-import type { BuildingMatrixParams } from '../../Application/Services/SceneCoordinator'
+import { useMemo } from 'react';
+import { Vector2 } from 'three';
+import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
+import { SceneCoordinator } from '../../Application/Services/SceneCoordinator';
+import type { Building } from '../../Domain/Entities/Building';
+import type { WorldCoordinate } from '../../Domain/ValueObjects/WorldCoordinate';
+import type { BuildingMatrixParams } from '../../Application/Services/SceneCoordinator';
 
 /**
  * Scene coordinator state
  */
 export interface UseSceneCoordinatorReturn {
   /** Whether the coordinator is initialized */
-  isInitialized: boolean
+  isInitialized: boolean;
   /** Scene bounds (world space) */
   bounds: {
-    min: { x: number; z: number }
-    max: { x: number; z: number }
-    center: { x: number; z: number }
-    maxDimension: number
-  } | null
+    min: { x: number; z: number };
+    max: { x: number; z: number };
+    center: { x: number; z: number };
+    maxDimension: number;
+  } | null;
   /** Center offset in canvas coordinates */
-  centerOffset: { x: number; y: number }
+  centerOffset: { x: number; y: number };
   /** Recommended camera position */
-  cameraPosition: { x: number; y: number; z: number }
+  cameraPosition: { x: number; y: number; z: number };
   /** Camera target (always scene center) */
-  cameraTarget: { x: number; y: number; z: number }
+  cameraTarget: { x: number; y: number; z: number };
   /** Convert canvas coordinates to world */
-  canvasToWorld: (canvasX: number, canvasY: number, elevation?: number) => WorldCoordinate
+  canvasToWorld: (canvasX: number, canvasY: number, elevation?: number) => WorldCoordinate;
   /** Convert canvas polygon to world polygon */
-  canvasPolygonToWorld: (polygon: Vector2[], elevation?: number) => WorldCoordinate[]
+  canvasPolygonToWorld: (polygon: Vector2[], elevation?: number) => WorldCoordinate[];
   /** Get building instance matrices */
-  getBuildingMatrices: (buildings: Building[], zLevel?: number) => BuildingMatrixParams[]
+  getBuildingMatrices: (buildings: Building[], zLevel?: number) => BuildingMatrixParams[];
 }
 
 /**
@@ -51,13 +51,13 @@ export interface UseSceneCoordinatorReturn {
  * Note: We use a singleton because SceneCoordinator is stateless
  * (it recomputes everything from the canvas dimensions).
  */
-let coordinatorInstance: SceneCoordinator | null = null
+let coordinatorInstance: SceneCoordinator | null = null;
 
 function getCoordinator(): SceneCoordinator {
   if (!coordinatorInstance) {
-    coordinatorInstance = new SceneCoordinator()
+    coordinatorInstance = new SceneCoordinator();
   }
-  return coordinatorInstance
+  return coordinatorInstance;
 }
 
 /**
@@ -66,23 +66,25 @@ function getCoordinator(): SceneCoordinator {
  * Initializes from canvas dimensions when mapData is available.
  */
 export function useSceneCoordinator(): UseSceneCoordinatorReturn {
-  const mapData = useCitiesStore(s => s.mapData)
+  const mapData = useCitiesStore(s => s.mapData);
 
   // Get canvas dimensions from mapData
   const canvasDimensions = useMemo(() => {
-    if (!mapData) return null
+    if (!mapData) return null;
 
     // Calculate bounds from all geometry
-    let minX = Infinity, maxX = -Infinity
-    let minY = Infinity, maxY = -Infinity
+    let minX = Infinity,
+      maxX = -Infinity;
+    let minY = Infinity,
+      maxY = -Infinity;
 
     // Process coastline
     if (mapData.coastline && mapData.coastline.length > 0) {
       for (const point of mapData.coastline) {
-        minX = Math.min(minX, point.x)
-        maxX = Math.max(maxX, point.x)
-        minY = Math.min(minY, point.y)
-        maxY = Math.max(maxY, point.y)
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
       }
     }
 
@@ -91,13 +93,13 @@ export function useSceneCoordinator(): UseSceneCoordinatorReturn {
       ...(mapData.roads?.main || []),
       ...(mapData.roads?.major || []),
       ...(mapData.roads?.minor || []),
-    ]
+    ];
     for (const road of allRoads) {
       for (const point of road) {
-        minX = Math.min(minX, point.x)
-        maxX = Math.max(maxX, point.x)
-        minY = Math.min(minY, point.y)
-        maxY = Math.max(maxY, point.y)
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
       }
     }
 
@@ -105,30 +107,30 @@ export function useSceneCoordinator(): UseSceneCoordinatorReturn {
     if (mapData.parks) {
       for (const park of mapData.parks) {
         for (const point of park) {
-          minX = Math.min(minX, point.x)
-          maxX = Math.max(maxX, point.x)
-          minY = Math.min(minY, point.y)
-          maxY = Math.max(maxY, point.y)
+          minX = Math.min(minX, point.x);
+          maxX = Math.max(maxX, point.x);
+          minY = Math.min(minY, point.y);
+          maxY = Math.max(maxY, point.y);
         }
       }
     }
 
     // Calculate dimensions with padding
-    const padding = 50
-    const width = (maxX - minX) + padding * 2
-    const height = (maxY - minY) + padding * 2
+    const padding = 50;
+    const width = maxX - minX + padding * 2;
+    const height = maxY - minY + padding * 2;
 
     return {
       width,
       height,
       offsetX: minX - padding,
       offsetY: minY - padding,
-    }
-  }, [mapData])
+    };
+  }, [mapData]);
 
   // Initialize coordinator when dimensions are available
   const coordinatorState = useMemo(() => {
-    const coordinator = getCoordinator()
+    const coordinator = getCoordinator();
 
     if (!canvasDimensions) {
       return {
@@ -137,21 +139,21 @@ export function useSceneCoordinator(): UseSceneCoordinatorReturn {
         centerOffset: { x: 0, y: 0 },
         cameraPosition: { x: 0, y: 400, z: 600 },
         cameraTarget: { x: 0, y: 0, z: 0 },
-      }
+      };
     }
 
     // Use coastline polygon to initialize (for correct center calculation)
     // Falls back to dimensions if no coastline
     if (mapData?.coastline && mapData.coastline.length > 0) {
-      coordinator.initializeFromPolygon(mapData.coastline)
+      coordinator.initializeFromPolygon(mapData.coastline);
     } else {
-      coordinator.initialize(canvasDimensions.width, canvasDimensions.height)
+      coordinator.initialize(canvasDimensions.width, canvasDimensions.height);
     }
 
-    const bounds = coordinator.getBounds()
-    const centerOffset = coordinator.getCenterOffset()
-    const cameraPosition = coordinator.getRecommendedCameraPosition()
-    const cameraTarget = coordinator.getCameraTarget()
+    const bounds = coordinator.getBounds();
+    const centerOffset = coordinator.getCenterOffset();
+    const cameraPosition = coordinator.getRecommendedCameraPosition();
+    const cameraTarget = coordinator.getCameraTarget();
 
     return {
       isInitialized: true,
@@ -164,11 +166,11 @@ export function useSceneCoordinator(): UseSceneCoordinatorReturn {
       centerOffset: { x: centerOffset.x, y: centerOffset.y },
       cameraPosition,
       cameraTarget,
-    }
-  }, [canvasDimensions, mapData?.coastline])
+    };
+  }, [canvasDimensions, mapData?.coastline]);
 
   // Get coordinator methods
-  const coordinator = getCoordinator()
+  const coordinator = getCoordinator();
 
   return {
     isInitialized: coordinatorState.isInitialized,
@@ -181,9 +183,9 @@ export function useSceneCoordinator(): UseSceneCoordinatorReturn {
     canvasPolygonToWorld: (polygon: Vector2[], elevation?: number) =>
       coordinator.canvasPolygonToWorld(
         polygon.map(p => ({ x: p.x, y: p.y })),
-        elevation ?? 0
+        elevation ?? 0,
       ),
     getBuildingMatrices: (buildings: Building[], zLevel?: number) =>
       coordinator.getBuildingMatrices(buildings, zLevel),
-  }
+  };
 }

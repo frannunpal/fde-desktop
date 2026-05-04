@@ -59,7 +59,9 @@ describe('SerializeTensorField', () => {
     // Act
     const restored = recipeToTensorField(tensorFieldToRecipe(field, 'test-seed'));
     const grid = restored.getBasisFields().find(b => b instanceof GridBasisField) as GridBasisField;
-    const radial = restored.getBasisFields().find(b => b instanceof RadialBasisField) as RadialBasisField;
+    const radial = restored
+      .getBasisFields()
+      .find(b => b instanceof RadialBasisField) as RadialBasisField;
 
     // Assert
     expect(grid.theta).toBeCloseTo(Math.PI / 4, 10);

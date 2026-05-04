@@ -5,9 +5,9 @@
  * These can be tested without a browser.
  */
 
-export { SceneCoordinator } from './SceneCoordinator'
-export type { TerrainGeometryParams, BuildingMatrixParams } from './SceneCoordinator'
+export { SceneCoordinator } from './SceneCoordinator';
+export type { TerrainGeometryParams, BuildingMatrixParams } from './SceneCoordinator';
 
-export { BuildingWindowService } from './BuildingWindowService'
+export { BuildingWindowService } from './BuildingWindowService';
 
-export { DayNightCycleService, ATMOSPHERE_PRESETS, PHASE_INFO } from './DayNightCycleService'
+export { DayNightCycleService, ATMOSPHERE_PRESETS, PHASE_INFO } from './DayNightCycleService';

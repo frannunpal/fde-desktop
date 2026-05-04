@@ -1,20 +1,6 @@
-/**
- * LocalStorage mock for Bun tests
- *
- * Provides a localStorage-compatible mock that works in Node.js/Bun test environments.
- */
-
-export const createLocalStorageMock = (): Storage => {
-  let store: Record<string, string> = {};
-
-  const mock = {
-    get length() {
-      return Object.keys(store).length;
-    },
-    key: (index: number) => {
-      const keys = Object.keys(store);
-      return keys[index] ?? null;
-    },
+export const createLocalStorageMock = () => {
+  const store: Record<string, string> = {};
+  return {
     getItem: (key: string) => store[key] ?? null,
     setItem: (key: string, value: string) => {
       store[key] = value;
@@ -23,9 +9,11 @@ export const createLocalStorageMock = (): Storage => {
       delete store[key];
     },
     clear: () => {
-      store = {};
+      Object.keys(store).forEach(key => delete store[key]);
     },
+    get length() {
+      return Object.keys(store).length;
+    },
+    key: (index: number) => Object.keys(store)[index] ?? null,
   };
-
-  return mock as unknown as Storage;
 };

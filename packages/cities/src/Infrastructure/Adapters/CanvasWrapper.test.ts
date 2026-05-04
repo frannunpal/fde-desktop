@@ -5,16 +5,20 @@
  * Uses jsdom canvas which provides real 2D context.
  */
 
-import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
 import { CanvasWrapper } from './CanvasWrapper';
+import { createCanvasElement } from '../../Shared/Testing/Utils';
 
 describe('CanvasWrapper', () => {
   let canvas: HTMLCanvasElement;
+  let ctx: CanvasRenderingContext2D;
   let wrapper: CanvasWrapper;
 
   beforeEach(() => {
-    canvas = document.createElement('canvas');
+    const result = createCanvasElement(800, 600);
+    canvas = result.canvas;
+    ctx = result.ctx;
     wrapper = new CanvasWrapper(canvas, 800, 600);
   });
 

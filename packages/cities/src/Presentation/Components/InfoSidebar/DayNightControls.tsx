@@ -3,9 +3,12 @@
  *
  * Allows switching between real-time and manual modes,
  * setting the time of day via a slider, and adjusting time speed.
+ *
+ * When Theatre editor is active, updates Theatre controls to match
+ * the day/night cycle values (sun angle, elevation, intensities, sky, fog, post-processing).
  */
 
-import { type FC } from 'react';
+import { type FC, useCallback } from 'react';
 import { FaMoon, FaSun, FaClock, FaPlay } from 'react-icons/fa';
 import { Slider, Group, Text, Stack, Switch, Badge, SegmentedControl } from '@mantine/core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
@@ -38,6 +41,7 @@ const SPEED_OPTIONS = [
 export const DayNightControls: FC = () => {
   const useRealTime = useCitiesStore(s => s.useRealTime);
   const timeSpeed = useCitiesStore(s => s.timeSpeed);
+  const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
   const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
   const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
   const setTimeSpeed = useCitiesStore(s => s.setTimeSpeed);
@@ -45,6 +49,29 @@ export const DayNightControls: FC = () => {
   const { timeOfDay, phase, isSunBelowHorizon } = useDayNightCycle();
 
   const phaseInfo = PHASE_INFO[phase];
+
+  // Sync Theatre controls when time of day changes and Theatre is active
+  const handleTimeOfDayChange = useCallback(
+    (newTime: number) => {
+      if (useRealTime && timeSpeed === 1) return; // read-only when real-time
+
+      setTimeOfDay(newTime);
+
+      // Sync ALL Theatre controls when Theatre editor is active
+      if (showTheatreEditor) {
+        useCitiesStore.getState().syncTheatreFromTimeOfDay();
+      }
+    },
+    [useRealTime, timeSpeed, setTimeOfDay, showTheatreEditor],
+  );
+
+  // Instant real-time toggle
+  const handleRealTimeToggle = useCallback(
+    (checked: boolean) => {
+      setUseRealTime(checked);
+    },
+    [setUseRealTime],
+  );
 
   return (
     <CollapsibleSection
@@ -79,7 +106,7 @@ export const DayNightControls: FC = () => {
           <Switch
             size="xs"
             checked={useRealTime}
-            onChange={e => setUseRealTime(e.currentTarget.checked)}
+            onChange={e => handleRealTimeToggle(e.currentTarget.checked)}
           />
         </Group>
 
@@ -95,10 +122,7 @@ export const DayNightControls: FC = () => {
           </Group>
           <Slider
             value={timeOfDay}
-            onChange={v => {
-              if (useRealTime && timeSpeed === 1) return; // read-only when real-time
-              setTimeOfDay(v);
-            }}
+            onChange={handleTimeOfDayChange}
             min={0}
             max={24}
             step={0.25}

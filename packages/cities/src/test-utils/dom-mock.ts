@@ -46,6 +46,16 @@ export function setupDomEnvironment(): void {
     removeEventListener: () => {},
   } as unknown as Window & typeof globalThis;
 
+  // Patch HTMLCanvasElement.prototype.getContext so jsdom's canvas implementation
+  // returns our mock context instead of throwing "Not implemented"
+  const proto = HTMLCanvasElement.prototype;
+  const originalGetContext = proto.getContext.bind(proto);
+  const sharedCtx = createMockContext2D(() => ({ width: 800, height: 600, style: createStyleProxy() }));
+  proto.getContext = function(type: string) {
+    if (type === '2d') return sharedCtx;
+    return originalGetContext(type) as CanvasRenderingContext2D | null;
+  } as typeof proto.getContext;
+
   // Assign to global
   globalThis.document = elementFactory as unknown as Document;
   globalThis.window = windowMock;
@@ -69,7 +79,7 @@ function createCanvasElement(): HTMLCanvasElement {
   let width = 0;
   let height = 0;
   const style = createStyleProxy();
-  let context2D: CanvasRenderingContext2D | null = null;
+  const context2D = createMockContext2D(() => ({ width, height, style }));
 
   const element = {
     tagName: 'CANVAS',
@@ -92,11 +102,9 @@ function createCanvasElement(): HTMLCanvasElement {
       height = val;
     },
 
+    // This is what jsdom calls - patch the instance, not the prototype
     getContext: (contextId: string) => {
       if (contextId === '2d') {
-        if (!context2D) {
-          context2D = createMockContext2D(() => ({ width, height, style }));
-        }
         return context2D;
       }
       return null;

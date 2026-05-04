@@ -186,11 +186,7 @@ describe('Serialization', () => {
 
   describe('serializePoints / deserializePoints', () => {
     it('serializes single path correctly', () => {
-      const points: Vector2[] = [
-        new Vector2(0, 0),
-        new Vector2(10, 10),
-        new Vector2(20, 20),
-      ];
+      const points: Vector2[] = [new Vector2(0, 0), new Vector2(10, 10), new Vector2(20, 20)];
 
       const serialized = serializePoints(points);
       expect(serialized.lengths).toEqual([3]);
@@ -298,7 +294,7 @@ describe('sanitizeGenerationParams', () => {
   it('should clamp width and height to safe range', () => {
     const params = sanitizeGenerationParams({
       seed: 'test',
-      width: 50,  // Too small
+      width: 50, // Too small
       height: 5000, // Too large
     });
 

@@ -11,7 +11,11 @@ import {
   serializeBuilding,
   type SerializedBuilding,
 } from '../../Domain/Entities/Building';
-import type { CityCacheEntry, ICityCache, TensorFieldRecipe } from '../../Application/Ports/ICityCache';
+import type {
+  CityCacheEntry,
+  ICityCache,
+  TensorFieldRecipe,
+} from '../../Application/Ports/ICityCache';
 import {
   mapDataFromJSON,
   mapDataToJSON,

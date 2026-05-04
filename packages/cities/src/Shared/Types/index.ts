@@ -14,7 +14,7 @@ export type {
   BuildingInstance,
   RoadRibbon,
   AtmospherePreset,
-} from './scene3d'
+} from './scene3d';
 
 /** Z positions for each terrain layer (prevents z-fighting) */
 export interface ZLevels {

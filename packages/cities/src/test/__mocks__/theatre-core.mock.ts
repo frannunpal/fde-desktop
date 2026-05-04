@@ -20,6 +20,7 @@ export const types = {
   number: (v: number, _opts?: unknown) => v,
   string: (v: string, _opts?: unknown) => v,
   boolean: (v: boolean, _opts?: unknown) => v,
+  stringLiteral: (v: string, _opts?: unknown) => v,
 };
 
 /** Synchronous pointer read — identity fn in tests */

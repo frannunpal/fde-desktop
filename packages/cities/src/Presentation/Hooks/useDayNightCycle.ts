@@ -4,6 +4,11 @@
  * React hook that provides atmosphere params, sun position, and phase
  * derived from the current time of day. Supports both real-time (suncalc)
  * and manual (store-controlled) modes.
+ *
+ * Always updates store.render with the interpolated atmosphere base.
+ * useTheatreRender layers Theatre overrides on top while the editor is open.
+ *
+ * @see docs/plans/render-state-unification.md
  */
 
 import { useState, useEffect } from 'react';
@@ -47,7 +52,7 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
       if (!useRealTime) {
         // Accelerated manual simulation
         const elapsedH = ((Date.now() - simStart.realMs) / 3_600_000) * timeSpeed;
-        const next = ((simStart.simHour + elapsedH) % 24 + 24) % 24;
+        const next = (((simStart.simHour + elapsedH) % 24) + 24) % 24;
         setLocalTime(next);
         setTimeOfDay(next);
       } else if (timeSpeed === 1) {
@@ -56,7 +61,7 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
       } else {
         // Real clock, accelerated
         const elapsedH = ((Date.now() - simStart.realMs) / 3_600_000) * timeSpeed;
-        const next = ((simStart.simHour + elapsedH) % 24 + 24) % 24;
+        const next = (((simStart.simHour + elapsedH) % 24) + 24) % 24;
         setLocalTime(next);
         setTimeOfDay(next);
       }
@@ -68,6 +73,14 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [useRealTime, timeSpeed]);
 
+  // Instant update when real-time mode toggles ON
+  useEffect(() => {
+    if (useRealTime) {
+      // Immediately set to current real time
+      setLocalTime(new SunCalculationService().getHourFromDate(new Date()));
+    }
+  }, [useRealTime]);
+
   // When manual slider moves, pick it up immediately
   useEffect(() => {
     if (!useRealTime && timeSpeed === 1) {
@@ -77,6 +90,78 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
 
   const atmosphereParams = DayNightCycleService.getAtmosphereParams(timeOfDay);
   const sunPosition = SunCalculationService.getSunPositionFromTimeOfDay(timeOfDay);
+
+  // Get camera params from store (these don't change with day/night)
+  const cameraFov = useCitiesStore(s => s.cameraFov);
+  const cameraNear = useCitiesStore(s => s.cameraNear);
+  const cameraFar = useCitiesStore(s => s.cameraFar);
+  const orbitMinDistance = useCitiesStore(s => s.orbitMinDistance);
+  const orbitMaxDistance = useCitiesStore(s => s.orbitMaxDistance);
+
+  // Atmosphere base — always feeds store.render. Theatre overrides on top when active.
+  const updateRender = useCitiesStore(s => s.updateRender);
+
+  useEffect(() => {
+    const isNight = DayNightCycleService.isNightTime(timeOfDay);
+    const isSunBelowHorizon = DayNightCycleService.isSunBelowHorizon(timeOfDay);
+
+    updateRender({
+      timeOfDay,
+      phase: atmosphereParams.phase,
+      isNight,
+      isSunBelowHorizon,
+      sunPosition,
+
+      // Sky params from atmosphere
+      turbidity: atmosphereParams.turbidity,
+      rayleigh: atmosphereParams.rayleigh,
+      mieCoefficient: atmosphereParams.mieCoefficient,
+      mieDirectionalG: atmosphereParams.mieDirectionalG,
+
+      // Lighting from atmosphere
+      sunColor: atmosphereParams.sunColor,
+      sunIntensity: atmosphereParams.sunIntensity,
+      skyColor: atmosphereParams.skyColor,
+      groundColor: atmosphereParams.groundColor,
+      hemisphereIntensity: atmosphereParams.hemisphereIntensity,
+
+      // Post-processing from atmosphere
+      bloomIntensity: atmosphereParams.bloomIntensity,
+      bloomThreshold: atmosphereParams.bloomThreshold,
+      bloomRadius: atmosphereParams.bloomRadius,
+      vignetteIntensity: atmosphereParams.vignetteIntensity,
+      toneMappingExposure: atmosphereParams.toneMappingExposure,
+      toneMappingWhitePoint: atmosphereParams.toneMappingWhitePoint,
+
+      // Fog from atmosphere
+      fogColor: atmosphereParams.fogColor,
+      fogDensity: atmosphereParams.fogDensity,
+      fogNear: atmosphereParams.fogNear,
+      fogFar: atmosphereParams.fogFar,
+
+      // Window emissive from atmosphere
+      windowEmissiveColor: atmosphereParams.windowEmissiveColor,
+      windowEmissiveIntensity: atmosphereParams.windowEmissiveIntensity,
+      windowLitFraction: atmosphereParams.windowLitFraction,
+
+      // Camera from store (not computed by day/night)
+      cameraFov,
+      cameraNear,
+      cameraFar,
+      orbitMinDistance,
+      orbitMaxDistance,
+    });
+  }, [
+    timeOfDay,
+    atmosphereParams,
+    sunPosition,
+    updateRender,
+    cameraFov,
+    cameraNear,
+    cameraFar,
+    orbitMinDistance,
+    orbitMaxDistance,
+  ]);
 
   return {
     timeOfDay,

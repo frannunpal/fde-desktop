@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
-import { ZOOM_LIMITS } from '../../Domain/Constants';
+import { ZOOM_LIMITS } from '../../Shared/Constants';
 
 describe('DomainController', () => {
   let controller: DomainController;

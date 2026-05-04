@@ -308,7 +308,7 @@ export const StoryModeContinue: Story = {
 // Action buttons
 const ActionButtonsExample = () => {
   const [_clicked, setClicked] = useState<string | null>(null);
-  
+
   return (
     <ChatWindow
       messages={[
@@ -323,8 +323,18 @@ const ActionButtonsExample = () => {
       onSend={() => {}}
       actionButtons={[
         { id: 'hunt', label: 'Hunt for food', color: 'red', onClick: () => setClicked('hunt') },
-        { id: 'think', label: 'Think carefully', color: 'blue', onClick: () => setClicked('think') },
-        { id: 'plan', label: 'Plan your next move', color: 'green', onClick: () => setClicked('plan') },
+        {
+          id: 'think',
+          label: 'Think carefully',
+          color: 'blue',
+          onClick: () => setClicked('think'),
+        },
+        {
+          id: 'plan',
+          label: 'Plan your next move',
+          color: 'green',
+          onClick: () => setClicked('plan'),
+        },
         { id: 'wait', label: 'Wait and observe', color: 'gray', onClick: () => setClicked('wait') },
       ]}
       showAvatars

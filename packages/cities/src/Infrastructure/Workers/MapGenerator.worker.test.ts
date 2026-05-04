@@ -76,12 +76,9 @@ describe('Worker serialization format', () => {
     it('should define correct structure for buildings', () => {
       const mockBuilding = {
         id: 'building-0',
-        footprint: serializePaths([[
-          new Vector2(0, 0),
-          new Vector2(10, 0),
-          new Vector2(10, 10),
-          new Vector2(0, 10),
-        ]]),
+        footprint: serializePaths([
+          [new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10)],
+        ]),
         height: 50,
         roofType: 'flat',
         attributes: {
@@ -119,27 +116,13 @@ describe('Worker serialization format', () => {
   describe('End-to-end serialization round-trip', () => {
     it('should handle realistic city data', () => {
       // Simulate a small city with roads and buildings
-      const mainRoad = [
-        new Vector2(0, 0),
-        new Vector2(100, 0),
-        new Vector2(200, 0),
-      ];
+      const mainRoad = [new Vector2(0, 0), new Vector2(100, 0), new Vector2(200, 0)];
 
-      const majorRoad = [
-        new Vector2(100, 0),
-        new Vector2(100, 50),
-        new Vector2(100, 100),
-      ];
+      const majorRoad = [new Vector2(100, 0), new Vector2(100, 50), new Vector2(100, 100)];
 
       const minorRoads: Vector2[][] = [
-        [
-          new Vector2(50, 0),
-          new Vector2(50, 20),
-        ],
-        [
-          new Vector2(150, 0),
-          new Vector2(150, 20),
-        ],
+        [new Vector2(50, 0), new Vector2(50, 20)],
+        [new Vector2(150, 0), new Vector2(150, 20)],
       ];
 
       const buildingFootprint = [
@@ -241,10 +224,7 @@ describe('Worker serialization format', () => {
         new Vector2(300, 100),
       ];
 
-      const river = [
-        new Vector2(50, 0),
-        new Vector2(50, 100),
-      ];
+      const river = [new Vector2(50, 0), new Vector2(50, 100)];
 
       const result: SerializedGenerationResult = {
         map2D: {

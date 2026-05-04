@@ -14,7 +14,11 @@ const mockHighlightNeighborhood = vi.fn();
 function createMockBuilding(neighborhoodId: string) {
   return {
     id: `building-${Math.random().toString(36).slice(2, 9)}`,
-    footprint: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }],
+    footprint: [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ],
     height: 20,
     roofType: 'flat',
     attributes: {
@@ -34,8 +38,7 @@ vi.mock('../../../Infrastructure/Stores/citiesStore', () => ({
   useCitiesStore: (selector: (s: typeof mockState) => unknown) => selector(mockState),
 }));
 
-const renderWithMantine = (ui: React.ReactNode) =>
-  render(<MantineProvider>{ui}</MantineProvider>);
+const renderWithMantine = (ui: React.ReactNode) => render(<MantineProvider>{ui}</MantineProvider>);
 
 describe('NeighborhoodList', () => {
   beforeEach(() => {

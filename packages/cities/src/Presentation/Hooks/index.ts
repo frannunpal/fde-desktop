@@ -15,7 +15,12 @@ export { useSceneData3D, useTerrainWithZLevels, useRoadsWithMetadata } from './u
 export type { UseSceneData3DReturn, TerrainLayer3D, Roads3D } from './useSceneData3D';
 
 // Day/Night Cycle
-export { useDayNightCycle, getDayPhaseFromTime, isNightTime, isSunBelowHorizon } from './useDayNightCycle';
+export {
+  useDayNightCycle,
+  getDayPhaseFromTime,
+  isNightTime,
+  isSunBelowHorizon,
+} from './useDayNightCycle';
 export type { UseDayNightCycleReturn } from './useDayNightCycle';
 
 // WSAD camera movement (3D)

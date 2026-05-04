@@ -11,23 +11,23 @@
  * @see PLAN-3D-Refinado.md - FASE 6: Post-Processing & Polish
  */
 
-import { CityTerrain } from './CityTerrain'
-import { CityRoads } from './CityRoads'
-import { CityBuildings } from './CityBuildings'
-import { DayNightSky } from './DayNightSky'
-import { CityLighting } from './CityLighting'
-import { PostProcessingPipeline } from './PostProcessingPipeline'
-import { DebugStats } from './DebugStats'
-import { OrientationGizmo } from './OrientationGizmo'
+import { CityTerrain } from './CityTerrain';
+import { CityRoads } from './CityRoads';
+import { CityBuildings } from './CityBuildings';
+import { DayNightSky } from './DayNightSky';
+import { CityLighting } from './CityLighting';
+import { PostProcessingPipeline } from './PostProcessingPipeline';
+import { DebugStats } from './DebugStats';
+import { OrientationGizmo } from './OrientationGizmo';
 
 /**
  * Props para Scene3D
  */
 export interface Scene3DProps {
   /** Mostrar debug stats */
-  showStats?: boolean
+  showStats?: boolean;
   /** Mostrar gizmo de orientación */
-  showGizmo?: boolean
+  showGizmo?: boolean;
 }
 
 /**
@@ -35,10 +35,7 @@ export interface Scene3DProps {
  *
  * Compone todos los elementos de la ciudad.
  */
-export function Scene3D({
-  showStats = false,
-  showGizmo = true,
-}: Scene3DProps) {
+export function Scene3D({ showStats = false, showGizmo = true }: Scene3DProps) {
   return (
     <>
       {/* Cielo y estrellas dinámicos */}
@@ -65,7 +62,7 @@ export function Scene3D({
       {/* Gizmo de orientación */}
       {showGizmo && <OrientationGizmo alignment="bottom-right" margin={[80, 80]} />}
     </>
-  )
+  );
 }
 
 /**

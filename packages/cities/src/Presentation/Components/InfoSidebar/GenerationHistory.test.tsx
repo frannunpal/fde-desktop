@@ -22,8 +22,7 @@ vi.mock('../../../Infrastructure/Stores/citiesStore', () => ({
   useCitiesStore: (selector: (s: typeof mockState) => unknown) => selector(mockState),
 }));
 
-const renderWithMantine = (ui: React.ReactNode) =>
-  render(<MantineProvider>{ui}</MantineProvider>);
+const renderWithMantine = (ui: React.ReactNode) => render(<MantineProvider>{ui}</MantineProvider>);
 
 describe('GenerationHistory', () => {
   beforeEach(() => {

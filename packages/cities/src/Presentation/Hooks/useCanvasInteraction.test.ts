@@ -24,7 +24,7 @@ describe('useCanvasInteraction', () => {
     it('DomainController has required methods', async () => {
       // Import actual implementation for type verification
       const { DomainController } = await import('../../Infrastructure/Adapters/DomainController');
-      const { ZOOM_LIMITS } = await import('../../Domain/Constants');
+      const { ZOOM_LIMITS } = await import('../../Shared/Constants');
 
       const controller = new DomainController(800, 600);
 
@@ -54,11 +54,18 @@ describe('useCanvasInteraction', () => {
 
       // Zoom at center
       const centerScreen = { x: 400, y: 300 };
-      const worldBefore = controller.screenToWorld(new (await import('three')).Vector2(centerScreen.x, centerScreen.y));
+      const worldBefore = controller.screenToWorld(
+        new (await import('three')).Vector2(centerScreen.x, centerScreen.y),
+      );
 
-      controller.zoomAtPoint(new (await import('three')).Vector2(centerScreen.x, centerScreen.y), 2);
+      controller.zoomAtPoint(
+        new (await import('three')).Vector2(centerScreen.x, centerScreen.y),
+        2,
+      );
 
-      const worldAfter = controller.screenToWorld(new (await import('three')).Vector2(centerScreen.x, centerScreen.y));
+      const worldAfter = controller.screenToWorld(
+        new (await import('three')).Vector2(centerScreen.x, centerScreen.y),
+      );
 
       // World position should be same before/after zoom at same screen point
       expect(worldAfter.x).toBeCloseTo(worldBefore.x, 5);
@@ -84,7 +91,7 @@ describe('useCanvasInteraction', () => {
 
     it('zoom clamping works correctly', async () => {
       const { DomainController } = await import('../../Infrastructure/Adapters/DomainController');
-      const { ZOOM_LIMITS } = await import('../../Domain/Constants');
+      const { ZOOM_LIMITS } = await import('../../Shared/Constants');
 
       const controller = new DomainController(800, 600);
 

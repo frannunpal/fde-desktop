@@ -6,7 +6,7 @@
  * @see packages/core/src/components/AppMenuBar for reference
  */
 
-import { type FC, useState, useCallback, useMemo } from 'react';
+import { type FC, useMemo, useState, useCallback } from 'react';
 import {
   Group,
   Autocomplete,
@@ -16,6 +16,7 @@ import {
   Select,
   Badge,
   Text,
+  Switch,
 } from '@mantine/core';
 import { useFcIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
@@ -189,6 +190,48 @@ export const CitiesAppMenuBar: FC = () => {
         ]}
         size="xs"
       />
+
+      {/* Theatre.js toggle - only visible in 3D or Debug mode */}
+      {(viewMode === '3d' || viewMode === 'debug') && <TheatreToggle />}
     </Group>
+  );
+};
+
+// ============================================================================
+// Theatre Toggle Component
+// ============================================================================
+
+/**
+ * TheatreToggle - Switch to enable/disable Theatre.js Studio
+ *
+ * When enabled, Theatre.js Studio appears and allows real-time tweaking
+ * of render and lighting parameters for rapid iteration.
+ */
+const TheatreToggle: FC = () => {
+  const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
+  const setShowTheatreEditor = useCitiesStore(s => s.setShowTheatreEditor);
+  const syncTheatreFromTimeOfDay = useCitiesStore(s => s.syncTheatreFromTimeOfDay);
+
+  const handleToggle = useCallback(() => {
+    const newValue = !showTheatreEditor;
+    setShowTheatreEditor(newValue);
+    // Sync Theatre controls from current timeOfDay when enabling
+    if (newValue) {
+      syncTheatreFromTimeOfDay();
+    }
+  }, [showTheatreEditor, setShowTheatreEditor, syncTheatreFromTimeOfDay]);
+
+  return (
+    <Tooltip
+      label={showTheatreEditor ? 'Theatre.js active - tweak params in panel' : 'Enable Theatre.js'}
+      position="bottom"
+    >
+      <Group gap="xs" align="center">
+        <Text size="xs" c={showTheatreEditor ? 'violet' : 'dimmed'}>
+          Theatre
+        </Text>
+        <Switch size="sm" checked={showTheatreEditor} onChange={handleToggle} color="violet" />
+      </Group>
+    </Tooltip>
   );
 };

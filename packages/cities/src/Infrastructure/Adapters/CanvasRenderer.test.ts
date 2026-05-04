@@ -2,14 +2,13 @@
  * CanvasRenderer Tests
  */
 
-import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
 import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
 import { CanvasRenderer } from './CanvasRenderer';
 import { ColourScheme, COLOUR_SCHEMES } from '../../Domain/Entities';
 import { GeneratedMapData } from '../../Application/Ports/IMapGenerator';
-import { setupDomEnvironment } from '../../test-utils/dom-mock';
 
 describe('CanvasRenderer', () => {
   let canvas: HTMLCanvasElement;
@@ -17,10 +16,6 @@ describe('CanvasRenderer', () => {
   let controller: DomainController;
   let renderer: CanvasRenderer;
   let scheme: ColourScheme;
-
-  beforeAll(() => {
-    setupDomEnvironment();
-  });
 
   beforeEach(() => {
     canvas = document.createElement('canvas');
@@ -201,17 +196,41 @@ describe('CanvasRenderer', () => {
     const buildings = [
       {
         id: 'b1',
-        footprint: [new Vector2(50, 50), new Vector2(100, 50), new Vector2(100, 100), new Vector2(50, 100)],
+        footprint: [
+          new Vector2(50, 50),
+          new Vector2(100, 50),
+          new Vector2(100, 100),
+          new Vector2(50, 100),
+        ],
         height: 20,
         roofType: 'flat' as const,
-        attributes: { residents: 10, manager: 'M', ipAddress: '10.0.0.1', securityLevel: 'low' as const, buildingCode: 'B1', neighborhoodId: 'n1' },
+        attributes: {
+          residents: 10,
+          manager: 'M',
+          ipAddress: '10.0.0.1',
+          securityLevel: 'low' as const,
+          buildingCode: 'B1',
+          neighborhoodId: 'n1',
+        },
       },
       {
         id: 'b2',
-        footprint: [new Vector2(150, 50), new Vector2(200, 50), new Vector2(200, 100), new Vector2(150, 100)],
+        footprint: [
+          new Vector2(150, 50),
+          new Vector2(200, 50),
+          new Vector2(200, 100),
+          new Vector2(150, 100),
+        ],
         height: 15,
         roofType: 'flat' as const,
-        attributes: { residents: 5, manager: 'M', ipAddress: '10.0.0.2', securityLevel: 'medium' as const, buildingCode: 'B2', neighborhoodId: 'n1' },
+        attributes: {
+          residents: 5,
+          manager: 'M',
+          ipAddress: '10.0.0.2',
+          securityLevel: 'medium' as const,
+          buildingCode: 'B2',
+          neighborhoodId: 'n1',
+        },
       },
     ];
 
@@ -293,47 +312,116 @@ describe('CanvasRenderer', () => {
 
   describe('convexHull (via shadow rendering)', () => {
     it('should render building shadow without throwing', () => {
-      const rendererWithSun = new CanvasRenderer(controller, wrapper, scheme, { angle: 225, elevation: 30 });
+      const rendererWithSun = new CanvasRenderer(controller, wrapper, scheme, {
+        angle: 225,
+        elevation: 30,
+      });
       const data: GeneratedMapData = {
         roads: { main: [], major: [], minor: [] },
-        coastline: [], seaPolygon: [], riverPolygon: [], coastlineRoads: [], secondaryRiver: [], parks: [],
+        coastline: [],
+        seaPolygon: [],
+        riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
+        parks: [],
       };
-      const buildings = [{
-        id: 'b1',
-        footprint: [new Vector2(50, 50), new Vector2(100, 50), new Vector2(100, 100), new Vector2(50, 100)],
-        height: 30, roofType: 'flat' as const,
-        attributes: { residents: 10, manager: 'M', ipAddress: '10.0.0.1', securityLevel: 'low' as const, buildingCode: 'B1', neighborhoodId: 'n1' },
-      }];
+      const buildings = [
+        {
+          id: 'b1',
+          footprint: [
+            new Vector2(50, 50),
+            new Vector2(100, 50),
+            new Vector2(100, 100),
+            new Vector2(50, 100),
+          ],
+          height: 30,
+          roofType: 'flat' as const,
+          attributes: {
+            residents: 10,
+            manager: 'M',
+            ipAddress: '10.0.0.1',
+            securityLevel: 'low' as const,
+            buildingCode: 'B1',
+            neighborhoodId: 'n1',
+          },
+        },
+      ];
       expect(() => rendererWithSun.draw(data, buildings)).not.toThrow();
     });
 
     it('should render shadow at elevation 0 (max shadow) without throwing', () => {
-      const rendererHorizon = new CanvasRenderer(controller, wrapper, scheme, { angle: 90, elevation: 0 });
+      const rendererHorizon = new CanvasRenderer(controller, wrapper, scheme, {
+        angle: 90,
+        elevation: 0,
+      });
       const data: GeneratedMapData = {
         roads: { main: [], major: [], minor: [] },
-        coastline: [], seaPolygon: [], riverPolygon: [], coastlineRoads: [], secondaryRiver: [], parks: [],
+        coastline: [],
+        seaPolygon: [],
+        riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
+        parks: [],
       };
-      const buildings = [{
-        id: 'b1',
-        footprint: [new Vector2(50, 50), new Vector2(100, 50), new Vector2(100, 100), new Vector2(50, 100)],
-        height: 20, roofType: 'flat' as const,
-        attributes: { residents: 5, manager: 'M', ipAddress: '10.0.0.1', securityLevel: 'low' as const, buildingCode: 'B1', neighborhoodId: 'n1' },
-      }];
+      const buildings = [
+        {
+          id: 'b1',
+          footprint: [
+            new Vector2(50, 50),
+            new Vector2(100, 50),
+            new Vector2(100, 100),
+            new Vector2(50, 100),
+          ],
+          height: 20,
+          roofType: 'flat' as const,
+          attributes: {
+            residents: 5,
+            manager: 'M',
+            ipAddress: '10.0.0.1',
+            securityLevel: 'low' as const,
+            buildingCode: 'B1',
+            neighborhoodId: 'n1',
+          },
+        },
+      ];
       expect(() => rendererHorizon.draw(data, buildings)).not.toThrow();
     });
 
     it('should not render shadow at elevation 90 (zenith)', () => {
-      const rendererZenith = new CanvasRenderer(controller, wrapper, scheme, { angle: 225, elevation: 90 });
+      const rendererZenith = new CanvasRenderer(controller, wrapper, scheme, {
+        angle: 225,
+        elevation: 90,
+      });
       const data: GeneratedMapData = {
         roads: { main: [], major: [], minor: [] },
-        coastline: [], seaPolygon: [], riverPolygon: [], coastlineRoads: [], secondaryRiver: [], parks: [],
+        coastline: [],
+        seaPolygon: [],
+        riverPolygon: [],
+        coastlineRoads: [],
+        secondaryRiver: [],
+        parks: [],
       };
-      const buildings = [{
-        id: 'b1',
-        footprint: [new Vector2(50, 50), new Vector2(100, 50), new Vector2(100, 100), new Vector2(50, 100)],
-        height: 20, roofType: 'flat' as const,
-        attributes: { residents: 5, manager: 'M', ipAddress: '10.0.0.1', securityLevel: 'low' as const, buildingCode: 'B1', neighborhoodId: 'n1' },
-      }];
+      const buildings = [
+        {
+          id: 'b1',
+          footprint: [
+            new Vector2(50, 50),
+            new Vector2(100, 50),
+            new Vector2(100, 100),
+            new Vector2(50, 100),
+          ],
+          height: 20,
+          roofType: 'flat' as const,
+          attributes: {
+            residents: 5,
+            manager: 'M',
+            ipAddress: '10.0.0.1',
+            securityLevel: 'low' as const,
+            buildingCode: 'B1',
+            neighborhoodId: 'n1',
+          },
+        },
+      ];
       expect(() => rendererZenith.draw(data, buildings)).not.toThrow();
     });
   });

@@ -1,1 +1,1 @@
-export { DebugScene } from './DebugScene'
+export { DebugScene } from './DebugScene';

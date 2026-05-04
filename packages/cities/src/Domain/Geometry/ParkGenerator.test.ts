@@ -118,7 +118,7 @@ describe('ParkGenerator', () => {
 
       const polygons = [
         createTestPolygon(150, 150, 20), // Inside river
-        createTestPolygon(300, 300, 50),   // Outside river
+        createTestPolygon(300, 300, 50), // Outside river
       ];
 
       const parks = parkGenerator.generateBigParks(polygons, [], riverPolygon);
@@ -130,10 +130,7 @@ describe('ParkGenerator', () => {
     });
 
     it('should add parks to tensor field', () => {
-      const polygons = [
-        createTestPolygon(100, 100, 50),
-        createTestPolygon(200, 200, 60),
-      ];
+      const polygons = [createTestPolygon(100, 100, 50), createTestPolygon(200, 200, 60)];
 
       parkGenerator.generateBigParks(polygons, [], []);
 
@@ -171,17 +168,11 @@ describe('ParkGenerator', () => {
   describe('generateSmallParks', () => {
     it('should generate small parks after big parks', () => {
       // First generate big parks
-      const bigPolygons = [
-        createTestPolygon(100, 100, 50),
-        createTestPolygon(200, 200, 60),
-      ];
+      const bigPolygons = [createTestPolygon(100, 100, 50), createTestPolygon(200, 200, 60)];
       parkGenerator.generateBigParks(bigPolygons, [], []);
 
       // Then generate small parks
-      const smallPolygons = [
-        createTestPolygon(300, 300, 30),
-        createTestPolygon(400, 400, 40),
-      ];
+      const smallPolygons = [createTestPolygon(300, 300, 30), createTestPolygon(400, 400, 40)];
 
       const config: ParkConfig = { ...DEFAULT_PARK_CONFIG, numSmallParks: 2 };
       const pg = new ParkGenerator(tensorField, random, config);

@@ -16,15 +16,15 @@ import {
 } from '../../../Infrastructure/Stores/citiesStore';
 
 vi.mock('../../../Infrastructure/Stores/citiesStore', async importOriginal => {
-  const actual = await importOriginal<typeof import('../../../Infrastructure/Stores/citiesStore')>();
+  const actual =
+    await importOriginal<typeof import('../../../Infrastructure/Stores/citiesStore')>();
   return {
     ...actual,
     useCitiesStore: vi.fn(),
   };
 });
 
-const renderWithMantine = (ui: React.ReactNode) =>
-  render(<MantineProvider>{ui}</MantineProvider>);
+const renderWithMantine = (ui: React.ReactNode) => render(<MantineProvider>{ui}</MantineProvider>);
 
 describe('GenerationControls', () => {
   const mockStore = {

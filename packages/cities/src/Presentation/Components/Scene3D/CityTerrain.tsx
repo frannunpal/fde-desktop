@@ -7,12 +7,12 @@
  * @see PLAN-3D-Refinado.md - FASE 4: Scene Components (MVP)
  */
 
-import { useMemo } from 'react'
-import * as THREE from 'three'
-import { useSceneData3D } from '../../Hooks/useSceneData3D'
-import { useSceneCoordinator } from '../../Hooks/useSceneCoordinator'
-import { createTerrainGeometryFromWorld } from '../../../Infrastructure/Adapters/GeometryFactory'
-import { DEFAULT_Z_LEVELS } from '../../../Shared/Constants/zLevels'
+import { useMemo } from 'react';
+import * as THREE from 'three';
+import { useSceneData3D } from '../../Hooks/useSceneData3D';
+import { useSceneCoordinator } from '../../Hooks/useSceneCoordinator';
+import { createTerrainGeometryFromWorld } from '../../../Infrastructure/Adapters/GeometryFactory';
+import { DEFAULT_Z_LEVELS } from '../../../Shared/Constants/zLevels';
 
 /**
  * Material del suelo (ground)
@@ -26,10 +26,10 @@ function GroundMaterial() {
         metalness: 0.0,
         side: THREE.DoubleSide,
       }),
-    []
-  )
+    [],
+  );
 
-  return groundMaterial
+  return groundMaterial;
 }
 
 /**
@@ -46,10 +46,10 @@ function SeaMaterial() {
         opacity: 0.85,
         side: THREE.DoubleSide,
       }),
-    []
-  )
+    [],
+  );
 
-  return seaMaterial
+  return seaMaterial;
 }
 
 /**
@@ -66,10 +66,10 @@ function RiverMaterial() {
         opacity: 0.9,
         side: THREE.DoubleSide,
       }),
-    []
-  )
+    [],
+  );
 
-  return riverMaterial
+  return riverMaterial;
 }
 
 /**
@@ -84,10 +84,10 @@ function ParkMaterial() {
         metalness: 0.0,
         side: THREE.DoubleSide,
       }),
-    []
-  )
+    [],
+  );
 
-  return parkMaterial
+  return parkMaterial;
 }
 
 /**
@@ -97,91 +97,87 @@ function ParkMaterial() {
  * La conversión a world space se hace dinámicamente.
  */
 export function CityTerrain() {
-  const { coastline, seaPolygon, riverPolygon, parks } = useSceneData3D()
-  const { isInitialized, canvasToWorld } = useSceneCoordinator()
+  const { coastline, seaPolygon, riverPolygon, parks } = useSceneData3D();
+  const { isInitialized, canvasToWorld } = useSceneCoordinator();
 
   // Don't render until coordinator is initialized
-  if (!isInitialized) return null
+  if (!isInitialized) return null;
 
   // Ground (coastline)
   const groundGeometry = useMemo(() => {
-    if (!coastline || coastline.length < 3) return null
+    if (!coastline || coastline.length < 3) return null;
 
     // Convertir a world coordinates
-    const worldPolygon = coastline.map((p) => {
-      const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.ground)
-      return new THREE.Vector3(world.x, world.y, world.z)
-    })
+    const worldPolygon = coastline.map(p => {
+      const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.ground);
+      return new THREE.Vector3(world.x, world.y, world.z);
+    });
 
-    return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.ground)
-  }, [coastline, canvasToWorld])
+    return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.ground);
+  }, [coastline, canvasToWorld]);
 
   // Sea
   const seaGeometry = useMemo(() => {
-    if (!seaPolygon || seaPolygon.length < 3) return null
+    if (!seaPolygon || seaPolygon.length < 3) return null;
 
-    const worldPolygon = seaPolygon.map((p) => {
-      const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.sea)
-      return new THREE.Vector3(world.x, world.y, world.z)
-    })
+    const worldPolygon = seaPolygon.map(p => {
+      const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.sea);
+      return new THREE.Vector3(world.x, world.y, world.z);
+    });
 
-    return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.sea)
-  }, [seaPolygon, canvasToWorld])
+    return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.sea);
+  }, [seaPolygon, canvasToWorld]);
 
   // River
   const riverGeometry = useMemo(() => {
-    if (!riverPolygon || riverPolygon.length < 3) return null
+    if (!riverPolygon || riverPolygon.length < 3) return null;
 
-    const worldPolygon = riverPolygon.map((p) => {
-      const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.river)
-      return new THREE.Vector3(world.x, world.y, world.z)
-    })
+    const worldPolygon = riverPolygon.map(p => {
+      const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.river);
+      return new THREE.Vector3(world.x, world.y, world.z);
+    });
 
-    return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.river)
-  }, [riverPolygon, canvasToWorld])
+    return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.river);
+  }, [riverPolygon, canvasToWorld]);
 
   // Parks
   const parkGeometries = useMemo(() => {
-    if (!parks || parks.length === 0) return []
+    if (!parks || parks.length === 0) return [];
 
-    return parks.map((park) => {
-      if (park.length < 3) return null
+    return parks.map(park => {
+      if (park.length < 3) return null;
 
-      const worldPolygon = park.map((p) => {
-        const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.parks)
-        return new THREE.Vector3(world.x, world.y, world.z)
-      })
+      const worldPolygon = park.map(p => {
+        const world = canvasToWorld(p.x, p.y, DEFAULT_Z_LEVELS.parks);
+        return new THREE.Vector3(world.x, world.y, world.z);
+      });
 
-      return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.parks)
-    })
-  }, [parks, canvasToWorld])
+      return createTerrainGeometryFromWorld(worldPolygon, DEFAULT_Z_LEVELS.parks);
+    });
+  }, [parks, canvasToWorld]);
 
-  const groundMaterial = GroundMaterial()
-  const seaMaterial = SeaMaterial()
-  const riverMaterial = RiverMaterial()
-  const parkMaterial = ParkMaterial()
+  const groundMaterial = GroundMaterial();
+  const seaMaterial = SeaMaterial();
+  const riverMaterial = RiverMaterial();
+  const parkMaterial = ParkMaterial();
 
   return (
     <group name="city-terrain">
       {/* Ground */}
-      {groundGeometry && (
-        <mesh geometry={groundGeometry} material={groundMaterial} />
-      )}
+      {groundGeometry && <mesh geometry={groundGeometry} material={groundMaterial} />}
 
       {/* Sea */}
       {seaGeometry && <mesh geometry={seaGeometry} material={seaMaterial} />}
 
       {/* River */}
-      {riverGeometry && (
-        <mesh geometry={riverGeometry} material={riverMaterial} />
-      )}
+      {riverGeometry && <mesh geometry={riverGeometry} material={riverMaterial} />}
 
       {/* Parks */}
       {parkGeometries.map((geometry, index) =>
         geometry ? (
           <mesh key={`park-${index}`} geometry={geometry} material={parkMaterial} />
-        ) : null
+        ) : null,
       )}
     </group>
-  )
+  );
 }
