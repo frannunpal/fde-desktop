@@ -44,6 +44,17 @@
   composes: flexStart gap4 from '../Shared/common.module.css';
 }
 
+.systemTray::before {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 20px;
+  background: rgba(128, 128, 128, 0.25);
+  margin-right: 4px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
 .themeToggle {
   composes: flexCenter from '../Shared/common.module.css';
   height: 28px;

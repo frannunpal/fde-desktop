@@ -28,7 +28,7 @@ const FileIcon: FC<FileIconProps> = ({ type, name = '', folderNode, fileNode, si
 
   if (type === 'folder') {
     iconName = folderNode?.iconName ?? 'VscFolder';
-    iconColor = folderNode?.iconColor ?? undefined;
+    iconColor = folderNode?.iconColor ?? '#f0a030';
   } else if (type === 'file' && fileNode?.iconName) {
     iconName = fileNode.iconName;
     iconColor = fileNode.iconColor ?? undefined;
