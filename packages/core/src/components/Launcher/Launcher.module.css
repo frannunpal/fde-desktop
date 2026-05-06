@@ -28,7 +28,10 @@
   border-radius: var(--radius-lg);
   padding: 12px;
   gap: 8px;
-  backdrop-filter: blur(64px);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background: color-mix(in srgb, var(--mantine-color-body) 80%, transparent);
+  border: 1px solid var(--color-surface-border);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
   z-index: 9998;
 }
@@ -69,6 +72,8 @@
 
 .appButton:hover {
   background: var(--color-surface-hover);
+  transform: translateX(2px);
+  transition: background 0.15s, transform 0.15s ease;
 }
 
 .appIcon {
