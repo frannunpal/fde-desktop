@@ -91,6 +91,9 @@ export default defineConfig({
   plugins: [react(), manifestShaPlugin(), copyDistAssetsPlugin(), wikiPrettyUrlsPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    'process.env': {},
+    'process.env.NODE_ENV': JSON.stringify('production'),
+    global: 'globalThis',
   },
   // Serve dist-apps as static files in development
   publicDir: 'public',
@@ -266,6 +269,7 @@ export default defineConfig({
     },
   },
   resolve: {
+    dedupe: ['react', 'react-dom', 'react-redux', 'redux'],
     alias: {
       '@': resolve(__dirname, 'src'),
       '@domain': resolve(__dirname, 'src/Domain'),
@@ -283,6 +287,7 @@ export default defineConfig({
         __dirname,
         'packages/core/src/test/playwright.ts',
       ),
+      assert: 'assert',
     },
   },
 });

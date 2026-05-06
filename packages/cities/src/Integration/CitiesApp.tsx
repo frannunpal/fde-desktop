@@ -1,32 +1,45 @@
 /**
  * CitiesApp - Main component for integration with fde-desktop
  *
- * Receives WindowContentProps from the window system.
- * Manages the three views: 2D, 3D, Debug.
- *
- * @see packages/core/src/interfaces/IWindowContentProps.ts
+ * Views: 2D (Canvas2D via Zustand), 3D (KeplerGl via Redux), Debug (Canvas2D).
  */
 
 import { type FC, useEffect, useCallback } from 'react';
 import { Box } from '@mantine/core';
+import { Provider } from 'react-redux';
+import { PersistGate } from 'redux-persist/integration/react';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
-import { MapCanvas3D } from '../Presentation/Components/MapCanvas3D';
 import { DebugCanvas } from '../Presentation/Components/DebugCanvas/DebugCanvas';
 import { InfoSidebar } from '../Presentation/Components/InfoSidebar/InfoSidebar';
+import { getStore, getPersistor } from '../Infrastructure/Store';
+import { KeplerScene3D } from '../Presentation/Components/KeplerMap/KeplerScene3D';
 
 // ============================================================================
-// Component
+// Component — 3D via Redux/Kepler (self-contained)
+// Store created lazily here, NOT at import time
 // ============================================================================
 
-/**
- * Cities application root component.
- * Integrates with fde-desktop window system.
- */
+const Kepler3DWrapper: FC = () => {
+  const s = getStore();
+  const p = getPersistor();
+  return (
+    <Provider store={s}>
+      <PersistGate loading={null} persistor={p}>
+        <KeplerScene3D />
+      </PersistGate>
+    </Provider>
+  );
+};
+
+// ============================================================================
+// Component — 2D/Debug via Zustand (unchanged)
+// ============================================================================
+
 export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
   const { status, phase, progress, error, generate, cancel } = useMapGeneration();
   const viewMode = useCitiesStore(s => s.viewMode);
@@ -44,125 +57,39 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
 
   const generationParams = useCallback(
     () => ({
-      seed,
-      width: 800,
-      height: 600,
-      roads: roadsConfig,
-      coastline: coastlineConfig,
-      river: riverConfig,
-      parks: parksConfig,
-      buildings: buildingsConfig,
+      seed, width: 800, height: 600,
+      roads: roadsConfig, coastline: coastlineConfig,
+      river: riverConfig, parks: parksConfig, buildings: buildingsConfig,
     }),
     [seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig],
   );
 
-  // Register the generate callback so child components can trigger generation without prop drilling
+  useEffect(() => { registerGenerateCallback(() => generate(generationParams())); });
   useEffect(() => {
-    registerGenerateCallback(() => generate(generationParams()));
-  });
-
-  // Notify ready and expose actions to menu bar
-  useEffect(() => {
-    notifyReady?.({
-      actions: {
-        generate: () => generate(generationParams()),
-        cancel,
-        setSeed,
-        setViewMode,
-      },
-      status,
-      viewMode,
-    });
+    notifyReady?.({ actions: { generate: () => generate(generationParams()), cancel, setSeed, setViewMode }, status, viewMode });
   }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, generationParams]);
+  useEffect(() => { if ((status === 'idle' || status === 'error') && !mapData) generate(generationParams()); }, []);
 
-  // Generate initial city on mount
-  useEffect(() => {
-    if ((status === 'idle' || status === 'error') && !mapData) {
-      generate(generationParams());
-    }
-  }, []); // Only on mount
+  const handleBuildingClick = useCallback((id: string) => selectBuilding(id), [selectBuilding]);
+  const handleBuildingHover = useCallback((id: string | null) => hoverBuilding(id), [hoverBuilding]);
 
-  // Handle building click
-  const handleBuildingClick = useCallback(
-    (buildingId: string) => {
-      selectBuilding(buildingId);
-    },
-    [selectBuilding],
-  );
-
-  // Handle building hover
-  const handleBuildingHover = useCallback(
-    (buildingId: string | null) => {
-      hoverBuilding(buildingId);
-    },
-    [hoverBuilding],
-  );
-
-  useEffect(() => {
-    console.log('status', status);
-  }, [status]);
+  // 3D: delegate completely to Kepler/Redux wrapper
+  if (viewMode === '3d') return <Kepler3DWrapper />;
 
   return (
-    <Box
-      style={{
-        display: 'flex',
-        height: '100%',
-        width: '100%',
-        minHeight: 0,
-        minWidth: 0,
-        position: 'relative',
-      }}
-    >
-      {/* Main content area */}
-      <Box
-        style={{
-          flex: 1,
-          minHeight: 0,
-          minWidth: 0,
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Progress overlay during generation */}
-        {status === 'generating' && (
-          <ProgressOverlay phase={phase} progress={progress} onCancel={cancel} />
-        )}
-
-        {/* Map canvas when generation is done */}
-        {status === 'done' && mapData && viewMode === '2d' && (
-          <MapCanvas
-            key={seed}
-            onBuildingClick={handleBuildingClick}
-            onBuildingHover={handleBuildingHover}
-          />
-        )}
-
-        {/* 3D view */}
-        {status === 'done' && mapData && viewMode === '3d' && <MapCanvas3D key={seed} />}
-
-        {/* Debug view - tensor field visualization */}
+    <Box style={{ display: 'flex', height: '100%', width: '100%', minHeight: 0, minWidth: 0, position: 'relative' }}>
+      <Box style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative', overflow: 'hidden' }}>
+        {status === 'generating' && <ProgressOverlay phase={phase} progress={progress} onCancel={cancel} />}
+        {status === 'done' && mapData && viewMode === '2d' && <MapCanvas key={seed} onBuildingClick={handleBuildingClick} onBuildingHover={handleBuildingHover} />}
         {status === 'done' && mapData && viewMode === 'debug' && <DebugCanvas key={seed} />}
-
-        {/* Error state */}
         {status === 'error' && (
-          <Box
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-              padding: '20px',
-            }}
-          >
+          <Box style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '20px' }}>
             <p>Generation failed</p>
             {error && <p style={{ color: 'red', fontSize: '12px' }}>{error}</p>}
             <button onClick={() => generate(generationParams())}>Retry</button>
           </Box>
         )}
       </Box>
-
-      {/* Sidebar */}
       {status === 'done' && <InfoSidebar />}
     </Box>
   );
