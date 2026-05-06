@@ -19,6 +19,8 @@
   border-bottom: 1px solid var(--color-surface-border);
   flex-shrink: 0;
   touch-action: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* Unique class for drag handle - no composes, just for react-rnd */

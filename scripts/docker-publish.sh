@@ -1,9 +1,11 @@
 #!/bin/bash
-# Publish multi-arch production image to GitHub Container Registry
-# Usage: ./scripts/docker-publish.sh [tag]
+# Publish production image to GitHub Container Registry
+# Usage: ./scripts/docker-publish.sh [tag] [--platform <amd64|arm64|all>]
 #   tag: Image tag (default: prompts for input)
+#   --platform, -p: Target platform. Accepts amd64, arm64, all,
+#                   linux/amd64, linux/arm64. Default: all (multi-arch).
 #
-# Builds for linux/amd64 + linux/arm64 using Docker Buildx.
+# Default builds for linux/amd64 + linux/arm64 using Docker Buildx.
 # Requires: Docker with buildx support, QEMU for cross-arch emulation.
 #
 # Setup (one-time):
@@ -12,12 +14,72 @@
 
 set -e
 
-IMAGE="ghcr.io/frannunpal/fde-desktop"
+IMAGE_FDE="ghcr.io/frannunpal/fde-desktop"
+IMAGE_PAGES="ghcr.io/frannunpal/frannunpal.github.io"
+IMAGE="$IMAGE_FDE"
 GH_USER="frannunpal"
-PLATFORMS="linux/amd64,linux/arm64"
+AMD="linux/amd64"
+ARM="linux/arm64"
+PLATFORMS_DEFAULT="$AMD,$ARM"
+
+# ── Argument parsing ──
+
+TAG=""
+PLATFORM_ARG=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --platform|-p)
+            if [ -z "${2:-}" ]; then
+                echo "Error: $1 requires a value (amd64, arm64, all, linux/amd64, linux/arm64)"
+                exit 1
+            fi
+            PLATFORM_ARG="$2"
+            shift 2
+            ;;
+        --platform=*)
+            PLATFORM_ARG="${1#--platform=}"
+            shift
+            ;;
+        -p=*)
+            PLATFORM_ARG="${1#-p=}"
+            shift
+            ;;
+        -*)
+            echo "Error: unknown flag '$1'"
+            echo "Usage: $0 [tag] [--platform <amd64|arm64|all>]"
+            exit 1
+            ;;
+        *)
+            if [ -n "$TAG" ]; then
+                echo "Error: unexpected positional argument '$1' (tag already set to '$TAG')"
+                exit 1
+            fi
+            TAG="$1"
+            shift
+            ;;
+    esac
+done
+
+case "$PLATFORM_ARG" in
+    ""|all|linux/amd64,linux/arm64)
+        PLATFORMS="$PLATFORMS_DEFAULT"
+        ;;
+    amd64|linux/amd64)
+        PLATFORMS="$AMD"
+        ;;
+    arm64|linux/arm64)
+        PLATFORMS="$ARM"
+        ;;
+    *)
+        echo "Error: invalid --platform value '$PLATFORM_ARG'"
+        echo "Accepted: amd64, arm64, all, linux/amd64, linux/arm64"
+        exit 1
+        ;;
+esac
 
 echo "============================================"
-echo "  Publish FDE Desktop (multi-arch) to GHCR"
+echo "  Publish FDE Desktop to GHCR"
 echo "============================================"
 echo ""
 echo "Platforms: $PLATFORMS"
@@ -112,7 +174,6 @@ fi
 
 # ── Tag ──
 
-TAG="${1:-}"
 if [ -z "$TAG" ]; then
     echo ""
     echo "Step 3: Choose tag"
@@ -128,17 +189,20 @@ if [ -z "$TAG" ]; then
     exit 1
 fi
 
-if ! [[ "$TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
-    echo "Error: Invalid tag. Use alphanumeric, dots, hyphens, underscores."
+if ! [[ "$TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9._-]*$ ]]; then
+    echo "Error: Invalid tag '$TAG'. Must start with alphanumeric or underscore;"
+    echo "       allowed characters: letters, digits, dots, hyphens, underscores."
     exit 1
 fi
 
 # ── Build & Push ──
 
 echo ""
-echo "Step 3: Build and push multi-arch image"
+echo "Step 3: Build and push image"
 echo "-----------------------------------------"
-echo "Image:   $IMAGE:$TAG"
+echo "Images:"
+echo "  $IMAGE_FDE:$TAG"
+echo "  $IMAGE_PAGES:$TAG"
 echo "Platforms: $PLATFORMS"
 echo ""
 
@@ -148,7 +212,10 @@ docker buildx build \
   --build-arg GROUP_ID=1000 \
   --target production \
   -f docker/Dockerfile \
-  -t "$IMAGE:$TAG" \
+  -t "$IMAGE_FDE:$TAG" \
+  -t "$IMAGE_PAGES:$TAG" \
+  --provenance=false \
+  --sbom=false \
   --push \
   .
 
@@ -162,12 +229,15 @@ echo "============================================"
 echo "  Successfully published!"
 echo "============================================"
 echo ""
-echo "  $IMAGE:$TAG"
+echo "  $IMAGE_FDE:$TAG"
+echo "  $IMAGE_PAGES:$TAG"
 echo "  Platforms: $PLATFORMS"
 echo ""
 echo "Pull with:"
-echo "  docker pull $IMAGE:$TAG"
+echo "  docker pull $IMAGE_FDE:$TAG"
+echo "  docker pull $IMAGE_PAGES:$TAG"
 echo ""
 echo "View at:"
 echo "  https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop"
+echo "  https://github.com/users/frannunpal/packages/container/package/frannunpal.github.io"
 echo ""

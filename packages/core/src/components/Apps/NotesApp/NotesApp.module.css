@@ -8,6 +8,18 @@
   background-color: var(--mantine-color-body);
 }
 
+/* Separadores visuales entre grupos de la toolbar */
+.container :global(.mantine-RichTextEditor-controlsGroup:not(:last-of-type))::after {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 16px;
+  background: light-dark(rgba(0, 0, 0, 0.15), rgba(255, 255, 255, 0.15));
+  margin: 0 2px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
 /* Editor content styling - Mantine handles toolbar internally */
 .editorContent {
   flex: 1;

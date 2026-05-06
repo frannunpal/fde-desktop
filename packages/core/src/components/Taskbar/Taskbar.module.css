@@ -48,6 +48,17 @@
   gap: 4px;
 }
 
+.systemTray::before {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 20px;
+  background: rgba(128, 128, 128, 0.25);
+  margin-right: 4px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
 .themeToggle {
   height: 28px;
   width: 28px;
