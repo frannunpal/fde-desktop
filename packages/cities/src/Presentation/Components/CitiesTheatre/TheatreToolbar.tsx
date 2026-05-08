@@ -1,57 +1,106 @@
 /**
- * TheatreToolbar — Top toolbar with search + playback controls
+ * TheatreToolbar — Top toolbar with time-of-day slider + playback controls
  * 100% Mantine components
  */
 
-import { type FC, useState } from 'react';
-import { Box, TextInput, ActionIcon, Group, useMantineTheme } from '@mantine/core';
+import { type FC, useCallback } from 'react';
+import { Box, Slider, Text, ActionIcon, Group, Badge, useMantineTheme } from '@mantine/core';
+import { FaMoon, FaSun } from 'react-icons/fa';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useTheatreAnimation } from './useTheatreAnimation';
+import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import { PHASE_INFO } from '../../../Application/Services/DayNightCycleService';
 import styles from './CitiesTheatre.module.css';
+
+function formatHour(h: number): string {
+  const total = ((h % 24) + 24) % 24;
+  const hh = Math.floor(total);
+  const mm = Math.floor((total - hh) * 60);
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
 
 interface TheatreToolbarProps {
   onSearchChange?: (query: string) => void;
 }
 
-export const TheatreToolbar: FC<TheatreToolbarProps> = ({ onSearchChange }) => {
-  const [search, setSearch] = useState('');
+export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
   const { isPlaying, play, pause, reset } = useTheatreAnimation();
   const theme = useMantineTheme();
+
+  const timeOfDay = useCitiesStore(s => s.timeOfDay);
+  const useRealTime = useCitiesStore(s => s.useRealTime);
+  const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
+  const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
 
   const PlayIcon = useFiIconElement(isPlaying ? 'FiPause' : 'FiPlay', { size: 14 });
   const ResetIcon = useFiIconElement('FiRefresh', { size: 14 });
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearch(e.target.value);
-    onSearchChange?.(e.target.value);
-  };
+  const handleTimeChange = useCallback(
+    (value: number) => {
+      if (useRealTime) setUseRealTime(false);
+      setTimeOfDay(value);
+    },
+    [useRealTime, setUseRealTime, setTimeOfDay],
+  );
+
+  // Derive current phase from timeOfDay
+  const hour = ((timeOfDay % 24) + 24) % 24;
+  let phase: string = 'night';
+  let isDay = false;
+  for (const p of Object.keys(PHASE_INFO)) {
+    const info = PHASE_INFO[p as keyof typeof PHASE_INFO];
+    // Simple phase detection based on hour ranges
+    if (p === 'night' && (hour >= 21 || hour < 5)) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'astronomical-dawn' && hour >= 4 && hour < 5) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'blue-hour' && hour >= 5 && hour < 6) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'golden-hour' && hour >= 6 && hour < 8) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'morning' && hour >= 8 && hour < 11) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'midday' && hour >= 11 && hour < 14) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'afternoon' && hour >= 14 && hour < 17) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'golden-hour-evening' && hour >= 17 && hour < 19) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'dusk' && hour >= 19 && hour < 21) { phase = info.label; isDay = info.isDay; break; }
+  }
 
   return (
     <Box className={styles.toolbar}>
-      <TextInput
-        placeholder="Search sections..."
-        value={search}
-        onChange={handleSearchChange}
+      {/* Phase badge + clock */}
+      <Group gap={6} style={{ flexShrink: 0 }}>
+        <Badge
+          variant="light"
+          color={isDay ? 'yellow' : 'indigo'}
+          size="xs"
+          leftSection={isDay ? <FaSun size={9} /> : <FaMoon size={9} />}
+          style={{ fontFamily: 'monospace', fontSize: 10 }}
+        >
+          {phase}
+        </Badge>
+        <Text size="xs" ff="monospace" c={theme.colors.dark[2]}>
+          {formatHour(timeOfDay)}
+        </Text>
+      </Group>
+
+      {/* Time slider */}
+      <Slider
         size="xs"
-        leftSection={
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
-        }
-        styles={{
-          input: {
-            backgroundColor: 'transparent',
-            border: 'none',
-            color: theme.colors.dark[0],
-            fontFamily: 'inherit',
-            fontSize: '11px',
-          },
-          root: {
-            flex: 1,
-          },
-        }}
+        min={0}
+        max={24}
+        step={0.25}
+        value={timeOfDay}
+        onChange={handleTimeChange}
+        label={v => formatHour(v)}
+        style={{ flex: 1, minWidth: 0 }}
+        color={isDay ? 'yellow' : 'indigo'}
+        marks={[
+          { value: 0, label: '0h' },
+          { value: 6, label: '6h' },
+          { value: 12, label: '12h' },
+          { value: 18, label: '18h' },
+          { value: 24, label: '24h' },
+        ]}
+        styles={{ markLabel: { fontSize: 9 } }}
       />
+
+      {/* Playback controls */}
       <Group gap={4} style={{ flexShrink: 0 }}>
         <ActionIcon
           variant={isPlaying ? 'filled' : 'subtle'}

@@ -47,6 +47,7 @@ export const THEATRE_GROUPS = {
   Lighting: {
     sunAngle: numberConfig(0, 360, 225, 'setSunAngle'),
     sunElevation: numberConfig(0, 90, 45, 'setSunElevation'),
+    sunColor: colorConfig('#ffee88', 'setSunColor'),
     ambientIntensity: numberConfig(0, 3, 0.6, 'setAmbientIntensity'),
     directionalIntensity: numberConfig(0, 3, 0.8, 'setDirectionalIntensity'),
     baseAmbientIntensity: numberConfig(0, 1, 0.05, 'setBaseAmbientIntensity'),
@@ -119,6 +120,7 @@ export const THEATRE_GROUPS = {
     showBoundingBox: boolConfig(true, 'setShowBoundingBox'),
     showWireframe: boolConfig(false, 'setShowWireframe'),
     enableShadows: boolConfig(false, 'setEnableShadows'),
+    mapStyle: selectConfig('mapbox_standard', ['openfree', 'mapbox_standard', 'mapbox_street', 'mapbox_dark', 'mapbox_satellite'], 'setMapStyle'),
   },
 } as const satisfies Record<string, Record<string, TheatrePropertyConfig>>;
 
@@ -191,6 +193,7 @@ export interface TheatreValues {
   showBoundingBox: boolean;
   showWireframe: boolean;
   enableShadows: boolean;
+  mapStyle: string;
 }
 
 export const THEATRE_PROPERTY_KEYS = Object.keys(THEATRE_PROPERTIES) as TheatrePropertyKey[];

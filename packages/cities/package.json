@@ -36,8 +36,11 @@
     "lint": "eslint src --report-unused-disable-directives"
   },
   "dependencies": {
+    "mapbox-gl": "^3.23.1",
     "@deck.gl/core": "~9.3.2",
+    "@deck.gl/geo-layers": "^9.3.2",
     "@deck.gl/layers": "~9.3.2",
+    "@deck.gl/mapbox": "^9.3.2",
     "@deck.gl/react": "~9.3.2",
     "@deck.gl/widgets": "~9.3.2",
     "@luma.gl/effects": "~9.3.3",

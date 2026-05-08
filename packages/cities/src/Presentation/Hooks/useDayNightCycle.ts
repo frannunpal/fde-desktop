@@ -5,10 +5,9 @@
  * derived from the current time of day. Supports both real-time (suncalc)
  * and manual (store-controlled) modes.
  *
- * Always updates store.render with the interpolated atmosphere base.
- * useTheatreRender layers Theatre overrides on top while the editor is open.
- *
- * @see docs/plans/render-state-unification.md
+ * Feeds flat store fields (sunAngle, sunElevation, fog, bloom, etc.) that
+ * DeckGLMap and CitiesTheatre read from. Theatre overrides write to the same
+ * fields so they take precedence when the editor is open.
  */
 
 import { useState, useEffect } from 'react';
@@ -91,76 +90,58 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
   const atmosphereParams = DayNightCycleService.getAtmosphereParams(timeOfDay);
   const sunPosition = SunCalculationService.getSunPositionFromTimeOfDay(timeOfDay);
 
-  // Get camera params from store (these don't change with day/night)
-  const cameraFov = useCitiesStore(s => s.cameraFov);
-  const cameraNear = useCitiesStore(s => s.cameraNear);
-  const cameraFar = useCitiesStore(s => s.cameraFar);
-  const orbitMinDistance = useCitiesStore(s => s.orbitMinDistance);
-  const orbitMaxDistance = useCitiesStore(s => s.orbitMaxDistance);
+  // Get store setters — Theatre overrides write to these same fields
+  const setSunAngle = useCitiesStore(s => s.setSunAngle);
+  const setSunElevation = useCitiesStore(s => s.setSunElevation);
+  const setSunColor = useCitiesStore(s => s.setSunColor);
+  const setTurbidity = useCitiesStore(s => s.setTurbidity);
+  const setRayleigh = useCitiesStore(s => s.setRayleigh);
+  const setMieCoefficient = useCitiesStore(s => s.setMieCoefficient);
+  const setFogColor = useCitiesStore(s => s.setFogColor);
+  const setFogDensity = useCitiesStore(s => s.setFogDensity);
+  const setBloomIntensity = useCitiesStore(s => s.setBloomIntensity);
+  const setVignetteIntensity = useCitiesStore(s => s.setVignetteIntensity);
+  const setToneMappingExposure = useCitiesStore(s => s.setToneMappingExposure);
 
-  // Atmosphere base — always feeds store.render. Theatre overrides on top when active.
-  const updateRender = useCitiesStore(s => s.updateRender);
+  // Feed flat store fields — DeckGLMap reads from here.
+  // Theatre overrides write to the same fields, so Theatre wins when active.
+  const geoCoordinates = useCitiesStore(s => s.geoCoordinates);
 
   useEffect(() => {
-    const isNight = DayNightCycleService.isNightTime(timeOfDay);
-    const isSunBelowHorizon = DayNightCycleService.isSunBelowHorizon(timeOfDay);
-
-    updateRender({
+    // Use real SunCalc with city coordinates for accurate sun angles
+    const coords = geoCoordinates ?? { lat: 39.4699, lon: -0.3763 }; // Valencia default
+    const { azimuth, elevation } = SunCalculationService.getSunAnglesFromTimeOfDayAndCoords(
       timeOfDay,
-      phase: atmosphereParams.phase,
-      isNight,
-      isSunBelowHorizon,
-      sunPosition,
+      coords,
+    );
+    const sunColor = SunCalculationService.getSunColor(elevation);
 
-      // Sky params from atmosphere
-      turbidity: atmosphereParams.turbidity,
-      rayleigh: atmosphereParams.rayleigh,
-      mieCoefficient: atmosphereParams.mieCoefficient,
-      mieDirectionalG: atmosphereParams.mieDirectionalG,
-
-      // Lighting from atmosphere
-      sunColor: atmosphereParams.sunColor,
-      sunIntensity: atmosphereParams.sunIntensity,
-      skyColor: atmosphereParams.skyColor,
-      groundColor: atmosphereParams.groundColor,
-      hemisphereIntensity: atmosphereParams.hemisphereIntensity,
-
-      // Post-processing from atmosphere
-      bloomIntensity: atmosphereParams.bloomIntensity,
-      bloomThreshold: atmosphereParams.bloomThreshold,
-      bloomRadius: atmosphereParams.bloomRadius,
-      vignetteIntensity: atmosphereParams.vignetteIntensity,
-      toneMappingExposure: atmosphereParams.toneMappingExposure,
-      toneMappingWhitePoint: atmosphereParams.toneMappingWhitePoint,
-
-      // Fog from atmosphere
-      fogColor: atmosphereParams.fogColor,
-      fogDensity: atmosphereParams.fogDensity,
-      fogNear: atmosphereParams.fogNear,
-      fogFar: atmosphereParams.fogFar,
-
-      // Window emissive from atmosphere
-      windowEmissiveColor: atmosphereParams.windowEmissiveColor,
-      windowEmissiveIntensity: atmosphereParams.windowEmissiveIntensity,
-      windowLitFraction: atmosphereParams.windowLitFraction,
-
-      // Camera from store (not computed by day/night)
-      cameraFov,
-      cameraNear,
-      cameraFar,
-      orbitMinDistance,
-      orbitMaxDistance,
-    });
+    setSunAngle(azimuth);
+    setSunElevation(elevation);
+    setSunColor(sunColor);
+    setTurbidity(atmosphereParams.turbidity);
+    setRayleigh(atmosphereParams.rayleigh);
+    setMieCoefficient(atmosphereParams.mieCoefficient);
+    setFogColor(atmosphereParams.fogColor);
+    setFogDensity(atmosphereParams.fogDensity);
+    setBloomIntensity(atmosphereParams.bloomIntensity);
+    setVignetteIntensity(atmosphereParams.vignetteIntensity);
+    setToneMappingExposure(atmosphereParams.toneMappingExposure);
   }, [
     timeOfDay,
+    geoCoordinates,
     atmosphereParams,
-    sunPosition,
-    updateRender,
-    cameraFov,
-    cameraNear,
-    cameraFar,
-    orbitMinDistance,
-    orbitMaxDistance,
+    setSunAngle,
+    setSunElevation,
+    setSunColor,
+    setTurbidity,
+    setRayleigh,
+    setMieCoefficient,
+    setFogColor,
+    setFogDensity,
+    setBloomIntensity,
+    setVignetteIntensity,
+    setToneMappingExposure,
   ]);
 
   return {

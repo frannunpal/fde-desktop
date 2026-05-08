@@ -15,19 +15,13 @@ import styles from './CitiesTheatre.module.css';
 interface TheatreHierarchyProps {
   selectedGroup: AnyGroupName | null;
   onSelectGroup: (group: AnyGroupName) => void;
-  searchQuery?: string;
 }
 
 export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({
   selectedGroup,
   onSelectGroup,
-  searchQuery = '',
 }) => {
   const theme = useMantineTheme();
-
-  const visibleGroups = THEATRE_GROUP_NAMES.filter(name =>
-    name.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
 
   return (
     <Box
@@ -58,7 +52,7 @@ export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({
       {/* List */}
       <ScrollArea className={styles.hierarchyScroll} style={{ flex: 1 }}>
         <Stack gap={0} p={4}>
-          {visibleGroups.map(name => (
+          {THEATRE_GROUP_NAMES.map(name => (
             <UnstyledButton
               key={name}
               onClick={() => onSelectGroup(name)}

@@ -9,11 +9,16 @@
 import { Box } from '@mantine/core';
 import { useEffect, useRef } from 'react';
 import { useMapGeneration } from '../../Hooks/useMapGeneration';
+import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { ProgressOverlay } from '../ProgressOverlay/ProgressOverlay';
 import { DeckGLMap } from './DeckGLMap';
 
 export function DeckGLScene3D() {
+  // Activate day/night cycle — writes to flat store fields that DeckGLMap reads.
+  // Theatre overrides write to the same fields so they take over when active.
+  useDayNightCycle();
+
   const { status, phase, progress, error, generate, cancel, loadFromCache } = useMapGeneration();
   const seed = useCitiesStore(s => s.seed);
   const buildings = useCitiesStore(s => s.buildings);

@@ -52,64 +52,12 @@ export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen
 
   const ChevronIcon = useFiIconElement(open ? 'FiChevronDown' : 'FiChevronRight', { size: 12 });
 
-  // Special rendering for Debug group: show BBox/Wire toggles as switches
-  if (groupName === 'Debug') {
-    const showBoundingBox = useCitiesStore(s => s.showBoundingBox);
-    const showWireframe = useCitiesStore(s => s.showWireframe);
-    const setShowBoundingBox = useCitiesStore(s => s.setShowBoundingBox);
-    const setShowWireframe = useCitiesStore(s => s.setShowWireframe);
-
-    return (
-      <Paper
-        shadow="xs"
-        p={0}
-        withBorder
-        style={{
-          marginBottom: 4,
-          background: theme.colors.dark[8],
-          borderColor: theme.colors.dark[4],
-          overflow: 'hidden',
-        }}
-      >
-        <UnstyledButton
-          onClick={() => setOpen(o => !o)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '6px 10px',
-            background: theme.colors.dark[7],
-            width: '100%',
-          }}
-        >
-          <Box style={{ color: theme.colors.dark[3] }}>{ChevronIcon}</Box>
-          <Text size="sm" fw={600} style={{ letterSpacing: '0.04em', color: theme.colors.dark[0] }}>
-            {groupName}
-          </Text>
-        </UnstyledButton>
-        {open && (
-          <Box p="xs" style={{ borderTop: `1px solid ${theme.colors.dark[4]}` }}>
-            <Group gap="xs">
-              <Switch
-                label="BBox"
-                size="xs"
-                checked={showBoundingBox}
-                onChange={e => setShowBoundingBox(e.currentTarget.checked)}
-                color="blue"
-              />
-              <Switch
-                label="Wire"
-                size="xs"
-                checked={showWireframe}
-                onChange={e => setShowWireframe(e.currentTarget.checked)}
-                color="blue"
-              />
-            </Group>
-          </Box>
-        )}
-      </Paper>
-    );
-  }
+  // Drawer content (always render the same hooks regardless of group)
+  const groupContent = groupName === 'Debug' ? (
+    <DebugGroupContent open={open} />
+  ) : (
+    <StandardGroupContent open={open} groupProps={groupProps} />
+  );
 
   return (
     <Paper
@@ -139,27 +87,72 @@ export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen
           {groupName}
         </Text>
       </UnstyledButton>
-      {open && (
-        <Box p="xs" style={{ borderTop: `1px solid ${theme.colors.dark[4]}` }}>
-          <Stack gap={6}>
-            {Object.entries(groupProps).map(([key, config]) => {
-              // Boolean rendering: Switch
-              if (config.kind === 'boolean') {
-                return <BooleanRow key={key} propKey={key} config={config} />;
-              }
-
-              // Color or select (string): read-only display
-              if (config.kind === 'color' || config.kind === 'select') {
-                return <StringRow key={key} propKey={key} />;
-              }
-
-              // Number rendering: slider + number input
-              return <NumberRow key={key} propKey={key} config={config} />;
-            })}
-          </Stack>
-        </Box>
-      )}
+      {groupContent}
     </Paper>
+  );
+};
+
+// ─── Debug group content (separate component = own hook scope) ────────────
+
+interface DebugGroupContentProps {
+  open: boolean;
+}
+
+const DebugGroupContent: FC<DebugGroupContentProps> = ({ open }) => {
+  const theme = useMantineTheme();
+  const showBoundingBox = useCitiesStore(s => s.showBoundingBox);
+  const showWireframe = useCitiesStore(s => s.showWireframe);
+  const setShowBoundingBox = useCitiesStore(s => s.setShowBoundingBox);
+  const setShowWireframe = useCitiesStore(s => s.setShowWireframe);
+
+  if (!open) return null;
+
+  return (
+    <Box p="xs" style={{ borderTop: `1px solid ${theme.colors.dark[4]}` }}>
+      <Group gap="xs">
+        <Switch
+          label="BBox"
+          size="xs"
+          checked={showBoundingBox}
+          onChange={e => setShowBoundingBox(e.currentTarget.checked)}
+          color="blue"
+        />
+        <Switch
+          label="Wire"
+          size="xs"
+          checked={showWireframe}
+          onChange={e => setShowWireframe(e.currentTarget.checked)}
+          color="blue"
+        />
+      </Group>
+    </Box>
+  );
+};
+
+// ─── Standard group content (separate component = own hook scope) ─────────
+
+interface StandardGroupContentProps {
+  open: boolean;
+  groupProps: Record<string, TheatrePropertyConfig>;
+}
+
+const StandardGroupContent: FC<StandardGroupContentProps> = ({ open, groupProps }) => {
+  if (!open) return null;
+
+  return (
+    <Box p="xs" style={{ borderTop: `1px solid rgba(0,0,0,0.2)` }}>
+      <Stack gap={6}>
+        {Object.entries(groupProps).map(([key, config]) => {
+          if (config.kind === 'boolean') {
+            return <BooleanRow key={key} propKey={key} config={config} />;
+          }
+          if (config.kind === 'color' || config.kind === 'select') {
+            return <StringRow key={key} propKey={key} />;
+          }
+          return <NumberRow key={key} propKey={key} config={config} />;
+        })}
+      </Stack>
+    </Box>
   );
 };
 
@@ -199,6 +192,32 @@ interface StringRowProps {
 const StringRow: FC<StringRowProps> = ({ propKey }) => {
   const value = useTheatreStoreValue(propKey) as string;
   const theme = useMantineTheme();
+
+  // Special color swatch for sunColor
+  if (propKey === 'sunColor') {
+    return (
+      <Group justify="space-between" gap="xs">
+        <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+          {propKey}
+        </Text>
+        <Group gap={6}>
+          <Box
+            style={{
+              width: 20,
+              height: 14,
+              borderRadius: 3,
+              backgroundColor: value,
+              border: `1px solid ${theme.colors.dark[4]}`,
+              flexShrink: 0,
+            }}
+          />
+          <Text size="xs" style={{ fontFamily: 'monospace', color: theme.colors.dark[2] }}>
+            {value}
+          </Text>
+        </Group>
+      </Group>
+    );
+  }
 
   return (
     <Group justify="space-between" gap="xs">

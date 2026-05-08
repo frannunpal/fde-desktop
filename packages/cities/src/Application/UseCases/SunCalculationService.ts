@@ -234,6 +234,32 @@ export class SunCalculationService {
   }
 
   /**
+   * Get sun angles (azimuth, elevation) from timeOfDay (0-24) using real SunCalc
+   * with the given geographic coordinates and today's date.
+   * This replaces the parabolic approximation with accurate astronomical calculation.
+   * @param timeOfDay - Hour of day (0-24, fractional)
+   * @param coords - Geographic coordinates (lat, lon)
+   * @param date - Optional date (defaults to today)
+   * @returns { azimuth: number (0-360), elevation: number (-90 to 90) }
+   */
+  static getSunAnglesFromTimeOfDayAndCoords(
+    timeOfDay: number,
+    coords: GeoCoordinates,
+    date?: Date,
+  ): { azimuth: number; elevation: number } {
+    const baseDate = date ?? new Date();
+    // Create a date at the timeOfDay hour
+    const d = new Date(baseDate);
+    d.setHours(Math.floor(timeOfDay), (timeOfDay % 1) * 60, 0, 0);
+
+    const sunPos = sunCalculationService.getPosition(coords, d);
+    return {
+      azimuth: sunPos.azimuth,
+      elevation: sunPos.altitude,
+    };
+  }
+
+  /**
    * Get sun position from Theatre.js angle/elevation controls.
    * @param azimuth - Sun azimuth angle (0-360°, 0=North, 90=East, 180=South, 270=West)
    * @param elevation - Sun elevation angle (0-90°, 0=horizon, 90=zenith)
@@ -251,6 +277,50 @@ export class SunCalculationService {
       Math.sin(altRad) * SCALE,
       Math.cos(altRad) * Math.cos(azRad) * SCALE,
     ];
+  }
+
+  /**
+   * Get sun color based on altitude.
+   * High altitude (midday) → white/blue-white
+   * Low altitude (golden hour) → warm orange/yellow
+   * Below horizon → deep blue
+   * @param altitude - Sun altitude in degrees (-90 to 90)
+   * @returns Hex color string
+   */
+  static getSunColor(altitude: number): string {
+    if (altitude < -6) {
+      // Night: deep blue
+      return '#1a2244';
+    } else if (altitude < 0) {
+      // Below horizon: dark blue to deep blue transition
+      const blend = (altitude + 6) / 6; // 0 at -6°, 1 at 0°
+      return this.lerpColor('#1a2244', '#2a3355', blend);
+    } else if (altitude < 6) {
+      // Golden hour / sunrise: warm orange to yellow transition
+      const blend = altitude / 6; // 0 at 0°, 1 at 6°
+      return this.lerpColor('#ff9944', '#ffee88', blend);
+    } else if (altitude < 20) {
+      // Morning/evening: warm yellow to white transition
+      const blend = (altitude - 6) / 14; // 0 at 6°, 1 at 20°
+      return this.lerpColor('#ffee88', '#fff8e0', blend);
+    } else {
+      // Midday: white to slight blue-white
+      const blend = Math.min(1, (altitude - 20) / 70); // 0 at 20°, 1 at 90°
+      return this.lerpColor('#fff8e0', '#f0f4ff', blend);
+    }
+  }
+
+  private static lerpColor(a: string, b: string, t: number): string {
+    const ar = parseInt(a.slice(1, 3), 16);
+    const ag = parseInt(a.slice(3, 5), 16);
+    const ab = parseInt(a.slice(5, 7), 16);
+    const br = parseInt(b.slice(1, 3), 16);
+    const bg = parseInt(b.slice(3, 5), 16);
+    const bb = parseInt(b.slice(5, 7), 16);
+    const r = Math.round(ar + (br - ar) * t);
+    const g = Math.round(ag + (bg - ag) * t);
+    const bv = Math.round(ab + (bb - ab) * t);
+    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bv.toString(16).padStart(2, '0')}`;
   }
 }
 

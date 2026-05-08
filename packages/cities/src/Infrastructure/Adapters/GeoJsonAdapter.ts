@@ -214,6 +214,61 @@ export function seaPolygonToGeoJson(
 }
 
 // ============================================================================
+// Combined Buildings + Roads (for unified shadow casting)
+// Buildings cast shadows on roads when in the same GeoJsonLayer.
+// Each feature gets a `featureType` property to distinguish rendering.
+// ============================================================================
+
+export function buildingsRoadsToGeoJson(
+  buildings: Building[],
+  roads: { main: Vector2[][]; major: Vector2[][]; minor: Vector2[][] },
+  center: { lat: number; lon: number },
+): FeatureCollection {
+  const features: Feature[] = [];
+
+  // Buildings — featureType='building'
+  buildings.forEach(b => {
+    features.push({
+      type: 'Feature',
+      id: b.id,
+      properties: {
+        featureType: 'building',
+        buildingId: b.id,
+        height: b.height,
+        roofType: b.roofType,
+        color: '#c9a96e',
+        neighbourhoodId: (b.attributes as any)?.neighborhoodId ?? null,
+        name: b.id,
+        area: 100,
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [b.footprint.map(p => vectorToLatLng(p, center))],
+      },
+    });
+  });
+
+  // Roads — featureType='road_main' | 'road_major' | 'road_minor'
+  const addRoad = (road: Vector2[], type: 'road_main' | 'road_major' | 'road_minor') => {
+    if (road.length < 2) return;
+    features.push({
+      type: 'Feature',
+      properties: { featureType: type, roadType: type.replace('road_', '') },
+      geometry: {
+        type: 'LineString',
+        coordinates: road.map(v => vectorToLatLng(v, center)),
+      },
+    });
+  };
+
+  roads.main.forEach(r => addRoad(r, 'road_main'));
+  roads.major.forEach(r => addRoad(r, 'road_major'));
+  roads.minor.forEach(r => addRoad(r, 'road_minor'));
+
+  return { type: 'FeatureCollection', features };
+}
+
+// ============================================================================
 // All map layers
 // ============================================================================
 

@@ -32,19 +32,14 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({
   initialGroup = 'Lighting',
 }) => {
   const [selectedGroup, setSelectedGroup] = useState<AnyGroupName>(initialGroup);
-  const [searchQuery, setSearchQuery] = useState('');
 
   return (
     <div className={`${styles.root} ${fullScreen ? styles.rootFullScreen : ''}`}>
-      <TheatreToolbar onSearchChange={setSearchQuery} />
+      <TheatreToolbar />
 
       <div className={styles.main}>
         {/* Left: section hierarchy */}
-        <TheatreHierarchy
-          selectedGroup={selectedGroup}
-          onSelectGroup={setSelectedGroup}
-          searchQuery={searchQuery}
-        />
+        <TheatreHierarchy selectedGroup={selectedGroup} onSelectGroup={setSelectedGroup} />
 
         {/* Right: property editors */}
         <TheatreProperties selectedGroup={selectedGroup} />

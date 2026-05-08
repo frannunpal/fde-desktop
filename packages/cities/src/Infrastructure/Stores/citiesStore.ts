@@ -27,132 +27,6 @@ import { seedToCoordinates } from '../../Application/UseCases/GeoCoordinates';
 import { DEFAULT_Z_LEVELS } from '../../Shared/Constants/zLevels';
 import { DEFAULT_ROAD_WIDTHS } from '../../Shared/Constants/roadWidths';
 import { DEFAULT_MATERIAL_PROPS } from '../../Shared/Constants/materialDefaults';
-import type { DayPhase } from '../../Shared/Types/scene3d';
-
-// ============================================================================
-// Render State
-// ============================================================================
-
-/**
- * Unified render state for Theatre ON and OFF.
- *
- * This is the single source of truth for all render parameters.
- * - Theatre OFF: useDayNightCycle updates this via timeOfDay
- * - Theatre ON: useTheatreRender updates this via Theatre controls
- *
- * All components should read from store.render via useRenderState().
- *
- * @see docs/plans/render-state-unification.md
- */
-export interface RenderState {
-  // === Computed time/timeOfDay ===
-  /** Current time of day (0-24) — reflects store.timeOfDay when Theatre OFF */
-  timeOfDay: number;
-  /** Current day phase */
-  phase: DayPhase;
-  /** True if it's night time (for bloom intensity) */
-  isNight: boolean;
-  /** True if sun is below horizon (for stars visibility) */
-  isSunBelowHorizon: boolean;
-
-  // === Sun position ===
-  /** Sun position as unit-length vector scaled to 40000 (for Three.js Sky shader) */
-  sunPosition: [number, number, number];
-
-  // === Sky params (Bruneton/Preetham model) ===
-  turbidity: number;
-  rayleigh: number;
-  mieCoefficient: number;
-  mieDirectionalG: number;
-
-  // === Lighting colors (from day/night cycle based on phase) ===
-  /** DirectionalLight color */
-  sunColor: string;
-  /** DirectionalLight intensity */
-  sunIntensity: number;
-  /** HemisphereLight sky color */
-  skyColor: string;
-  /** HemisphereLight ground color */
-  groundColor: string;
-  /** HemisphereLight intensity */
-  hemisphereIntensity: number;
-
-  // === Post-processing ===
-  bloomIntensity: number;
-  bloomThreshold: number;
-  bloomRadius: number;
-  vignetteIntensity: number;
-  toneMappingExposure: number;
-  toneMappingWhitePoint: number;
-
-  // === Fog ===
-  fogColor: string;
-  fogDensity: number;
-  fogNear: number;
-  fogFar: number;
-
-  // === Window emissive (for procedural building windows) ===
-  windowEmissiveColor: string;
-  windowEmissiveIntensity: number;
-  windowLitFraction: number;
-
-  // === Camera (Theatre.js controls) ===
-  /** Camera field of view in degrees */
-  cameraFov: number;
-  /** Camera near clipping plane */
-  cameraNear: number;
-  /** Camera far clipping plane */
-  cameraFar: number;
-  /** OrbitControls minimum zoom distance */
-  orbitMinDistance: number;
-  /** OrbitControls maximum zoom distance */
-  orbitMaxDistance: number;
-}
-
-/**
- * Default render state.
- * Matches MapCanvas3D.tsx defaults and theatreSchema defaults.
- */
-export const DEFAULT_RENDER_STATE: RenderState = {
-  timeOfDay: 12,
-  phase: 'midday',
-  isNight: false,
-  isSunBelowHorizon: false,
-  sunPosition: [0, 40000, 0],
-
-  turbidity: 1,
-  rayleigh: 0.5,
-  mieCoefficient: 0.005,
-  mieDirectionalG: 0.8,
-
-  sunColor: '#ffffff',
-  sunIntensity: 1.5,
-  skyColor: '#87ceeb',
-  groundColor: '#5a4030',
-  hemisphereIntensity: 0.35,
-
-  bloomIntensity: 0.2,
-  bloomThreshold: 0.9,
-  bloomRadius: 0.3,
-  vignetteIntensity: 0.2,
-  toneMappingExposure: 1.0,
-  toneMappingWhitePoint: 4.0,
-
-  fogColor: '#aaddff',
-  fogDensity: 0.0001,
-  fogNear: 50,
-  fogFar: 800,
-
-  windowEmissiveColor: '#ffffff',
-  windowEmissiveIntensity: 0.0,
-  windowLitFraction: 0.0,
-
-  cameraFov: 45,
-  cameraNear: 1,
-  cameraFar: 10000,
-  orbitMinDistance: 10,
-  orbitMaxDistance: 10000,
-};
 
 // ============================================================================
 // Generation Params Defaults
@@ -274,6 +148,8 @@ export interface CitiesState {
   sunAngle: number;
   /** Sun elevation angle (0-90°, 0=horizon, 90=zenith) — defaults must match theatreSchema.getDefaultValues() */
   sunElevation: number;
+  /** Sun light color (hex) derived from altitude via SunCalc — defaults must match theatreSchema.getDefaultValues() */
+  sunColor: string;
   /** Ambient light intensity (0-3) — defaults must match theatreSchema.getDefaultValues() */
   ambientIntensity: number;
   /** Directional (sun) light intensity (0-3) — defaults must match theatreSchema.getDefaultValues() */
@@ -296,6 +172,9 @@ export interface CitiesState {
   showWireframe: boolean;
   /** Enable shadow casting on directional light (Theatre Debug group) */
   enableShadows: boolean;
+
+  /** Base map style: 'openfree' | 'mapbox_standard' | 'mapbox_street' | 'mapbox_dark' | 'mapbox_satellite' */
+  mapStyle: 'openfree' | 'mapbox_standard' | 'mapbox_street' | 'mapbox_dark' | 'mapbox_satellite';
 
   // --- Day/Night Cycle ---
   /** Use real-time clock instead of manual timeOfDay */
@@ -415,13 +294,6 @@ export interface CitiesState {
   hoveredBuildingId: string | null;
   /** Currently highlighted neighborhood for visual feedback */
   highlightedNeighborhoodId: string | null;
-
-  // === Render State (computed, not persisted) ===
-  /**
-   * Unified render state for Theatre ON and OFF.
-   * Updated by useDayNightCycle (Theatre OFF) or useTheatreRender (Theatre ON).
-   */
-  render: RenderState;
 }
 
 /**
@@ -476,6 +348,7 @@ export interface CitiesActions {
   // Sun position
   setSunAngle: (angle: number) => void;
   setSunElevation: (elevation: number) => void;
+  setSunColor: (color: string) => void;
   setAmbientIntensity: (intensity: number) => void;
   setDirectionalIntensity: (intensity: number) => void;
 
@@ -584,12 +457,6 @@ export interface CitiesActions {
   setBuildingsOpacity: (v: number) => void;
 
   // History
-  clearHistory: () => void;
-
-  // Render State
-  /** Update render state (used by useDayNightCycle and useTheatreRender) */
-  updateRender: (params: Partial<RenderState>) => void;
-
   // Reset
   reset: () => void;
 }
@@ -621,6 +488,7 @@ const DEFAULT_STATE: CitiesState = {
   geoCoordinatesOverride: false,
   sunAngle: 225, // SW, dramatic lighting
   sunElevation: 45,
+  sunColor: '#ffee88', // warm golden hour default (matches theatreSchema)
   ambientIntensity: 0.6,
   directionalIntensity: 0.8,
   baseAmbientIntensity: 0.05,
@@ -632,6 +500,7 @@ const DEFAULT_STATE: CitiesState = {
   showBoundingBox: true,
   showWireframe: false,
   enableShadows: false,
+  mapStyle: 'mapbox_standard',
 
   // Day/Night Cycle
   useRealTime: true,
@@ -739,9 +608,6 @@ const DEFAULT_STATE: CitiesState = {
   selectedBuildingId: null,
   hoveredBuildingId: null,
   highlightedNeighborhoodId: null,
-
-  // Render state (computed, not persisted)
-  render: DEFAULT_RENDER_STATE,
 };
 
 // ============================================================================
@@ -750,7 +616,7 @@ const DEFAULT_STATE: CitiesState = {
 
 export const useCitiesStore = create<CitiesState & CitiesActions>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       ...DEFAULT_STATE,
 
       // Persisted state setters
@@ -943,6 +809,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       // Sun position
       setSunAngle: (sunAngle: number) => set({ sunAngle }),
       setSunElevation: (sunElevation: number) => set({ sunElevation }),
+      setSunColor: (sunColor: string) => set({ sunColor }),
       setAmbientIntensity: (ambientIntensity: number) => set({ ambientIntensity }),
       setDirectionalIntensity: (directionalIntensity: number) => set({ directionalIntensity }),
       setBaseAmbientIntensity: (baseAmbientIntensity: number) => set({ baseAmbientIntensity }),
@@ -956,8 +823,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setShowBoundingBox: (showBoundingBox: boolean) => set({ showBoundingBox }),
       setShowWireframe: (showWireframe: boolean) => set({ showWireframe }),
       setEnableShadows: (enableShadows: boolean) => set({ enableShadows }),
+      setMapStyle: (mapStyle: CitiesState['mapStyle']) => set({ mapStyle }),
 
-      // Day/Night Cycle
+      // --- Lighting ---
       setUseRealTime: (useRealTime: boolean) => set({ useRealTime }),
       setTimeOfDay: (timeOfDay: number) => set({ timeOfDay }),
       setTimeSpeed: (timeSpeed: number) => set({ timeSpeed }),
@@ -1050,13 +918,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setSeaOpacity: (seaOpacity: number) => set({ seaOpacity }),
       setBuildingsOpacity: (buildingsOpacity: number) => set({ buildingsOpacity }),
 
-      // History
-      clearHistory: () => set({ generationHistory: [] }),
-
-      // Render State
-      updateRender: (params: Partial<RenderState>) =>
-        set(state => ({ render: { ...state.render, ...params } })),
-
       // Reset
       reset: () => set(DEFAULT_STATE),
     }),
@@ -1106,6 +967,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         showBoundingBox: state.showBoundingBox,
         showWireframe: state.showWireframe,
         enableShadows: state.enableShadows,
+        mapStyle: state.mapStyle,
         // Z Layers
         zGround: state.zGround,
         zParks: state.zParks,
