@@ -16,8 +16,6 @@ export function useTheatreAnimation() {
   const timeOfDay = useCitiesStore(s => s.timeOfDay);
   const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
   const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
-  const resetTheatreToDefaults = useCitiesStore(s => s.resetTheatreToDefaults);
-  const syncTheatreFromTimeOfDay = useCitiesStore(s => s.syncTheatreFromTimeOfDay);
 
   const isPlayingRef = useRef(false);
   const animationRef = useRef<number | null>(null);
@@ -60,10 +58,9 @@ export function useTheatreAnimation() {
 
   const reset = useCallback(() => {
     pause();
-    resetTheatreToDefaults();
     setTimeOfDay(12); // Reset to midday
-    syncTheatreFromTimeOfDay();
-  }, [pause, resetTheatreToDefaults, setTimeOfDay, syncTheatreFromTimeOfDay]);
+    setUseRealTime(true); // Resume real-time clock
+  }, [pause, setTimeOfDay, setUseRealTime]);
 
   return {
     isPlaying: isPlayingRef.current,

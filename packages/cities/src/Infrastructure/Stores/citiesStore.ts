@@ -27,8 +27,6 @@ import { seedToCoordinates } from '../../Application/UseCases/GeoCoordinates';
 import { DEFAULT_Z_LEVELS } from '../../Shared/Constants/zLevels';
 import { DEFAULT_ROAD_WIDTHS } from '../../Shared/Constants/roadWidths';
 import { DEFAULT_MATERIAL_PROPS } from '../../Shared/Constants/materialDefaults';
-import { DayNightCycleService } from '../../Application/Services/DayNightCycleService';
-import { SunCalculationService } from '../../Application/UseCases/SunCalculationService';
 import type { DayPhase } from '../../Shared/Types/scene3d';
 
 // ============================================================================
@@ -292,8 +290,6 @@ export interface CitiesState {
   shadowCameraFar: number;
   /** Show performance overlay in 3D view */
   showPerfOverlay: boolean;
-  /** Show Theatre.js visual editor — dev-only, NOT persisted */
-  showTheatreEditor: boolean;
   /** Show bounding box around selected scene object (Theatre Debug group) */
   showBoundingBox: boolean;
   /** Show wireframe overlay on all meshes (Theatre Debug group) */
@@ -403,6 +399,13 @@ export interface CitiesState {
   smaaEnabled: boolean;
   smaaPreset: string;
 
+  // --- Geometry Layer Opacity ---
+  riverOpacity: number;
+  parksOpacity: number;
+  roadsOpacity: number;
+  seaOpacity: number;
+  buildingsOpacity: number;
+
   // Runtime state
   generation: GenerationState;
   mapData: GeneratedMapData | null;
@@ -476,9 +479,8 @@ export interface CitiesActions {
   setAmbientIntensity: (intensity: number) => void;
   setDirectionalIntensity: (intensity: number) => void;
 
-  // --- Theatre.js Debug ---
+  // --- Debug ---
   setShowPerfOverlay: (show: boolean) => void;
-  setShowTheatreEditor: (v: boolean) => void;
   setShowBoundingBox: (v: boolean) => void;
   setShowWireframe: (v: boolean) => void;
   setEnableShadows: (v: boolean) => void;
@@ -492,10 +494,6 @@ export interface CitiesActions {
   setUseRealTime: (v: boolean) => void;
   setTimeOfDay: (v: number) => void;
   setTimeSpeed: (v: number) => void;
-  /** Sync Theatre controls from current timeOfDay + atmosphere params */
-  syncTheatreFromTimeOfDay: () => void;
-  /** Reset Theatre controls to default values (midday blue sky) */
-  resetTheatreToDefaults: () => void;
 
   // Z Layers
   setZGround: (v: number) => void;
@@ -578,6 +576,13 @@ export interface CitiesActions {
   setSmaaEnabled: (v: boolean) => void;
   setSmaaPreset: (v: string) => void;
 
+  // --- Geometry Layer Opacity ---
+  setRiverOpacity: (v: number) => void;
+  setParksOpacity: (v: number) => void;
+  setRoadsOpacity: (v: number) => void;
+  setSeaOpacity: (v: number) => void;
+  setBuildingsOpacity: (v: number) => void;
+
   // History
   clearHistory: () => void;
 
@@ -624,7 +629,6 @@ const DEFAULT_STATE: CitiesState = {
   shadowCameraSize: 200,
   shadowCameraFar: 500,
   showPerfOverlay: false,
-  showTheatreEditor: false,
   showBoundingBox: true,
   showWireframe: false,
   enableShadows: false,
@@ -719,6 +723,13 @@ const DEFAULT_STATE: CitiesState = {
   riverConfig: DEFAULT_RIVER_CONFIG,
   parksConfig: DEFAULT_PARKS_CONFIG,
   buildingsConfig: DEFAULT_BUILDINGS_CONFIG,
+
+  // Geometry Layer Opacity
+  riverOpacity: 1,
+  parksOpacity: 1,
+  roadsOpacity: 1,
+  seaOpacity: 1,
+  buildingsOpacity: 1,
 
   // Runtime
   generation: DEFAULT_GENERATION,
@@ -940,9 +951,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setShadowCameraSize: (shadowCameraSize: number) => set({ shadowCameraSize }),
       setShadowCameraFar: (shadowCameraFar: number) => set({ shadowCameraFar }),
 
-      // Theatre.js Debug
+      // Debug
       setShowPerfOverlay: (showPerfOverlay: boolean) => set({ showPerfOverlay }),
-      setShowTheatreEditor: (showTheatreEditor: boolean) => set({ showTheatreEditor }),
       setShowBoundingBox: (showBoundingBox: boolean) => set({ showBoundingBox }),
       setShowWireframe: (showWireframe: boolean) => set({ showWireframe }),
       setEnableShadows: (enableShadows: boolean) => set({ enableShadows }),
@@ -951,78 +961,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setUseRealTime: (useRealTime: boolean) => set({ useRealTime }),
       setTimeOfDay: (timeOfDay: number) => set({ timeOfDay }),
       setTimeSpeed: (timeSpeed: number) => set({ timeSpeed }),
-
-      /**
-       * Sync Theatre controls from the current timeOfDay.
-       * Called when Theatre is enabled to ensure controls match the scene.
-       */
-      syncTheatreFromTimeOfDay: () => {
-        const state = get();
-        const { timeOfDay } = state;
-
-        // Get sun angles from timeOfDay
-        const { azimuth, elevation } = SunCalculationService.getSunAnglesFromTimeOfDay(timeOfDay);
-
-        // Get atmosphere params from day/night cycle
-        const atmosphere = DayNightCycleService.getAtmosphereParams(timeOfDay);
-
-        set({
-          // Sun position
-          sunAngle: azimuth,
-          sunElevation: elevation,
-          // Light intensities
-          ambientIntensity: atmosphere.hemisphereIntensity,
-          directionalIntensity: atmosphere.sunIntensity,
-          // Sky params
-          turbidity: atmosphere.turbidity,
-          rayleigh: atmosphere.rayleigh,
-          mieCoefficient: atmosphere.mieCoefficient,
-          mieDirectionalG: atmosphere.mieDirectionalG,
-          // Post-processing
-          bloomIntensity: atmosphere.bloomIntensity,
-          bloomThreshold: atmosphere.bloomThreshold,
-          bloomRadius: atmosphere.bloomRadius,
-          vignetteIntensity: atmosphere.vignetteIntensity,
-          toneMappingExposure: atmosphere.toneMappingExposure,
-          toneMappingWhitePoint: atmosphere.toneMappingWhitePoint,
-          // Fog
-          fogDensity: atmosphere.fogDensity,
-          fogNear: atmosphere.fogNear,
-          fogFar: atmosphere.fogFar,
-        });
-      },
-
-      /**
-       * Reset Theatre controls to default values (midday blue sky).
-       * Useful for clearing old persisted values from localStorage.
-       */
-      resetTheatreToDefaults: () => {
-        const middayAtmosphere = DayNightCycleService.getAtmosphereParams(12);
-        set({
-          // Sun position (noon, sun high in the sky)
-          sunAngle: 180, // South
-          sunElevation: 50, // High elevation
-          // Light intensities
-          ambientIntensity: 0.35,
-          directionalIntensity: 1.5,
-          // Sky params (midday blue)
-          turbidity: 1,
-          rayleigh: 0.5,
-          mieCoefficient: 0.005,
-          mieDirectionalG: 0.8,
-          // Post-processing
-          bloomIntensity: middayAtmosphere.bloomIntensity,
-          bloomThreshold: middayAtmosphere.bloomThreshold,
-          bloomRadius: middayAtmosphere.bloomRadius,
-          vignetteIntensity: middayAtmosphere.vignetteIntensity,
-          toneMappingExposure: 1.0,
-          toneMappingWhitePoint: 4.0,
-          // Fog
-          fogDensity: 0.0001,
-          fogNear: 50,
-          fogFar: 800,
-        });
-      },
 
       // Z Layers
       setZGround: (zGround: number) => set({ zGround }),
@@ -1104,6 +1042,13 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setToneMappingMode: (toneMappingMode: string) => set({ toneMappingMode }),
       setSmaaEnabled: (smaaEnabled: boolean) => set({ smaaEnabled }),
       setSmaaPreset: (smaaPreset: string) => set({ smaaPreset }),
+
+      // Geometry Layer Opacity
+      setRiverOpacity: (riverOpacity: number) => set({ riverOpacity }),
+      setParksOpacity: (parksOpacity: number) => set({ parksOpacity }),
+      setRoadsOpacity: (roadsOpacity: number) => set({ roadsOpacity }),
+      setSeaOpacity: (seaOpacity: number) => set({ seaOpacity }),
+      setBuildingsOpacity: (buildingsOpacity: number) => set({ buildingsOpacity }),
 
       // History
       clearHistory: () => set({ generationHistory: [] }),
@@ -1234,6 +1179,12 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         toneMappingMode: state.toneMappingMode,
         smaaEnabled: state.smaaEnabled,
         smaaPreset: state.smaaPreset,
+        // Geometry Layer Opacity
+        riverOpacity: state.riverOpacity,
+        parksOpacity: state.parksOpacity,
+        roadsOpacity: state.roadsOpacity,
+        seaOpacity: state.seaOpacity,
+        buildingsOpacity: state.buildingsOpacity,
       }),
     },
   ),

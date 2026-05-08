@@ -3,17 +3,13 @@
  * @packageDocumentation
  */
 
-// Main app entry & composition
-export { citiesTheatreAppEntry } from './TheatreAppEntry';
-export { CitiesTheatreApp } from './CitiesTheatreApp';
+// Main component
 export { CitiesTheatre } from './CitiesTheatre';
+export { CitiesTheatreApp } from './CitiesTheatreApp';
 
 // UI primitives
 export { TheatreSection } from './TheatreSection';
 export { TheatreToolbar } from './TheatreToolbar';
+export { TheatreStatusBar } from './TheatreStatusBar';
 export { TheatreHierarchy } from './TheatreHierarchy';
 export { TheatreProperties } from './TheatreProperties';
-export { TheatreStatusBar } from './TheatreStatusBar';
-
-// Hooks
-export { useTheatreAnimation } from './useTheatreAnimation';

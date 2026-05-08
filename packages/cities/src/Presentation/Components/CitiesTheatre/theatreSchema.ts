@@ -1,4 +1,9 @@
-import { types } from '@theatre/core';
+// ============================================================================
+// Group config generation for Theatre.js
+// ============================================================================
+
+// @theatre/core types — kept for documentation purposes
+// import { types } from '@theatre/core';
 
 // ============================================================================
 // TheatrePropertyConfig — discriminated union supporting number | boolean | color | select
@@ -192,81 +197,6 @@ export const THEATRE_PROPERTY_KEYS = Object.keys(THEATRE_PROPERTIES) as TheatreP
 
 export function getTheatrePropertyKeys(): TheatrePropertyKey[] {
   return THEATRE_PROPERTY_KEYS;
-}
-
-// ============================================================================
-// Color conversion helpers (hex ↔ Theatre rgba)
-// ============================================================================
-
-export interface RgbaValue {
-  r: number;
-  g: number;
-  b: number;
-  a: number;
-}
-
-/** Parse a hex color string to Theatre rgba format (0-1 floats) */
-export function hexToRgba(hex: string): RgbaValue {
-  const clean = hex.replace('#', '');
-  const full = clean.length === 3
-    ? clean.split('').map(c => c + c).join('')
-    : clean;
-  const num = parseInt(full, 16);
-  return {
-    r: ((num >> 16) & 255) / 255,
-    g: ((num >> 8) & 255) / 255,
-    b: (num & 255) / 255,
-    a: 1,
-  };
-}
-
-/** Convert Theatre rgba format (0-1 floats) back to hex */
-export function rgbaToHex(rgba: RgbaValue): string {
-  const clamp = (v: number) => Math.max(0, Math.min(1, v));
-  const r = Math.round(clamp(rgba.r) * 255);
-  const g = Math.round(clamp(rgba.g) * 255);
-  const b = Math.round(clamp(rgba.b) * 255);
-  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
-}
-
-// ============================================================================
-// Group config generation for Theatre.js
-// ============================================================================
-
-export function generateGroupConfig(
-  groupName: TheatreGroupName,
-  values: TheatreValues,
-): Record<string, unknown> {
-  const group = THEATRE_GROUPS[groupName];
-  const config: Record<string, unknown> = {};
-  for (const key of Object.keys(group) as TheatrePropertyKey[]) {
-    const cfg = (group as Record<string, TheatrePropertyConfig>)[key];
-    switch (cfg.kind) {
-      case 'number':
-        config[key] = types.number(values[key] as number, { range: [cfg.min, cfg.max] });
-        break;
-      case 'boolean':
-        if (typeof values[key] !== 'boolean') {
-          console.error('[Theatre generateGroupConfig] boolean expected for key:', key, 'got:', values[key], 'typeof:', typeof values[key]);
-        }
-        config[key] = types.boolean(values[key] as boolean);
-        break;
-      case 'color': {
-        const rgba = hexToRgba(values[key] as string);
-        // @ts-ignore — rgba exists at runtime in @theatre/core but is not in bundled types
-        config[key] = types.rgba({ r: rgba.r, g: rgba.g, b: rgba.b, a: rgba.a });
-        break;
-      }
-      case 'select': {
-        // @ts-ignore — stringLiteral exists at runtime in @theatre/core but is not in bundled types
-        const optionsObj = Object.fromEntries(cfg.options.map(o => [o, o]));
-        // @ts-ignore
-        config[key] = types.stringLiteral(values[key] as string, optionsObj);
-        break;
-      }
-    }
-  }
-  return config as ReturnType<typeof generateGroupConfig>;
 }
 
 // ============================================================================

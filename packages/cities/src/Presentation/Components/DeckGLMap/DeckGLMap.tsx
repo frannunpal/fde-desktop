@@ -15,6 +15,7 @@ import { _StatsWidget } from '@deck.gl/widgets';
 import { vignette } from '@luma.gl/effects';
 import { Map } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import type maplibregl from 'maplibre-gl';
 import '@deck.gl/widgets/stylesheet.css';
 
 type PickingInfo = any;
@@ -99,10 +100,39 @@ export function DeckGLMap() {
   const seed = useCitiesStore(s => s.seed);
   const timeOfDay = useCitiesStore(s => s.timeOfDay);
 
+  // Geometry layer opacity
+  const riverOpacity = useCitiesStore(s => s.riverOpacity);
+  const parksOpacity = useCitiesStore(s => s.parksOpacity);
+  const roadsOpacity = useCitiesStore(s => s.roadsOpacity);
+  const seaOpacity = useCitiesStore(s => s.seaOpacity);
+  const buildingsOpacity = useCitiesStore(s => s.buildingsOpacity);
+
+  // Lighting params from CitiesTheatre
+  const sunAngle = useCitiesStore(s => s.sunAngle);
+  const sunElevation = useCitiesStore(s => s.sunElevation);
+  const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
+  const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
+
+  // Fog params from CitiesTheatre
+  const fogDensity = useCitiesStore(s => s.fogDensity);
+  const fogNear = useCitiesStore(s => s.fogNear);
+  const fogFar = useCitiesStore(s => s.fogFar);
+
+  // Post-processing params from CitiesTheatre
+  const bloomIntensity = useCitiesStore(s => s.bloomIntensity);
+  const vignetteIntensity = useCitiesStore(s => s.vignetteIntensity);
+  const vignetteOffset = useCitiesStore(s => s.vignetteOffset);
+  const toneMappingExposure = useCitiesStore(s => s.toneMappingExposure);
+
+  // Camera params
+  const orbitMinDistance = useCitiesStore(s => s.orbitMinDistance);
+  const orbitMaxDistance = useCitiesStore(s => s.orbitMaxDistance);
+
   // === Local state ===
   const [viewState, setViewState] = useState<ViewState>(() => getInitialViewState(geoCoordinates));
   const [tooltip, setTooltip] = useState<BuildingFeatureProperties | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null);
 
   // === Update view state when geoCoordinates change (after city generation) ===
   useEffect(() => {
@@ -117,6 +147,24 @@ export function DeckGLMap() {
       });
     }
   }, [geoCoordinates, mapLoaded]);
+
+  // === Apply fog to MapLibre when fog params change ===
+  useEffect(() => {
+    const map = mapInstance;
+    if (!map || !mapLoaded) return;
+
+    try {
+      const fogOptions: maplibregl.FogOptions = {
+        range: [fogNear, fogFar] as [number, number],
+        color: 'rgba(200, 210, 230, 1)',
+        'horizon-blend': Math.min(fogDensity * 0.1, 0.5),
+      };
+      map.setFog(fogOptions);
+      console.log('[DeckGLMap] Fog applied:', fogOptions);
+    } catch (e) {
+      console.warn('[DeckGLMap] setFog not available:', e);
+    }
+  }, [fogDensity, fogNear, fogFar, mapInstance, mapLoaded]);
 
   // === Compute center ===
   const center = useMemo(() => geoCoordinates ?? DEFAULT_COORDS, [geoCoordinates]);
@@ -144,26 +192,45 @@ export function DeckGLMap() {
 
   // === Create effects (lighting + post-processing) ===
   const effects = useMemo(() => {
+    // Use sunAngle/sunElevation from store to compute sun position
     const now = new Date();
     const coords = geoCoordinates ?? { lat: 39.4699, lon: -0.3763 };
-    const sunPosition = sunCalculationService.getPosition(coords, now);
-    const isNight = !sunCalculationService.isDay(sunPosition.altitude);
 
-    // Crear luces basadas en la hora
-    const ambientIntensity = isNight ? 0.15 : 0.5;
-    const sunIntensity = isNight ? 0.0 : 1.2;
+    // Calculate sun position from theatre controls
+    const sunAngleRad = (sunAngle * Math.PI) / 180;
+    const sunElevRad = (sunElevation * Math.PI) / 180;
 
-    const ambientLight = new AmbientLight({ color: [255, 255, 255], intensity: ambientIntensity });
-    const sunLight = new SunLight({ timestamp: now.getTime(), intensity: sunIntensity });
+    // Convert azimuth/elevation to deck.gl timestamp
+    // deck.gl SunLight uses timestamp; we approximate with time-of-day offset
+    const hoursOffset = (sunAngle - 225) / 15; // relative to 225° = noon
+    const baseTime = new Date(now);
+    baseTime.setHours(12 + hoursOffset, 0, 0, 0);
+    const timestamp = baseTime.getTime();
+
+    // Is night when sun is below horizon
+    const isNight = sunElevation < 5;
+
+    // Blend intensities with theatre controls
+    const ambient = isNight
+      ? ambientIntensity * 0.15
+      : ambientIntensity * 0.5;
+    const sun = isNight
+      ? 0
+      : directionalIntensity * 1.2;
+
+    const ambientLight = new AmbientLight({ color: [255, 255, 255], intensity: ambient });
+    const sunLight = new SunLight({ timestamp, intensity: sun });
 
     const lightingEffect = new LightingEffect({ ambientLight, sunLight });
 
-    // Post-processing con luma.gl - Vignette para profundidad cinematográfica
-    // params: size (0=center, 1=edge), amount (0=no effect, 1=max darkening)
-    const vignetteEffect = new PostProcessEffect(vignette, { amount: 0.4 });
+    // Vignette post-processing — params from theatre
+    // const vignetteEffect = new PostProcessEffect(vignette, {
+    //   amount: vignetteIntensity * 0.6,
+    //   offset: vignetteOffset,
+    // });
 
-    return [lightingEffect, vignetteEffect];
-  }, [geoCoordinates, timeOfDay]);
+    return [lightingEffect];
+  }, [geoCoordinates, sunAngle, sunElevation, ambientIntensity, directionalIntensity, vignetteIntensity, vignetteOffset]);
 
   // === Create layers ===
   const layers = useMemo(() => {
@@ -180,7 +247,7 @@ export function DeckGLMap() {
           extruded: false,
           filled: true,
           stroked: false,
-          getFillColor: [30, 120, 200, 180], // blue water
+          getFillColor: [30, 120, 200, Math.round(riverOpacity * 180)] as [number, number, number, number],
         }),
       );
     }
@@ -194,7 +261,7 @@ export function DeckGLMap() {
           extruded: false,
           filled: true,
           stroked: true,
-          getFillColor: [80, 160, 80, 150], // green parks
+          getFillColor: [80, 160, 80, Math.round(parksOpacity * 150)] as [number, number, number, number],
           getLineColor: [50, 120, 50, 200],
           lineWidthScale: 1,
           pickable: true,
@@ -213,9 +280,9 @@ export function DeckGLMap() {
           stroked: true,
           getLineColor: (f: any) => {
             const type = f.properties?.type;
-            if (type === 'main-road') return [60, 60, 60, 255] as [number, number, number, number];
-            if (type === 'major-road') return [80, 80, 80, 230] as [number, number, number, number];
-            return [100, 100, 100, 200] as [number, number, number, number];
+            if (type === 'main-road') return [60, 60, 60, Math.round(roadsOpacity * 255)] as [number, number, number, number];
+            if (type === 'major-road') return [80, 80, 80, Math.round(roadsOpacity * 230)] as [number, number, number, number];
+            return [100, 100, 100, Math.round(roadsOpacity * 200)] as [number, number, number, number];
           },
           getLineWidth: (f: any) => {
             const type = f.properties?.type;
@@ -237,8 +304,8 @@ export function DeckGLMap() {
           extruded: false,
           filled: true,
           stroked: true,
-          getFillColor: [30, 120, 200, 180], // blue water (same as river)
-          getLineColor: [20, 80, 160, 255], // slightly darker blue border
+          getFillColor: [30, 120, 200, Math.round(seaOpacity * 180)] as [number, number, number, number],
+          getLineColor: [20, 80, 160, 255],
           lineWidthScale: 2,
         }),
       );
@@ -259,10 +326,10 @@ export function DeckGLMap() {
 
           getFillColor: (f: any): [number, number, number, number] => {
             const color = f.properties?.color ?? '#c9a96e';
-            return [...hexToRgb(color), 255];
+            return [...hexToRgb(color), Math.round(buildingsOpacity * 255)];
           },
 
-          getLineColor: [80, 80, 80, 200] as [number, number, number, number],
+          getLineColor: [80, 80, 80, Math.round(buildingsOpacity * 200)] as [number, number, number, number],
           lineWidthScale: 1,
           pickable: true,
 
@@ -290,7 +357,7 @@ export function DeckGLMap() {
     }
 
     return allLayers;
-  }, [geoJsonData, timeOfDay, geoCoordinates]);
+  }, [geoJsonData, timeOfDay, geoCoordinates, riverOpacity, parksOpacity, roadsOpacity, seaOpacity, buildingsOpacity]);
 
   // === Handle view state changes ===
   const onViewStateChange = useCallback(
@@ -347,8 +414,9 @@ export function DeckGLMap() {
       >
         <Map
           mapStyle={MAP_STYLE}
-          onLoad={() => {
+          onLoad={(e) => {
             console.log('[DeckGLMap] MapLibre style loaded');
+            setMapInstance(e.map);
             setMapLoaded(true);
           }}
         />

@@ -113,7 +113,8 @@
 
 - [[cities-cga-architecture]] — Cities CGA Shape Grammar architecture
 - [[cities-react-architecture]] — Cities React integration and components
-- [[cities-theatre-editor]] — Theatre.js editor + Scene Inspector: groups, sync, custom pane, BBox/Wire
+- [[cities-theatre-editor]] — Theatre.js editor + Scene Inspector: groups, sync, custom pane, BBox/Wire (Three.js legacy)
+- [[cities-deckgl-theatre]] — Deck.gl v9 + MapLibre + CitiesTheatre inspector 100% Mantine (actual)
 
 ## Guides
 

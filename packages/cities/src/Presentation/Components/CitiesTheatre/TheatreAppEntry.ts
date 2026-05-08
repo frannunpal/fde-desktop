@@ -14,4 +14,12 @@ export const citiesTheatreAppEntry: AppEntry = {
   id: CITIES_THEATRE_APP_ID,
   name: 'Cities Theatre',
   icon: '🎭',
+  fcIcon: 'FcBarChart',
+  defaultWidth: 320,
+  defaultHeight: 600,
+  minWidth: 280,
+  minHeight: 500,
+  canMaximize: false,
+  alwaysOnTop: true,
+  singleWindow: true,
 };

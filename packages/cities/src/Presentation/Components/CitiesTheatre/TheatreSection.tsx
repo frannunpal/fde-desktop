@@ -1,39 +1,58 @@
 /**
  * TheatreSection — Collapsible accordion section for one Theatre property group
  *
- * Based on the TheatreGroupSection pattern from SceneInspectorLayout.
+ * Reads values DIRECTLY from the Zustand store (no Theatre.js dependency).
  * Renders a header (clickable to expand/collapse) and a body with all
  * parameter editors for that group.
+ * 100% Mantine components.
  */
 
 import { type FC, useState } from 'react';
-import { FaChevronDown, FaChevronRight } from 'react-icons/fa';
+import {
+  Box,
+  Text,
+  UnstyledButton,
+  Paper,
+  Slider,
+  NumberInput,
+  Switch,
+  Stack,
+  Group,
+  useMantineTheme,
+} from '@mantine/core';
+import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import {
-  type TheatreValues,
-  type TheatrePropertyConfig,
   type TheatreGroupName,
   THEATRE_GROUPS,
-} from '../MapCanvas3D/theatreSchema';
-import styles from './CitiesTheatre.module.css';
+  type TheatrePropertyConfig,
+} from './theatreSchema';
 
 interface TheatreSectionProps {
   groupName: TheatreGroupName;
-  values: TheatreValues;
   /** Default open state (first section open by default) */
   defaultOpen?: boolean;
 }
 
-export const TheatreSection: FC<TheatreSectionProps> = ({
-  groupName,
-  values,
-  defaultOpen = false,
-}) => {
+// Map theatre property keys to their store getters
+function useTheatreStoreValue(key: string): number | boolean | string {
+  return useCitiesStore(
+    s => (s as unknown as Record<string, unknown>)[key] as number | boolean | string,
+  );
+}
+
+function useStoreSetter(key: string): (v: number | boolean | string) => void {
+  return useCitiesStore(s => (s as unknown as Record<string, (v: unknown) => void>)[key]);
+}
+
+export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen = false }) => {
   const [open, setOpen] = useState(defaultOpen);
-  const store = useCitiesStore;
+  const theme = useMantineTheme();
   const groupProps = THEATRE_GROUPS[groupName] as Record<string, TheatrePropertyConfig>;
 
-  // Special rendering for Debug group: show BBox/Wire toggles as full buttons
+  const ChevronIcon = useFiIconElement(open ? 'FiChevronDown' : 'FiChevronRight', { size: 12 });
+
+  // Special rendering for Debug group: show BBox/Wire toggles as switches
   if (groupName === 'Debug') {
     const showBoundingBox = useCitiesStore(s => s.showBoundingBox);
     const showWireframe = useCitiesStore(s => s.showWireframe);
@@ -41,109 +60,208 @@ export const TheatreSection: FC<TheatreSectionProps> = ({
     const setShowWireframe = useCitiesStore(s => s.setShowWireframe);
 
     return (
-      <div className={styles.theatreSection}>
-        <div className={styles.sectionHeader} onClick={() => setOpen(o => !o)}>
-          <span className={styles.sectionChevron}>
-            {open ? <FaChevronDown /> : <FaChevronRight />}
-          </span>
-          <span className={styles.sectionTitle}>{groupName}</span>
-        </div>
+      <Paper
+        shadow="xs"
+        p={0}
+        withBorder
+        style={{
+          marginBottom: 4,
+          background: theme.colors.dark[8],
+          borderColor: theme.colors.dark[4],
+          overflow: 'hidden',
+        }}
+      >
+        <UnstyledButton
+          onClick={() => setOpen(o => !o)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 10px',
+            background: theme.colors.dark[7],
+            width: '100%',
+          }}
+        >
+          <Box style={{ color: theme.colors.dark[3] }}>{ChevronIcon}</Box>
+          <Text size="sm" fw={600} style={{ letterSpacing: '0.04em', color: theme.colors.dark[0] }}>
+            {groupName}
+          </Text>
+        </UnstyledButton>
         {open && (
-          <div className={styles.sectionBody}>
-            <div className={styles.toggleRow}>
-              <button
-                onClick={() => setShowBoundingBox(!showBoundingBox)}
-                className={`${styles.toggleBtn} ${showBoundingBox ? styles.toggleBtnActive : ''}`}
-              >
-                BBox {showBoundingBox ? '●' : '○'}
-              </button>
-              <button
-                onClick={() => setShowWireframe(!showWireframe)}
-                className={`${styles.toggleBtn} ${showWireframe ? styles.toggleBtnActive : ''}`}
-              >
-                Wire {showWireframe ? '●' : '○'}
-              </button>
-            </div>
-          </div>
+          <Box p="xs" style={{ borderTop: `1px solid ${theme.colors.dark[4]}` }}>
+            <Group gap="xs">
+              <Switch
+                label="BBox"
+                size="xs"
+                checked={showBoundingBox}
+                onChange={e => setShowBoundingBox(e.currentTarget.checked)}
+                color="blue"
+              />
+              <Switch
+                label="Wire"
+                size="xs"
+                checked={showWireframe}
+                onChange={e => setShowWireframe(e.currentTarget.checked)}
+                color="blue"
+              />
+            </Group>
+          </Box>
         )}
-      </div>
+      </Paper>
     );
   }
 
   return (
-    <div className={styles.theatreSection}>
-      <div className={styles.sectionHeader} onClick={() => setOpen(o => !o)}>
-        <span className={styles.sectionChevron}>
-          {open ? <FaChevronDown /> : <FaChevronRight />}
-        </span>
-        <span className={styles.sectionTitle}>{groupName}</span>
-      </div>
+    <Paper
+      shadow="xs"
+      p={0}
+      withBorder
+      style={{
+        marginBottom: 4,
+        background: theme.colors.dark[8],
+        borderColor: theme.colors.dark[4],
+        overflow: 'hidden',
+      }}
+    >
+      <UnstyledButton
+        onClick={() => setOpen(o => !o)}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          padding: '6px 10px',
+          background: theme.colors.dark[7],
+          width: '100%',
+        }}
+      >
+        <Box style={{ color: theme.colors.dark[3] }}>{ChevronIcon}</Box>
+        <Text size="sm" fw={600} style={{ letterSpacing: '0.04em', color: theme.colors.dark[0] }}>
+          {groupName}
+        </Text>
+      </UnstyledButton>
       {open && (
-        <div className={styles.sectionBody}>
-          {Object.entries(groupProps).map(([key, config]) => {
-            const value = values[key as keyof TheatreValues];
+        <Box p="xs" style={{ borderTop: `1px solid ${theme.colors.dark[4]}` }}>
+          <Stack gap={6}>
+            {Object.entries(groupProps).map(([key, config]) => {
+              // Boolean rendering: Switch
+              if (config.kind === 'boolean') {
+                return <BooleanRow key={key} propKey={key} config={config} />;
+              }
 
-            // Boolean rendering: toggle button
-            if (config.kind === 'boolean') {
-              const boolVal = value as boolean;
-              const setter = (store.getState() as unknown as Record<string, unknown>)[config.storeSetter] as (v: boolean) => void;
-              return (
-                <div key={key} className={styles.propRow}>
-                  <span className={styles.propLabel} title={key}>{key}</span>
-                  <button
-                    className={`${styles.toggleBtn} ${boolVal ? styles.toggleBtnActive : ''}`}
-                    onClick={() => setter(!boolVal)}
-                  >
-                    {boolVal ? '● On' : '○ Off'}
-                  </button>
-                </div>
-              );
-            }
+              // Color or select (string): read-only display
+              if (config.kind === 'color' || config.kind === 'select') {
+                return <StringRow key={key} propKey={key} />;
+              }
 
-            // Color or select (string): read-only display
-            if (config.kind === 'color' || config.kind === 'select') {
-              return (
-                <div key={key} className={styles.propRow}>
-                  <span className={styles.propLabel} title={key}>{key}</span>
-                  <span className={styles.propValue}>{String(value)}</span>
-                </div>
-              );
-            }
-
-            // Number rendering: slider + number input
-            const numVal = value as number;
-            const numConfig = config as { min: number; max: number; storeSetter: string };
-            const setter = (store.getState() as unknown as Record<string, unknown>)[numConfig.storeSetter] as (v: number) => void;
-            const range = numConfig.max - numConfig.min;
-            const step = range / 200;
-
-            return (
-              <div key={key} className={styles.propRow}>
-                <span className={styles.propLabel} title={key}>{key}</span>
-                <input
-                  type="range"
-                  min={numConfig.min}
-                  max={numConfig.max}
-                  step={step}
-                  value={numVal}
-                  className={styles.slider}
-                  onChange={e => setter(parseFloat(e.currentTarget.value))}
-                />
-                <input
-                  type="number"
-                  className={styles.numInput}
-                  value={numVal.toFixed(3)}
-                  step={step}
-                  onChange={e => {
-                    const v = parseFloat(e.currentTarget.value);
-                    if (!isNaN(v)) setter(v);
-                  }}
-                />
-              </div>
-            );
-          })}
-        </div>
+              // Number rendering: slider + number input
+              return <NumberRow key={key} propKey={key} config={config} />;
+            })}
+          </Stack>
+        </Box>
       )}
-    </div>
+    </Paper>
+  );
+};
+
+// ─── Row components (each reads its own store value) ──────────────────────────
+
+interface BooleanRowProps {
+  propKey: string;
+  config: Extract<TheatrePropertyConfig, { kind: 'boolean' }>;
+}
+
+const BooleanRow: FC<BooleanRowProps> = ({ propKey, config }) => {
+  const value = useTheatreStoreValue(propKey) as boolean;
+  const setter = useStoreSetter(config.storeSetter) as (v: boolean) => void;
+  const theme = useMantineTheme();
+
+  return (
+    <Group justify="space-between" gap="xs">
+      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+        {propKey}
+      </Text>
+      <Switch
+        size="xs"
+        checked={value}
+        onChange={e => setter(e.currentTarget.checked)}
+        color="blue"
+        label={value ? 'On' : 'Off'}
+        styles={{ label: { fontSize: 10, color: theme.colors.dark[2] } }}
+      />
+    </Group>
+  );
+};
+
+interface StringRowProps {
+  propKey: string;
+}
+
+const StringRow: FC<StringRowProps> = ({ propKey }) => {
+  const value = useTheatreStoreValue(propKey) as string;
+  const theme = useMantineTheme();
+
+  return (
+    <Group justify="space-between" gap="xs">
+      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+        {propKey}
+      </Text>
+      <Text size="xs" style={{ fontFamily: 'monospace', color: theme.colors.dark[2] }}>
+        {String(value)}
+      </Text>
+    </Group>
+  );
+};
+
+interface NumberRowProps {
+  propKey: string;
+  config: Extract<TheatrePropertyConfig, { kind: 'number' }>;
+}
+
+const NumberRow: FC<NumberRowProps> = ({ propKey, config }) => {
+  const value = useTheatreStoreValue(propKey) as number;
+  const setter = useStoreSetter(config.storeSetter) as (v: number) => void;
+  const theme = useMantineTheme();
+  const step = (config.max - config.min) / 200;
+
+  return (
+    <Group gap="xs" align="flex-end">
+      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace', minWidth: 100 }}>
+        {propKey}
+      </Text>
+      <Slider
+        size="xs"
+        min={config.min}
+        max={config.max}
+        step={step}
+        value={value}
+        onChange={setter}
+        style={{ flex: 1, minWidth: 60 }}
+        color="blue"
+        label={null}
+      />
+      <NumberInput
+        size="xs"
+        value={value}
+        onChange={v => {
+          const n = typeof v === 'number' ? v : parseFloat(String(v));
+          if (!isNaN(n)) setter(n);
+        }}
+        step={step}
+        min={config.min}
+        max={config.max}
+        maw={65}
+        decimalScale={3}
+        styles={{
+          input: {
+            fontFamily: 'monospace',
+            fontSize: 10,
+            textAlign: 'right',
+            background: theme.colors.dark[8],
+            borderColor: theme.colors.dark[4],
+            color: theme.colors.dark[0],
+          },
+        }}
+      />
+    </Group>
   );
 };

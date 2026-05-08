@@ -1,7 +1,16 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-04-29 | Total pages: 83
+> Last updated: 2026-05-07 | Total pages: 84
+
+## 2026-05-07
+
+### Added
+- [[cities-deckgl-theatre]] — Nueva página: Deck.gl v9 + MapLibre GL + CitiesTheatre inspector 100% Mantine. Documenta la arquitectura actual (no legacy Three.js): layers, lighting, fog, store, comparison con Scene3D.
+
+### Updated
+- [[cities-theatre-editor]] — Añadido "(Three.js legacy)" en el título del index para diferenciarlo de la nueva página deck.gl
+- [[index]] — Añadida cities-deckgl-theatre a la sección Cities Package
 
 ## 2026-04-29
 

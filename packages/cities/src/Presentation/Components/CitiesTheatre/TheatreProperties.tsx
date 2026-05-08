@@ -1,38 +1,50 @@
 /**
- * TheatreProperties — Right panel showing parameter editors for the selected group
+ * TheatreProperties — Right panel that shows property editors for the selected group
  *
- * Renders the full list of parameters for the currently selected group
- * using TheatreSection in open state.
+ * Reads directly from Zustand store — no Theatre.js dependency.
+ * 100% Mantine components.
  */
 
 import { type FC } from 'react';
-import { useTheatreValues } from '../MapCanvas3D/TheatreEditor';
-import { type TheatreGroupName } from '../MapCanvas3D/theatreSchema';
+import { Text, ScrollArea, Box, useMantineTheme } from '@mantine/core';
+import { type TheatreGroupName } from './theatreSchema';
 import { TheatreSection } from './TheatreSection';
+import type { AnyGroupName } from './CitiesTheatre';
 import styles from './CitiesTheatre.module.css';
 
 interface TheatrePropertiesProps {
-  selectedGroup: TheatreGroupName;
+  selectedGroup: AnyGroupName;
 }
 
 export const TheatreProperties: FC<TheatrePropertiesProps> = ({ selectedGroup }) => {
-  const values = useTheatreValues();
-
-  if (!values) {
-    return (
-      <div className={styles.properties}>
-        <div className={styles.propertiesTitle}>{selectedGroup}</div>
-        <div style={{ padding: '12px 8px', color: 'rgba(255,255,255,0.35)', fontSize: 11 }}>
-          Theatre values unavailable
-        </div>
-      </div>
-    );
-  }
+  const theme = useMantineTheme();
 
   return (
-    <div className={styles.properties}>
-      <div className={styles.propertiesTitle}>{selectedGroup}</div>
-      <TheatreSection groupName={selectedGroup} values={values} defaultOpen={true} />
-    </div>
+    <Box
+      style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        minWidth: 0,
+        padding: 8,
+      }}
+    >
+      <Text
+        size="xs"
+        fw={600}
+        tt="uppercase"
+        style={{
+          letterSpacing: '0.06em',
+          color: theme.colors.dark[3],
+          padding: '4px 0 8px',
+        }}
+      >
+        {selectedGroup}
+      </Text>
+      <ScrollArea className={styles.propertiesScroll} style={{ flex: 1 }}>
+        <TheatreSection groupName={selectedGroup as TheatreGroupName} defaultOpen={true} />
+      </ScrollArea>
+    </Box>
   );
 };

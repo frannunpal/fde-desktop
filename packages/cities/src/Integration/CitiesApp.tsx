@@ -7,6 +7,7 @@
 import { type FC, useEffect, useCallback, useState } from 'react';
 import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { useOpenApp } from '@fde-desktop/fde-core';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
@@ -15,19 +16,24 @@ import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
 import { DebugCanvas } from '../Presentation/Components/DebugCanvas/DebugCanvas';
 import { InfoSidebar } from '../Presentation/Components/InfoSidebar/InfoSidebar';
 import { DeckGLScene3D } from '../Presentation/Components/DeckGLMap';
-import { CitiesTheatre } from '../Presentation/Components/CitiesTheatre';
 
 // ============================================================================
 // Component — 3D via Deck.gl + Zustand (self-contained)
 // ============================================================================
 
 const Deck3DWrapper: FC = () => {
-  const [showTheatre, setShowTheatre] = useState(false);
+  const openApp = useOpenApp();
+  const [theatreOpen, setTheatreOpen] = useState(false);
+
+  const handleTheatreToggle = useCallback(() => {
+    openApp('cities-theatre');
+    setTheatreOpen(true);
+  }, [openApp]);
 
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
       <DeckGLScene3D />
-      {/* Theatre toggle button */}
+      {/* Theatre toggle button — opens cities-theatre window */}
       <Box
         style={{
           position: 'absolute',
@@ -37,36 +43,21 @@ const Deck3DWrapper: FC = () => {
         }}
       >
         <button
-          onClick={() => setShowTheatre(v => !v)}
+          onClick={handleTheatreToggle}
           style={{
             padding: '6px 12px',
-            background: showTheatre ? 'rgba(100, 200, 255, 0.2)' : 'rgba(0,0,0,0.5)',
+            background: theatreOpen ? 'rgba(100, 200, 255, 0.2)' : 'rgba(0,0,0,0.5)',
             border: '1px solid rgba(255,255,255,0.2)',
             borderRadius: 4,
-            color: showTheatre ? '#64c8ff' : 'rgba(255,255,255,0.7)',
+            color: theatreOpen ? '#64c8ff' : 'rgba(255,255,255,0.7)',
             cursor: 'pointer',
             fontSize: 11,
             fontFamily: 'monospace',
           }}
         >
-          {showTheatre ? '🎭 Theatre On' : '🎭 Theatre'}
+          🎭 Theatre
         </button>
       </Box>
-      {/* Theatre overlay panel */}
-      {showTheatre && (
-        <Box
-          style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            width: 360,
-            height: '100%',
-            zIndex: 9,
-          }}
-        >
-          <CitiesTheatre fullScreen={false} />
-        </Box>
-      )}
     </Box>
   );
 };

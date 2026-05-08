@@ -39,6 +39,9 @@
       "@fde-desktop/cities/Integration/CitiesAppMenuBar": [
         "packages/cities/src/Integration/CitiesAppMenuBar.tsx"
       ],
+      "@fde-desktop/cities/Presentation/Components/CitiesTheatre": [
+        "packages/cities/src/Presentation/Components/CitiesTheatre/index.ts"
+      ],
       "@fde-desktop/fde-core": ["packages/core/src"],
       "@fde-desktop/fde-core/*": ["packages/core/src/*"],
       "@fde-desktop/fde-core-test": ["packages/core/src/test"],

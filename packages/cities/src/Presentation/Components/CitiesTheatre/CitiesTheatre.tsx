@@ -12,24 +12,26 @@
  */
 
 import { type FC, useState } from 'react';
-import { type TheatreGroupName } from '../MapCanvas3D/theatreSchema';
+import { type TheatreGroupName } from './theatreSchema';
 import { TheatreToolbar } from './TheatreToolbar';
 import { TheatreHierarchy } from './TheatreHierarchy';
 import { TheatreProperties } from './TheatreProperties';
 import styles from './CitiesTheatre.module.css';
 
+export type AnyGroupName = TheatreGroupName;
+
 interface CitiesTheatreProps {
   /** Render as full-screen app (true) or overlay panel (false, default) */
   fullScreen?: boolean;
   /** Initial selected group */
-  initialGroup?: TheatreGroupName;
+  initialGroup?: AnyGroupName;
 }
 
 export const CitiesTheatre: FC<CitiesTheatreProps> = ({
   fullScreen = false,
   initialGroup = 'Lighting',
 }) => {
-  const [selectedGroup, setSelectedGroup] = useState<TheatreGroupName>(initialGroup);
+  const [selectedGroup, setSelectedGroup] = useState<AnyGroupName>(initialGroup);
   const [searchQuery, setSearchQuery] = useState('');
 
   return (

@@ -100,6 +100,19 @@ export const userAppEntries: AppEntry[] = [
     minHeight: 600,
   },
   {
+    id: 'cities-theatre',
+    name: 'Cities Theatre',
+    icon: '🎭',
+    fcIcon: 'FcBarChart',
+    defaultWidth: 600,
+    defaultHeight: 600,
+    minWidth: 500,
+    minHeight: 500,
+    canMaximize: false,
+    alwaysOnTop: true,
+    singleWindow: true,
+  },
+  {
     id: 'ink-chat',
     name: 'Ink Chat',
     icon: '💬',
@@ -156,6 +169,13 @@ export const userApps: Record<string, AppRegistryEntry> = {
       import(
         /* webpackChunkName: "cities-menubar" */ '@fde-desktop/cities/Integration/CitiesAppMenuBar'
       ).then(m => ({ default: m.CitiesAppMenuBar })),
+    isLazy: true,
+  },
+  'cities-theatre': {
+    loader: () =>
+      import(
+        /* webpackChunkName: "cities-theatre" */ '@fde-desktop/cities/Presentation/Components/CitiesTheatre'
+      ).then(m => ({ default: m.CitiesTheatreApp })),
     isLazy: true,
   },
   'ink-chat': {

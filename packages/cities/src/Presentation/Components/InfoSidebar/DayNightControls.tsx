@@ -41,7 +41,6 @@ const SPEED_OPTIONS = [
 export const DayNightControls: FC = () => {
   const useRealTime = useCitiesStore(s => s.useRealTime);
   const timeSpeed = useCitiesStore(s => s.timeSpeed);
-  const showTheatreEditor = useCitiesStore(s => s.showTheatreEditor);
   const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
   const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
   const setTimeSpeed = useCitiesStore(s => s.setTimeSpeed);
@@ -50,19 +49,13 @@ export const DayNightControls: FC = () => {
 
   const phaseInfo = PHASE_INFO[phase];
 
-  // Sync Theatre controls when time of day changes and Theatre is active
+  // Update time of day from slider
   const handleTimeOfDayChange = useCallback(
     (newTime: number) => {
       if (useRealTime && timeSpeed === 1) return; // read-only when real-time
-
       setTimeOfDay(newTime);
-
-      // Sync ALL Theatre controls when Theatre editor is active
-      if (showTheatreEditor) {
-        useCitiesStore.getState().syncTheatreFromTimeOfDay();
-      }
     },
-    [useRealTime, timeSpeed, setTimeOfDay, showTheatreEditor],
+    [useRealTime, timeSpeed, setTimeOfDay],
   );
 
   // Instant real-time toggle
