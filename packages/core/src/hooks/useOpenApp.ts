@@ -9,6 +9,7 @@ export type OpenHookOptions = {
   contentData?: Record<string, unknown>;
   position?: { x: number; y: number };
   size?: { width: number; height: number };
+  parentId?: string;
 };
 
 export const useOpenApp = () => {
@@ -19,7 +20,7 @@ export const useOpenApp = () => {
   const adaptiveDimensions = useAdaptiveDimensions();
 
   return useCallback(
-    (appId: string, { contentData, position, size }: OpenHookOptions = {}) => {
+    (appId: string, { contentData, position, size, parentId }: OpenHookOptions = {}) => {
       const app = APPS.find(a => a.id === appId);
       const customApp = customApps.find(a => a.id === appId);
       // Registry entry carries window props for user-registered apps not in APPS
@@ -89,6 +90,7 @@ export const useOpenApp = () => {
           ...(app?.autoLoad ? { autoLoad: app.autoLoad } : {}),
         },
         alwaysOnTop: app?.alwaysOnTop ?? registryEntry?.alwaysOnTop,
+        parentId,
       });
     },
     [openWindow, focusWindow, windows, customApps, adaptiveDimensions],

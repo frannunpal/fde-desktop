@@ -190,7 +190,17 @@ export const useDesktopStore = create<DesktopState>()(
       },
       closeWindow: id => {
         windowManager.close(id);
-        set(state => ({ windows: state.windows.filter(w => w.id !== id) }));
+        set(state => ({
+          windows: state.windows.filter(w => w.id !== id),
+        }));
+        // Close child windows recursively
+        const closeChildren = (parentId: string) => {
+          const children = useDesktopStore.getState().windows.filter(w => w.parentId === parentId);
+          for (const child of children) {
+            useDesktopStore.getState().closeWindow(child.id);
+          }
+        };
+        closeChildren(id);
       },
       minimizeWindow: id => {
         windowManager.minimize(id);

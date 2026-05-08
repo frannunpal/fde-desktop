@@ -123,13 +123,18 @@ export function DeckGLMap() {
   // === Update view when geoCoordinates change (after city gen) ===
   useEffect(() => {
     if (geoCoordinates && mapLoaded) {
-      setViewState({
-        longitude: geoCoordinates.lon,
-        latitude: geoCoordinates.lat,
-        zoom: 14,
-        pitch: 45,
-        bearing: 0,
-      });
+      const id = setTimeout(
+        () =>
+          setViewState({
+            longitude: geoCoordinates.lon,
+            latitude: geoCoordinates.lat,
+            zoom: 14,
+            pitch: 45,
+            bearing: 0,
+          }),
+        0,
+      );
+      return () => clearTimeout(id);
     }
   }, [geoCoordinates, mapLoaded]);
 

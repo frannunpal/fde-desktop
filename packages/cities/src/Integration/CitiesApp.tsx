@@ -21,14 +21,14 @@ import { DeckGLScene3D } from '../Presentation/Components/DeckGLMap';
 // Component — 3D via Deck.gl + Zustand (self-contained)
 // ============================================================================
 
-const Deck3DWrapper: FC = () => {
+const Deck3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
   const openApp = useOpenApp();
   const [theatreOpen, setTheatreOpen] = useState(false);
 
   const handleTheatreToggle = useCallback(() => {
-    openApp('cities-theatre');
+    openApp('cities-theatre', { parentId: parentWindowId });
     setTheatreOpen(true);
-  }, [openApp]);
+  }, [openApp, parentWindowId]);
 
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -66,7 +66,7 @@ const Deck3DWrapper: FC = () => {
 // Component — 2D/Debug via Zustand (unchanged)
 // ============================================================================
 
-export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
+export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
   const { status, phase, progress, error, generate, cancel } = useMapGeneration();
   const viewMode = useCitiesStore(s => s.viewMode);
   const seed = useCitiesStore(s => s.seed);
@@ -115,7 +115,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ notifyReady }) => {
     [hoverBuilding],
   );
 
-  if (viewMode === '3d') return <Deck3DWrapper />;
+  if (viewMode === '3d') return <Deck3DWrapper parentWindowId={win?.id} />;
 
   return (
     <Box

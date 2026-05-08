@@ -15,5 +15,6 @@ export type WindowInput<T = Record<string, unknown>> = {
   iconColor?: string;
   canMaximize?: boolean;
   alwaysOnTop?: boolean;
+  parentId?: string;
   contentData?: T;
 };

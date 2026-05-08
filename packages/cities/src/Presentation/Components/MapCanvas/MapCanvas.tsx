@@ -42,9 +42,7 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
   const wrapperRef = useRef<CanvasWrapper | null>(null);
   const rendererRef = useRef<CanvasRenderer | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  // Track when controller is ready
-  const [isReady, setIsReady] = useState(false);
+  const [controller, setController] = useState<DomainController | null>(null);
 
   const mapData = useCitiesStore(s => s.mapData);
   const buildings = useCitiesStore(s => s.buildings);
@@ -89,6 +87,7 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
     });
 
     controllerRef.current = controller;
+    setController(controller);
     wrapperRef.current = wrapper;
     rendererRef.current = renderer;
 
@@ -96,8 +95,6 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
     if (mapData) {
       renderer.draw(mapData, buildings);
     }
-
-    setIsReady(true);
 
     // ResizeObserver for responsive sizing
     const observer = new ResizeObserver(entries => {
@@ -127,7 +124,6 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
       controllerRef.current = null;
       wrapperRef.current = null;
       rendererRef.current = null;
-      setIsReady(false);
     };
   }, []); // Only run once on mount
 
@@ -159,7 +155,7 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
 
   // Canvas interaction hook - only enable when controller is ready
   const { containerRef, cursor, isDragging, isScrolling } = useCanvasInteraction({
-    controller: isReady ? controllerRef.current : null,
+    controller,
     onZoomChange: () => reRender(),
     onPanChange: () => reRender(),
   });

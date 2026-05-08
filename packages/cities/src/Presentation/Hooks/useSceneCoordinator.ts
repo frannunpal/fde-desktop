@@ -167,7 +167,7 @@ export function useSceneCoordinator(): UseSceneCoordinatorReturn {
       cameraPosition,
       cameraTarget,
     };
-  }, [canvasDimensions, mapData?.coastline]);
+  }, [canvasDimensions, mapData]);
 
   // Get coordinator methods
   const coordinator = getCoordinator();

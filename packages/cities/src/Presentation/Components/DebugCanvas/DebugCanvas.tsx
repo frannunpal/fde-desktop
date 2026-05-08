@@ -32,9 +32,7 @@ export const DebugCanvas: FC = () => {
   const wrapperRef = useRef<CanvasWrapper | null>(null);
   const rendererRef = useRef<DebugRenderer | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  // Track when controller is ready
-  const [isReady, setIsReady] = useState(false);
+  const [controller, setController] = useState<DomainController | null>(null);
 
   // Get tensorField and debug options from store with memoized selector
   const { tensorField, debugShowTensors, debugShowCenters, debugShowGridLines, tensorSpacing } =
@@ -87,11 +85,11 @@ export const DebugCanvas: FC = () => {
     const renderer = new DebugRenderer(controller, wrapper, tensorField, options);
 
     controllerRef.current = controller;
+    setController(controller);
     wrapperRef.current = wrapper;
     rendererRef.current = renderer;
 
     renderer.draw();
-    setIsReady(true);
 
     // ResizeObserver for responsive sizing
     const observer = new ResizeObserver(entries => {
@@ -121,7 +119,6 @@ export const DebugCanvas: FC = () => {
       controllerRef.current = null;
       wrapperRef.current = null;
       rendererRef.current = null;
-      setIsReady(false);
     };
   }, []);
 
@@ -141,7 +138,7 @@ export const DebugCanvas: FC = () => {
 
   // Canvas interaction hook - pan/zoom
   const { containerRef, cursor, isDragging, isScrolling } = useCanvasInteraction({
-    controller: isReady ? controllerRef.current : null,
+    controller,
     onZoomChange: () => reRender(),
     onPanChange: () => reRender(),
   });

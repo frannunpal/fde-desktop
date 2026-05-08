@@ -43,8 +43,8 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
   useEffect(() => {
     // Manual, no acceleration: mirror store directly
     if (!useRealTime && timeSpeed === 1) {
-      setLocalTime(storedTimeOfDay);
-      return;
+      const id = setTimeout(() => setLocalTime(storedTimeOfDay), 0);
+      return () => clearTimeout(id);
     }
 
     const tick = () => {
@@ -76,14 +76,19 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
   useEffect(() => {
     if (useRealTime) {
       // Immediately set to current real time
-      setLocalTime(new SunCalculationService().getHourFromDate(new Date()));
+      const id = setTimeout(
+        () => setLocalTime(new SunCalculationService().getHourFromDate(new Date())),
+        0,
+      );
+      return () => clearTimeout(id);
     }
   }, [useRealTime]);
 
   // When manual slider moves, pick it up immediately
   useEffect(() => {
     if (!useRealTime && timeSpeed === 1) {
-      setLocalTime(storedTimeOfDay);
+      const id = setTimeout(() => setLocalTime(storedTimeOfDay), 0);
+      return () => clearTimeout(id);
     }
   }, [storedTimeOfDay, useRealTime, timeSpeed]);
 
