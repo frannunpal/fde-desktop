@@ -64,7 +64,7 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
   return (
     <Box className={styles.toolbar}>
       {/* Phase badge + clock */}
-      <Group gap={6} style={{ flexShrink: 0 }}>
+      <Group gap={6}>
         <Badge
           variant="light"
           color={isDay ? 'yellow' : 'indigo'}
@@ -88,7 +88,6 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
         value={timeOfDay}
         onChange={handleTimeChange}
         label={v => formatHour(v)}
-        style={{ flex: 1, minWidth: 0 }}
         color={isDay ? 'yellow' : 'indigo'}
         marks={[
           { value: 0, label: '0h' },
@@ -101,7 +100,7 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
       />
 
       {/* Playback controls */}
-      <Group gap={4} style={{ flexShrink: 0 }}>
+      <Group gap={4}>
         <ActionIcon
           variant={isPlaying ? 'filled' : 'subtle'}
           color={isPlaying ? 'blue' : 'gray'}

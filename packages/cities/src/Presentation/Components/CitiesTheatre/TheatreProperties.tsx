@@ -9,6 +9,7 @@ import { type FC } from 'react';
 import { Text, ScrollArea, Box, useMantineTheme } from '@mantine/core';
 import { type TheatreGroupName } from './theatreSchema';
 import { TheatreSection } from './TheatreSection';
+import { SceneOutliner } from './SceneOutliner';
 import type { AnyGroupName } from './CitiesTheatre';
 import styles from './CitiesTheatre.module.css';
 
@@ -18,6 +19,14 @@ interface TheatrePropertiesProps {
 
 export const TheatreProperties: FC<TheatrePropertiesProps> = ({ selectedGroup }) => {
   const theme = useMantineTheme();
+
+  if (selectedGroup === 'Scene') {
+    return (
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0, padding: 8 }}>
+        <SceneOutliner />
+      </Box>
+    );
+  }
 
   return (
     <Box

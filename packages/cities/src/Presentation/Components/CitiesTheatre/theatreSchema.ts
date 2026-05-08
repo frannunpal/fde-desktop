@@ -50,75 +50,48 @@ export const THEATRE_GROUPS = {
     sunColor: colorConfig('#ffee88', 'setSunColor'),
     ambientIntensity: numberConfig(0, 3, 0.6, 'setAmbientIntensity'),
     directionalIntensity: numberConfig(0, 3, 0.8, 'setDirectionalIntensity'),
-    baseAmbientIntensity: numberConfig(0, 1, 0.05, 'setBaseAmbientIntensity'),
-    shadowMapSize: selectConfig('2048', ['512', '1024', '2048', '4096'], 'setShadowMapSize'),
-    shadowBias: numberConfig(-0.001, 0.001, -0.0001, 'setShadowBias'),
-    shadowCameraSize: numberConfig(50, 1000, 200, 'setShadowCameraSize'),
-    shadowCameraFar: numberConfig(100, 2000, 500, 'setShadowCameraFar'),
   },
   Sky: {
     turbidity: numberConfig(1, 20, 1, 'setTurbidity'),
     rayleigh: numberConfig(0, 10, 0.5, 'setRayleigh'),
     mieCoefficient: numberConfig(0, 0.1, 0.005, 'setMieCoefficient'),
     mieDirectionalG: numberConfig(0, 1, 0.8, 'setMieDirectionalG'),
-    skyDistance: numberConfig(1000, 1000000, 450000, 'setSkyDistance'),
+
   },
-  Stars: {
-    starsRadius: numberConfig(100, 10000, 2000, 'setStarsRadius'),
-    starsDepth: numberConfig(50, 5000, 500, 'setStarsDepth'),
-    starsCount: numberConfig(100, 20000, 5000, 'setStarsCount', 100),
-    starsFactor: numberConfig(1, 12, 6, 'setStarsFactor'),
-    starsSaturation: numberConfig(0, 1, 0.5, 'setStarsSaturation'),
-    starsSpeed: numberConfig(0, 3, 0.5, 'setStarsSpeed'),
-    starsFade: boolConfig(true, 'setStarsFade'),
-  },
+
   Fog: {
     fogDensity: numberConfig(0, 0.01, 0.0002, 'setFogDensity'),
     fogNear: numberConfig(0, 500, 50, 'setFogNear'),
     fogFar: numberConfig(100, 2000, 800, 'setFogFar'),
   },
+  'Scene': {
+    buildingsEnabled: boolConfig(true, 'setBuildingsEnabled'),
+    roadsEnabled: boolConfig(true, 'setRoadsEnabled'),
+    parksEnabled: boolConfig(true, 'setParksEnabled'),
+    riverEnabled: boolConfig(true, 'setRiverEnabled'),
+    seaEnabled: boolConfig(true, 'setSeaEnabled'),
+  },
   'Post-processing': {
-    bloomIntensity: numberConfig(0, 2, 0.5, 'setBloomIntensity'),
-    bloomThreshold: numberConfig(0, 2, 0.8, 'setBloomThreshold'),
-    bloomRadius: numberConfig(0, 2, 0.4, 'setBloomRadius'),
-    bloomLuminanceSmoothing: numberConfig(0, 1, 0.9, 'setBloomLuminanceSmoothing'),
-    bloomMipmapBlur: boolConfig(true, 'setBloomMipmapBlur'),
     vignetteIntensity: numberConfig(0, 1, 0.3, 'setVignetteIntensity'),
     vignetteOffset: numberConfig(0, 1, 0.3, 'setVignetteOffset'),
     toneMappingExposure: numberConfig(0.1, 3, 1.0, 'setToneMappingExposure'),
-    toneMappingWhitePoint: numberConfig(1, 16, 4.0, 'setToneMappingWhitePoint'),
-    toneMappingMode: selectConfig(
-      'ACES_FILMIC',
-      [
-        'LINEAR',
-        'REINHARD',
-        'REINHARD2',
-        'REINHARD2_ADAPTIVE',
-        'UNCHARTED2',
-        'OPTIMIZED_CINEON',
-        'CINEON',
-        'ACES_FILMIC',
-        'AGX',
-        'NEUTRAL',
-      ],
-      'setToneMappingMode',
-    ),
-    smaaEnabled: boolConfig(true, 'setSmaaEnabled'),
-    smaaPreset: selectConfig('MEDIUM', ['LOW', 'MEDIUM', 'HIGH', 'ULTRA'], 'setSmaaPreset'),
   },
   Camera: {
-    cameraFov: numberConfig(10, 120, 45, 'setCameraFov'),
-    cameraNear: numberConfig(0.1, 100, 1, 'setCameraNear'),
-    cameraFar: numberConfig(1000, 100000, 10000, 'setCameraFar'),
-    orbitMinDistance: numberConfig(1, 500, 10, 'setOrbitMinDistance'),
-    orbitMaxDistance: numberConfig(100, 50000, 10000, 'setOrbitMaxDistance'),
-    orbitDampingFactor: numberConfig(0, 0.2, 0.05, 'setOrbitDampingFactor'),
-    orbitMaxPolarAngle: numberConfig(0, 1.5708, 1.5608, 'setOrbitMaxPolarAngle'),
-    orbitMinPolarAngle: numberConfig(0, 1.5708, 0.1, 'setOrbitMinPolarAngle'),
+    camLat: numberConfig(-90, 90, 39.17, 'setCamLat'),
+    camLon: numberConfig(-180, 180, -3.02, 'setCamLon'),
+    camZoom: numberConfig(0, 22, 14, 'setCamZoom'),
+    camPitch: numberConfig(0, 85, 45, 'setCamPitch'),
+    camBearing: numberConfig(-180, 180, 0, 'setCamBearing'),
+  },
+  Atmosphere: {
+    skyEnabled: boolConfig(true, 'setSkyEnabled'),
+    skyOpacity: numberConfig(0, 1, 0.85, 'setSkyOpacity'),
+    cloudEnabled: boolConfig(true, 'setCloudEnabled'),
+    cloudOpacity: numberConfig(0, 1, 0.12, 'setCloudOpacity'),
+    terrainEnabled: boolConfig(true, 'setTerrainEnabled'),
+    terrainExaggeration: numberConfig(0, 3, 1.2, 'setTerrainExaggeration'),
   },
   Debug: {
-    showBoundingBox: boolConfig(true, 'setShowBoundingBox'),
-    showWireframe: boolConfig(false, 'setShowWireframe'),
     enableShadows: boolConfig(false, 'setEnableShadows'),
     mapStyle: selectConfig('mapbox_standard', ['openfree', 'mapbox_standard', 'mapbox_street', 'mapbox_dark', 'mapbox_satellite'], 'setMapStyle'),
   },
@@ -144,56 +117,43 @@ export interface TheatreValues {
   sunElevation: number;
   ambientIntensity: number;
   directionalIntensity: number;
-  baseAmbientIntensity: number;
-  shadowMapSize: string;
-  shadowBias: number;
-  shadowCameraSize: number;
-  shadowCameraFar: number;
   // Sky
   turbidity: number;
   rayleigh: number;
   mieCoefficient: number;
   mieDirectionalG: number;
-  skyDistance: number;
-  // Stars
-  starsRadius: number;
-  starsDepth: number;
-  starsCount: number;
-  starsFactor: number;
-  starsSaturation: number;
-  starsSpeed: number;
-  starsFade: boolean;
   // Fog
   fogDensity: number;
   fogNear: number;
   fogFar: number;
+  // Camera
+  camLat: number;
+  camLon: number;
+  camZoom: number;
+  camPitch: number;
+  camBearing: number;
+
+  // Scene
+  buildingsEnabled: boolean;
+  roadsEnabled: boolean;
+  parksEnabled: boolean;
+  riverEnabled: boolean;
+  seaEnabled: boolean;
+
+  // Atmosphere
+  skyEnabled: boolean;
+  skyOpacity: number;
+  cloudEnabled: boolean;
+  cloudOpacity: number;
+  terrainEnabled: boolean;
+  terrainExaggeration: number;
+
   // Post-processing
-  bloomIntensity: number;
-  bloomThreshold: number;
-  bloomRadius: number;
-  bloomLuminanceSmoothing: number;
-  bloomMipmapBlur: boolean;
   vignetteIntensity: number;
   vignetteOffset: number;
   toneMappingExposure: number;
-  toneMappingWhitePoint: number;
-  toneMappingMode: string;
-  smaaEnabled: boolean;
-  smaaPreset: string;
   // Camera
-  cameraFov: number;
-  cameraNear: number;
-  cameraFar: number;
-  orbitMinDistance: number;
-  orbitMaxDistance: number;
-  orbitDampingFactor: number;
-  orbitMaxPolarAngle: number;
-  orbitMinPolarAngle: number;
   // Debug
-  showBoundingBox: boolean;
-  showWireframe: boolean;
-  enableShadows: boolean;
-  mapStyle: string;
 }
 
 export const THEATRE_PROPERTY_KEYS = Object.keys(THEATRE_PROPERTIES) as TheatrePropertyKey[];

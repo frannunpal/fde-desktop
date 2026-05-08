@@ -248,9 +248,24 @@ export class SunCalculationService {
     date?: Date,
   ): { azimuth: number; elevation: number } {
     const baseDate = date ?? new Date();
-    // Create a date at the timeOfDay hour
-    const d = new Date(baseDate);
-    d.setHours(Math.floor(timeOfDay), (timeOfDay % 1) * 60, 0, 0);
+    // Convert timeOfDay (local solar time at the city) to UTC.
+    // SunCalc expects UTC time; the city's longitude determines the offset.
+    // Offset = lon / 15 (degrees to hours), positive East, negative West.
+    const lonOffset = coords.lon / 15;
+    let utcHour = timeOfDay - lonOffset;
+    // Wrap to [0, 24) range
+    utcHour = ((utcHour % 24) + 24) % 24;
+    const d = new Date(
+      Date.UTC(
+        baseDate.getUTCFullYear(),
+        baseDate.getUTCMonth(),
+        baseDate.getUTCDate(),
+        Math.floor(utcHour),
+        (utcHour % 1) * 60,
+        0,
+        0,
+      ),
+    );
 
     const sunPos = sunCalculationService.getPosition(coords, d);
     return {

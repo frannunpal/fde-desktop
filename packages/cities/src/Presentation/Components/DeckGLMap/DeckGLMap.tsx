@@ -9,7 +9,7 @@
  * Uses Zustand store directly. Mapbox GL JS for rendering + lighting.
  * DeckGL removed — shadows handled entirely by Mapbox directional light.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { ViewStateChangeEvent } from 'react-map-gl/mapbox';
@@ -93,8 +93,26 @@ export function DeckGLMap() {
   const fogFar = useCitiesStore(s => s.fogFar);
   const fogColor = useCitiesStore(s => s.fogColor);
 
+  const terrainEnabled = useCitiesStore(s => s.terrainEnabled);
+  const terrainExaggeration = useCitiesStore(s => s.terrainExaggeration);
+
   const sunAngle = useCitiesStore(s => s.sunAngle);
   const sunElevation = useCitiesStore(s => s.sunElevation);
+  const enableShadows = useCitiesStore(s => s.enableShadows);
+  const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
+  const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
+
+  // Camera state for bidirectional sync
+  const camLat = useCitiesStore(s => s.camLat);
+  const camLon = useCitiesStore(s => s.camLon);
+  const camZoom = useCitiesStore(s => s.camZoom);
+  const camPitch = useCitiesStore(s => s.camPitch);
+  const camBearing = useCitiesStore(s => s.camBearing);
+  const setCamLat = useCitiesStore(s => s.setCamLat);
+  const setCamLon = useCitiesStore(s => s.setCamLon);
+  const setCamZoom = useCitiesStore(s => s.setCamZoom);
+  const setCamPitch = useCitiesStore(s => s.setCamPitch);
+  const setCamBearing = useCitiesStore(s => s.setCamBearing);
 
   // === Local state ===
   const [viewState, setViewState] = useState<ViewState>(() => getInitialViewState(geoCoordinates));
@@ -114,6 +132,39 @@ export function DeckGLMap() {
       });
     }
   }, [geoCoordinates, mapLoaded]);
+
+  // === Bidirectional camera sync: Map → Store ===
+  // When user moves the map, update the store
+  const lastCameraChange = useRef<'map' | 'store' | null>(null);
+
+  useEffect(() => {
+    if (lastCameraChange.current === 'store') {
+      lastCameraChange.current = null;
+      return;
+    }
+    lastCameraChange.current = 'map';
+    setCamLat(viewState.latitude);
+    setCamLon(viewState.longitude);
+    setCamZoom(viewState.zoom);
+    setCamPitch(viewState.pitch);
+    setCamBearing(viewState.bearing);
+  }, [viewState, mapLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // === Bidirectional camera sync: Store → Map ===
+  // When Theatre sliders change, move the map
+  useEffect(() => {
+    if (lastCameraChange.current === 'map') {
+      lastCameraChange.current = null;
+      return;
+    }
+    lastCameraChange.current = 'store';
+    setViewState(prev => {
+      const same = prev.latitude === camLat && prev.longitude === camLon &&
+        prev.zoom === camZoom && prev.pitch === camPitch && prev.bearing === camBearing;
+      if (same) return prev;
+      return { ...prev, latitude: camLat, longitude: camLon, zoom: camZoom, pitch: camPitch, bearing: camBearing };
+    });
+  }, [camLat, camLon, camZoom, camPitch, camBearing]);
 
   // === Compute center for data projection ===
   const center = useMemo(() => geoCoordinates ?? DEFAULT_COORDS, [geoCoordinates]);
@@ -166,21 +217,20 @@ export function DeckGLMap() {
       const shadowIntensity = isNight ? 0 : 0.6;
       const azimuthDeg = sunAngle;
       const polarDeg = Math.min(90, Math.max(0, 90 - sunElevation)); // Clamp to [0, 90]
-      const intensity = isNight ? 0.15 : 0.8;
 
       map.setLights([
         {
           id: 'mapbox-ambient',
           type: 'ambient',
-          properties: { intensity: isNight ? 0.05 : 0.3 },
+          properties: { intensity: isNight ? 0.05 : ambientIntensity },
         },
         {
           id: 'mapbox-directional',
           type: 'directional',
           properties: {
-            intensity,
+            intensity: isNight ? 0.15 : directionalIntensity,
             direction: [azimuthDeg, polarDeg],
-            'cast-shadows': sunElevation > 5,
+            'cast-shadows': enableShadows && sunElevation > 5,
             'shadow-intensity': shadowIntensity,
           },
         },
@@ -188,7 +238,32 @@ export function DeckGLMap() {
     } catch (e) {
       // OpenFreeMap doesn't support setLights
     }
-  }, [fogDensity, fogNear, fogFar, fogColor, mapInstance, mapLoaded, sunAngle, sunElevation]);
+  }, [fogDensity, fogNear, fogFar, fogColor, mapInstance, mapLoaded, sunAngle, sunElevation, enableShadows, ambientIntensity, directionalIntensity]);
+
+  // ==========================================================================
+  // Terrain 3D
+  // ==========================================================================
+
+  useEffect(() => {
+    const map = mapInstance;
+    if (!map || !mapLoaded) return;
+
+    if (terrainEnabled) {
+      try {
+        if (!map.getSource('mapbox-dem')) {
+          map.addSource('mapbox-dem', {
+            type: 'raster-dem',
+            url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
+          });
+        }
+        map.setTerrain({ source: 'mapbox-dem', exaggeration: terrainExaggeration });
+      } catch (e) {
+        // Some style types (e.g. openfree) don't support terrain
+      }
+    } else {
+      if (map.getTerrain()) map.setTerrain(null);
+    }
+  }, [mapInstance, mapLoaded, terrainEnabled, terrainExaggeration, mapStyle]);
 
   // ==========================================================================
   // Mapbox: All native data sources and layers
@@ -333,7 +408,7 @@ export function DeckGLMap() {
     return () => {
       m.off('click', 'buildings-3d', handleClick);
     };
-  }, [mapInstance, mapLoaded, geoJsonData]);
+  }, [mapInstance, mapLoaded, geoJsonData, mapStyle]);
 
   // ==========================================================================
   // Dynamic paint updates (frequent store changes)
@@ -383,6 +458,14 @@ export function DeckGLMap() {
         }}
         style={{ width: '100%', height: '100%' }}
       />
+
+      {/* Close fog CSS overlay — compensates Mapbox fog not affecting close objects */}
+      <div style={{
+        position: 'absolute', inset: 0, zIndex: 8,
+        pointerEvents: 'none',
+        background: `radial-gradient(ellipse at 50% 50%, transparent 30%, ${fogColor} ${80 + fogDensity * 5000}%)`,
+        opacity: Math.min(fogDensity * 500, 0.6),
+      }} />
 
       {/* Loading indicator */}
       {!mapLoaded && (

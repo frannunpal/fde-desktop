@@ -19,12 +19,12 @@
 }
 
 .toolbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
   flex-shrink: 0;
-  flex-direction: row;
 }
 
 /* Mantine ScrollArea viewport scrollbar styling override */

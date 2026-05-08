@@ -99,9 +99,12 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
   const setMieCoefficient = useCitiesStore(s => s.setMieCoefficient);
   const setFogColor = useCitiesStore(s => s.setFogColor);
   const setFogDensity = useCitiesStore(s => s.setFogDensity);
-  const setBloomIntensity = useCitiesStore(s => s.setBloomIntensity);
   const setVignetteIntensity = useCitiesStore(s => s.setVignetteIntensity);
   const setToneMappingExposure = useCitiesStore(s => s.setToneMappingExposure);
+  const setAmbientIntensity = useCitiesStore(s => s.setAmbientIntensity);
+  const setDirectionalIntensity = useCitiesStore(s => s.setDirectionalIntensity);
+  const setSkyOpacity = useCitiesStore(s => s.setSkyOpacity);
+  const setCloudOpacity = useCitiesStore(s => s.setCloudOpacity);
 
   // Feed flat store fields — DeckGLMap reads from here.
   // Theatre overrides write to the same fields, so Theatre wins when active.
@@ -124,9 +127,18 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     setMieCoefficient(atmosphereParams.mieCoefficient);
     setFogColor(atmosphereParams.fogColor);
     setFogDensity(atmosphereParams.fogDensity);
-    setBloomIntensity(atmosphereParams.bloomIntensity);
     setVignetteIntensity(atmosphereParams.vignetteIntensity);
     setToneMappingExposure(atmosphereParams.toneMappingExposure);
+
+    // Lighting intensity derived from sun elevation
+    const isNight = elevation < 5;
+    setAmbientIntensity(isNight ? 0.05 : 0.3);
+    setDirectionalIntensity(isNight ? 0.15 : 0.8);
+
+    // Sky/cloud opacity — visible only during day, fade in/out with sun
+    const dayFactor = Math.min(1, Math.max(0, (elevation - 2) / 15)); // 0 at night, 1 by ~17° elevation
+    setSkyOpacity(dayFactor * 0.85);
+    setCloudOpacity(dayFactor * 0.12);
   }, [
     timeOfDay,
     geoCoordinates,
@@ -139,9 +151,12 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     setMieCoefficient,
     setFogColor,
     setFogDensity,
-    setBloomIntensity,
     setVignetteIntensity,
     setToneMappingExposure,
+    setAmbientIntensity,
+    setDirectionalIntensity,
+    setSkyOpacity,
+    setCloudOpacity,
   ]);
 
   return {

@@ -16,6 +16,7 @@ import {
   Slider,
   NumberInput,
   Switch,
+  Select,
   Stack,
   Group,
   useMantineTheme,
@@ -54,7 +55,7 @@ export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen
 
   // Drawer content (always render the same hooks regardless of group)
   const groupContent = groupName === 'Debug' ? (
-    <DebugGroupContent open={open} />
+    <StandardGroupContent open={open} groupProps={groupProps} />
   ) : (
     <StandardGroupContent open={open} groupProps={groupProps} />
   );
@@ -92,43 +93,6 @@ export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen
   );
 };
 
-// ─── Debug group content (separate component = own hook scope) ────────────
-
-interface DebugGroupContentProps {
-  open: boolean;
-}
-
-const DebugGroupContent: FC<DebugGroupContentProps> = ({ open }) => {
-  const theme = useMantineTheme();
-  const showBoundingBox = useCitiesStore(s => s.showBoundingBox);
-  const showWireframe = useCitiesStore(s => s.showWireframe);
-  const setShowBoundingBox = useCitiesStore(s => s.setShowBoundingBox);
-  const setShowWireframe = useCitiesStore(s => s.setShowWireframe);
-
-  if (!open) return null;
-
-  return (
-    <Box p="xs" style={{ borderTop: `1px solid ${theme.colors.dark[4]}` }}>
-      <Group gap="xs">
-        <Switch
-          label="BBox"
-          size="xs"
-          checked={showBoundingBox}
-          onChange={e => setShowBoundingBox(e.currentTarget.checked)}
-          color="blue"
-        />
-        <Switch
-          label="Wire"
-          size="xs"
-          checked={showWireframe}
-          onChange={e => setShowWireframe(e.currentTarget.checked)}
-          color="blue"
-        />
-      </Group>
-    </Box>
-  );
-};
-
 // ─── Standard group content (separate component = own hook scope) ─────────
 
 interface StandardGroupContentProps {
@@ -146,8 +110,11 @@ const StandardGroupContent: FC<StandardGroupContentProps> = ({ open, groupProps 
           if (config.kind === 'boolean') {
             return <BooleanRow key={key} propKey={key} config={config} />;
           }
-          if (config.kind === 'color' || config.kind === 'select') {
+          if (config.kind === 'color') {
             return <StringRow key={key} propKey={key} />;
+          }
+          if (config.kind === 'select') {
+            return <SelectRow key={key} propKey={key} config={config} />;
           }
           return <NumberRow key={key} propKey={key} config={config} />;
         })}
@@ -227,6 +194,49 @@ const StringRow: FC<StringRowProps> = ({ propKey }) => {
       <Text size="xs" style={{ fontFamily: 'monospace', color: theme.colors.dark[2] }}>
         {String(value)}
       </Text>
+    </Group>
+  );
+};
+
+interface SelectRowProps {
+  propKey: string;
+  config: Extract<TheatrePropertyConfig, { kind: 'select' }>;
+}
+
+const SelectRow: FC<SelectRowProps> = ({ propKey, config }) => {
+  const value = useTheatreStoreValue(propKey) as string;
+  const setter = useStoreSetter(config.storeSetter) as (v: string) => void;
+  const theme = useMantineTheme();
+
+  return (
+    <Group justify="space-between" gap="xs">
+      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+        {propKey}
+      </Text>
+      <Select
+        size="xs"
+        value={value}
+        onChange={v => { if (v) setter(v); }}
+        data={config.options.map(o => ({ value: o, label: o }))}
+        w={130}
+        styles={{
+          input: {
+            fontFamily: 'monospace',
+            fontSize: 10,
+            background: theme.colors.dark[8],
+            borderColor: theme.colors.dark[4],
+            color: theme.colors.dark[0],
+          },
+          dropdown: {
+            background: theme.colors.dark[7],
+            borderColor: theme.colors.dark[4],
+          },
+          option: {
+            fontSize: 10,
+            fontFamily: 'monospace',
+          },
+        }}
+      />
     </Group>
   );
 };
