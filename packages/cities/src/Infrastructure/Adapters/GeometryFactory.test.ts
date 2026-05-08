@@ -265,7 +265,9 @@ describe('GeometryFactory', () => {
 
       // Verify width by checking Z distance (perpendicular to road direction)
       const zDiff0 = Math.abs(leftZ0 - rightZ0);
+      const zDiff1 = Math.abs(leftX0 - rightX0);
       expect(zDiff0).toBeCloseTo(width, 1);
+      expect(zDiff1).toBeCloseTo(width, 1);
     });
 
     it('should apply elevation and zLevel', () => {

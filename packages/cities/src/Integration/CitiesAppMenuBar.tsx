@@ -189,7 +189,6 @@ export const CitiesAppMenuBar: FC = () => {
         ]}
         size="xs"
       />
-
     </Group>
   );
 };

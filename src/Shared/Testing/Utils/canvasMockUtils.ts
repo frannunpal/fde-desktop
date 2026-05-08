@@ -36,7 +36,9 @@ export function createCanvasElement(
   const mockCtx = createMockContext2D(width, height);
 
   // Patch getContext on this specific canvas instance
-  vi.spyOn(canvas, 'getContext').mockReturnValue(mockCtx as unknown as CanvasRenderingContext2D | null);
+  vi.spyOn(canvas, 'getContext').mockReturnValue(
+    mockCtx as unknown as CanvasRenderingContext2D | null,
+  );
 
   return { canvas, ctx: mockCtx };
 }
@@ -72,38 +74,102 @@ export function createMockContext2D(
     canvas: { width, height, style: { width: '', height: '' } } as unknown as HTMLCanvasElement,
 
     // State getters/setters
-    get fillStyle() { return state.fillStyle; },
-    set fillStyle(v) { state.fillStyle = v; },
-    get strokeStyle() { return state.strokeStyle; },
-    set strokeStyle(v) { state.strokeStyle = v; },
-    get lineWidth() { return state.lineWidth; },
-    set lineWidth(v) { state.lineWidth = v; },
-    get lineCap() { return state.lineCap; },
-    set lineCap(v) { state.lineCap = v; },
-    get lineJoin() { return state.lineJoin; },
-    set lineJoin(v) { state.lineJoin = v; },
-    get miterLimit() { return state.miterLimit; },
-    set miterLimit(v) { state.miterLimit = v; },
-    get globalAlpha() { return state.globalAlpha; },
-    set globalAlpha(v) { state.globalAlpha = v; },
-    get globalCompositeOperation() { return state.globalCompositeOperation; },
-    set globalCompositeOperation(v) { state.globalCompositeOperation = v; },
-    get shadowColor() { return state.shadowColor; },
-    set shadowColor(v) { state.shadowColor = v; },
-    get shadowBlur() { return state.shadowBlur; },
-    set shadowBlur(v) { state.shadowBlur = v; },
-    get shadowOffsetX() { return state.shadowOffsetX; },
-    set shadowOffsetX(v) { state.shadowOffsetX = v; },
-    get shadowOffsetY() { return state.shadowOffsetY; },
-    set shadowOffsetY(v) { state.shadowOffsetY = v; },
-    get textAlign() { return state.textAlign; },
-    set textAlign(v) { state.textAlign = v; },
-    get textBaseline() { return state.textBaseline; },
-    set textBaseline(v) { state.textBaseline = v; },
-    get font() { return state.font; },
-    set font(v) { state.font = v; },
-    get imageSmoothingEnabled() { return state.imageSmoothingEnabled; },
-    set imageSmoothingEnabled(v) { state.imageSmoothingEnabled = v; },
+    get fillStyle() {
+      return state.fillStyle;
+    },
+    set fillStyle(v) {
+      state.fillStyle = v;
+    },
+    get strokeStyle() {
+      return state.strokeStyle;
+    },
+    set strokeStyle(v) {
+      state.strokeStyle = v;
+    },
+    get lineWidth() {
+      return state.lineWidth;
+    },
+    set lineWidth(v) {
+      state.lineWidth = v;
+    },
+    get lineCap() {
+      return state.lineCap;
+    },
+    set lineCap(v) {
+      state.lineCap = v;
+    },
+    get lineJoin() {
+      return state.lineJoin;
+    },
+    set lineJoin(v) {
+      state.lineJoin = v;
+    },
+    get miterLimit() {
+      return state.miterLimit;
+    },
+    set miterLimit(v) {
+      state.miterLimit = v;
+    },
+    get globalAlpha() {
+      return state.globalAlpha;
+    },
+    set globalAlpha(v) {
+      state.globalAlpha = v;
+    },
+    get globalCompositeOperation() {
+      return state.globalCompositeOperation;
+    },
+    set globalCompositeOperation(v) {
+      state.globalCompositeOperation = v;
+    },
+    get shadowColor() {
+      return state.shadowColor;
+    },
+    set shadowColor(v) {
+      state.shadowColor = v;
+    },
+    get shadowBlur() {
+      return state.shadowBlur;
+    },
+    set shadowBlur(v) {
+      state.shadowBlur = v;
+    },
+    get shadowOffsetX() {
+      return state.shadowOffsetX;
+    },
+    set shadowOffsetX(v) {
+      state.shadowOffsetX = v;
+    },
+    get shadowOffsetY() {
+      return state.shadowOffsetY;
+    },
+    set shadowOffsetY(v) {
+      state.shadowOffsetY = v;
+    },
+    get textAlign() {
+      return state.textAlign;
+    },
+    set textAlign(v) {
+      state.textAlign = v;
+    },
+    get textBaseline() {
+      return state.textBaseline;
+    },
+    set textBaseline(v) {
+      state.textBaseline = v;
+    },
+    get font() {
+      return state.font;
+    },
+    set font(v) {
+      state.font = v;
+    },
+    get imageSmoothingEnabled() {
+      return state.imageSmoothingEnabled;
+    },
+    set imageSmoothingEnabled(v) {
+      state.imageSmoothingEnabled = v;
+    },
 
     // Path methods
     beginPath: vi.fn(),
@@ -134,7 +200,18 @@ export function createMockContext2D(
     // Text methods
     fillText: vi.fn(),
     strokeText: vi.fn(),
-    measureText: vi.fn(() => ({ width: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0, fontBoundingBoxAscent: 0, fontBoundingBoxDescent: 0, alphabeticBaseline: 0, emHeightAscent: 0, emHeightDescent: 0, hangingBaseline: 0, ideographicBaseline: 0 })),
+    measureText: vi.fn(() => ({
+      width: 0,
+      actualBoundingBoxAscent: 0,
+      actualBoundingBoxDescent: 0,
+      fontBoundingBoxAscent: 0,
+      fontBoundingBoxDescent: 0,
+      alphabeticBaseline: 0,
+      emHeightAscent: 0,
+      emHeightDescent: 0,
+      hangingBaseline: 0,
+      ideographicBaseline: 0,
+    })),
 
     // Image methods
     drawImage: vi.fn(),
@@ -199,12 +276,12 @@ export function createMockContext2D(
  * @param height - Canvas height (default: 600)
  * @returns Cleanup function to restore original behavior
  */
-export function patchCanvasGetContext(
-  width = 800,
-  height = 600,
-): () => void {
+export function patchCanvasGetContext(width = 800, height = 600): () => void {
   const proto = HTMLCanvasElement.prototype;
-  const originalGetContext = proto.getContext as (type: string, options?: CanvasRenderingContext2DSettings) => CanvasRenderingContext2D | null;
+  const originalGetContext = proto.getContext as (
+    type: string,
+    options?: CanvasRenderingContext2DSettings,
+  ) => CanvasRenderingContext2D | null;
 
   const mockCtx = createMockContext2D(width, height);
 

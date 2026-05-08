@@ -17,10 +17,7 @@ interface TheatreHierarchyProps {
   onSelectGroup: (group: AnyGroupName) => void;
 }
 
-export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({
-  selectedGroup,
-  onSelectGroup,
-}) => {
+export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({ selectedGroup, onSelectGroup }) => {
   const theme = useMantineTheme();
 
   return (
@@ -63,7 +60,10 @@ export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({
                 borderRadius: 4,
                 background: selectedGroup === name ? `${theme.colors.blue[5]}20` : 'transparent',
                 color: selectedGroup === name ? theme.colors.blue[4] : theme.colors.dark[2],
-                borderRight: selectedGroup === name ? `2px solid ${theme.colors.blue[5]}` : '2px solid transparent',
+                borderRight:
+                  selectedGroup === name
+                    ? `2px solid ${theme.colors.blue[5]}`
+                    : '2px solid transparent',
                 transition: 'background 0.1s, color 0.1s',
               }}
             >

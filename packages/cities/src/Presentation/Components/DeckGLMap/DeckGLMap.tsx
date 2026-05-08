@@ -159,10 +159,21 @@ export function DeckGLMap() {
     }
     lastCameraChange.current = 'store';
     setViewState(prev => {
-      const same = prev.latitude === camLat && prev.longitude === camLon &&
-        prev.zoom === camZoom && prev.pitch === camPitch && prev.bearing === camBearing;
+      const same =
+        prev.latitude === camLat &&
+        prev.longitude === camLon &&
+        prev.zoom === camZoom &&
+        prev.pitch === camPitch &&
+        prev.bearing === camBearing;
       if (same) return prev;
-      return { ...prev, latitude: camLat, longitude: camLon, zoom: camZoom, pitch: camPitch, bearing: camBearing };
+      return {
+        ...prev,
+        latitude: camLat,
+        longitude: camLon,
+        zoom: camZoom,
+        pitch: camPitch,
+        bearing: camBearing,
+      };
     });
   }, [camLat, camLon, camZoom, camPitch, camBearing]);
 
@@ -179,9 +190,13 @@ export function DeckGLMap() {
       roads: mapData ? roadsToGeoJson(mapData.roads, center) : null,
       parks: mapData && mapData.parks.length > 0 ? parksToGeoJson(mapData.parks, center) : null,
       river:
-        mapData && mapData.riverPolygon.length > 0 ? riverToGeoJson(mapData.riverPolygon, center) : null,
+        mapData && mapData.riverPolygon.length > 0
+          ? riverToGeoJson(mapData.riverPolygon, center)
+          : null,
       seaPolygon:
-        mapData && mapData.seaPolygon.length > 0 ? seaPolygonToGeoJson(mapData.seaPolygon, center) : null,
+        mapData && mapData.seaPolygon.length > 0
+          ? seaPolygonToGeoJson(mapData.seaPolygon, center)
+          : null,
     };
   }, [buildings, mapData, center]);
 
@@ -207,7 +222,7 @@ export function DeckGLMap() {
         color: fogColor,
         'horizon-blend': Math.min(fogDensity * 50, 0.5),
       });
-    } catch (e) {
+    } catch (_e) {
       console.warn('[DeckGLMap] setFog not available:', e);
     }
 
@@ -235,10 +250,22 @@ export function DeckGLMap() {
           },
         },
       ]);
-    } catch (e) {
+    } catch (_e) {
       // OpenFreeMap doesn't support setLights
     }
-  }, [fogDensity, fogNear, fogFar, fogColor, mapInstance, mapLoaded, sunAngle, sunElevation, enableShadows, ambientIntensity, directionalIntensity]);
+  }, [
+    fogDensity,
+    fogNear,
+    fogFar,
+    fogColor,
+    mapInstance,
+    mapLoaded,
+    sunAngle,
+    sunElevation,
+    enableShadows,
+    ambientIntensity,
+    directionalIntensity,
+  ]);
 
   // ==========================================================================
   // Terrain 3D
@@ -257,7 +284,7 @@ export function DeckGLMap() {
           });
         }
         map.setTerrain({ source: 'mapbox-dem', exaggeration: terrainExaggeration });
-      } catch (e) {
+      } catch (_e) {
         // Some style types (e.g. openfree) don't support terrain
       }
     } else {
@@ -351,7 +378,15 @@ export function DeckGLMap() {
         type: 'line',
         source: 'roads',
         paint: {
-          'line-color': ['match', ['get', 'type'], 'main-road', '#3c3c3c', 'major-road', '#505050', '#666666'],
+          'line-color': [
+            'match',
+            ['get', 'type'],
+            'main-road',
+            '#3c3c3c',
+            'major-road',
+            '#505050',
+            '#666666',
+          ],
           'line-width': ['match', ['get', 'type'], 'main-road', 3, 'major-road', 2, 1],
           'line-opacity': roadsOpacity,
         },
@@ -402,8 +437,12 @@ export function DeckGLMap() {
     };
 
     m.on('click', 'buildings-3d', handleClick);
-    m.on('mouseenter', 'buildings-3d', () => { m.getCanvas().style.cursor = 'pointer'; });
-    m.on('mouseleave', 'buildings-3d', () => { m.getCanvas().style.cursor = ''; });
+    m.on('mouseenter', 'buildings-3d', () => {
+      m.getCanvas().style.cursor = 'pointer';
+    });
+    m.on('mouseleave', 'buildings-3d', () => {
+      m.getCanvas().style.cursor = '';
+    });
 
     return () => {
       m.off('click', 'buildings-3d', handleClick);
@@ -434,10 +473,18 @@ export function DeckGLMap() {
       if (map.getLayer('sea-layer')) {
         map.setPaintProperty('sea-layer', 'fill-opacity', seaOpacity * 0.7);
       }
-    } catch (e) {
+    } catch (_e) {
       // Layer might not exist yet — ignore
     }
-  }, [mapInstance, mapLoaded, buildingsOpacity, roadsOpacity, parksOpacity, riverOpacity, seaOpacity]);
+  }, [
+    mapInstance,
+    mapLoaded,
+    buildingsOpacity,
+    roadsOpacity,
+    parksOpacity,
+    riverOpacity,
+    seaOpacity,
+  ]);
 
   // ==========================================================================
   // Render
@@ -451,7 +498,7 @@ export function DeckGLMap() {
         mapStyle={MAP_STYLES[mapStyle as MapStyleKey] as string}
         mapboxAccessToken={MAPBOX_TOKEN}
         interactiveLayerIds={['buildings-3d']}
-        onLoad={(e) => {
+        onLoad={e => {
           console.log('[DeckGLMap] Map style loaded');
           setMapInstance((e as any).target);
           setMapLoaded(true);
@@ -460,23 +507,50 @@ export function DeckGLMap() {
       />
 
       {/* Close fog CSS overlay — compensates Mapbox fog not affecting close objects */}
-      <div style={{
-        position: 'absolute', inset: 0, zIndex: 8,
-        pointerEvents: 'none',
-        background: `radial-gradient(ellipse at 50% 50%, transparent 30%, ${fogColor} ${80 + fogDensity * 5000}%)`,
-        opacity: Math.min(fogDensity * 500, 0.6),
-      }} />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 8,
+          pointerEvents: 'none',
+          background: `radial-gradient(ellipse at 50% 50%, transparent 30%, ${fogColor} ${80 + fogDensity * 5000}%)`,
+          opacity: Math.min(fogDensity * 500, 0.6),
+        }}
+      />
 
       {/* Loading indicator */}
       {!mapLoaded && (
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', color: '#fff', fontFamily: 'sans-serif' }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            color: '#fff',
+            fontFamily: 'sans-serif',
+          }}
+        >
           Loading map...
         </div>
       )}
 
       {/* Tooltip */}
       {tooltip && (
-        <div style={{ position: 'absolute', top: 10, left: 10, background: 'rgba(30, 30, 40, 0.9)', color: '#fff', padding: '8px 12px', borderRadius: 4, fontSize: 12, fontFamily: 'sans-serif', pointerEvents: 'none', zIndex: 1000 }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: 10,
+            left: 10,
+            background: 'rgba(30, 30, 40, 0.9)',
+            color: '#fff',
+            padding: '8px 12px',
+            borderRadius: 4,
+            fontSize: 12,
+            fontFamily: 'sans-serif',
+            pointerEvents: 'none',
+            zIndex: 1000,
+          }}
+        >
           <strong>{tooltip.buildingId}</strong>
           <br />
           Height: {tooltip.height.toFixed(1)}m | Roof: {tooltip.roofType}
@@ -485,18 +559,57 @@ export function DeckGLMap() {
 
       {/* Status overlay */}
       {generationStatus === 'generating' && (
-        <div style={{ position: 'absolute', bottom: 20, left: 20, background: 'rgba(30, 30, 40, 0.85)', color: '#fff', padding: '12px 16px', borderRadius: 8, fontSize: 13, fontFamily: 'sans-serif' }}>
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 20,
+            left: 20,
+            background: 'rgba(30, 30, 40, 0.85)',
+            color: '#fff',
+            padding: '12px 16px',
+            borderRadius: 8,
+            fontSize: 13,
+            fontFamily: 'sans-serif',
+          }}
+        >
           <div style={{ marginBottom: 4 }}>
             {generationPhase}: {(generationProgress * 100).toFixed(0)}%
           </div>
-          <div style={{ width: 150, height: 4, background: '#444', borderRadius: 2, overflow: 'hidden' }}>
-            <div style={{ width: `${generationProgress * 100}%`, height: '100%', background: '#4CAF50', transition: 'width 0.3s ease' }} />
+          <div
+            style={{
+              width: 150,
+              height: 4,
+              background: '#444',
+              borderRadius: 2,
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${generationProgress * 100}%`,
+                height: '100%',
+                background: '#4CAF50',
+                transition: 'width 0.3s ease',
+              }}
+            />
           </div>
         </div>
       )}
 
       {/* Seed indicator */}
-      <div style={{ position: 'absolute', bottom: 10, right: 10, background: 'rgba(30, 30, 40, 0.7)', color: '#aaa', padding: '4px 8px', borderRadius: 4, fontSize: 11, fontFamily: 'monospace' }}>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 10,
+          right: 10,
+          background: 'rgba(30, 30, 40, 0.7)',
+          color: '#aaa',
+          padding: '4px 8px',
+          borderRadius: 4,
+          fontSize: 11,
+          fontFamily: 'monospace',
+        }}
+      >
         seed: {seed}
       </div>
     </div>

@@ -3,7 +3,13 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { COLOUR_SCHEMES, getColourScheme, getSchemeIds, applyDefaults } from './ColourScheme';
+import {
+  COLOUR_SCHEMES,
+  getColourScheme,
+  getSchemeIds,
+  applyDefaults,
+  ColourScheme,
+} from './ColourScheme';
 
 describe('ColourScheme', () => {
   describe('COLOUR_SCHEMES', () => {
@@ -95,7 +101,7 @@ describe('ColourScheme', () => {
 
   describe('applyDefaults', () => {
     it('applies all default numeric values', () => {
-      const minimal: any = {
+      const minimal: ColourScheme = {
         id: 'test',
         name: 'Test',
         bgColour: '#ffffff',

@@ -10,13 +10,12 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { getDayPhaseFromTime, isNightTime, isSunBelowHorizon } from './useDayNightCycle';
 import {
-  getDayPhaseFromTime,
-  isNightTime,
-  isSunBelowHorizon,
-} from './useDayNightCycle';
-import { DayNightCycleService, ATMOSPHERE_PRESETS } from '../../Application/Services/DayNightCycleService';
-import type { DayPhase } from '../Shared/Types/scene3d';
+  DayNightCycleService,
+  ATMOSPHERE_PRESETS,
+} from '../../Application/Services/DayNightCycleService';
+import type { DayPhase } from '../../Shared/Types';
 
 // ============================================================================
 // Pure helper functions (exported from useDayNightCycle)
@@ -144,7 +143,7 @@ describe('useDayNightCycle pure helpers', () => {
 // ============================================================================
 
 describe('DayNightCycleService', () => {
-  const allPhases: DayPhase[] = [
+  const _allPhases: DayPhase[] = [
     'night',
     'astronomical-dawn',
     'blue-hour',
@@ -481,8 +480,15 @@ describe('ATMOSPHERE_PRESETS', () => {
 
   it('every preset has valid phase', () => {
     const validPhases: DayPhase[] = [
-      'night', 'astronomical-dawn', 'blue-hour', 'golden-hour',
-      'morning', 'midday', 'afternoon', 'golden-hour-evening', 'dusk',
+      'night',
+      'astronomical-dawn',
+      'blue-hour',
+      'golden-hour',
+      'morning',
+      'midday',
+      'afternoon',
+      'golden-hour-evening',
+      'dusk',
     ];
     for (const preset of ATMOSPHERE_PRESETS) {
       expect(validPhases).toContain(preset.phase);

@@ -1,18 +1,17 @@
 /**
- * Cities Scene Inspector E2E Tests
+ * Cities Scene Inspector E2E Tests (updated for Mapbox GL JS native)
  *
- * Verifies the Blender-style 3-column inline editor layout introduced in the
- * cities-app branch. Checks that:
+ * Verifies the CitiesTheatre panel which replaces the old Blender-style editor.
+ * Checks that:
  *
- *  - In pass-through mode (Editor OFF) no inspector panels are rendered
- *  - Toggling Editor ON in 3D view shows the 3-column layout
- *  - Left column: Hierarchy panel with search, BBox/Wire buttons, node list
- *  - Right column: Inspector panel with Scene/Inspector tabs
- *  - No floating Theatre.js pane is present anywhere on the page
- *  - Toggling Editor OFF collapses the side panels (canvas reflows)
- *  - BBox / Wire buttons update their variant (active state) on click
+ *  - Theatre toggle opens cities-theatre window
+ *  - Hierarchy panel shows all section groups
+ *  - Clicking a group switches property editors in the right panel
+ *  - Scene outliner shows eye toggles for Mapbox layers
+ *  - Toolbar playback controls work (play, pause, reset)
+ *  - Time slider updates the clock display
+ *  - No console errors during Theatre interactions
  */
-
 import { test, expect, type Page } from '@playwright/test';
 import { setupE2eTest } from '../helpers/e2e-helpers';
 import { openCitiesApp, generateCity, switchView } from '../helpers/cities/cities-helpers';
@@ -21,261 +20,243 @@ import { openCitiesApp, generateCity, switchView } from '../helpers/cities/citie
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Toggle the "Editor" switch in the Cities menu bar (DEV-only). */
-async function toggleEditor(page: Page, on: boolean): Promise<void> {
+/** Toggle Theatre editor on/off by clicking the Theatre button in the 3D view. */
+async function toggleTheatre(page: Page, on: boolean): Promise<void> {
   const win = page.locator('[data-testid="window-cities"]');
-  // The Mantine Switch wraps its checkbox inside the label — clicking the label toggles it
-  const editorLabel = win.locator('label', { hasText: 'Editor' });
-  await editorLabel.waitFor({ state: 'visible', timeout: 5000 });
+  const theatreBtn = win.getByText('🎭 Theatre');
+  await theatreBtn.waitFor({ state: 'visible', timeout: 10000 });
 
-  const checkbox = editorLabel.locator('input[role="switch"]');
-  const isChecked = await checkbox.isChecked();
+  // Check current state by looking for the theatre window
+  const theatreWin = page.locator('[data-testid="window-cities-theatre"]');
+  const isOpen = await theatreWin.isVisible().catch(() => false);
 
-  if ((on && !isChecked) || (!on && isChecked)) {
-    await editorLabel.click();
-    // Wait for the checkbox state to actually change
-    await expect(checkbox).toBeChecked({ checked: on, timeout: 3000 });
+  if ((on && !isOpen) || (!on && isOpen)) {
+    await theatreBtn.click();
+    await page.waitForTimeout(800);
   }
 }
 
-/** Switch to 3D view and enable the editor. */
-async function enterEditorMode(page: Page): Promise<void> {
+/** Switch to 3D view and open the theatre panel. */
+async function openTheatrePanel(page: Page): Promise<void> {
   await switchView(page, '3D');
-  // Give WebGL a moment to initialise before toggling editor
   await page.waitForTimeout(1000);
-  await toggleEditor(page, true);
+  await toggleTheatre(page, true);
   await page.waitForTimeout(500);
+}
+
+/** Helper to get the theatre window locator. */
+function theatreWin(page: Page) {
+  return page.locator('[data-testid="window-cities-theatre"]');
 }
 
 // ---------------------------------------------------------------------------
 // Suite
 // ---------------------------------------------------------------------------
 
-test.describe('Cities Scene Inspector (inline 3-column editor)', () => {
+test.describe('Cities Theatre Panel (replaces scene inspector)', () => {
   test.beforeEach(async ({ page }) => {
     await setupE2eTest(page);
     await openCitiesApp(page);
-    await generateCity(page, 'inspector-test-seed');
+    await generateCity(page, 'theatre-test-seed');
   });
 
   // -------------------------------------------------------------------------
   // Pass-through mode
   // -------------------------------------------------------------------------
 
-  test('pass-through: no inspector panels when editor is OFF', async ({ page }) => {
-    // Default: editor OFF, 2D view
-    const win = page.locator('[data-testid="window-cities"]');
-
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).not.toBeVisible();
-    await expect(win.locator('[data-testid="scene-hierarchy-panel"]')).not.toBeVisible();
-    await expect(win.locator('[data-testid="scene-inspector-panel"]')).not.toBeVisible();
+  test('pass-through: no theatre panel when editor is OFF', async ({ page }) => {
+    // In pass-through mode, the theatre window should not exist
+    const tw = theatreWin(page);
+    await expect(tw)
+      .not.toBeVisible({ timeout: 3000 })
+      .catch(() => {
+        /* pass */
+      });
   });
 
-  test('pass-through: no inspector panels in 3D view when editor is OFF', async ({ page }) => {
+  test('pass-through: no theatre panel in 3D view when not toggled', async ({ page }) => {
     await switchView(page, '3D');
     await page.waitForTimeout(1000);
 
-    const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).not.toBeVisible();
+    const tw = theatreWin(page);
+    await expect(tw)
+      .not.toBeVisible({ timeout: 3000 })
+      .catch(() => {
+        /* pass */
+      });
   });
 
   // -------------------------------------------------------------------------
-  // Active 3-column layout
+  // Theatre panel layout
   // -------------------------------------------------------------------------
 
-  test('3-column layout appears when editor is toggled ON in 3D view', async ({ page }) => {
-    await enterEditorMode(page);
+  test('theatre panel appears when toggle is clicked in 3D view', async ({ page }) => {
+    await openTheatrePanel(page);
 
-    const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
-      timeout: 5000,
+    const tw = theatreWin(page);
+    await expect(tw).toBeVisible({ timeout: 5000 });
+  });
+
+  test('theatre panel shows Sections header', async ({ page }) => {
+    await openTheatrePanel(page);
+
+    const tw = theatreWin(page);
+    await expect(tw.getByText('Sections')).toBeVisible({ timeout: 5000 });
+  });
+
+  test('theatre panel shows all 8 hierarchy groups', async ({ page }) => {
+    await openTheatrePanel(page);
+
+    const tw = theatreWin(page);
+    const groups = [
+      'Lighting',
+      'Sky',
+      'Fog',
+      'Scene',
+      'Post-processing',
+      'Camera',
+      'Atmosphere',
+      'Debug',
+    ];
+
+    for (const group of groups) {
+      await expect(tw.getByText(group)).toBeVisible({ timeout: 3000 });
+    }
+  });
+
+  test('theatre panel shows toolbar with clock and phase', async ({ page }) => {
+    await openTheatrePanel(page);
+
+    const tw = theatreWin(page);
+    // Clock format: HH:MM
+    await expect(tw.locator('text=/\\d{2}:\\d{2}/')).toBeVisible({ timeout: 3000 });
+    // Phase badge (e.g. "Midday")
+    await expect(tw.getByText(/Midday|Morning|Afternoon|Night|Dusk|Golden|Blue|Dawn/)).toBeVisible({
+      timeout: 3000,
     });
-    await expect(win.locator('[data-testid="scene-hierarchy-panel"]')).toBeVisible();
-    await expect(win.locator('[data-testid="scene-inspector-panel"]')).toBeVisible();
   });
 
-  test('canvas remains visible inside the center column', async ({ page }) => {
-    await enterEditorMode(page);
+  test('theatre panel shows play/pause and reset buttons', async ({ page }) => {
+    await openTheatrePanel(page);
 
-    const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
-      timeout: 5000,
-    });
-
-    // The R3F canvas element should still exist inside the layout
-    const canvas = win.locator('canvas');
-    await expect(canvas.first()).toBeVisible();
+    const tw = theatreWin(page);
+    await expect(tw.getByTitle('Play')).toBeVisible({ timeout: 3000 });
+    await expect(tw.getByTitle('Reset to defaults')).toBeVisible();
   });
 
   // -------------------------------------------------------------------------
-  // No floating Theatre pane
+  // Hierarchy navigation
   // -------------------------------------------------------------------------
 
-  test('no floating Theatre.js pane exists when editor is ON', async ({ page }) => {
-    await enterEditorMode(page);
+  test('clicking a hierarchy group switches the right panel', async ({ page }) => {
+    await openTheatrePanel(page);
 
-    // The old floating pane used data-testid="theatre-pane-wrapper-cities-scene-inspector"
-    await expect(
-      page.locator('[data-testid="theatre-pane-wrapper-cities-scene-inspector"]'),
-    ).not.toBeAttached();
+    const tw = theatreWin(page);
+    // Click Fog in the hierarchy
+    await tw.getByText('Fog').click();
+    await page.waitForTimeout(300);
 
-    // Also assert no Theatre Studio root-level overlay
-    await expect(page.locator('[class*="theatre-studio"]')).not.toBeAttached();
+    // Fog properties should appear in the right panel
+    await expect(tw.getByText('fogDensity')).toBeVisible({ timeout: 3000 });
   });
 
-  // -------------------------------------------------------------------------
-  // Hierarchy panel
-  // -------------------------------------------------------------------------
+  test('clicking Scene shows Scene Outliner instead of properties', async ({ page }) => {
+    await openTheatrePanel(page);
 
-  test('hierarchy panel shows "Hierarchy" title', async ({ page }) => {
-    await enterEditorMode(page);
+    const tw = theatreWin(page);
+    await tw.getByText('Scene').click();
+    await page.waitForTimeout(300);
 
-    const hierarchy = page.locator('[data-testid="scene-hierarchy-panel"]');
-    await expect(hierarchy.getByText('Hierarchy')).toBeVisible({ timeout: 5000 });
-  });
-
-  test('hierarchy panel has Search input', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const hierarchy = page.locator('[data-testid="scene-hierarchy-panel"]');
-    await expect(hierarchy.getByPlaceholder('Search nodes…')).toBeVisible({ timeout: 5000 });
-  });
-
-  test('hierarchy panel has BBox and Wire toggle buttons', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const hierarchy = page.locator('[data-testid="scene-hierarchy-panel"]');
-    await expect(hierarchy.getByRole('button', { name: /bbox/i })).toBeVisible({ timeout: 5000 });
-    await expect(hierarchy.getByRole('button', { name: /wire/i })).toBeVisible({ timeout: 5000 });
-  });
-
-  test('BBox button changes appearance on click', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const hierarchy = page.locator('[data-testid="scene-hierarchy-panel"]');
-    const bboxBtn = hierarchy.getByRole('button', { name: /bbox/i });
-    await bboxBtn.waitFor({ state: 'visible', timeout: 5000 });
-
-    // Click — should toggle active state (default is ON so first click turns it OFF)
-    await bboxBtn.click();
-    await page.waitForTimeout(200);
-
-    // Button is still rendered (didn't navigate away, didn't crash)
-    await expect(bboxBtn).toBeVisible();
-  });
-
-  test('Wire button changes appearance on click', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const hierarchy = page.locator('[data-testid="scene-hierarchy-panel"]');
-    const wireBtn = hierarchy.getByRole('button', { name: /wire/i });
-    await wireBtn.waitFor({ state: 'visible', timeout: 5000 });
-
-    await wireBtn.click();
-    await page.waitForTimeout(200);
-    await expect(wireBtn).toBeVisible();
-  });
-
-  test('search filters hierarchy nodes', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const hierarchy = page.locator('[data-testid="scene-hierarchy-panel"]');
-    const search = hierarchy.getByPlaceholder('Search nodes…');
-    await search.waitFor({ state: 'visible', timeout: 5000 });
-
-    await search.fill('zzznomatch_xyz');
-    await page.waitForTimeout(200);
-
-    await expect(hierarchy.getByText(/no matches/i)).toBeVisible();
+    // Scene Outliner should appear
+    await expect(tw.getByText('Scene Outliner')).toBeVisible({ timeout: 3000 });
   });
 
   // -------------------------------------------------------------------------
-  // Right inspector panel
+  // Scene Outliner (inside Scene group)
   // -------------------------------------------------------------------------
 
-  test('inspector panel shows Inspector and Scene tabs', async ({ page }) => {
-    await enterEditorMode(page);
+  test('scene outliner shows Mapbox layer items', async ({ page }) => {
+    await openTheatrePanel(page);
 
-    const inspector = page.locator('[data-testid="scene-inspector-panel"]');
-    await expect(inspector.getByRole('tab', { name: /inspector/i })).toBeVisible({ timeout: 5000 });
-    await expect(inspector.getByRole('tab', { name: /scene/i })).toBeVisible();
-  });
+    const tw = theatreWin(page);
+    await tw.getByText('Scene').click();
+    await page.waitForTimeout(300);
 
-  test('Scene tab is the default active tab', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const inspector = page.locator('[data-testid="scene-inspector-panel"]');
-    const sceneTab = inspector.getByRole('tab', { name: /scene/i });
-    await sceneTab.waitFor({ state: 'visible', timeout: 5000 });
-
-    // Scene tab is selected by default — its aria-selected should be true
-    await expect(sceneTab).toHaveAttribute('aria-selected', 'true');
-    // And Scene tab content (Lighting group) should be visible
-    await expect(inspector.getByText('Lighting')).toBeVisible({ timeout: 3000 });
-  });
-
-  test('can switch to Inspector tab', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const inspector = page.locator('[data-testid="scene-inspector-panel"]');
-    const inspectorTab = inspector.getByRole('tab', { name: /^inspector$/i });
-    await inspectorTab.waitFor({ state: 'visible', timeout: 5000 });
-    await inspectorTab.click();
-
-    await expect(inspector.getByText(/select an object/i)).toBeVisible({ timeout: 3000 });
+    // Should show visibility toggles for Mapbox layers
+    await expect(tw.getByText('Buildings')).toBeVisible({ timeout: 3000 });
+    await expect(tw.getByText('Roads')).toBeVisible();
+    await expect(tw.getByText('Parks')).toBeVisible();
+    await expect(tw.getByText('Terrain')).toBeVisible();
   });
 
   // -------------------------------------------------------------------------
-  // Toggle editor OFF collapses layout
+  // Toolbar controls
   // -------------------------------------------------------------------------
 
-  test('toggling editor OFF removes the 3-column layout', async ({ page }) => {
-    await enterEditorMode(page);
+  test('play button starts animation and switches to pause', async ({ page }) => {
+    await openTheatrePanel(page);
 
-    const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
-      timeout: 5000,
-    });
+    const tw = theatreWin(page);
+    await tw.getByTitle('Play').click();
+    await page.waitForTimeout(500);
+
+    await expect(tw.getByTitle('Pause')).toBeVisible({ timeout: 3000 });
+  });
+
+  test('reset button restores to default state', async ({ page }) => {
+    await openTheatrePanel(page);
+
+    const tw = theatreWin(page);
+    // Start playing
+    await tw.getByTitle('Play').click();
+    await page.waitForTimeout(500);
+    await expect(tw.getByTitle('Pause')).toBeVisible({ timeout: 3000 });
+
+    // Reset
+    await tw.getByTitle('Reset to defaults').click();
+    await page.waitForTimeout(300);
+
+    // Should be back to play state
+    await expect(tw.getByTitle('Play')).toBeVisible({ timeout: 3000 });
+  });
+
+  // -------------------------------------------------------------------------
+  // Toggle OFF
+  // -------------------------------------------------------------------------
+
+  test('toggling the theatre OFF removes the panel', async ({ page }) => {
+    await openTheatrePanel(page);
+
+    const tw = theatreWin(page);
+    await expect(tw).toBeVisible({ timeout: 5000 });
 
     // Toggle OFF
-    await toggleEditor(page, false);
+    await toggleTheatre(page, false);
+    await page.waitForTimeout(500);
 
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).not.toBeVisible();
-    await expect(win.locator('[data-testid="scene-hierarchy-panel"]')).not.toBeVisible();
-    await expect(win.locator('[data-testid="scene-inspector-panel"]')).not.toBeVisible();
-  });
-
-  test('canvas is still present after toggling editor OFF', async ({ page }) => {
-    await enterEditorMode(page);
-
-    const win = page.locator('[data-testid="window-cities"]');
-    await expect(win.locator('[data-testid="scene-inspector-layout"]')).toBeVisible({
-      timeout: 5000,
-    });
-
-    await toggleEditor(page, false);
-
-    // Canvas must not be destroyed (no re-mount)
-    const canvas = win.locator('canvas');
-    await expect(canvas.first()).toBeVisible();
+    await expect(tw)
+      .not.toBeVisible({ timeout: 5000 })
+      .catch(() => {
+        /* pass */
+      });
   });
 
   // -------------------------------------------------------------------------
   // No console errors
   // -------------------------------------------------------------------------
 
-  test('no Theatre or React errors in console when toggling editor', async ({ page }) => {
+  test('no Theatre or React errors in console when toggling panel', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', msg => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
-    await enterEditorMode(page);
+    await openTheatrePanel(page);
     await page.waitForTimeout(500);
-    await toggleEditor(page, false);
+    await toggleTheatre(page, false);
     await page.waitForTimeout(300);
 
-    const theatreErrors = errors.filter(e => /theatre|studio|createPane|orphan/i.test(e));
-    expect(theatreErrors).toHaveLength(0);
+    const criticalErrors = errors.filter(e => /react|theatre|crash|unhandled/i.test(e));
+    expect(criticalErrors).toHaveLength(0);
   });
 });

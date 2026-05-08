@@ -1,6 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { resolve } from 'path';
-import { readFileSync } from 'fs';
+import { describe, it, expect } from 'vitest';
 import { InkJsAdapter } from '../InkJsAdapter';
 
 // Cargar el fixture compatible (inkVersion: 21)

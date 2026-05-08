@@ -50,8 +50,12 @@ export function setupDomEnvironment(): void {
   // returns our mock context instead of throwing "Not implemented"
   const proto = HTMLCanvasElement.prototype;
   const originalGetContext = proto.getContext.bind(proto);
-  const sharedCtx = createMockContext2D(() => ({ width: 800, height: 600, style: createStyleProxy() }));
-  proto.getContext = function(type: string) {
+  const sharedCtx = createMockContext2D(() => ({
+    width: 800,
+    height: 600,
+    style: createStyleProxy(),
+  }));
+  proto.getContext = function (type: string) {
     if (type === '2d') return sharedCtx;
     return originalGetContext(type) as CanvasRenderingContext2D | null;
   } as typeof proto.getContext;

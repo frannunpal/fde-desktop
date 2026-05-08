@@ -4,7 +4,7 @@
  * Tests individual components in isolation
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Vector2 } from 'three';
 import { SeededRandom } from './SeededRandom';
 import { TensorField, DEFAULT_NOISE_PARAMS } from '../../Domain/Geometry';

@@ -23,14 +23,7 @@ export interface StreetLightPosition {
   intensity?: number;
 }
 
-export type {
-  RoadsConfig,
-  CoastlineConfig,
-  RiverConfig,
-  ParksConfig,
-  BuildingsConfig,
-  Building,
-};
+export type { RoadsConfig, CoastlineConfig, RiverConfig, ParksConfig, BuildingsConfig, Building };
 
 // ============================================================================
 // Generation State

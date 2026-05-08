@@ -6,7 +6,7 @@
  * Reads current timeOfDay from the store and advances it when playing.
  */
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
 const DAY_DURATION_MS = 60_000; // 1 real second = 1 in-app minute (60x speed)
@@ -17,6 +17,7 @@ export function useTheatreAnimation() {
   const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
   const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
 
+  const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
   const animationRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number>(0);
@@ -43,6 +44,7 @@ export function useTheatreAnimation() {
   const play = useCallback(() => {
     if (isPlayingRef.current) return;
     isPlayingRef.current = true;
+    setIsPlaying(true);
     lastFrameTimeRef.current = performance.now();
     animationRef.current = requestAnimationFrame(tick);
     setUseRealTime(false); // Pause real-time clock while animating
@@ -50,6 +52,7 @@ export function useTheatreAnimation() {
 
   const pause = useCallback(() => {
     isPlayingRef.current = false;
+    setIsPlaying(false);
     if (animationRef.current !== null) {
       cancelAnimationFrame(animationRef.current);
       animationRef.current = null;
@@ -63,7 +66,7 @@ export function useTheatreAnimation() {
   }, [pause, setTimeOfDay, setUseRealTime]);
 
   return {
-    isPlaying: isPlayingRef.current,
+    isPlaying,
     timeOfDay,
     play,
     pause,

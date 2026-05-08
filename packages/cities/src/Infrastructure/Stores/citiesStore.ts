@@ -174,18 +174,11 @@ export interface CitiesState {
   camPitch: number;
   camBearing: number;
 
-
-
-
-
-
-
   // --- Sky (Theatre.js overrides) ---
   turbidity: number;
   rayleigh: number;
   mieCoefficient: number;
   mieDirectionalG: number;
-
 
   // --- Fog (Theatre.js overrides) ---
   fogDensity: number;
@@ -318,13 +311,11 @@ export interface CitiesActions {
 
   // Per-material PBR
 
-
   // --- Sky (Theatre.js overrides) ---
   setTurbidity: (v: number) => void;
   setRayleigh: (v: number) => void;
   setMieCoefficient: (v: number) => void;
   setMieDirectionalG: (v: number) => void;
-
 
   // --- Fog (Theatre.js overrides) ---
   setFogDensity: (v: number) => void;
@@ -410,8 +401,6 @@ const DEFAULT_STATE: CitiesState = {
 
   // Z Layers
 
-
-
   // Per-material PBR
 
   // Camera Orbit
@@ -426,13 +415,11 @@ const DEFAULT_STATE: CitiesState = {
   mieCoefficient: 0.005,
   mieDirectionalG: 0.8,
 
-
   // --- Fog (Theatre.js overrides) ---
   fogDensity: 0.0002,
   fogNear: 50,
   fogFar: 800,
   fogColor: '#ffffff',
-
 
   // --- Atmosphere effects ---
   skyEnabled: true,
@@ -485,7 +472,7 @@ const DEFAULT_STATE: CitiesState = {
 
 export const useCitiesStore = create<CitiesState & CitiesActions>()(
   persist(
-    (set) => ({
+    set => ({
       ...DEFAULT_STATE,
 
       // Persisted state setters
@@ -704,7 +691,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       // Road Widths
 
-  // Per-material PBR
+      // Per-material PBR
 
       // Camera Properties
 
@@ -716,7 +703,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setRayleigh: (rayleigh: number) => set({ rayleigh }),
       setMieCoefficient: (mieCoefficient: number) => set({ mieCoefficient }),
       setMieDirectionalG: (mieDirectionalG: number) => set({ mieDirectionalG }),
-
 
       // --- Fog (Theatre.js overrides) ---
       setFogDensity: (fogDensity: number) => set({ fogDensity }),
@@ -798,7 +784,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         // Z Layers
         // Road Widths
 
-  // Per-material PBR
+        // Per-material PBR
         // Camera Orbit
         // Camera Properties
         // Camera Pose — survives Theatre toggle and reload

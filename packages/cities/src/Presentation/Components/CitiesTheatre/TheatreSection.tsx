@@ -23,11 +23,7 @@ import {
 } from '@mantine/core';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import {
-  type TheatreGroupName,
-  THEATRE_GROUPS,
-  type TheatrePropertyConfig,
-} from './theatreSchema';
+import { type TheatreGroupName, THEATRE_GROUPS, type TheatrePropertyConfig } from './theatreSchema';
 
 interface TheatreSectionProps {
   groupName: TheatreGroupName;
@@ -54,11 +50,12 @@ export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen
   const ChevronIcon = useFiIconElement(open ? 'FiChevronDown' : 'FiChevronRight', { size: 12 });
 
   // Drawer content (always render the same hooks regardless of group)
-  const groupContent = groupName === 'Debug' ? (
-    <StandardGroupContent open={open} groupProps={groupProps} />
-  ) : (
-    <StandardGroupContent open={open} groupProps={groupProps} />
-  );
+  const groupContent =
+    groupName === 'Debug' ? (
+      <StandardGroupContent open={open} groupProps={groupProps} />
+    ) : (
+      <StandardGroupContent open={open} groupProps={groupProps} />
+    );
 
   return (
     <Paper
@@ -216,7 +213,9 @@ const SelectRow: FC<SelectRowProps> = ({ propKey, config }) => {
       <Select
         size="xs"
         value={value}
-        onChange={v => { if (v) setter(v); }}
+        onChange={v => {
+          if (v) setter(v);
+        }}
         data={config.options.map(o => ({ value: o, label: o }))}
         w={130}
         styles={{

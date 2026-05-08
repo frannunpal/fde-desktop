@@ -45,7 +45,7 @@ export default tseslint.config(
       'prettier/prettier': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
     },
   },
@@ -74,7 +74,7 @@ export default tseslint.config(
       'prettier/prettier': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
       'react-refresh/only-export-components': 'off',
     },
@@ -85,7 +85,12 @@ export default tseslint.config(
   // ========================================
   {
     files: ['packages/cities/**/*.ts', 'packages/cities/**/*.tsx'],
-    extends: [js.configs.recommended, ...tseslint.configs.recommended, prettierConfig],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      prettierConfig,
+    ],
     plugins: { prettier },
     languageOptions: {
       ecmaVersion: 2020,
@@ -99,7 +104,7 @@ export default tseslint.config(
       'prettier/prettier': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
       'react-refresh/only-export-components': 'off',
       // Allow `any` for Three.js interop
@@ -131,7 +136,7 @@ export default tseslint.config(
       'prettier/prettier': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
       'react-refresh/only-export-components': 'off',
     },
@@ -169,6 +174,7 @@ export default tseslint.config(
       '**/*.stories.tsx',
       '**/test/**/*.ts',
       '**/test/**/*.tsx',
+      'packages/cities/src/test-utils/**',
       '**/*.config.ts',
     ],
     extends: [...tseslint.configs.recommended, prettierConfig],

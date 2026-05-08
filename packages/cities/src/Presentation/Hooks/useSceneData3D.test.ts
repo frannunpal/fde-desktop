@@ -4,10 +4,9 @@
  * Tests for the 3D scene data hook.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Vector2 } from 'three';
-import type { GeneratedMapData } from '../../Application/Ports/IMapGenerator';
-import { DEFAULT_Z_LEVELS } from '@/Shared/Constants/zLevels';
+import { DEFAULT_Z_LEVELS } from '../../Shared/Constants/zLevels';
 
 describe('useSceneData3D', () => {
   // Note: Testing this hook requires mocking the Zustand store

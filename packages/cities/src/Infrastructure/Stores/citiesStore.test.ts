@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
+import { createMockBuilding, createMockGeneratedMapData } from '../../test/testFactories';
 import { useCitiesStore } from './citiesStore';
 
 describe('citiesStore', () => {
@@ -83,17 +84,9 @@ describe('citiesStore', () => {
     });
 
     it('should set generation done with tensorField', () => {
-      const mockMapData = {
-        roads: { main: [], major: [], minor: [] },
-        coastline: [],
-        seaPolygon: [],
-        riverPolygon: [],
-        parks: [],
-      };
-      const mockBuildings: any[] = [
-        { id: 'b1', footprint: [], height: 10, roofType: 'flat', attributes: {} },
-      ];
-      const mockTensorField = {} as any; // Mock tensor field
+      const mockMapData = createMockGeneratedMapData();
+      const mockBuildings = [createMockBuilding({ id: 'b1' })];
+      const mockTensorField = null;
 
       useCitiesStore.getState().setGenerationDone(mockMapData, mockBuildings, mockTensorField);
 

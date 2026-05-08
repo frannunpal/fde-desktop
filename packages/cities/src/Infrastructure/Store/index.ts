@@ -24,12 +24,24 @@ const resilientStorage: Storage = (() => {
     if (typeof window !== 'undefined' && window.localStorage) {
       return {
         getItem: (k: string) => Promise.resolve(window.localStorage.getItem(k)),
-        setItem: (k: string, v: string) => { window.localStorage.setItem(k, v); return Promise.resolve(); },
-        removeItem: (k: string) => { window.localStorage.removeItem(k); return Promise.resolve(); },
+        setItem: (k: string, v: string) => {
+          window.localStorage.setItem(k, v);
+          return Promise.resolve();
+        },
+        removeItem: (k: string) => {
+          window.localStorage.removeItem(k);
+          return Promise.resolve();
+        },
       };
     }
-  } catch { /* localStorage blocked (private browsing, etc.) */ }
-  return { getItem: () => Promise.resolve(null), setItem: () => Promise.resolve(), removeItem: () => Promise.resolve() };
+  } catch {
+    /* localStorage blocked (private browsing, etc.) */
+  }
+  return {
+    getItem: () => Promise.resolve(null),
+    setItem: () => Promise.resolve(),
+    removeItem: () => Promise.resolve(),
+  };
 })();
 
 // ============================================================================
@@ -46,17 +58,30 @@ export function getStore() {
     key: 'cities-redux',
     storage: resilientStorage,
     whitelist: [
-      'seed', 'viewMode', 'colorSchemeId', 'useRandomSeed',
-      'geoCoordinates', 'geoCoordinatesOverride', 'roadsConfig',
-      'coastlineConfig', 'riverConfig', 'parksConfig', 'buildingsConfig',
-      'seedDerivedFromParams', 'generationHistory', 'timeOfDay', 'timeSpeed',
+      'seed',
+      'viewMode',
+      'colorSchemeId',
+      'useRandomSeed',
+      'geoCoordinates',
+      'geoCoordinatesOverride',
+      'roadsConfig',
+      'coastlineConfig',
+      'riverConfig',
+      'parksConfig',
+      'buildingsConfig',
+      'seedDerivedFromParams',
+      'generationHistory',
+      'timeOfDay',
+      'timeSpeed',
     ],
   };
 
-  _store = createStore(combineReducers({
-    keplerGl: keplerGlReducer,
-    cities: persistReducer(citiesPersistConfig, citiesReducer),
-  }));
+  _store = createStore(
+    combineReducers({
+      keplerGl: keplerGlReducer,
+      cities: persistReducer(citiesPersistConfig, citiesReducer),
+    }),
+  );
   return _store;
 }
 

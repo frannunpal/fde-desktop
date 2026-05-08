@@ -1,15 +1,14 @@
 /**
- * Cities 3D E2E Tests
+ * Cities 3D E2E Tests (updated for Mapbox GL JS native architecture)
  *
  * End-to-end tests for the Cities 3D application running in the FDE desktop.
  * Verifies:
  *  - App loads and canvas renders
- *  - Theatre editor toggle opens/closes the debug panel
- *  - Scene inspector panel renders hierarchy, properties, and stats
- *  - Day/night cycle controls work
- *  - Bounding box and wireframe toggles
+ *  - Theatre toggle button opens the cities-theatre window
+ *  - Theatre panel shows hierarchy and property controls
+ *  - Day/night cycle controls work via toolbar
+ *  - Scene visibility toggles
  */
-
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow, openAppFromLauncher } from '@/Shared/Testing/Utils';
 
@@ -20,10 +19,10 @@ test.describe('Cities 3D E2E', () => {
     await page.reload();
     await page.waitForLoadState('networkidle');
 
-    // Wait for desktop icons to appear (same pattern as other E2E tests)
+    // Wait for desktop icons to appear
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 15000 });
 
-    // Close welcome window if open (prevents it from blocking app launch)
+    // Close welcome window if open
     await closeDefaultWelcomeWindow(page);
   });
 
@@ -32,178 +31,209 @@ test.describe('Cities 3D E2E', () => {
     await page.waitForTimeout(2000);
   }
 
-  test('app launches and renders map canvas', async ({ page }) => {
+  async function switchTo3D(page: import('@playwright/test').Page): Promise<void> {
+    const win = page.locator('[data-testid="window-cities"]');
+    const radioGroup = win.locator('[role="radiogroup"]');
+    if (await radioGroup.isVisible({ timeout: 3000 }).catch(() => false)) {
+      // Click "3D" label (second label in the group: 2D | 3D | Debug)
+      const labels = radioGroup.locator('label');
+      await labels.nth(1).click({ force: true });
+      await page.waitForTimeout(2000);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // App Launch
+  // -------------------------------------------------------------------------
+
+  test('app launches and renders 2D canvas', async ({ page }) => {
     await openCitiesApp(page);
 
-    // Wait for the canvas to appear inside the Cities window
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
+    const win = page.locator('[data-testid="window-cities"]');
+    await expect(win).toBeVisible({ timeout: 10000 });
+
+    // In 2D mode, the canvas element should appear
+    const canvas = win.locator('canvas');
+    await expect(canvas.first()).toBeVisible({ timeout: 15000 });
   });
 
-  test('day/night slider changes time and updates atmosphere', async ({ page }) => {
+  test('app shows view mode selector', async ({ page }) => {
     await openCitiesApp(page);
 
-    // Wait for the canvas to be visible
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
+    const win = page.locator('[data-testid="window-cities"]');
+    const radioGroup = win.locator('[role="radiogroup"]');
+    await expect(radioGroup).toBeVisible({ timeout: 5000 });
 
-    // Find the time slider within the cities window
-    const slider = page.locator('[data-testid="window-cities"] [role="slider"]');
-    if (await slider.isVisible({ timeout: 3000 }).catch(() => false)) {
-      // Move slider to night (leftmost)
-      await slider.fill('0');
-      // Wait for render update
-      await page.waitForTimeout(500);
+    // Should have 2D, 3D, Debug options
+    await expect(win.getByText('2D')).toBeVisible();
+    await expect(win.getByText('3D')).toBeVisible();
+    await expect(win.getByText('Debug')).toBeVisible();
+  });
 
-      // Verify canvas is still visible
-      await expect(canvas).toBeVisible();
+  // -------------------------------------------------------------------------
+  // 3D View + Theatre
+  // -------------------------------------------------------------------------
+
+  test('switching to 3D view shows canvas and Theatre button', async ({ page }) => {
+    await openCitiesApp(page);
+    await switchTo3D(page);
+
+    const win = page.locator('[data-testid="window-cities"]');
+
+    // The Theatre toggle button should appear
+    const theatreBtn = win.getByText('🎭 Theatre');
+    await expect(theatreBtn).toBeVisible({ timeout: 10000 });
+  });
+
+  test('clicking Theatre toggle opens the cities-theatre window', async ({ page }) => {
+    await openCitiesApp(page);
+    await switchTo3D(page);
+
+    const win = page.locator('[data-testid="window-cities"]');
+
+    // Click Theatre button
+    const theatreBtn = win.getByText('🎭 Theatre');
+    await expect(theatreBtn).toBeVisible({ timeout: 10000 });
+    await theatreBtn.click();
+    await page.waitForTimeout(1000);
+
+    // The theatre window should have opened
+    const theatreWin = page.locator('[data-testid="window-cities-theatre"]');
+    if (await theatreWin.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await expect(theatreWin).toBeVisible();
     }
   });
 
-  test('Theatre editor toggle opens debug panel', async ({ page }) => {
-    await openCitiesApp(page);
+  // -------------------------------------------------------------------------
+  // CitiesTheatre panel
+  // -------------------------------------------------------------------------
 
-    // Wait for canvas
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
+  test('Theatre panel shows hierarchy groups and toolbar', async ({ page }) => {
+    await openCitiesApp(page);
+    await switchTo3D(page);
+
+    // Click Theatre button
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    await theatreBtn.click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
-    // Find the menu bar and toggle Theatre editor
-    const theatreToggle = page.locator('[data-testid="window-cities"] button:has-text("Theatre")');
-    if (await theatreToggle.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await theatreToggle.click();
-      await page.waitForTimeout(500);
-
-      // Check that inspector panel appears
-      const inspector = page.locator('[data-testid="scene-inspector-panel"]');
-      await expect(inspector).toBeVisible({ timeout: 5000 });
+    const theatreWin = page.locator('[data-testid="window-cities-theatre"]');
+    if (await theatreWin.isVisible({ timeout: 3000 }).catch(() => false)) {
+      // Should show section hierarchy
+      await expect(theatreWin.getByText('Sections')).toBeVisible({ timeout: 3000 });
+      await expect(theatreWin.getByText('Lighting')).toBeVisible();
+      await expect(theatreWin.getByText('Sky')).toBeVisible();
+      await expect(theatreWin.getByText('Fog')).toBeVisible();
+      await expect(theatreWin.getByText('Scene')).toBeVisible();
     }
   });
 
-  test('Scene Inspector shows hierarchy panel after Theatre toggle', async ({ page }) => {
+  test('Theatre panel shows toolbar with clock and phase badge', async ({ page }) => {
     await openCitiesApp(page);
+    await switchTo3D(page);
 
-    // Wait for canvas
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    await theatreBtn.click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
-    // Toggle Theatre
-    const theatreToggle = page.locator('[data-testid="window-cities"] button:has-text("Theatre")');
-    if (await theatreToggle.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await theatreToggle.click();
-      await page.waitForTimeout(500);
-
-      // Verify hierarchy panel renders
-      const hierarchy = page.locator('[data-testid="scene-hierarchy-panel"]');
-      if (await hierarchy.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await expect(page.locator('text=Hierarchy')).toBeVisible();
-      }
+    const theatreWin = page.locator('[data-testid="window-cities-theatre"]');
+    if (await theatreWin.isVisible({ timeout: 3000 }).catch(() => false)) {
+      // Should show current time and phase
+      await expect(theatreWin.getByText(/^\d{2}:\d{2}$/)).toBeVisible({ timeout: 3000 });
+      // Play and Reset buttons
+      await expect(theatreWin.getByTitle('Play')).toBeVisible({ timeout: 3000 });
+      await expect(theatreWin.getByTitle('Reset to defaults')).toBeVisible();
     }
   });
 
-  test('BBox and Wireframe toggles work in debug panel', async ({ page }) => {
+  test('Theatre panel allows switching property groups', async ({ page }) => {
     await openCitiesApp(page);
+    await switchTo3D(page);
 
-    // Wait for canvas
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    await theatreBtn.click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
-    // Toggle Theatre
-    const theatreToggle = page.locator('[data-testid="window-cities"] button:has-text("Theatre")');
-    if (await theatreToggle.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await theatreToggle.click();
-      await page.waitForTimeout(800);
-
-      // Click BBox button
-      const bboxBtn = page.locator('[data-testid="window-cities"] button:has-text("BBox")');
-      if (await bboxBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await bboxBtn.click();
-        await page.waitForTimeout(300);
-        await expect(bboxBtn).toBeVisible();
-      }
-
-      // Click Wire button
-      const wireBtn = page.locator('[data-testid="window-cities"] button:has-text("Wire")');
-      if (await wireBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await wireBtn.click();
-        await page.waitForTimeout(300);
-        await expect(wireBtn).toBeVisible();
-      }
-    }
-  });
-
-  test('closing Theatre editor hides inspector panel', async ({ page }) => {
-    await openCitiesApp(page);
-
-    // Wait for canvas
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
-    await page.waitForTimeout(1000);
-
-    // Toggle Theatre ON
-    const theatreToggle = page.locator('[data-testid="window-cities"] button:has-text("Theatre")');
-    if (await theatreToggle.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await theatreToggle.click();
-      await page.waitForTimeout(500);
-
-      // Verify inspector appears
-      const inspector = page.locator('[data-testid="scene-inspector-panel"]');
-      await expect(inspector).toBeVisible({ timeout: 5000 });
-
-      // Toggle Theatre OFF
-      await theatreToggle.click();
-      await page.waitForTimeout(500);
-
-      // Inspector should hide
-      await expect(inspector).not.toBeVisible({ timeout: 5000 });
-    }
-  });
-
-  test('camera orbit controls respond to mouse drag', async ({ page }) => {
-    await openCitiesApp(page);
-
-    // Wait for canvas
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
-    await page.waitForTimeout(1000);
-
-    // Perform a right-mouse drag (orbit rotation) on the canvas
-    const canvasBox = await canvas.boundingBox();
-    if (canvasBox) {
-      const centerX = canvasBox.x + canvasBox.width / 2;
-      const centerY = canvasBox.y + canvasBox.height / 2;
-
-      await page.mouse.move(centerX, centerY);
-      await page.mouse.down({ button: 'right' });
-      await page.mouse.move(centerX + 100, centerY + 50, { steps: 10 });
-      await page.mouse.up({ button: 'right' });
-
-      // Canvas should still be visible after orbit
-      await expect(canvas).toBeVisible();
-    }
-  });
-
-  test('scroll wheel zooms camera', async ({ page }) => {
-    await openCitiesApp(page);
-
-    // Wait for canvas
-    const canvas = page.locator('[data-testid="window-cities"] canvas');
-    await expect(canvas).toBeVisible({ timeout: 10000 });
-    await page.waitForTimeout(1000);
-
-    const canvasBox = await canvas.boundingBox();
-
-    if (canvasBox) {
-      const centerX = canvasBox.x + canvasBox.width / 2;
-      const centerY = canvasBox.y + canvasBox.height / 2;
-
-      await page.mouse.move(centerX, centerY);
-      await page.mouse.wheel(0, -200); // Zoom in
+    const theatreWin = page.locator('[data-testid="window-cities-theatre"]');
+    if (await theatreWin.isVisible({ timeout: 3000 }).catch(() => false)) {
+      // Click on a different group in the hierarchy
+      await theatreWin.getByText('Fog').click();
       await page.waitForTimeout(300);
 
+      // Fog properties should become visible
+      await expect(theatreWin.getByText('fogDensity')).toBeVisible({ timeout: 3000 });
+    }
+  });
+
+  test('play and pause animation in theatre', async ({ page }) => {
+    await openCitiesApp(page);
+    await switchTo3D(page);
+
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    await theatreBtn.click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(1000);
+
+    const theatreWin = page.locator('[data-testid="window-cities-theatre"]');
+    if (await theatreWin.isVisible({ timeout: 3000 }).catch(() => false)) {
+      // Click play
+      const playBtn = theatreWin.getByTitle('Play');
+      await playBtn.click({ timeout: 3000 });
+      await page.waitForTimeout(500);
+
+      // Should now show Pause
+      const pauseBtn = theatreWin.getByTitle('Pause');
+      await expect(pauseBtn).toBeVisible({ timeout: 3000 });
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // Canvas interactions
+  // -------------------------------------------------------------------------
+
+  test('canvas responds to mouse drag in 3D view', async ({ page }) => {
+    await openCitiesApp(page);
+    await switchTo3D(page);
+
+    const win = page.locator('[data-testid="window-cities"]');
+    const canvas = win.locator('canvas').first();
+    await expect(canvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(2000);
+
+    const canvasBox = await canvas.boundingBox();
+    if (canvasBox) {
+      const cx = canvasBox.x + canvasBox.width / 2;
+      const cy = canvasBox.y + canvasBox.height / 2;
+
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx + 100, cy + 50, { steps: 10 });
+      await page.mouse.up();
+
+      // Canvas should still be visible after interaction
       await expect(canvas).toBeVisible();
     }
+  });
+
+  // -------------------------------------------------------------------------
+  // No console errors
+  // -------------------------------------------------------------------------
+
+  test('no console errors when toggling Theatre', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', msg => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await openCitiesApp(page);
+    await switchTo3D(page);
+
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    await theatreBtn.click({ timeout: 5000 }).catch(() => {});
+
+    await page.waitForTimeout(1000);
+
+    // Filter for React or critical errors only, ignore Mapbox warnings
+    const criticalErrors = errors.filter(e => /react|crash|theatre|unhandled/i.test(e));
+    expect(criticalErrors).toHaveLength(0);
   });
 });

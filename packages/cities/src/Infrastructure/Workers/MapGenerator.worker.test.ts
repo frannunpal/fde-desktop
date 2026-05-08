@@ -11,11 +11,9 @@ import { Vector2 } from 'three';
 import {
   serializePaths,
   deserializePaths,
-  serializePoints,
-  deserializePoints,
-  type SerializedGenerationResult,
   type ShapeData,
 } from '../../Domain/ValueObjects/Serialization';
+import { createMockSerializedResult, createMockSerializedBuilding } from '../../test/testFactories';
 
 describe('Worker serialization format', () => {
   describe('ShapeData structure', () => {
@@ -50,8 +48,7 @@ describe('Worker serialization format', () => {
 
   describe('SerializedGenerationResult structure', () => {
     it('should define correct structure for roads', () => {
-      // Create mock serialized result
-      const result: SerializedGenerationResult = {
+      const result = createMockSerializedResult({
         map2D: {
           roads: {
             main: serializePaths([[new Vector2(0, 0)]]),
@@ -61,10 +58,11 @@ describe('Worker serialization format', () => {
           coastline: serializePaths([]),
           seaPolygon: serializePaths([]),
           riverPolygon: serializePaths([]),
+          coastlineRoads: serializePaths([]),
+          secondaryRiver: serializePaths([]),
           parks: serializePaths([]),
         },
-        buildings: [],
-      };
+      });
 
       expect(result.map2D.roads.main).toBeDefined();
       expect(result.map2D.roads.major).toBeDefined();
@@ -74,11 +72,8 @@ describe('Worker serialization format', () => {
     });
 
     it('should define correct structure for buildings', () => {
-      const mockBuilding = {
+      const mockBuilding = createMockSerializedBuilding({
         id: 'building-0',
-        footprint: serializePaths([
-          [new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10)],
-        ]),
         height: 50,
         roofType: 'flat',
         attributes: {
@@ -89,22 +84,9 @@ describe('Worker serialization format', () => {
           buildingCode: 'RES-001',
           neighborhoodId: 'downtown',
         },
-      };
+      });
 
-      const result: SerializedGenerationResult = {
-        map2D: {
-          roads: {
-            main: serializePaths([]),
-            major: serializePaths([]),
-            minor: serializePaths([]),
-          },
-          coastline: serializePaths([]),
-          seaPolygon: serializePaths([]),
-          riverPolygon: serializePaths([]),
-          parks: serializePaths([]),
-        },
-        buildings: [mockBuilding],
-      };
+      const result = createMockSerializedResult({ buildings: [mockBuilding] });
 
       expect(result.buildings[0].id).toBe('building-0');
       expect(result.buildings[0].height).toBe(50);
@@ -133,7 +115,7 @@ describe('Worker serialization format', () => {
       ];
 
       // Serialize all data
-      const serialized: SerializedGenerationResult = {
+      const serialized = createMockSerializedResult({
         map2D: {
           roads: {
             main: serializePaths([mainRoad]),
@@ -143,10 +125,12 @@ describe('Worker serialization format', () => {
           coastline: serializePaths([]),
           seaPolygon: serializePaths([]),
           riverPolygon: serializePaths([]),
+          coastlineRoads: serializePaths([]),
+          secondaryRiver: serializePaths([]),
           parks: serializePaths([]),
         },
         buildings: [
-          {
+          createMockSerializedBuilding({
             id: 'building-0',
             footprint: serializePaths([buildingFootprint]),
             height: 30,
@@ -159,9 +143,9 @@ describe('Worker serialization format', () => {
               buildingCode: 'RES-002',
               neighborhoodId: 'residential',
             },
-          },
+          }),
         ],
-      };
+      });
 
       // Deserialize and verify
       const roads = {
@@ -189,20 +173,7 @@ describe('Worker serialization format', () => {
     });
 
     it('should handle empty city (no roads, no buildings)', () => {
-      const result: SerializedGenerationResult = {
-        map2D: {
-          roads: {
-            main: serializePaths([]),
-            major: serializePaths([]),
-            minor: serializePaths([]),
-          },
-          coastline: serializePaths([]),
-          seaPolygon: serializePaths([]),
-          riverPolygon: serializePaths([]),
-          parks: serializePaths([]),
-        },
-        buildings: [],
-      };
+      const result = createMockSerializedResult();
 
       const roads = {
         main: deserializePaths(result.map2D.roads.main),
@@ -226,7 +197,7 @@ describe('Worker serialization format', () => {
 
       const river = [new Vector2(50, 0), new Vector2(50, 100)];
 
-      const result: SerializedGenerationResult = {
+      const result = createMockSerializedResult({
         map2D: {
           roads: {
             main: serializePaths([]),
@@ -236,10 +207,11 @@ describe('Worker serialization format', () => {
           coastline: serializePaths([coastline]),
           seaPolygon: serializePaths([]),
           riverPolygon: serializePaths([river]),
+          coastlineRoads: serializePaths([]),
+          secondaryRiver: serializePaths([]),
           parks: serializePaths([]),
         },
-        buildings: [],
-      };
+      });
 
       const coastDeser = deserializePaths(result.map2D.coastline)[0];
       const riverDeser = deserializePaths(result.map2D.riverPolygon)[0];

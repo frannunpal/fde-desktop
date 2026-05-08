@@ -1,111 +1,202 @@
 /**
- * useRenderState unit tests
+ * Render state tests — validates that all flat store fields work correctly.
  *
  * Verifies:
- *  - store.render is the single source of truth for render state
- *  - store.render contains expected fields (lighting, sky, fog, camera, post-processing)
- *  - updateRender modifies store.render correctly, preserving other fields
- *  - useRenderState and useUpdateRender are simple selectors around store
+ *  - Flat store fields exist for all render-relevant categories
+ *  - Each field has a working setter
+ *  - Fields can be independently mutated
+ *  - Default values are in expected ranges
  */
-
 import { describe, it, expect, beforeEach } from 'vitest';
 import { act } from 'react';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
 
-describe('useRenderState (via store)', () => {
+describe('citiesStore render fields (flat store)', () => {
   beforeEach(() => {
     act(() => {
       useCitiesStore.getState().reset();
     });
   });
 
-  it('store.render is the render state object', () => {
-    const { render } = useCitiesStore.getState();
-    expect(typeof render).toBe('object');
-    expect(render).not.toBeNull();
-  });
+  // ===========================================================================
+  // Lighting
+  // ===========================================================================
 
-  it('render has expected lighting fields', () => {
-    const { render } = useCitiesStore.getState();
-    expect('hemisphereLight' in render || 'hemisphereIntensity' in render).toBe(true);
-    expect('directionalLight' in render || 'sunIntensity' in render).toBe(true);
-    expect('sunPosition' in render).toBe(true);
-  });
-
-  it('render has expected sky fields', () => {
-    const { render } = useCitiesStore.getState();
-    expect('turbidity' in render).toBe(true);
-    expect('rayleigh' in render).toBe(true);
-    expect('mieCoefficient' in render).toBe(true);
-    expect('mieDirectionalG' in render).toBe(true);
-  });
-
-  it('render has expected fog fields', () => {
-    const { render } = useCitiesStore.getState();
-    expect('fogDensity' in render).toBe(true);
-    expect('fogNear' in render).toBe(true);
-    expect('fogFar' in render).toBe(true);
-    expect('fogColor' in render).toBe(true);
-  });
-
-  it('render has expected post-processing fields', () => {
-    const { render } = useCitiesStore.getState();
-    expect('bloomIntensity' in render).toBe(true);
-    expect('bloomThreshold' in render).toBe(true);
-    expect('bloomRadius' in render).toBe(true);
-    expect('vignetteIntensity' in render).toBe(true);
-    expect('toneMappingExposure' in render).toBe(true);
-    expect('toneMappingWhitePoint' in render).toBe(true);
-  });
-
-  it('render has expected camera fields', () => {
-    const { render } = useCitiesStore.getState();
-    expect('cameraFov' in render).toBe(true);
-    expect('cameraNear' in render).toBe(true);
-    expect('cameraFar' in render).toBe(true);
-  });
-
-  it('render has timeOfDay and phase', () => {
-    const { render } = useCitiesStore.getState();
-    expect('timeOfDay' in render).toBe(true);
-    expect(typeof render.timeOfDay).toBe('number');
-  });
-
-  // --- updateRender ---
-
-  it('updateRender modifies store.render', () => {
-    const original = useCitiesStore.getState().render.toneMappingExposure;
-
-    act(() => {
-      useCitiesStore.getState().updateRender({ toneMappingExposure: 2.0 });
+  describe('lighting fields', () => {
+    it('has sunAngle with default 225', () => {
+      expect(useCitiesStore.getState().sunAngle).toBe(225);
     });
 
-    expect(useCitiesStore.getState().render.toneMappingExposure).toBe(2.0);
-  });
-
-  it('updateRender preserves other fields', () => {
-    const { render } = useCitiesStore.getState();
-    const originalTurbidity = render.turbidity;
-
-    act(() => {
-      useCitiesStore.getState().updateRender({ toneMappingExposure: 1.5 });
+    it('has sunElevation with default 45', () => {
+      expect(useCitiesStore.getState().sunElevation).toBe(45);
     });
 
-    expect(useCitiesStore.getState().render.turbidity).toBeCloseTo(originalTurbidity);
-  });
-
-  it('updateRender can update multiple fields at once', () => {
-    act(() => {
-      useCitiesStore.getState().updateRender({
-        turbidity: 5,
-        rayleigh: 2,
-        fogDensity: 0.001,
-      });
+    it('has sunColor with default hex', () => {
+      expect(useCitiesStore.getState().sunColor).toMatch(/^#[0-9a-f]{6}$/i);
     });
 
-    const { render } = useCitiesStore.getState();
-    expect(render.turbidity).toBe(5);
-    expect(render.rayleigh).toBe(2);
-    expect(render.fogDensity).toBe(0.001);
+    it('has ambientIntensity with default 0.6', () => {
+      expect(useCitiesStore.getState().ambientIntensity).toBe(0.6);
+    });
+
+    it('has directionalIntensity with default 0.8', () => {
+      expect(useCitiesStore.getState().directionalIntensity).toBe(0.8);
+    });
+  });
+
+  // ===========================================================================
+  // Sky
+  // ===========================================================================
+
+  describe('sky fields', () => {
+    it('has turbidity', () => {
+      expect(typeof useCitiesStore.getState().turbidity).toBe('number');
+    });
+
+    it('has rayleigh', () => {
+      expect(typeof useCitiesStore.getState().rayleigh).toBe('number');
+    });
+
+    it('has mieCoefficient', () => {
+      expect(typeof useCitiesStore.getState().mieCoefficient).toBe('number');
+    });
+
+    it('has mieDirectionalG', () => {
+      expect(typeof useCitiesStore.getState().mieDirectionalG).toBe('number');
+    });
+  });
+
+  // ===========================================================================
+  // Fog
+  // ===========================================================================
+
+  describe('fog fields', () => {
+    it('has fogDensity', () => {
+      expect(typeof useCitiesStore.getState().fogDensity).toBe('number');
+    });
+
+    it('has fogNear', () => {
+      expect(typeof useCitiesStore.getState().fogNear).toBe('number');
+    });
+
+    it('has fogFar', () => {
+      expect(typeof useCitiesStore.getState().fogFar).toBe('number');
+    });
+
+    it('has fogColor as hex string', () => {
+      expect(useCitiesStore.getState().fogColor).toMatch(/^#/);
+    });
+  });
+
+  // ===========================================================================
+  // Post-processing
+  // ===========================================================================
+
+  describe('post-processing fields', () => {
+    it('has vignetteIntensity', () => {
+      expect(typeof useCitiesStore.getState().vignetteIntensity).toBe('number');
+    });
+
+    it('has vignetteOffset', () => {
+      expect(typeof useCitiesStore.getState().vignetteOffset).toBe('number');
+    });
+
+    it('has toneMappingExposure', () => {
+      expect(typeof useCitiesStore.getState().toneMappingExposure).toBe('number');
+    });
+  });
+
+  // ===========================================================================
+  // Camera
+  // ===========================================================================
+
+  describe('camera fields', () => {
+    it('has camLat, camLon as numbers', () => {
+      const s = useCitiesStore.getState();
+      expect(typeof s.camLat).toBe('number');
+      expect(typeof s.camLon).toBe('number');
+    });
+
+    it('has camZoom, camPitch, camBearing as numbers', () => {
+      const s = useCitiesStore.getState();
+      expect(typeof s.camZoom).toBe('number');
+      expect(typeof s.camPitch).toBe('number');
+      expect(typeof s.camBearing).toBe('number');
+    });
+  });
+
+  // ===========================================================================
+  // Time of day
+  // ===========================================================================
+
+  describe('time of day', () => {
+    it('has timeOfDay as number (default 12)', () => {
+      const s = useCitiesStore.getState();
+      expect(typeof s.timeOfDay).toBe('number');
+      expect(s.timeOfDay).toBe(12);
+    });
+
+    it('has useRealTime boolean', () => {
+      expect(typeof useCitiesStore.getState().useRealTime).toBe('boolean');
+    });
+  });
+
+  // ===========================================================================
+  // Setter tests
+  // ===========================================================================
+
+  describe('individual setters modify state', () => {
+    it('setTurbidity updates turbidity', () => {
+      act(() => useCitiesStore.getState().setTurbidity(5));
+      expect(useCitiesStore.getState().turbidity).toBe(5);
+    });
+
+    it('setRayleigh updates rayleigh', () => {
+      act(() => useCitiesStore.getState().setRayleigh(2));
+      expect(useCitiesStore.getState().rayleigh).toBe(2);
+    });
+
+    it('setFogDensity updates fogDensity', () => {
+      act(() => useCitiesStore.getState().setFogDensity(0.001));
+      expect(useCitiesStore.getState().fogDensity).toBe(0.001);
+    });
+
+    it('setVignetteIntensity updates vignetteIntensity', () => {
+      act(() => useCitiesStore.getState().setVignetteIntensity(0.5));
+      expect(useCitiesStore.getState().vignetteIntensity).toBe(0.5);
+    });
+
+    it('setToneMappingExposure updates toneMappingExposure', () => {
+      act(() => useCitiesStore.getState().setToneMappingExposure(2.0));
+      expect(useCitiesStore.getState().toneMappingExposure).toBe(2.0);
+    });
+
+    it('setFogColor updates fogColor', () => {
+      act(() => useCitiesStore.getState().setFogColor('#ff0000'));
+      expect(useCitiesStore.getState().fogColor).toBe('#ff0000');
+    });
+  });
+
+  // ===========================================================================
+  // Independence
+  // ===========================================================================
+
+  describe('setters are independent', () => {
+    it('changing fog does not affect sky', () => {
+      const originalTurbidity = useCitiesStore.getState().turbidity;
+
+      act(() => useCitiesStore.getState().setFogDensity(0.999));
+
+      expect(useCitiesStore.getState().fogDensity).toBe(0.999);
+      expect(useCitiesStore.getState().turbidity).toBe(originalTurbidity);
+    });
+
+    it('changing camera does not affect lighting', () => {
+      const originalSunAngle = useCitiesStore.getState().sunAngle;
+
+      act(() => useCitiesStore.getState().setCamLat(50));
+
+      expect(useCitiesStore.getState().sunAngle).toBe(originalSunAngle);
+    });
   });
 });

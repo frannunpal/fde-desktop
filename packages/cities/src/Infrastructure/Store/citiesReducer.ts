@@ -4,10 +4,16 @@
 
 import type { CitiesReduxState, GenerationHistoryEntry } from './types';
 import {
-  SET_SEED, SET_VIEW_MODE, SET_TIME_OF_DAY,
-  GENERATION_START, GENERATION_PROGRESS, GENERATION_DONE,
-  GENERATION_ERROR, RESET_GENERATION,
-  SELECT_BUILDING, HOVER_BUILDING,
+  SET_SEED,
+  SET_VIEW_MODE,
+  SET_TIME_OF_DAY,
+  GENERATION_START,
+  GENERATION_PROGRESS,
+  GENERATION_DONE,
+  GENERATION_ERROR,
+  RESET_GENERATION,
+  SELECT_BUILDING,
+  HOVER_BUILDING,
 } from './citiesActions';
 
 export const initialCitiesState: CitiesReduxState = {
@@ -24,9 +30,26 @@ export const initialCitiesState: CitiesReduxState = {
     minor: { dsep: 20, dtest: 15, dlookahead: 40 },
   },
   coastlineConfig: { enabled: true, noise: { enabled: true, size: 200, angle: 30 } },
-  riverConfig: { enabled: true, noise: { enabled: true, size: 100, angle: 45 }, bankSize: 10, size: 5 },
-  parksConfig: { enabled: true, numBigParks: 3, numSmallParks: 0, clusterBigParks: false, minParkArea: 50 },
-  buildingsConfig: { maxLength: 20, minArea: 50, shrinkSpacing: 4, chanceNoDivide: 0.5, maxDivisions: 3 },
+  riverConfig: {
+    enabled: true,
+    noise: { enabled: true, size: 100, angle: 45 },
+    bankSize: 10,
+    size: 5,
+  },
+  parksConfig: {
+    enabled: true,
+    numBigParks: 3,
+    numSmallParks: 0,
+    clusterBigParks: false,
+    minParkArea: 50,
+  },
+  buildingsConfig: {
+    maxLength: 20,
+    minArea: 50,
+    shrinkSpacing: 4,
+    chanceNoDivide: 0.5,
+    maxDivisions: 3,
+  },
   seedDerivedFromParams: false,
   generationHistory: [],
 
@@ -64,11 +87,25 @@ export function citiesReducer(
       return { ...state, timeOfDay: action.payload };
 
     case GENERATION_START:
-      return { ...state, generation: { status: 'generating', phase: 'initializing', progress: 0, error: null } };
+      return {
+        ...state,
+        generation: { status: 'generating', phase: 'initializing', progress: 0, error: null },
+      };
     case GENERATION_PROGRESS:
-      return { ...state, generation: { ...state.generation, phase: action.payload.phase, progress: action.payload.progress } };
+      return {
+        ...state,
+        generation: {
+          ...state.generation,
+          phase: action.payload.phase,
+          progress: action.payload.progress,
+        },
+      };
     case GENERATION_DONE: {
-      const historyEntry: GenerationHistoryEntry = { seed: state.seed, timestamp: Date.now(), derivedFromParams: state.seedDerivedFromParams };
+      const historyEntry: GenerationHistoryEntry = {
+        seed: state.seed,
+        timestamp: Date.now(),
+        derivedFromParams: state.seedDerivedFromParams,
+      };
       const filtered = state.generationHistory.filter(h => h.seed !== state.seed);
       return {
         ...state,
@@ -82,9 +119,17 @@ export function citiesReducer(
       };
     }
     case GENERATION_ERROR:
-      return { ...state, generation: { ...state.generation, status: 'error', error: action.payload } };
+      return {
+        ...state,
+        generation: { ...state.generation, status: 'error', error: action.payload },
+      };
     case RESET_GENERATION:
-      return { ...state, generation: { status: 'idle', phase: 'initializing', progress: 0, error: null }, buildings: [], streetLights: [] };
+      return {
+        ...state,
+        generation: { status: 'idle', phase: 'initializing', progress: 0, error: null },
+        buildings: [],
+        streetLights: [],
+      };
 
     case SELECT_BUILDING:
       return { ...state, selectedBuildingId: action.payload };

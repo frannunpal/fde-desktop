@@ -4,10 +4,9 @@
  * Tests for road geometry construction with z-level management.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Vector2 } from 'three';
 import { RoadRibbonBuilder, buildRoadGeometries, DEFAULT_ROAD_WIDTHS } from './RoadRibbonBuilder';
-import type { RoadType } from './RoadRibbonBuilder';
 import { DEFAULT_Z_LEVELS } from '../../Shared/Constants/zLevels';
 
 describe('RoadRibbonBuilder', () => {

@@ -22,7 +22,16 @@ export const TheatreProperties: FC<TheatrePropertiesProps> = ({ selectedGroup })
 
   if (selectedGroup === 'Scene') {
     return (
-      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0, padding: 8 }}>
+      <Box
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          minWidth: 0,
+          padding: 8,
+        }}
+      >
         <SceneOutliner />
       </Box>
     );

@@ -67,7 +67,16 @@ export function useMapGenerationRedux() {
         dispatch(generationError(err?.message ?? 'Generation failed'));
       }
     },
-    [status, seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig, dispatch],
+    [
+      status,
+      seed,
+      roadsConfig,
+      coastlineConfig,
+      riverConfig,
+      parksConfig,
+      buildingsConfig,
+      dispatch,
+    ],
   );
 
   const cancel = useCallback(() => {

@@ -69,38 +69,102 @@ if (typeof window !== 'undefined') {
 
     const mockCtx = {
       canvas: { width: 800, height: 600, style: {} } as unknown as HTMLCanvasElement,
-      get fillStyle() { return canvasState.fillStyle; },
-      set fillStyle(v) { canvasState.fillStyle = v as string; },
-      get strokeStyle() { return canvasState.strokeStyle; },
-      set strokeStyle(v) { canvasState.strokeStyle = v as string; },
-      get lineWidth() { return canvasState.lineWidth; },
-      set lineWidth(v) { canvasState.lineWidth = v; },
-      get lineCap() { return canvasState.lineCap; },
-      set lineCap(v) { canvasState.lineCap = v; },
-      get lineJoin() { return canvasState.lineJoin; },
-      set lineJoin(v) { canvasState.lineJoin = v; },
-      get miterLimit() { return canvasState.miterLimit; },
-      set miterLimit(v) { canvasState.miterLimit = v; },
-      get globalAlpha() { return canvasState.globalAlpha; },
-      set globalAlpha(v) { canvasState.globalAlpha = v; },
-      get globalCompositeOperation() { return canvasState.globalCompositeOperation; },
-      set globalCompositeOperation(v) { canvasState.globalCompositeOperation = v; },
-      get shadowColor() { return canvasState.shadowColor; },
-      set shadowColor(v) { canvasState.shadowColor = v; },
-      get shadowBlur() { return canvasState.shadowBlur; },
-      set shadowBlur(v) { canvasState.shadowBlur = v; },
-      get shadowOffsetX() { return canvasState.shadowOffsetX; },
-      set shadowOffsetX(v) { canvasState.shadowOffsetX = v; },
-      get shadowOffsetY() { return canvasState.shadowOffsetY; },
-      set shadowOffsetY(v) { canvasState.shadowOffsetY = v; },
-      get textAlign() { return canvasState.textAlign; },
-      set textAlign(v) { canvasState.textAlign = v; },
-      get textBaseline() { return canvasState.textBaseline; },
-      set textBaseline(v) { canvasState.textBaseline = v; },
-      get font() { return canvasState.font; },
-      set font(v) { canvasState.font = v; },
-      get imageSmoothingEnabled() { return canvasState.imageSmoothingEnabled; },
-      set imageSmoothingEnabled(v) { canvasState.imageSmoothingEnabled = v; },
+      get fillStyle() {
+        return canvasState.fillStyle;
+      },
+      set fillStyle(v) {
+        canvasState.fillStyle = v as string;
+      },
+      get strokeStyle() {
+        return canvasState.strokeStyle;
+      },
+      set strokeStyle(v) {
+        canvasState.strokeStyle = v as string;
+      },
+      get lineWidth() {
+        return canvasState.lineWidth;
+      },
+      set lineWidth(v) {
+        canvasState.lineWidth = v;
+      },
+      get lineCap() {
+        return canvasState.lineCap;
+      },
+      set lineCap(v) {
+        canvasState.lineCap = v;
+      },
+      get lineJoin() {
+        return canvasState.lineJoin;
+      },
+      set lineJoin(v) {
+        canvasState.lineJoin = v;
+      },
+      get miterLimit() {
+        return canvasState.miterLimit;
+      },
+      set miterLimit(v) {
+        canvasState.miterLimit = v;
+      },
+      get globalAlpha() {
+        return canvasState.globalAlpha;
+      },
+      set globalAlpha(v) {
+        canvasState.globalAlpha = v;
+      },
+      get globalCompositeOperation() {
+        return canvasState.globalCompositeOperation;
+      },
+      set globalCompositeOperation(v) {
+        canvasState.globalCompositeOperation = v;
+      },
+      get shadowColor() {
+        return canvasState.shadowColor;
+      },
+      set shadowColor(v) {
+        canvasState.shadowColor = v;
+      },
+      get shadowBlur() {
+        return canvasState.shadowBlur;
+      },
+      set shadowBlur(v) {
+        canvasState.shadowBlur = v;
+      },
+      get shadowOffsetX() {
+        return canvasState.shadowOffsetX;
+      },
+      set shadowOffsetX(v) {
+        canvasState.shadowOffsetX = v;
+      },
+      get shadowOffsetY() {
+        return canvasState.shadowOffsetY;
+      },
+      set shadowOffsetY(v) {
+        canvasState.shadowOffsetY = v;
+      },
+      get textAlign() {
+        return canvasState.textAlign;
+      },
+      set textAlign(v) {
+        canvasState.textAlign = v;
+      },
+      get textBaseline() {
+        return canvasState.textBaseline;
+      },
+      set textBaseline(v) {
+        canvasState.textBaseline = v;
+      },
+      get font() {
+        return canvasState.font;
+      },
+      set font(v) {
+        canvasState.font = v;
+      },
+      get imageSmoothingEnabled() {
+        return canvasState.imageSmoothingEnabled;
+      },
+      set imageSmoothingEnabled(v) {
+        canvasState.imageSmoothingEnabled = v;
+      },
       beginPath: vi.fn(),
       closePath: vi.fn(),
       moveTo: vi.fn(),
@@ -123,7 +187,18 @@ if (typeof window !== 'undefined') {
       clearRect: vi.fn(),
       fillText: vi.fn(),
       strokeText: vi.fn(),
-      measureText: vi.fn(() => ({ width: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0, fontBoundingBoxAscent: 0, fontBoundingBoxDescent: 0, alphabeticBaseline: 0, emHeightAscent: 0, emHeightDescent: 0, hangingBaseline: 0, ideographicBaseline: 0 })),
+      measureText: vi.fn(() => ({
+        width: 0,
+        actualBoundingBoxAscent: 0,
+        actualBoundingBoxDescent: 0,
+        fontBoundingBoxAscent: 0,
+        fontBoundingBoxDescent: 0,
+        alphabeticBaseline: 0,
+        emHeightAscent: 0,
+        emHeightDescent: 0,
+        hangingBaseline: 0,
+        ideographicBaseline: 0,
+      })),
       drawImage: vi.fn(),
       scale: vi.fn(),
       rotate: vi.fn(),
@@ -147,7 +222,7 @@ if (typeof window !== 'undefined') {
     } as unknown as CanvasRenderingContext2D;
 
     const originalGetContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(type: string) {
+    HTMLCanvasElement.prototype.getContext = function (type: string) {
       if (type === '2d') return mockCtx;
       return originalGetContext.call(this, type);
     } as typeof HTMLCanvasElement.prototype.getContext;

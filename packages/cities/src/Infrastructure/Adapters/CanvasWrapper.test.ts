@@ -12,13 +12,13 @@ import { createCanvasElement } from '../../Shared/Testing/Utils';
 
 describe('CanvasWrapper', () => {
   let canvas: HTMLCanvasElement;
-  let ctx: CanvasRenderingContext2D;
+  let _ctx: CanvasRenderingContext2D;
   let wrapper: CanvasWrapper;
 
   beforeEach(() => {
     const result = createCanvasElement(800, 600);
     canvas = result.canvas;
-    ctx = result.ctx;
+    _ctx = result.ctx;
     wrapper = new CanvasWrapper(canvas, 800, 600);
   });
 

@@ -8,7 +8,6 @@ import { DomainController } from './DomainController';
 import { CanvasWrapper } from './CanvasWrapper';
 import { DebugRenderer, DEFAULT_DEBUG_OPTIONS } from './DebugRenderer';
 import { TensorField } from '../../Domain/Geometry/TensorField';
-import { BasisField } from '../../Domain/Geometry/BasisField';
 import { setupDomEnvironment } from '../../test-utils/dom-mock';
 
 describe('DebugRenderer', () => {

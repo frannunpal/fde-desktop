@@ -50,15 +50,51 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
   for (const p of Object.keys(PHASE_INFO)) {
     const info = PHASE_INFO[p as keyof typeof PHASE_INFO];
     // Simple phase detection based on hour ranges
-    if (p === 'night' && (hour >= 21 || hour < 5)) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'astronomical-dawn' && hour >= 4 && hour < 5) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'blue-hour' && hour >= 5 && hour < 6) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'golden-hour' && hour >= 6 && hour < 8) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'morning' && hour >= 8 && hour < 11) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'midday' && hour >= 11 && hour < 14) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'afternoon' && hour >= 14 && hour < 17) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'golden-hour-evening' && hour >= 17 && hour < 19) { phase = info.label; isDay = info.isDay; break; }
-    if (p === 'dusk' && hour >= 19 && hour < 21) { phase = info.label; isDay = info.isDay; break; }
+    if (p === 'night' && (hour >= 21 || hour < 5)) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'astronomical-dawn' && hour >= 4 && hour < 5) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'blue-hour' && hour >= 5 && hour < 6) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'golden-hour' && hour >= 6 && hour < 8) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'morning' && hour >= 8 && hour < 11) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'midday' && hour >= 11 && hour < 14) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'afternoon' && hour >= 14 && hour < 17) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'golden-hour-evening' && hour >= 17 && hour < 19) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
+    if (p === 'dusk' && hour >= 19 && hour < 21) {
+      phase = info.label;
+      isDay = info.isDay;
+      break;
+    }
   }
 
   return (

@@ -10,7 +10,14 @@
 // ============================================================================
 
 export type TheatrePropertyConfig =
-  | { kind: 'number'; min: number; max: number; defaultValue: number; storeSetter: string; nudgeMultiplier?: number }
+  | {
+      kind: 'number';
+      min: number;
+      max: number;
+      defaultValue: number;
+      storeSetter: string;
+      nudgeMultiplier?: number;
+    }
   | { kind: 'boolean'; defaultValue: boolean; storeSetter: string }
   | { kind: 'color'; defaultValue: string /* hex */; storeSetter: string }
   | { kind: 'select'; defaultValue: string; options: readonly string[]; storeSetter: string };
@@ -56,7 +63,6 @@ export const THEATRE_GROUPS = {
     rayleigh: numberConfig(0, 10, 0.5, 'setRayleigh'),
     mieCoefficient: numberConfig(0, 0.1, 0.005, 'setMieCoefficient'),
     mieDirectionalG: numberConfig(0, 1, 0.8, 'setMieDirectionalG'),
-
   },
 
   Fog: {
@@ -64,7 +70,7 @@ export const THEATRE_GROUPS = {
     fogNear: numberConfig(0, 500, 50, 'setFogNear'),
     fogFar: numberConfig(100, 2000, 800, 'setFogFar'),
   },
-  'Scene': {
+  Scene: {
     buildingsEnabled: boolConfig(true, 'setBuildingsEnabled'),
     roadsEnabled: boolConfig(true, 'setRoadsEnabled'),
     parksEnabled: boolConfig(true, 'setParksEnabled'),
@@ -93,7 +99,11 @@ export const THEATRE_GROUPS = {
   },
   Debug: {
     enableShadows: boolConfig(false, 'setEnableShadows'),
-    mapStyle: selectConfig('mapbox_standard', ['openfree', 'mapbox_standard', 'mapbox_street', 'mapbox_dark', 'mapbox_satellite'], 'setMapStyle'),
+    mapStyle: selectConfig(
+      'mapbox_standard',
+      ['openfree', 'mapbox_standard', 'mapbox_street', 'mapbox_dark', 'mapbox_satellite'],
+      'setMapStyle',
+    ),
   },
 } as const satisfies Record<string, Record<string, TheatrePropertyConfig>>;
 
@@ -185,23 +195,37 @@ export function getDefaultValues(): TheatreValues {
   const values: TheatreValues = {} as TheatreValues;
   for (const key of THEATRE_PROPERTY_KEYS) {
     const cfg = THEATRE_PROPERTIES[key];
-    // @ts-ignore — TheatreValues uses Record<keyof, never> mapped type, so indexing gives `never`
+    // @ts-expect-error — TheatreValues uses Record<keyof, never> mapped type, so indexing gives `never`
     (values as Record<string, string | number | boolean>)[key] = cfg.defaultValue;
   }
   return values;
 }
 
-export function buildTheatreValues(source: Partial<TheatreValues> & Record<string, unknown>): TheatreValues {
+export function buildTheatreValues(
+  source: Partial<TheatreValues> & Record<string, unknown>,
+): TheatreValues {
   const values: TheatreValues = {} as TheatreValues;
   for (const key of THEATRE_PROPERTY_KEYS) {
-    // @ts-ignore — TheatreValues uses Record<keyof, never> mapped type, so indexing gives `never`
+    // @ts-expect-error — TheatreValues uses Record<keyof, never> mapped type, so indexing gives `never`
     const val = source[key];
-    // Validate boolean fields
     const cfg = THEATRE_PROPERTIES[key];
-    if (cfg.kind === 'boolean' && typeof val !== 'boolean') {
-      console.error('[buildTheatreValues] boolean field', key, 'got non-boolean:', val, 'typeof:', typeof val);
+    // Use defaultValue when source doesn't provide a value
+    const resolvedVal = val !== undefined ? val : cfg.defaultValue;
+    // Validate boolean fields
+    if (cfg.kind === 'boolean' && typeof resolvedVal !== 'boolean') {
+      console.error(
+        '[buildTheatreValues] boolean field',
+        key,
+        'got non-boolean:',
+        resolvedVal,
+        'typeof:',
+        typeof resolvedVal,
+      );
     }
-    (values as unknown as Record<string, string | number | boolean>)[key] = val as string | number | boolean;
+    (values as unknown as Record<string, string | number | boolean>)[key] = resolvedVal as
+      | string
+      | number
+      | boolean;
   }
   return values;
 }

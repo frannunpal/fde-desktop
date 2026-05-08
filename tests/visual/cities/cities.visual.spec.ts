@@ -10,10 +10,6 @@
 
 import { test, expect } from '@playwright/test';
 
-// Helper: go to the cities iframe story
-const goToStory = (page: any, storyId: string) =>
-  page.goto(`/iframe.html?id=${storyId}`);
-
 test.describe('Cities 3D Visual', () => {
   test.describe('SceneDebuggerPanel', () => {
     test('hierarchy panel renders correctly', async ({ page }) => {
@@ -58,8 +54,13 @@ test.describe('Cities 3D Visual', () => {
       await page.waitForTimeout(1000);
 
       const expectedGroups = [
-        'Lighting', 'Sky', 'Stars', 'Fog',
-        'Post-processing', 'Camera', 'Debug',
+        'Lighting',
+        'Sky',
+        'Stars',
+        'Fog',
+        'Post-processing',
+        'Camera',
+        'Debug',
       ];
 
       for (const group of expectedGroups) {

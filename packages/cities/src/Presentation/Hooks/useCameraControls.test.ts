@@ -10,7 +10,7 @@
  * which is not available in jsdom. These are tested via Playwright E2E.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { act } from 'react';
 import {
   useCameraControls,
