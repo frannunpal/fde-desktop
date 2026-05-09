@@ -215,4 +215,28 @@ describe('useOpenApp', () => {
       expect(mockOpenWindow).toHaveBeenCalledWith(expect.objectContaining({ x: 200, y: 300 }));
     });
   });
+
+  describe('parentId option', () => {
+    it('passes parentId to openWindow when provided', () => {
+      // Act
+      const { result } = renderHook(() => useOpenApp());
+      act(() => result.current('notepad', { parentId: 'parent-window-1' }));
+
+      // Assert
+      expect(mockOpenWindow).toHaveBeenCalledWith(
+        expect.objectContaining({ parentId: 'parent-window-1' }),
+      );
+    });
+
+    it('does NOT pass parentId when not provided', () => {
+      // Act
+      const { result } = renderHook(() => useOpenApp());
+      act(() => result.current('notepad'));
+
+      // Assert: parentId should be undefined, not a random string
+      const callArg = mockOpenWindow.mock.calls[0]?.[0];
+      expect(callArg).toBeDefined();
+      expect(callArg.parentId).toBeUndefined();
+    });
+  });
 });
