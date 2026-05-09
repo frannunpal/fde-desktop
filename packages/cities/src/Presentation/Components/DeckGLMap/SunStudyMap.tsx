@@ -95,6 +95,21 @@ export function SunStudyMap() {
   const [viewState, setViewState] = useState<ViewState>(() => getInitialViewState());
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  // === ResizeObserver: keep Mapbox viewport in sync with container size ===
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container || !mapLoaded) return;
+
+    const observer = new ResizeObserver(() => {
+      if (mapInstance) {
+        mapInstance.resize();
+      }
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [mapLoaded, mapInstance]);
 
   // === Bidirectional camera sync: Map → Store ===
   const lastCameraChange = useRef<'map' | 'store' | null>(null);
@@ -188,7 +203,7 @@ export function SunStudyMap() {
   // ==========================================================================
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={mapContainerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
       <Map
         {...viewState}
         onMove={(evt: ViewStateChangeEvent) => setViewState(evt.viewState)}

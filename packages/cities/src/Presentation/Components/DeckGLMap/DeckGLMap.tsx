@@ -112,6 +112,21 @@ export function DeckGLMap() {
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null);
   const [tooltip, setTooltip] = useState<BuildingFeatureProperties | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  // === ResizeObserver: keep Mapbox viewport in sync with container size ===
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container || !mapLoaded) return;
+
+    const observer = new ResizeObserver(() => {
+      if (mapInstance) {
+        mapInstance.resize();
+      }
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [mapLoaded, mapInstance]);
 
   // === Update view when geoCoordinates change (after city gen) ===
   useEffect(() => {
@@ -489,7 +504,7 @@ export function DeckGLMap() {
   // ==========================================================================
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={mapContainerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
       <Map
         {...viewState}
         onMove={(evt: ViewStateChangeEvent) => setViewState(evt.viewState)}

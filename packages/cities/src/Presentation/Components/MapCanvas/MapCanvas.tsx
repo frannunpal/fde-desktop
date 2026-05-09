@@ -2,7 +2,7 @@
  * MapCanvas - 2D canvas renderer for city map
  *
  * Uses DomainController, CanvasWrapper, CanvasRenderer from Phase 7.
- * Implements ResizeObserver for responsive sizing.
+ * Uses useResizeObserver for responsive sizing.
  * Uses useCanvasInteraction for zoom and pan.
  *
  * @see ACTION_PLAN.md - Fase 9C
@@ -17,6 +17,7 @@ import { CanvasRenderer } from '../../../Infrastructure/Adapters/CanvasRenderer'
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { COLOUR_SCHEMES } from '../../../Domain/Entities';
 import { useCanvasInteraction } from '../../Hooks/useCanvasInteraction';
+import { useResizeObserver } from '../../Hooks/useResizeObserver';
 import { PolygonUtil } from '../../../Domain/Geometry/PolygonUtil';
 
 // ============================================================================
@@ -96,36 +97,45 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
       renderer.draw(mapData, buildings);
     }
 
-    // ResizeObserver for responsive sizing
-    const observer = new ResizeObserver(entries => {
-      const entry = entries[0];
-      if (!entry) return;
-
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) {
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
-
-        if (controllerRef.current && wrapperRef.current) {
-          controllerRef.current.updateDimensions(width, height);
-          wrapperRef.current.updateContainerSize(width, height);
-          reRender();
-        }
-      }
-    });
-
-    observer.observe(container);
-
     return () => {
-      observer.disconnect();
       controllerRef.current = null;
       wrapperRef.current = null;
       rendererRef.current = null;
     };
   }, []); // Only run once on mount
+
+  // === ResizeObserver — merge with canvas interaction ref ===
+  const setResizeRef = useResizeObserver(
+    useCallback((width: number, height: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      if (controllerRef.current && wrapperRef.current) {
+        controllerRef.current.updateDimensions(width, height);
+        wrapperRef.current.updateContainerSize(width, height);
+        reRender();
+      }
+    }, [reRender]),
+  );
+
+  // Canvas interaction hook - only enable when controller is ready
+  const { containerRef: interactionRef, cursor, isDragging, isScrolling } = useCanvasInteraction({
+    controller,
+    onZoomChange: () => reRender(),
+    onPanChange: () => reRender(),
+  });
+
+  // Merge both refs into one callback ref
+  const containerRef = useCallback((el: HTMLElement | null) => {
+    (interactionRef as React.MutableRefObject<HTMLElement | null>).current = el;
+    setResizeRef(el);
+  }, [interactionRef, setResizeRef]);
 
   // Handle color scheme / sun changes — recreate renderer and redraw
   useEffect(() => {
@@ -152,13 +162,6 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
   useEffect(() => {
     reRender();
   }, [reRender]);
-
-  // Canvas interaction hook - only enable when controller is ready
-  const { containerRef, cursor, isDragging, isScrolling } = useCanvasInteraction({
-    controller,
-    onZoomChange: () => reRender(),
-    onPanChange: () => reRender(),
-  });
 
   // Mouse handlers for building interaction
   const handleMouseMove = useCallback(
