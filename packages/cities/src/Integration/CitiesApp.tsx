@@ -4,24 +4,29 @@
  * Views: 2D (Canvas2D via Zustand), 3D (Deck.gl + MapLibre), Debug (Canvas2D).
  */
 
-import { type FC, useEffect, useCallback, useState } from 'react';
+import { type FC, useEffect, useCallback, useState, useMemo } from 'react';
 import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
-import { useOpenApp } from '@fde-desktop/fde-core';
+import { useOpenApp, useSkin } from '@fde-desktop/fde-core';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
 import { InfoSidebar } from '../Presentation/Components/InfoSidebar/InfoSidebar';
-import { DeckGLScene3D } from '../Presentation/Components/DeckGLMap';
+import { DeckGLScene3D, SunStudyMap } from '../Presentation/Components/DeckGLMap';
+import { TheatreToolbar } from '../Presentation/Components/CitiesTheatre/TheatreToolbar';
 
 // ============================================================================
 // Component — 3D via Deck.gl + Zustand (self-contained)
 // ============================================================================
 
-const Deck3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
+const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
+  parentWindowId,
+  isSunStudy,
+}) => {
   const openApp = useOpenApp();
+  const skin = useSkin();
   const [theatreOpen, setTheatreOpen] = useState(false);
 
   const handleTheatreToggle = useCallback(() => {
@@ -29,34 +34,58 @@ const Deck3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
     setTheatreOpen(true);
   }, [openApp, parentWindowId]);
 
+  const toolbarBg = useMemo(() => {
+    // Use active FDE skin's window color with transparency
+    const windowColor = skin?.colors?.window ?? '#2a2a32';
+    return `${windowColor}bf`;
+  }, [skin]);
+
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <DeckGLScene3D />
-      {/* Theatre toggle button — opens cities-theatre window */}
-      <Box
-        style={{
-          position: 'absolute',
-          top: 8,
-          right: 8,
-          zIndex: 10,
-        }}
-      >
-        <button
-          onClick={handleTheatreToggle}
+      {isSunStudy ? <SunStudyMap /> : <DeckGLScene3D />}
+      {isSunStudy ? (
+        /* Sun Study: inline time-of-day toolbar */
+        <Box
           style={{
-            padding: '6px 12px',
-            background: theatreOpen ? 'rgba(100, 200, 255, 0.2)' : 'rgba(0,0,0,0.5)',
-            border: '1px solid rgba(255,255,255,0.2)',
-            borderRadius: 4,
-            color: theatreOpen ? '#64c8ff' : 'rgba(255,255,255,0.7)',
-            cursor: 'pointer',
-            fontSize: 11,
-            fontFamily: 'monospace',
+            position: 'absolute',
+            top: 8,
+            left: 8,
+            right: 8,
+            zIndex: 10,
+            backgroundColor: toolbarBg,
+            backdropFilter: 'blur(12px) opacity(20%)',
+            borderRadius: 8,
+            padding: 4,
           }}
         >
-          🎭 Theatre
-        </button>
-      </Box>
+          <TheatreToolbar />
+        </Box>
+      ) : (
+        /* 3D: button to open full CitiesTheatre window */
+        <Box
+          style={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            zIndex: 10,
+          }}
+        >
+          <button
+            onClick={handleTheatreToggle}
+            style={{
+              padding: '6px 12px',
+              background: theatreOpen ? 'rgba(100, 200, 255, 0.2)' : 'rgba(0,0,0,0.5)',
+              border: '1px solid rgba(255,255,255,0.2)',
+              borderRadius: 4,
+              color: theatreOpen ? '#64c8ff' : 'rgba(255,255,255,0.7)',
+              cursor: 'pointer',
+              fontSize: 11,
+            }}
+          >
+            🎭 Theatre
+          </button>
+        </Box>
+      )}
     </Box>
   );
 };
@@ -115,6 +144,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   );
 
   if (viewMode === '3d') return <Deck3DWrapper parentWindowId={win?.id} />;
+  if (viewMode === '3d-sun') return <Deck3DWrapper parentWindowId={win?.id} isSunStudy />;
 
   return (
     <Box

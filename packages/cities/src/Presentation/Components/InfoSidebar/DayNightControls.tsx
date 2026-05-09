@@ -85,9 +85,7 @@ export const DayNightControls: FC = () => {
           </Badge>
           <Group gap={4}>
             <FaClock size={10} />
-            <Text size="xs" ff="monospace">
-              {formatHour(timeOfDay)}
-            </Text>
+            <Text size="xs">{formatHour(timeOfDay)}</Text>
           </Group>
         </Group>
 
@@ -109,9 +107,7 @@ export const DayNightControls: FC = () => {
             <Text size="xs" c="dimmed">
               Time of day
             </Text>
-            <Text size="xs" ff="monospace">
-              {formatHour(timeOfDay)}
-            </Text>
+            <Text size="xs">{formatHour(timeOfDay)}</Text>
           </Group>
           <Slider
             value={timeOfDay}

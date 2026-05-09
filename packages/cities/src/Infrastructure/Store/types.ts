@@ -49,7 +49,7 @@ export interface GenerationHistoryEntry {
 export interface CitiesReduxState {
   // === Persisted ===
   seed: string;
-  viewMode: '2d' | '3d';
+  viewMode: '2d' | '3d' | '3d-sun';
   colorSchemeId: string;
   useRandomSeed: boolean;
   geoCoordinates: { lat: number; lon: number } | null;

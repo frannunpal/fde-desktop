@@ -11,7 +11,8 @@
  * as a floating overlay panel (toggleable), or rendered as a standalone app.
  */
 
-import { type FC, useState } from 'react';
+import { type FC, useState, useMemo } from 'react';
+import { useSkin } from '@fde-desktop/fde-core';
 import { type TheatreGroupName } from './theatreSchema';
 import { TheatreToolbar } from './TheatreToolbar';
 import { TheatreHierarchy } from './TheatreHierarchy';
@@ -32,9 +33,21 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({
   initialGroup = 'Lighting',
 }) => {
   const [selectedGroup, setSelectedGroup] = useState<AnyGroupName>(initialGroup);
+  const skin = useSkin();
+
+  // Derive skin-aware CSS vars that cascade to all children
+  const cssVars = useMemo(() => {
+    const wc = skin?.colors?.window; // Dracula: #44475a, Nord: #3b4252, ...
+    if (!wc) return undefined;
+    return {
+      '--cities-bg': wc,
+      '--cities-surface': wc, // same as bg, children can darken/lighten
+      '--cities-border': `${wc}55`, // window color at 33% opacity
+    } as React.CSSProperties;
+  }, [skin]);
 
   return (
-    <div className={`${styles.root} ${fullScreen ? styles.rootFullScreen : ''}`}>
+    <div className={`${styles.root} ${fullScreen ? styles.rootFullScreen : ''}`} style={cssVars}>
       <TheatreToolbar />
 
       <div className={styles.main}>

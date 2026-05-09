@@ -4,7 +4,16 @@
  */
 
 import { type FC, useCallback } from 'react';
-import { Box, Slider, Text, ActionIcon, Group, Badge, useMantineTheme } from '@mantine/core';
+import {
+  Box,
+  Slider,
+  Text,
+  ActionIcon,
+  Badge,
+  useMantineTheme,
+  Grid,
+  GridCol,
+} from '@mantine/core';
 import { FaMoon, FaSun } from 'react-icons/fa';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useTheatreAnimation } from './useTheatreAnimation';
@@ -32,8 +41,8 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
   const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
   const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
 
-  const PlayIcon = useFiIconElement(isPlaying ? 'FiPause' : 'FiPlay', { size: 14 });
-  const ResetIcon = useFiIconElement('FiRefresh', { size: 14 });
+  const PlayIcon = useFiIconElement(isPlaying ? 'FiPause' : 'FiPlayCircle', { size: 14 });
+  const ResetIcon = useFiIconElement('FiStopCircle', { size: 14 });
 
   const handleTimeChange = useCallback(
     (value: number) => {
@@ -99,63 +108,64 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
 
   return (
     <Box className={styles.toolbar}>
-      {/* Phase badge + clock */}
-      <Group gap={6}>
-        <Badge
-          variant="light"
-          color={isDay ? 'yellow' : 'indigo'}
-          size="xs"
-          leftSection={isDay ? <FaSun size={9} /> : <FaMoon size={9} />}
-          style={{ fontFamily: 'monospace', fontSize: 10 }}
-        >
-          {phase}
-        </Badge>
-        <Text size="xs" ff="monospace" c={theme.colors.dark[2]}>
-          {formatHour(timeOfDay)}
-        </Text>
-      </Group>
+      <Grid align="center">
+        <GridCol span={2}>
+          <Badge
+            variant="light"
+            color={isDay ? 'yellow' : 'indigo'}
+            size="xs"
+            leftSection={isDay ? <FaSun size={9} /> : <FaMoon size={9} />}
+            style={{ fontSize: 10 }}
+          >
+            {phase}
+          </Badge>
+          <Text size="xs" c={theme.colors.dark[2]}>
+            {formatHour(timeOfDay)}
+          </Text>
+        </GridCol>
 
-      {/* Time slider */}
-      <Slider
-        size="xs"
-        min={0}
-        max={24}
-        step={0.25}
-        value={timeOfDay}
-        onChange={handleTimeChange}
-        label={v => formatHour(v)}
-        color={isDay ? 'yellow' : 'indigo'}
-        marks={[
-          { value: 0, label: '0h' },
-          { value: 6, label: '6h' },
-          { value: 12, label: '12h' },
-          { value: 18, label: '18h' },
-          { value: 24, label: '24h' },
-        ]}
-        styles={{ markLabel: { fontSize: 9 } }}
-      />
+        <GridCol span={8}>
+          <Slider
+            size="xs"
+            min={0}
+            max={24}
+            step={0.25}
+            value={timeOfDay}
+            onChange={handleTimeChange}
+            label={v => formatHour(v)}
+            color={isDay ? 'yellow' : 'indigo'}
+            marks={[
+              { value: 0, label: '0h' },
+              { value: 6, label: '6h' },
+              { value: 12, label: '12h' },
+              { value: 18, label: '18h' },
+              { value: 24, label: '24h' },
+            ]}
+            styles={{ markLabel: { fontSize: 9 } }}
+          />
+        </GridCol>
 
-      {/* Playback controls */}
-      <Group gap={4}>
-        <ActionIcon
-          variant={isPlaying ? 'filled' : 'subtle'}
-          color={isPlaying ? 'blue' : 'gray'}
-          size="sm"
-          onClick={isPlaying ? pause : play}
-          title={isPlaying ? 'Pause' : 'Play'}
-        >
-          {PlayIcon}
-        </ActionIcon>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          size="sm"
-          onClick={reset}
-          title="Reset to defaults"
-        >
-          {ResetIcon}
-        </ActionIcon>
-      </Group>
+        <GridCol span={2}>
+          <ActionIcon
+            variant={isPlaying ? 'filled' : 'subtle'}
+            color={isPlaying ? 'blue' : 'gray'}
+            size="sm"
+            onClick={isPlaying ? pause : play}
+            title={isPlaying ? 'Pause' : 'Play'}
+          >
+            {PlayIcon}
+          </ActionIcon>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            onClick={reset}
+            title="Reset to defaults"
+          >
+            {ResetIcon}
+          </ActionIcon>
+        </GridCol>
+      </Grid>
     </Box>
   );
 };

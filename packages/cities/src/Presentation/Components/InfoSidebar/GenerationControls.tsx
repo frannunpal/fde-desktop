@@ -72,7 +72,7 @@ const NumberField: FC<NumberFieldProps> = ({
       decimalScale={precision}
       size="xs"
       style={{ width: 80 }}
-      styles={{ input: { textAlign: 'right', fontFamily: 'monospace', fontSize: 11 } }}
+      styles={{ input: { textAlign: 'right', fontSize: 11 } }}
     />
   </Group>
 );
@@ -382,7 +382,6 @@ export const GenerationControls: FC = () => {
             size="sm"
             style={{
               cursor: 'default',
-              fontFamily: 'monospace',
               maxWidth: 140,
               overflow: 'hidden',
               textOverflow: 'ellipsis',

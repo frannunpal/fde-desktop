@@ -95,9 +95,16 @@ export function DeckGLScene3D() {
             padding: '20px',
           }}
         >
-          <p style={{ color: '#ff6b6b' }}>Generation failed</p>
+          <p style={{ color: 'var(--mantine-color-error)' }}>Generation failed</p>
           {error && (
-            <p style={{ color: '#ccc', fontSize: '12px', maxWidth: '400px', textAlign: 'center' }}>
+            <p
+              style={{
+                color: 'var(--mantine-color-dimmed)',
+                fontSize: '12px',
+                maxWidth: '400px',
+                textAlign: 'center',
+              }}
+            >
               {error}
             </p>
           )}

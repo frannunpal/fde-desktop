@@ -15,6 +15,7 @@ import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 // =============================================================================
 vi.mock('@fde-desktop/fde-core', () => ({
   useOpenApp: () => vi.fn(),
+  useSkin: () => null,
 }));
 
 // =============================================================================

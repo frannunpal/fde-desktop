@@ -7,7 +7,7 @@
  */
 
 import { type FC } from 'react';
-import { Stack, Text, UnstyledButton, Box, ScrollArea, useMantineTheme } from '@mantine/core';
+import { Stack, Text, UnstyledButton, Box, ScrollArea } from '@mantine/core';
 import { THEATRE_GROUP_NAMES } from './theatreSchema';
 import type { AnyGroupName } from './CitiesTheatre';
 import styles from './CitiesTheatre.module.css';
@@ -18,7 +18,6 @@ interface TheatreHierarchyProps {
 }
 
 export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({ selectedGroup, onSelectGroup }) => {
-  const theme = useMantineTheme();
 
   return (
     <Box
@@ -27,8 +26,8 @@ export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({ selectedGroup, onS
         flexShrink: 0,
         display: 'flex',
         flexDirection: 'column',
-        borderRight: `1px solid ${theme.colors.dark[4]}`,
-        background: theme.colors.dark[8],
+        background: 'var(--cities-bg, var(--mantine-color-default))',
+        borderRight: '1px solid var(--cities-border, var(--mantine-color-default-border))',
       }}
     >
       {/* Header */}
@@ -36,11 +35,10 @@ export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({ selectedGroup, onS
         size="xs"
         fw={600}
         tt="uppercase"
+        c="dimmed"
         style={{
           letterSpacing: '0.08em',
-          color: theme.colors.dark[2],
           padding: '8px 12px 6px',
-          borderBottom: `1px solid ${theme.colors.dark[4]}`,
         }}
       >
         Sections
@@ -58,11 +56,11 @@ export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({ selectedGroup, onS
                 alignItems: 'center',
                 padding: '5px 12px',
                 borderRadius: 4,
-                background: selectedGroup === name ? `${theme.colors.blue[5]}20` : 'transparent',
-                color: selectedGroup === name ? theme.colors.blue[4] : theme.colors.dark[2],
+                background: selectedGroup === name ? 'var(--mantine-primary-color-light)' : 'transparent',
+                color: selectedGroup === name ? 'var(--mantine-primary-color-filled)' : 'var(--mantine-color-dimmed)',
                 borderRight:
                   selectedGroup === name
-                    ? `2px solid ${theme.colors.blue[5]}`
+                    ? '2px solid var(--mantine-primary-color-filled)'
                     : '2px solid transparent',
                 transition: 'background 0.1s, color 0.1s',
               }}

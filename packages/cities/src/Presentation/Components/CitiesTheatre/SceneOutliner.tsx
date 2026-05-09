@@ -6,7 +6,7 @@
  * Reads/writes directly from/to the Zustand store.
  */
 import { type FC, useState } from 'react';
-import { Box, Text, Collapse, UnstyledButton, useMantineTheme, Group } from '@mantine/core';
+import { Box, Text, Collapse, UnstyledButton, Group } from '@mantine/core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
 // ─── Icons ──────────────────────────────────────────────────────────────────
@@ -139,7 +139,6 @@ function useSceneData(): SceneCategory[] {
 // ─── Components ─────────────────────────────────────────────────────────────
 
 const SceneRow: FC<{ item: SceneItem }> = ({ item }) => {
-  const theme = useMantineTheme();
   const [enabled, setEnabledState] = useState(item.getEnabled());
 
   const toggle = () => {
@@ -154,7 +153,7 @@ const SceneRow: FC<{ item: SceneItem }> = ({ item }) => {
       px={8}
       py={3}
       style={{ borderRadius: 3, cursor: 'pointer' }}
-      onMouseEnter={e => (e.currentTarget.style.background = theme.colors.dark[6])}
+      onMouseEnter={e => (e.currentTarget.style.background = 'var(--mantine-color-default-hover)')}
       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
     >
       <UnstyledButton
@@ -162,7 +161,7 @@ const SceneRow: FC<{ item: SceneItem }> = ({ item }) => {
         style={{
           display: 'flex',
           alignItems: 'center',
-          color: enabled ? theme.colors.blue[4] : theme.colors.dark[3],
+          color: enabled ? 'var(--mantine-primary-color-filled)' : 'var(--mantine-color-dimmed)',
           lineHeight: 1,
         }}
       >
@@ -170,7 +169,7 @@ const SceneRow: FC<{ item: SceneItem }> = ({ item }) => {
       </UnstyledButton>
       <Text
         size="xs"
-        c={enabled ? theme.colors.dark[0] : theme.colors.dark[3]}
+        c={enabled ? undefined : 'dimmed'}
         style={{ userSelect: 'none' }}
       >
         {item.label}
@@ -183,7 +182,6 @@ const SceneCategoryGroup: FC<{ category: SceneCategory; defaultOpen?: boolean }>
   category,
   defaultOpen = true,
 }) => {
-  const theme = useMantineTheme();
   const [open, setOpen] = useState(defaultOpen);
 
   // Force re-render on store changes that affect items in this category
@@ -219,7 +217,7 @@ const SceneCategoryGroup: FC<{ category: SceneCategory; defaultOpen?: boolean }>
           padding: '5px 8px',
           width: '100%',
           borderRadius: 3,
-          color: theme.colors.dark[2],
+          color: 'var(--mantine-color-dimmed)',
           fontSize: 11,
           fontWeight: 600,
           textTransform: 'uppercase' as const,
@@ -246,7 +244,6 @@ const SceneCategoryGroup: FC<{ category: SceneCategory; defaultOpen?: boolean }>
 // ─── Main export ────────────────────────────────────────────────────────────
 
 export const SceneOutliner: FC = () => {
-  const theme = useMantineTheme();
   const categories = useSceneData();
 
   return (
@@ -255,7 +252,8 @@ export const SceneOutliner: FC = () => {
         size="xs"
         fw={600}
         tt="uppercase"
-        style={{ letterSpacing: '0.06em', color: theme.colors.dark[3], padding: '4px 0 8px' }}
+        c="dimmed"
+        style={{ letterSpacing: '0.06em', padding: '4px 0 8px' }}
       >
         Scene Outliner
       </Text>

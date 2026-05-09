@@ -47,9 +47,7 @@ const HistoryItem: FC<HistoryItemProps> = ({ entry, onRegenerate }) => {
   return (
     <Group justify="space-between" py={4} px={8} style={{ borderRadius: 4 }}>
       <Group gap={8}>
-        <Text size="xs" ff="monospace">
-          {truncateSeed(entry.seed)}
-        </Text>
+        <Text size="xs">{truncateSeed(entry.seed)}</Text>
         {entry.derivedFromParams && (
           <Badge size="xs" color="violet" variant="light">
             params

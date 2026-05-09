@@ -23,17 +23,10 @@ import {
   seaPolygonToGeoJson,
 } from '../../../Infrastructure/Adapters/GeoJsonAdapter';
 
+import { MAP_STYLES } from '../../../Shared/Constants/mapStyles';
+
 // Mapbox token from environment
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
-
-// Map styles
-const MAP_STYLES = {
-  openfree: 'https://tiles.openfreemap.org/styles/positron',
-  mapbox_standard: 'mapbox://styles/mapbox/standard',
-  mapbox_street: 'mapbox://styles/mapbox/streets-v12',
-  mapbox_dark: 'mapbox://styles/mapbox/dark-v11',
-  mapbox_satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
-} as const;
 
 type MapStyleKey = keyof typeof MAP_STYLES;
 
@@ -511,18 +504,6 @@ export function DeckGLMap() {
         style={{ width: '100%', height: '100%' }}
       />
 
-      {/* Close fog CSS overlay — compensates Mapbox fog not affecting close objects */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          zIndex: 8,
-          pointerEvents: 'none',
-          background: `radial-gradient(ellipse at 50% 50%, transparent 30%, ${fogColor} ${80 + fogDensity * 5000}%)`,
-          opacity: Math.min(fogDensity * 500, 0.6),
-        }}
-      />
-
       {/* Loading indicator */}
       {!mapLoaded && (
         <div
@@ -612,7 +593,6 @@ export function DeckGLMap() {
           padding: '4px 8px',
           borderRadius: 4,
           fontSize: 11,
-          fontFamily: 'monospace',
         }}
       >
         seed: {seed}

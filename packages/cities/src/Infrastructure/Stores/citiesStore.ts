@@ -113,7 +113,7 @@ export interface GenerationHistoryEntry {
 export interface CitiesState {
   // Persisted state
   seed: string;
-  viewMode: '2d' | '3d';
+  viewMode: '2d' | '3d' | '3d-sun';
   colorSchemeId: string;
   useRandomSeed: boolean;
 
@@ -234,7 +234,7 @@ export interface CitiesActions {
   // Persisted state setters
   /** Set seed manually (marks seedDerivedFromParams = false) */
   setSeed: (seed: string) => void;
-  setViewMode: (viewMode: '2d' | '3d') => void;
+  setViewMode: (viewMode: '2d' | '3d' | '3d-sun') => void;
   setColorSchemeId: (colorSchemeId: string) => void;
   setUseRandomSeed: (useRandomSeed: boolean) => void;
 
@@ -465,7 +465,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       // Persisted state setters
       setSeed: (seed: string) => set({ seed, seedDerivedFromParams: false }),
-      setViewMode: (viewMode: '2d' | '3d') => set({ viewMode }),
+      setViewMode: (viewMode: '2d' | '3d' | '3d-sun') => set({ viewMode }),
       setColorSchemeId: (colorSchemeId: string) => set({ colorSchemeId }),
       setUseRandomSeed: (useRandomSeed: boolean) => set({ useRandomSeed }),
 

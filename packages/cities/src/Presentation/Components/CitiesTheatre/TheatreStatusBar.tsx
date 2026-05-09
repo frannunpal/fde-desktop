@@ -8,12 +8,11 @@
  */
 
 import { type FC } from 'react';
-import { Group, Text, Badge, useMantineTheme } from '@mantine/core';
+import { Group, Text, Badge } from '@mantine/core';
 import { useTheatreAnimation } from './useTheatreAnimation';
 
 export const TheatreStatusBar: FC = () => {
   const { isPlaying, timeOfDay } = useTheatreAnimation();
-  const theme = useMantineTheme();
 
   return (
     <Group
@@ -21,8 +20,8 @@ export const TheatreStatusBar: FC = () => {
       justify="space-between"
       style={{
         padding: '4px 12px',
-        borderTop: `1px solid ${theme.colors.dark[4]}`,
-        background: theme.colors.dark[8],
+        background: 'var(--cities-bg, var(--mantine-color-default))',
+        borderTop: '1px solid var(--cities-border, var(--mantine-color-default-border))',
       }}
     >
       <Text size="xs" c="dimmed">

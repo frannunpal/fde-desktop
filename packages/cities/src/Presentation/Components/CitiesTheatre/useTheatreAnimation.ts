@@ -9,7 +9,7 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
-const DAY_DURATION_MS = 60_000; // 1 real second = 1 in-app minute (60x speed)
+const DAY_DURATION_MS = 240_000;
 const FRAME_INTERVAL_MS = 16; // ~60fps
 
 export function useTheatreAnimation() {
@@ -68,7 +68,7 @@ export function useTheatreAnimation() {
 
   const reset = useCallback(() => {
     pause();
-    setTimeOfDay(12); // Reset to midday
+    setTimeOfDay(6); // Reset to midday
     setUseRealTime(true); // Resume real-time clock
   }, [pause, setTimeOfDay, setUseRealTime]);
 

@@ -19,7 +19,6 @@ import {
   Select,
   Stack,
   Group,
-  useMantineTheme,
 } from '@mantine/core';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
@@ -44,7 +43,6 @@ function useStoreSetter(key: string): (v: number | boolean | string) => void {
 
 export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen = false }) => {
   const [open, setOpen] = useState(defaultOpen);
-  const theme = useMantineTheme();
   const groupProps = THEATRE_GROUPS[groupName] as Record<string, TheatrePropertyConfig>;
 
   const ChevronIcon = useFiIconElement(open ? 'FiChevronDown' : 'FiChevronRight', { size: 12 });
@@ -64,8 +62,6 @@ export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen
       withBorder
       style={{
         marginBottom: 4,
-        background: theme.colors.dark[8],
-        borderColor: theme.colors.dark[4],
         overflow: 'hidden',
       }}
     >
@@ -76,12 +72,11 @@ export const TheatreSection: FC<TheatreSectionProps> = ({ groupName, defaultOpen
           alignItems: 'center',
           gap: 6,
           padding: '6px 10px',
-          background: theme.colors.dark[7],
           width: '100%',
         }}
       >
-        <Box style={{ color: theme.colors.dark[3] }}>{ChevronIcon}</Box>
-        <Text size="sm" fw={600} style={{ letterSpacing: '0.04em', color: theme.colors.dark[0] }}>
+        <Box c="dimmed">{ChevronIcon}</Box>
+        <Text size="sm" fw={600} style={{ letterSpacing: '0.04em' }}>
           {groupName}
         </Text>
       </UnstyledButton>
@@ -101,7 +96,7 @@ const StandardGroupContent: FC<StandardGroupContentProps> = ({ open, groupProps 
   if (!open) return null;
 
   return (
-    <Box p="xs" style={{ borderTop: `1px solid rgba(0,0,0,0.2)` }}>
+    <Box p="xs" bd="1px solid var(--cities-border, var(--mantine-color-default-border))">
       <Stack gap={6}>
         {Object.entries(groupProps).map(([key, config]) => {
           if (config.kind === 'boolean') {
@@ -130,11 +125,10 @@ interface BooleanRowProps {
 const BooleanRow: FC<BooleanRowProps> = ({ propKey, config }) => {
   const value = useTheatreStoreValue(propKey) as boolean;
   const setter = useStoreSetter(config.storeSetter) as (v: boolean) => void;
-  const theme = useMantineTheme();
 
   return (
     <Group justify="space-between" gap="xs">
-      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+      <Text size="xs" c="dimmed" lineClamp={1}>
         {propKey}
       </Text>
       <Switch
@@ -143,7 +137,6 @@ const BooleanRow: FC<BooleanRowProps> = ({ propKey, config }) => {
         onChange={e => setter(e.currentTarget.checked)}
         color="blue"
         label={value ? 'On' : 'Off'}
-        styles={{ label: { fontSize: 10, color: theme.colors.dark[2] } }}
       />
     </Group>
   );
@@ -155,13 +148,12 @@ interface StringRowProps {
 
 const StringRow: FC<StringRowProps> = ({ propKey }) => {
   const value = useTheatreStoreValue(propKey) as string;
-  const theme = useMantineTheme();
 
   // Special color swatch for sunColor
   if (propKey === 'sunColor') {
     return (
       <Group justify="space-between" gap="xs">
-        <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+        <Text size="xs" c="dimmed" lineClamp={1}>
           {propKey}
         </Text>
         <Group gap={6}>
@@ -171,11 +163,11 @@ const StringRow: FC<StringRowProps> = ({ propKey }) => {
               height: 14,
               borderRadius: 3,
               backgroundColor: value,
-              border: `1px solid ${theme.colors.dark[4]}`,
+              border: '1px solid var(--mantine-color-default-border)',
               flexShrink: 0,
             }}
           />
-          <Text size="xs" style={{ fontFamily: 'monospace', color: theme.colors.dark[2] }}>
+          <Text size="xs" c="dimmed">
             {value}
           </Text>
         </Group>
@@ -185,10 +177,10 @@ const StringRow: FC<StringRowProps> = ({ propKey }) => {
 
   return (
     <Group justify="space-between" gap="xs">
-      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+      <Text size="xs" c="dimmed" lineClamp={1}>
         {propKey}
       </Text>
-      <Text size="xs" style={{ fontFamily: 'monospace', color: theme.colors.dark[2] }}>
+      <Text size="xs" c="dimmed">
         {String(value)}
       </Text>
     </Group>
@@ -203,11 +195,10 @@ interface SelectRowProps {
 const SelectRow: FC<SelectRowProps> = ({ propKey, config }) => {
   const value = useTheatreStoreValue(propKey) as string;
   const setter = useStoreSetter(config.storeSetter) as (v: string) => void;
-  const theme = useMantineTheme();
 
   return (
     <Group justify="space-between" gap="xs">
-      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace' }}>
+      <Text size="xs" c="dimmed" lineClamp={1}>
         {propKey}
       </Text>
       <Select
@@ -218,23 +209,6 @@ const SelectRow: FC<SelectRowProps> = ({ propKey, config }) => {
         }}
         data={config.options.map(o => ({ value: o, label: o }))}
         w={130}
-        styles={{
-          input: {
-            fontFamily: 'monospace',
-            fontSize: 10,
-            background: theme.colors.dark[8],
-            borderColor: theme.colors.dark[4],
-            color: theme.colors.dark[0],
-          },
-          dropdown: {
-            background: theme.colors.dark[7],
-            borderColor: theme.colors.dark[4],
-          },
-          option: {
-            fontSize: 10,
-            fontFamily: 'monospace',
-          },
-        }}
       />
     </Group>
   );
@@ -248,12 +222,11 @@ interface NumberRowProps {
 const NumberRow: FC<NumberRowProps> = ({ propKey, config }) => {
   const value = useTheatreStoreValue(propKey) as number;
   const setter = useStoreSetter(config.storeSetter) as (v: number) => void;
-  const theme = useMantineTheme();
   const step = (config.max - config.min) / 200;
 
   return (
     <Group gap="xs" align="flex-end">
-      <Text size="xs" c="dimmed" lineClamp={1} style={{ fontFamily: 'monospace', minWidth: 100 }}>
+      <Text size="xs" c="dimmed" lineClamp={1} style={{ minWidth: 100 }}>
         {propKey}
       </Text>
       <Slider
@@ -279,16 +252,6 @@ const NumberRow: FC<NumberRowProps> = ({ propKey, config }) => {
         max={config.max}
         maw={65}
         decimalScale={3}
-        styles={{
-          input: {
-            fontFamily: 'monospace',
-            fontSize: 10,
-            textAlign: 'right',
-            background: theme.colors.dark[8],
-            borderColor: theme.colors.dark[4],
-            color: theme.colors.dark[0],
-          },
-        }}
       />
     </Group>
   );

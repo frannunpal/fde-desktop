@@ -119,9 +119,7 @@ export const CitiesAppMenuBar: FC = () => {
           const meta = seedOptions.find(o => o.value === option.value);
           return (
             <Group justify="space-between" w="100%" wrap="nowrap" gap={4}>
-              <Text size="xs" ff="monospace">
-                {option.value}
-              </Text>
+              <Text size="xs">{option.value}</Text>
               <Group gap={4} wrap="nowrap">
                 {meta?.derived && (
                   <Badge size="xs" color="violet" variant="light">
@@ -181,10 +179,11 @@ export const CitiesAppMenuBar: FC = () => {
       {/* View mode switcher */}
       <SegmentedControl
         value={viewMode}
-        onChange={value => setViewMode(value as '2d' | '3d')}
+        onChange={value => setViewMode(value as '2d' | '3d' | '3d-sun')}
         data={[
           { label: '2D', value: '2d' },
           { label: '3D', value: '3d' },
+          { label: '☀️ Sun', value: '3d-sun' },
         ]}
         size="xs"
       />

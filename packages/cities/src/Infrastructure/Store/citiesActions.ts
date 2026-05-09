@@ -14,7 +14,7 @@ export const SELECT_BUILDING = 'cities/SELECT_BUILDING';
 export const HOVER_BUILDING = 'cities/HOVER_BUILDING';
 
 export const setSeed = (seed: string) => ({ type: SET_SEED, payload: seed });
-export const setViewMode = (mode: '2d' | '3d') => ({
+export const setViewMode = (mode: '2d' | '3d' | '3d-sun') => ({
   type: SET_VIEW_MODE,
   payload: mode,
 });
