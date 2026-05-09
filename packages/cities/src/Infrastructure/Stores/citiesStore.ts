@@ -113,13 +113,9 @@ export interface GenerationHistoryEntry {
 export interface CitiesState {
   // Persisted state
   seed: string;
-  viewMode: '2d' | '3d' | 'debug';
+  viewMode: '2d' | '3d';
   colorSchemeId: string;
   useRandomSeed: boolean;
-  debugShowTensors: boolean;
-  debugShowCenters: boolean;
-  debugShowGridLines: boolean;
-  tensorSpacing: number;
 
   // Generation params (persisted) — editing these derives a new seed
   roadsConfig: RoadsConfig;
@@ -238,13 +234,9 @@ export interface CitiesActions {
   // Persisted state setters
   /** Set seed manually (marks seedDerivedFromParams = false) */
   setSeed: (seed: string) => void;
-  setViewMode: (viewMode: '2d' | '3d' | 'debug') => void;
+  setViewMode: (viewMode: '2d' | '3d') => void;
   setColorSchemeId: (colorSchemeId: string) => void;
   setUseRandomSeed: (useRandomSeed: boolean) => void;
-  setDebugShowTensors: (show: boolean) => void;
-  setDebugShowCenters: (show: boolean) => void;
-  setDebugShowGridLines: (show: boolean) => void;
-  setTensorSpacing: (spacing: number) => void;
 
   // Generation params setters (each one derives a new seed)
   setRoadsConfig: (config: RoadsConfig) => void;
@@ -370,10 +362,6 @@ const DEFAULT_STATE: CitiesState = {
   viewMode: '2d',
   colorSchemeId: 'default',
   useRandomSeed: false,
-  debugShowTensors: true,
-  debugShowCenters: true,
-  debugShowGridLines: false,
-  tensorSpacing: 50,
   seedDerivedFromParams: false,
   generationHistory: [],
   geoCoordinates: null,
@@ -477,13 +465,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       // Persisted state setters
       setSeed: (seed: string) => set({ seed, seedDerivedFromParams: false }),
-      setViewMode: (viewMode: '2d' | '3d' | 'debug') => set({ viewMode }),
+      setViewMode: (viewMode: '2d' | '3d') => set({ viewMode }),
       setColorSchemeId: (colorSchemeId: string) => set({ colorSchemeId }),
       setUseRandomSeed: (useRandomSeed: boolean) => set({ useRandomSeed }),
-      setDebugShowTensors: (debugShowTensors: boolean) => set({ debugShowTensors }),
-      setDebugShowCenters: (debugShowCenters: boolean) => set({ debugShowCenters }),
-      setDebugShowGridLines: (debugShowGridLines: boolean) => set({ debugShowGridLines }),
-      setTensorSpacing: (tensorSpacing: number) => set({ tensorSpacing }),
 
       // Generation params — each setter derives a new seed from the full params snapshot
       setRoadsConfig: (roadsConfig: RoadsConfig) =>
@@ -761,10 +745,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         viewMode: state.viewMode,
         colorSchemeId: state.colorSchemeId,
         useRandomSeed: state.useRandomSeed,
-        debugShowTensors: state.debugShowTensors,
-        debugShowCenters: state.debugShowCenters,
-        debugShowGridLines: state.debugShowGridLines,
-        tensorSpacing: state.tensorSpacing,
         seedDerivedFromParams: state.seedDerivedFromParams,
         roadsConfig: state.roadsConfig,
         coastlineConfig: state.coastlineConfig,

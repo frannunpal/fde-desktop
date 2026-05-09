@@ -7,4 +7,3 @@ export { BuildingInfo } from './Components/InfoSidebar/BuildingInfo';
 export type { BuildingInfoProps } from './Components/InfoSidebar/BuildingInfo';
 export { MapCanvas } from './Components/MapCanvas/MapCanvas';
 export type { MapCanvasProps } from './Components/MapCanvas/MapCanvas';
-export { DebugCanvas } from './Components/DebugCanvas/DebugCanvas';

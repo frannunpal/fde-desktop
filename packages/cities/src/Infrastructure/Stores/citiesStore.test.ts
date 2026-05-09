@@ -40,17 +40,6 @@ describe('citiesStore', () => {
       useCitiesStore.getState().setColorSchemeId('apple');
       expect(useCitiesStore.getState().colorSchemeId).toBe('apple');
     });
-
-    it('should set debug options', () => {
-      useCitiesStore.getState().setDebugShowTensors(false);
-      useCitiesStore.getState().setDebugShowCenters(false);
-      useCitiesStore.getState().setDebugShowGridLines(true);
-
-      const state = useCitiesStore.getState();
-      expect(state.debugShowTensors).toBe(false);
-      expect(state.debugShowCenters).toBe(false);
-      expect(state.debugShowGridLines).toBe(true);
-    });
   });
 
   describe('generation state setters', () => {
@@ -119,7 +108,7 @@ describe('citiesStore', () => {
   describe('reset', () => {
     it('should reset all state', () => {
       useCitiesStore.getState().setSeed('modified');
-      useCitiesStore.getState().setViewMode('debug');
+      useCitiesStore.getState().setViewMode('3d');
       useCitiesStore.getState().setGenerationStatus('generating');
       useCitiesStore.getState().selectBuilding('b1');
 

@@ -61,10 +61,6 @@ vi.mock('../Presentation/Components/MapCanvas/MapCanvas', () => ({
   MapCanvas: () => <div data-testid="mock-map-canvas">2D Map</div>,
 }));
 
-vi.mock('../Presentation/Components/DebugCanvas/DebugCanvas', () => ({
-  DebugCanvas: () => <div data-testid="mock-debug-canvas">Debug View</div>,
-}));
-
 vi.mock('../Presentation/Components/InfoSidebar/InfoSidebar', () => ({
   InfoSidebar: () => <div data-testid="mock-info-sidebar">Info</div>,
 }));
@@ -129,13 +125,6 @@ describe('CitiesApp', () => {
     });
     renderApp();
     expect(screen.getByTestId('mock-deckgl-scene')).toBeTruthy();
-  });
-
-  it('renders Debug view when viewMode=debug', () => {
-    act(() => {
-      useCitiesStore.getState().setViewMode('debug');
-    });
-    renderApp();
   });
 
   // ---------------------------------------------------------------------------
@@ -206,7 +195,7 @@ describe('CitiesApp', () => {
 
   it('read viewMode from store', () => {
     act(() => {
-      useCitiesStore.getState().setViewMode('debug');
+      useCitiesStore.getState().setViewMode('3d');
     });
     renderApp();
   });

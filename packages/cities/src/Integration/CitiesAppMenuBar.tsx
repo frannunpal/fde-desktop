@@ -181,11 +181,10 @@ export const CitiesAppMenuBar: FC = () => {
       {/* View mode switcher */}
       <SegmentedControl
         value={viewMode}
-        onChange={value => setViewMode(value as '2d' | '3d' | 'debug')}
+        onChange={value => setViewMode(value as '2d' | '3d')}
         data={[
           { label: '2D', value: '2d' },
           { label: '3D', value: '3d' },
-          { label: 'Debug', value: 'debug' },
         ]}
         size="xs"
       />

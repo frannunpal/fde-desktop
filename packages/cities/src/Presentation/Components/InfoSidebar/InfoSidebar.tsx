@@ -22,7 +22,6 @@ import {
 import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers, FaCity } from 'react-icons/fa';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
-import { DebugControls } from './DebugControls';
 import { GenerationControls } from './GenerationControls';
 import { GenerationHistory } from './GenerationHistory';
 import { NeighborhoodList } from './NeighborhoodList';
@@ -221,9 +220,6 @@ export const InfoSidebar: FC = () => {
 
         <Divider />
 
-        {/* Debug Controls - only visible in debug mode */}
-        {viewMode === 'debug' && mapData && <DebugControls />}
-
         {/* Generation Controls - always visible */}
         <CollapsibleSection title="Generation Params" icon={<FaMap size={14} />}>
           <GenerationControls />
@@ -236,7 +232,7 @@ export const InfoSidebar: FC = () => {
         {viewMode === '2d' && <SunControls />}
 
         {/* Day/Night Cycle (3D view only) */}
-        {(viewMode === '3d' || viewMode === 'debug') && <DayNightControls />}
+        {viewMode === '3d' && <DayNightControls />}
 
         <Divider />
 

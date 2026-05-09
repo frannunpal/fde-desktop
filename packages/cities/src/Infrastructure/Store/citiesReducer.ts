@@ -57,10 +57,6 @@ export const initialCitiesState: CitiesReduxState = {
   useRealTime: true,
   timeSpeed: 1,
 
-  debugShowTensors: true,
-  debugShowCenters: true,
-  debugShowGridLines: false,
-  tensorSpacing: 50,
   showPerfOverlay: false,
   showBoundingBox: true,
   showWireframe: false,

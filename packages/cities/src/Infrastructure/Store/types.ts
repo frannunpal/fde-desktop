@@ -49,7 +49,7 @@ export interface GenerationHistoryEntry {
 export interface CitiesReduxState {
   // === Persisted ===
   seed: string;
-  viewMode: '2d' | '3d' | 'debug';
+  viewMode: '2d' | '3d';
   colorSchemeId: string;
   useRandomSeed: boolean;
   geoCoordinates: { lat: number; lon: number } | null;
@@ -67,10 +67,6 @@ export interface CitiesReduxState {
   useRealTime: boolean;
   timeSpeed: number;
 
-  debugShowTensors: boolean;
-  debugShowCenters: boolean;
-  debugShowGridLines: boolean;
-  tensorSpacing: number;
   showPerfOverlay: boolean;
   showBoundingBox: boolean;
   showWireframe: boolean;
