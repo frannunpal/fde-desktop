@@ -29,11 +29,49 @@ export function DeckGLScene3D() {
   const parksConfig = useCitiesStore(s => s.parksConfig);
   const generationAttempted = useRef(false);
 
+  // Use refs to avoid stale closures while keeping [] deps
+  const initParamsRef = useRef({
+    buildings,
+    status,
+    seed,
+    roadsConfig,
+    buildingsConfig,
+    coastlineConfig,
+    riverConfig,
+    parksConfig,
+  });
+  initParamsRef.current = {
+    buildings,
+    status,
+    seed,
+    roadsConfig,
+    buildingsConfig,
+    coastlineConfig,
+    riverConfig,
+    parksConfig,
+  };
+
+  const generateRef = useRef(generate);
+  generateRef.current = generate;
+  const loadFromCacheRef = useRef(loadFromCache);
+  loadFromCacheRef.current = loadFromCache;
+
   // Try to load from cache on mount, then generate if needed
   useEffect(() => {
     const init = async () => {
       if (generationAttempted.current) return;
       generationAttempted.current = true;
+
+      const {
+        buildings,
+        status,
+        seed,
+        roadsConfig,
+        buildingsConfig,
+        coastlineConfig,
+        riverConfig,
+        parksConfig,
+      } = initParamsRef.current;
 
       // If we already have buildings loaded, skip
       if (buildings.length > 0) {
@@ -44,7 +82,7 @@ export function DeckGLScene3D() {
       // Try to load from IndexedDB cache
       if (status === 'idle') {
         console.log('[DeckGLScene3D] Trying to load seed from cache:', seed);
-        const cacheHit = await loadFromCache(seed);
+        const cacheHit = await loadFromCacheRef.current(seed);
         if (cacheHit) {
           console.log('[DeckGLScene3D] Cache hit, city restored from IndexedDB');
           return;
@@ -54,7 +92,7 @@ export function DeckGLScene3D() {
 
       // Generate if no cache hit
       if (status === 'idle' || status === 'error') {
-        generate({
+        generateRef.current({
           seed,
           width: 800,
           height: 600,
@@ -68,7 +106,7 @@ export function DeckGLScene3D() {
     };
 
     init();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <Box

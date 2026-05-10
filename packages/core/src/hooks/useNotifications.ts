@@ -55,7 +55,5 @@ export const useNotifications = () => {
     notifications,
     notify,
     dismiss,
-    addNotification,
-    removeNotification,
   };
 };

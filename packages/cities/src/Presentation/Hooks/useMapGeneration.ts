@@ -21,15 +21,15 @@ import {
   getMapGenerationWorker,
 } from '../../Infrastructure/Workers/MapGenerationWorkerProxy';
 
-const cityCache = new IndexedDBCityCache();
 const CACHE_MAX_ENTRIES = 20;
 
 function writeCacheEntry(
+  cache: IndexedDBCityCache,
   seed: string,
   result: { map2D: GeneratedMapData; buildings: Building[] },
   tensorField: TensorField | null,
 ): void {
-  void cityCache
+  void cache
     .put({
       seed,
       timestamp: Date.now(),
@@ -77,8 +77,17 @@ export interface UseMapGenerationReturn {
 export function useMapGeneration(): UseMapGenerationReturn {
   const abortControllerRef = useRef<AbortController | null>(null);
   const workerRef = useRef<MapGenerationWorkerProxy | null>(null);
+  const cityCacheRef = useRef<IndexedDBCityCache | null>(null);
   const [usingWorker, setUsingWorker] = useState(false);
   const [isReady, setIsReady] = useState(true);
+
+  // Lazy initialization of IndexedDBCityCache
+  function getCityCache(): IndexedDBCityCache {
+    if (!cityCacheRef.current) {
+      cityCacheRef.current = new IndexedDBCityCache();
+    }
+    return cityCacheRef.current;
+  }
 
   const setGenerationStatus = useCitiesStore(s => s.setGenerationStatus);
   const setGenerationPhase = useCitiesStore(s => s.setGenerationPhase);
@@ -158,7 +167,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
             // For worker, we don't have tensorField in the result
             // The main thread will need to handle this
             setGenerationDone(result.map2D, result.buildings, null);
-            writeCacheEntry(params.seed, result, null);
+            writeCacheEntry(getCityCache(), params.seed, result, null);
             return;
           }
 
@@ -182,7 +191,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
         console.log('[useMapGen] Main thread done, buildings:', result.buildings.length);
         const tensorField = service.getTensorField();
         setGenerationDone(result.map2D, result.buildings, tensorField);
-        writeCacheEntry(params.seed, result, tensorField);
+        writeCacheEntry(getCityCache(), params.seed, result, tensorField);
       } catch (err) {
         console.error('[useMapGen] Error:', err);
         const message = err instanceof Error ? err.message : 'Generation failed';
@@ -213,7 +222,7 @@ export function useMapGeneration(): UseMapGenerationReturn {
 
   const loadFromCache = useCallback(async (seed: string): Promise<boolean> => {
     try {
-      const entry = await cityCache.get(seed);
+      const entry = await getCityCache().get(seed);
       if (!entry) return false;
       useCitiesStore.getState().loadFromCache(entry);
       return true;
@@ -241,6 +250,16 @@ export function useMapGeneration(): UseMapGenerationReturn {
  */
 export function useMapGenerationMainThread(): UseMapGenerationReturn {
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  const cityCacheRef = useRef<IndexedDBCityCache | null>(null);
+
+  // Lazy initialization of IndexedDBCityCache
+  function getCityCache(): IndexedDBCityCache {
+    if (!cityCacheRef.current) {
+      cityCacheRef.current = new IndexedDBCityCache();
+    }
+    return cityCacheRef.current;
+  }
 
   const setGenerationStatus = useCitiesStore(s => s.setGenerationStatus);
   const setGenerationPhase = useCitiesStore(s => s.setGenerationPhase);
@@ -277,7 +296,7 @@ export function useMapGenerationMainThread(): UseMapGenerationReturn {
 
         const tensorField = service.getTensorField();
         setGenerationDone(result.map2D, result.buildings, tensorField);
-        writeCacheEntry(params.seed, result, tensorField);
+        writeCacheEntry(getCityCache(), params.seed, result, tensorField);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Generation failed';
         setGenerationError(message);
@@ -303,7 +322,7 @@ export function useMapGenerationMainThread(): UseMapGenerationReturn {
 
   const loadFromCache = useCallback(async (seed: string): Promise<boolean> => {
     try {
-      const entry = await cityCache.get(seed);
+      const entry = await getCityCache().get(seed);
       if (!entry) return false;
       useCitiesStore.getState().loadFromCache(entry);
       return true;

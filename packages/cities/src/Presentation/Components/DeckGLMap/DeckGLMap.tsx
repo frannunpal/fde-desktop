@@ -101,7 +101,7 @@ export function DeckGLMap() {
     });
 
   // === Compute center for data projection ===
-  const center = useMemo(() => geoCoordinates ?? DEFAULT_COORDS, [geoCoordinates]);
+  const center = geoCoordinates ?? DEFAULT_COORDS;
 
   // === Convert data to GeoJSON ===
   const geoJsonData = useMemo(() => {
@@ -332,16 +332,21 @@ export function DeckGLMap() {
       }
     };
 
-    m.on('click', 'buildings-3d', handleClick);
-    m.on('mouseenter', 'buildings-3d', () => {
+    const handleMouseEnter = () => {
       m.getCanvas().style.cursor = 'pointer';
-    });
-    m.on('mouseleave', 'buildings-3d', () => {
+    };
+    const handleMouseLeave = () => {
       m.getCanvas().style.cursor = '';
-    });
+    };
+
+    m.on('click', 'buildings-3d', handleClick);
+    m.on('mouseenter', 'buildings-3d', handleMouseEnter);
+    m.on('mouseleave', 'buildings-3d', handleMouseLeave);
 
     return () => {
       m.off('click', 'buildings-3d', handleClick);
+      m.off('mouseenter', 'buildings-3d', handleMouseEnter);
+      m.off('mouseleave', 'buildings-3d', handleMouseLeave);
     };
     // Opacity deps intentionally omitted; the next useEffect handles dynamic paint updates
     // eslint-disable-next-line react-hooks/exhaustive-deps

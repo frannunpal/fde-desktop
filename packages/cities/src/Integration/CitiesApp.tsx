@@ -34,11 +34,7 @@ const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
     setTheatreOpen(true);
   }, [openApp, parentWindowId]);
 
-  const toolbarBg = useMemo(() => {
-    // Use active FDE skin's window color with transparency
-    const windowColor = skin?.colors?.window ?? '#2a2a32';
-    return `${windowColor}bf`;
-  }, [skin]);
+  const toolbarBg = (skin?.colors?.window ?? '#2a2a32') + 'bf';
 
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -123,9 +119,11 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
     [seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig],
   );
 
+  // Register generate callback (fires on config changes to keep ref fresh)
   useEffect(() => {
     registerGenerateCallback(() => generate(generationParams()));
-  });
+    // No cleanup needed — registerGenerateCallback just overwrites a module-level ref
+  }, [generate, generationParams]);
   useEffect(() => {
     notifyReady?.({
       actions: { generate: () => generate(generationParams()), cancel, setSeed, setViewMode },
@@ -134,10 +132,12 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
     });
   }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, generationParams]);
   // Mount-effect: auto-generate on idle/error without mapData
+  // (skip in SunStudy view — it doesn't need procedural city data)
   useEffect(() => {
+    if (viewMode === '3d-sun') return;
     if ((status === 'idle' || status === 'error') && !mapData) generate(generationParams());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [viewMode]);
 
   const handleBuildingClick = useCallback((id: string) => selectBuilding(id), [selectBuilding]);
   const handleBuildingHover = useCallback(

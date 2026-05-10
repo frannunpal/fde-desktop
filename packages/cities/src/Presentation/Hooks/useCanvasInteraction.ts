@@ -113,6 +113,12 @@ export function useCanvasInteraction(
     [controller, clampZoom, onZoomChange, onPanChange],
   );
 
+  // === Refs for stale-closure-free event handlers ===
+  const isDraggingRef = useRef(false);
+
+  // Sync ref with state (keeps handlers stable while state triggers re-renders)
+  useEffect(() => { isDraggingRef.current = isDragging; }, [isDragging]);
+
   // Handle mouse down (start drag)
   const handleMouseDown = useCallback(
     (e: MouseEvent) => {
@@ -134,7 +140,7 @@ export function useCanvasInteraction(
   // Handle mouse move (pan)
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
-      if (!controller || !isDragging || !dragStartRef.current) return;
+      if (!controller || !isDraggingRef.current || !dragStartRef.current) return;
 
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) return;
@@ -153,7 +159,7 @@ export function useCanvasInteraction(
 
       onPanChange?.();
     },
-    [controller, isDragging, onPanChange],
+    [controller, onPanChange],
   );
 
   // Handle mouse up (end drag)
@@ -165,12 +171,12 @@ export function useCanvasInteraction(
 
   // Handle mouse leave (end drag if leaving container)
   const handleMouseLeave = useCallback(() => {
-    if (isDragging) {
+    if (isDraggingRef.current) {
       setIsDragging(false);
       dragStartRef.current = null;
       setCursor('grab');
     }
-  }, [isDragging]);
+  }, []);
 
   // Reset view
   const resetView = useCallback(() => {

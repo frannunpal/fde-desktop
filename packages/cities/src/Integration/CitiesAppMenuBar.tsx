@@ -59,13 +59,14 @@ export const CitiesAppMenuBar: FC = () => {
 
   const isGenerating = status === 'generating';
   const isDone = status === 'done';
+  const isSunStudy = viewMode === '3d-sun';
   const canExport = isDone && viewMode === '2d';
 
   const handleGenerate = useCallback(() => {
-    if (isGenerating) return;
+    if (isGenerating || isSunStudy) return;
     setSeed(inputSeed); // Sync with store so sidebar shows correct seed
     generate({ seed: inputSeed, width: 800, height: 600 });
-  }, [inputSeed, isGenerating, generate, setSeed]);
+  }, [inputSeed, isGenerating, isSunStudy, generate, setSeed]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -78,7 +79,7 @@ export const CitiesAppMenuBar: FC = () => {
 
   const handleSelectHistorySeed = useCallback(
     async (picked: string) => {
-      if (isGenerating) return;
+      if (isGenerating || isSunStudy) return;
       setInputSeed(picked);
       setSeed(picked);
       const hit = await loadFromCache(picked);
@@ -111,7 +112,7 @@ export const CitiesAppMenuBar: FC = () => {
         onKeyDown={handleKeyDown}
         onOptionSubmit={handleSelectHistorySeed}
         data={seedData}
-        disabled={isGenerating}
+        disabled={isGenerating || isSunStudy}
         size="xs"
         style={{ width: 220 }}
         comboboxProps={{ withinPortal: false }}
@@ -137,8 +138,14 @@ export const CitiesAppMenuBar: FC = () => {
         }}
       />
 
-      {/* Generate/Stop button */}
-      {isGenerating ? (
+      {/* Generate/Stop button — hidden in SunStudy, no generation needed */}
+      {isSunStudy ? (
+        <Tooltip label="Generation not available in Sun Study view">
+          <ActionIcon variant="light" color="gray" disabled size="lg">
+            {refreshIcon}
+          </ActionIcon>
+        </Tooltip>
+      ) : isGenerating ? (
         <Tooltip label="Cancel generation">
           <ActionIcon variant="light" color="red" onClick={cancel} size="lg">
             {cancelIcon}

@@ -23,9 +23,9 @@ const AppEmptyState: FC<AppEmptyStateProps> = ({ label = 'Work In Progress' }) =
   const [order, setOrder] = useState(COLORS);
 
   useEffect(() => {
-    const timeout = setTimeout(() => setOrder(prev => shuffle(prev)), 1000);
-    return () => clearTimeout(timeout);
-  }, [order]);
+    const interval = setInterval(() => setOrder(prev => shuffle(prev)), 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className={classes.root} data-testid="app-empty-state">

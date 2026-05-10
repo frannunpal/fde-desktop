@@ -7,7 +7,7 @@
  * @see packages/core/src/components/Apps/FilesApp for layout pattern
  */
 
-import { type FC, useMemo, useState } from 'react';
+import { type FC, useMemo } from 'react';
 import {
   ScrollArea,
   Stack,
@@ -15,13 +15,12 @@ import {
   Badge,
   Group,
   Divider,
-  Collapse,
-  ActionIcon,
   Box,
 } from '@mantine/core';
-import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers, FaCity } from 'react-icons/fa';
+import { FaMap, FaBuilding, FaUsers, FaCity } from 'react-icons/fa';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
+import { CollapsibleSection } from '../Shared/CollapsibleSection';
 import { GenerationControls } from './GenerationControls';
 import { NeighborhoodList } from './NeighborhoodList';
 import { SunControls } from './SunControls';
@@ -60,45 +59,6 @@ function calculateArea(points: { x: number; y: number }[] | undefined): number {
   }
   return Math.abs(area / 2);
 }
-
-// ============================================================================
-// Collapsible Section Component
-// ============================================================================
-
-interface CollapsibleSectionProps {
-  title: string;
-  icon?: React.ReactNode;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-}
-
-export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
-  title,
-  icon,
-  defaultOpen = false,
-  children,
-}) => {
-  const [opened, setOpened] = useState(defaultOpen);
-
-  return (
-    <Box>
-      <Group gap="xs" onClick={() => setOpened(!opened)} style={{ cursor: 'pointer' }}>
-        <ActionIcon variant="subtle" size="xs">
-          {opened ? <FaChevronDown /> : <FaChevronRight />}
-        </ActionIcon>
-        {icon}
-        <Text size="sm" fw={500}>
-          {title}
-        </Text>
-      </Group>
-      <Collapse expanded={opened}>
-        <Box pl="lg" pt="xs">
-          {children}
-        </Box>
-      </Collapse>
-    </Box>
-  );
-};
 
 // ============================================================================
 // Component

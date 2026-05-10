@@ -191,19 +191,19 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
   const handleMapLoad = useCallback(
     async (e: { target: mapboxgl.Map }) => {
       const map = e.target;
-      const mapboxgl = (await import('mapbox-gl')) as any;
+      const mbgl = await import('mapbox-gl');
 
       // ScaleControl
-      map.addControl(new mapboxgl.ScaleControl({ unit: 'metric', maxWidth: 160 }), 'top-left');
+      map.addControl(new mbgl.ScaleControl({ unit: 'metric', maxWidth: 160 }), 'top-left');
 
       // NavigationControl
       map.addControl(
-        new mapboxgl.NavigationControl({ showCompass: true, visualizePitch: true }),
+        new mbgl.NavigationControl({ showCompass: true, visualizePitch: true }),
         'top-left',
       );
 
       // GeolocateControl
-      map.addControl(new mapboxgl.GeolocateControl({}), 'top-left');
+      map.addControl(new mbgl.GeolocateControl({}), 'top-left');
 
       // FPS stats — sits below Geolocate in the native control panel
       map.addControl(new StatsControl(), 'top-left');

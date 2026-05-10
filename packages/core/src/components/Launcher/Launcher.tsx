@@ -205,22 +205,23 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
     }
   }, [open, reset]);
 
+  // Defined before the effect that references them — avoids TDZ in vitest
+  const handleMouseDown = useCallback((e: MouseEvent) => {
+    if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      setOpen(false);
+      setSearchQuery('');
+    }
+  }, []);
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setOpen(false);
+      setSearchQuery('');
+    }
+  }, []);
+
   useEffect(() => {
     if (!open) return;
-
-    const handleMouseDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setSearchQuery('');
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        setSearchQuery('');
-      }
-    };
 
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('keydown', handleKeyDown);
@@ -229,7 +230,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open]);
+  }, [open, handleMouseDown, handleKeyDown]);
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();

@@ -10,6 +10,8 @@ const WikiApp: FC<WindowContentProps> = ({ notifyReady, window: win }) => {
   const hasNotified = useRef(false);
   const [wikiReady, setWikiReady] = useState(false);
   const themeMode = useSettingsStore(state => state.theme.mode);
+  const themeModeRef = useRef(themeMode);
+  themeModeRef.current = themeMode;
 
   // Reset scroll on iframe navigation
   useEffect(() => {
@@ -41,13 +43,16 @@ const WikiApp: FC<WindowContentProps> = ({ notifyReady, window: win }) => {
       if (event.data?.type === 'wiki-ready') {
         setWikiReady(true);
         // Enviar tema actual inmediatamente
-        iframeRef.current?.contentWindow?.postMessage({ type: 'fde-theme', mode: themeMode }, '*');
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'fde-theme', mode: themeModeRef.current },
+          '*',
+        );
       }
     };
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [themeMode]);
+  }, []);
 
   // Notificar ready
   useEffect(() => {

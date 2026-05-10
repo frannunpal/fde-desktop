@@ -10,7 +10,7 @@
  * fields so they take precedence when the editor is open.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
 import { DayNightCycleService } from '../../Application/Services/DayNightCycleService';
 import { SunCalculationService } from '../../Application/UseCases/SunCalculationService';
@@ -92,7 +92,21 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     }
   }, [storedTimeOfDay, useRealTime, timeSpeed]);
 
-  const atmosphereParams = DayNightCycleService.getAtmosphereParams(timeOfDay);
+  // Destructure once — avoids creating a new object reference on every render,
+  // which would trigger the effect below (17 setters) on every call.
+  const {
+    phase,
+    turbidity,
+    rayleigh,
+    mieCoefficient,
+    fogColor: apFogColor,
+    fogDensity: apFogDensity,
+    vignetteIntensity,
+    toneMappingExposure,
+  } = useMemo(
+    () => DayNightCycleService.getAtmosphereParams(timeOfDay),
+    [timeOfDay],
+  );
   const sunPosition = SunCalculationService.getSunPositionFromTimeOfDay(timeOfDay);
 
   // Get store setters — Theatre overrides write to these same fields
@@ -127,13 +141,13 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     setSunAngle(azimuth);
     setSunElevation(elevation);
     setSunColor(sunColor);
-    setTurbidity(atmosphereParams.turbidity);
-    setRayleigh(atmosphereParams.rayleigh);
-    setMieCoefficient(atmosphereParams.mieCoefficient);
-    setFogColor(atmosphereParams.fogColor);
-    setFogDensity(atmosphereParams.fogDensity);
-    setVignetteIntensity(atmosphereParams.vignetteIntensity);
-    setToneMappingExposure(atmosphereParams.toneMappingExposure);
+    setTurbidity(turbidity);
+    setRayleigh(rayleigh);
+    setMieCoefficient(mieCoefficient);
+    setFogColor(apFogColor);
+    setFogDensity(apFogDensity);
+    setVignetteIntensity(vignetteIntensity);
+    setToneMappingExposure(toneMappingExposure);
 
     // Lighting intensity derived from sun elevation
     const isNight = elevation < 5;
@@ -147,7 +161,16 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
   }, [
     timeOfDay,
     geoCoordinates,
-    atmosphereParams,
+    // Note: turbidity, rayleigh, mieCoefficient, apFogColor, apFogDensity,
+    // vignetteIntensity, toneMappingExposure are all primitive values
+    // derived from useMemo above — stable references, won't cause re-runs.
+    turbidity,
+    rayleigh,
+    mieCoefficient,
+    apFogColor,
+    apFogDensity,
+    vignetteIntensity,
+    toneMappingExposure,
     setSunAngle,
     setSunElevation,
     setSunColor,
@@ -166,8 +189,17 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
 
   return {
     timeOfDay,
-    phase: atmosphereParams.phase,
-    atmosphereParams,
+    phase,
+    atmosphereParams: {
+      phase,
+      turbidity,
+      rayleigh,
+      mieCoefficient,
+      fogColor: apFogColor,
+      fogDensity: apFogDensity,
+      vignetteIntensity,
+      toneMappingExposure,
+    },
     sunPosition,
     isNight: DayNightCycleService.isNightTime(timeOfDay),
     isSunBelowHorizon: DayNightCycleService.isSunBelowHorizon(timeOfDay),

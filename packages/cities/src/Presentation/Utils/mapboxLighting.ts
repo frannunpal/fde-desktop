@@ -1,5 +1,3 @@
-import type mapboxgl from 'mapbox-gl';
-
 export interface FogParams {
   fogDensity: number;
   fogNear: number;
