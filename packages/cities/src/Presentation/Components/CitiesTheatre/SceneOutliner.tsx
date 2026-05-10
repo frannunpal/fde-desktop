@@ -167,11 +167,7 @@ const SceneRow: FC<{ item: SceneItem }> = ({ item }) => {
       >
         {enabled ? <EyeOpen /> : <EyeClosed />}
       </UnstyledButton>
-      <Text
-        size="xs"
-        c={enabled ? undefined : 'dimmed'}
-        style={{ userSelect: 'none' }}
-      >
+      <Text size="xs" c={enabled ? undefined : 'dimmed'} style={{ userSelect: 'none' }}>
         {item.label}
       </Text>
     </Group>

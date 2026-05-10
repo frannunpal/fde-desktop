@@ -123,7 +123,8 @@ describe('LocationControls', () => {
       renderWithMantine(<LocationControls />);
 
       // The reset button is the ActionIcon inside the Tooltip — query by its SVG role
-      const tooltipText = screen.getByText('Reset to derived from seed');
+      // getByText asserts the element exists — tooltip label is in the DOM
+      screen.getByText('Reset to derived from seed');
       // The parent of the tooltip label contains the ActionIcon — click the first button in the section
       const buttons = screen.getAllByRole('button');
       const resetBtn = buttons[buttons.length - 1]; // Last button is the reset icon

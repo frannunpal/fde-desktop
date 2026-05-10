@@ -137,14 +137,12 @@ describe('closeWindow - parent-child cascade', () => {
 
   it('closes direct children when parent window is closed', () => {
     // Arrange: parent -> child
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Parent', content: 'cities' }),
-    );
+    useDesktopStore.getState().openWindow(makeWindowInput({ title: 'Parent', content: 'cities' }));
     const parentId = useDesktopStore.getState().windows[0].id;
 
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Child', content: 'cities-theatre', parentId }),
-    );
+    useDesktopStore
+      .getState()
+      .openWindow(makeWindowInput({ title: 'Child', content: 'cities-theatre', parentId }));
 
     expect(useDesktopStore.getState().windows).toHaveLength(2);
 
@@ -157,19 +155,19 @@ describe('closeWindow - parent-child cascade', () => {
 
   it('closes grandchildren recursively (grandparent -> parent -> child)', () => {
     // Arrange: three-level hierarchy
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Grandparent', content: 'app-a' }),
-    );
+    useDesktopStore
+      .getState()
+      .openWindow(makeWindowInput({ title: 'Grandparent', content: 'app-a' }));
     const grandparentId = useDesktopStore.getState().windows[0].id;
 
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Parent', content: 'app-b', parentId: grandparentId }),
-    );
+    useDesktopStore
+      .getState()
+      .openWindow(makeWindowInput({ title: 'Parent', content: 'app-b', parentId: grandparentId }));
     const parentId = useDesktopStore.getState().windows[1].id;
 
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Child', content: 'app-c', parentId }),
-    );
+    useDesktopStore
+      .getState()
+      .openWindow(makeWindowInput({ title: 'Child', content: 'app-c', parentId }));
 
     expect(useDesktopStore.getState().windows).toHaveLength(3);
 
@@ -182,14 +180,12 @@ describe('closeWindow - parent-child cascade', () => {
 
   it('does NOT close the parent when a child is closed', () => {
     // Arrange
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Parent', content: 'cities' }),
-    );
+    useDesktopStore.getState().openWindow(makeWindowInput({ title: 'Parent', content: 'cities' }));
     const parentId = useDesktopStore.getState().windows[0].id;
 
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Child', content: 'cities-theatre', parentId }),
-    );
+    useDesktopStore
+      .getState()
+      .openWindow(makeWindowInput({ title: 'Child', content: 'cities-theatre', parentId }));
     const childId = useDesktopStore.getState().windows[1].id;
 
     expect(useDesktopStore.getState().windows).toHaveLength(2);
@@ -205,19 +201,17 @@ describe('closeWindow - parent-child cascade', () => {
 
   it('does NOT close sibling windows when one child is closed', () => {
     // Arrange: parent -> child1 + child2
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Parent', content: 'cities' }),
-    );
+    useDesktopStore.getState().openWindow(makeWindowInput({ title: 'Parent', content: 'cities' }));
     const parentId = useDesktopStore.getState().windows[0].id;
 
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Child 1', content: 'panel-a', parentId }),
-    );
+    useDesktopStore
+      .getState()
+      .openWindow(makeWindowInput({ title: 'Child 1', content: 'panel-a', parentId }));
     const child1Id = useDesktopStore.getState().windows[1].id;
 
-    useDesktopStore.getState().openWindow(
-      makeWindowInput({ title: 'Child 2', content: 'panel-b', parentId }),
-    );
+    useDesktopStore
+      .getState()
+      .openWindow(makeWindowInput({ title: 'Child 2', content: 'panel-b', parentId }));
 
     expect(useDesktopStore.getState().windows).toHaveLength(3);
 

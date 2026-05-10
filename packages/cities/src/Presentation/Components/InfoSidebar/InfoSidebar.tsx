@@ -23,7 +23,6 @@ import { FaChevronDown, FaChevronRight, FaMap, FaBuilding, FaUsers, FaCity } fro
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
 import { GenerationControls } from './GenerationControls';
-import { GenerationHistory } from './GenerationHistory';
 import { NeighborhoodList } from './NeighborhoodList';
 import { SunControls } from './SunControls';
 import { DayNightControls } from './DayNightControls';
@@ -224,9 +223,6 @@ export const InfoSidebar: FC = () => {
         <CollapsibleSection title="Generation Params" icon={<FaMap size={14} />}>
           <GenerationControls />
         </CollapsibleSection>
-
-        {/* Generation History */}
-        <GenerationHistory />
 
         {/* Sun & Shadows (2D view only) */}
         {viewMode === '2d' && <SunControls />}

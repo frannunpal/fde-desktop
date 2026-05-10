@@ -67,7 +67,7 @@
     "build:full": "bun run build:wiki && bun run --cwd packages/core build && tsc -b && vite build",
     "build:prod": "bun run build && bun run prerender",
     "prerender": "bun scripts/prerender.ts",
-    "typecheck": "bun run --cwd packages/core typecheck && tsc -b",
+    "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd packages/cities typecheck",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
     "lint:fix": "eslint . --fix --cache --cache-location node_modules/.cache/eslint/",

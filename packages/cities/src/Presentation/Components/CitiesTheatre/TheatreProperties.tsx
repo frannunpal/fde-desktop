@@ -18,7 +18,6 @@ interface TheatrePropertiesProps {
 }
 
 export const TheatreProperties: FC<TheatrePropertiesProps> = ({ selectedGroup }) => {
-
   if (selectedGroup === 'Scene') {
     return (
       <Box

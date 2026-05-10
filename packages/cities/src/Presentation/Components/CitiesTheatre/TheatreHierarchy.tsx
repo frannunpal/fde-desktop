@@ -18,7 +18,6 @@ interface TheatreHierarchyProps {
 }
 
 export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({ selectedGroup, onSelectGroup }) => {
-
   return (
     <Box
       style={{
@@ -56,8 +55,12 @@ export const TheatreHierarchy: FC<TheatreHierarchyProps> = ({ selectedGroup, onS
                 alignItems: 'center',
                 padding: '5px 12px',
                 borderRadius: 4,
-                background: selectedGroup === name ? 'var(--mantine-primary-color-light)' : 'transparent',
-                color: selectedGroup === name ? 'var(--mantine-primary-color-filled)' : 'var(--mantine-color-dimmed)',
+                background:
+                  selectedGroup === name ? 'var(--mantine-primary-color-light)' : 'transparent',
+                color:
+                  selectedGroup === name
+                    ? 'var(--mantine-primary-color-filled)'
+                    : 'var(--mantine-color-dimmed)',
                 borderRight:
                   selectedGroup === name
                     ? '2px solid var(--mantine-primary-color-filled)'

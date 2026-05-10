@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 import '../Components/DeckGLMap/mapboxControls.css';
+// @ts-expect-error — no type declarations available for mapbox-gl-geocoder; it works at runtime
 import MapboxGeocoder from '@mapbox/mapbox-gl-geocoder';
 import { StatsControl } from './StatsControl';
 

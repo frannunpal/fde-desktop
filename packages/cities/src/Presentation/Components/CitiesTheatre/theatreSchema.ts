@@ -125,6 +125,7 @@ export interface TheatreValues {
   // Lighting
   sunAngle: number;
   sunElevation: number;
+  sunColor: string;
   ambientIntensity: number;
   directionalIntensity: number;
   // Sky
@@ -164,6 +165,8 @@ export interface TheatreValues {
   toneMappingExposure: number;
   // Camera
   // Debug
+  enableShadows: boolean;
+  mapStyle: string;
 }
 
 export const THEATRE_PROPERTY_KEYS = Object.keys(THEATRE_PROPERTIES) as TheatrePropertyKey[];
@@ -206,7 +209,6 @@ export function buildTheatreValues(
 ): TheatreValues {
   const values: TheatreValues = {} as TheatreValues;
   for (const key of THEATRE_PROPERTY_KEYS) {
-    // @ts-expect-error — TheatreValues uses Record<keyof, never> mapped type, so indexing gives `never`
     const val = source[key];
     const cfg = THEATRE_PROPERTIES[key];
     // Use defaultValue when source doesn't provide a value

@@ -312,7 +312,7 @@ export function createTrackedContext2D(
 
   for (const name of methodNames) {
     if (name in ctx) {
-      spies[name] = vi.spyOn(ctx, name as keyof CanvasRenderingContext2D);
+      spies[name] = vi.spyOn(ctx, name as any);
     }
   }
 

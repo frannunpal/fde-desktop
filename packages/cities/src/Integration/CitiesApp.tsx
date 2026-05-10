@@ -133,8 +133,10 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
       viewMode,
     });
   }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, generationParams]);
+  // Mount-effect: auto-generate on idle/error without mapData
   useEffect(() => {
     if ((status === 'idle' || status === 'error') && !mapData) generate(generationParams());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleBuildingClick = useCallback((id: string) => selectBuilding(id), [selectBuilding]);

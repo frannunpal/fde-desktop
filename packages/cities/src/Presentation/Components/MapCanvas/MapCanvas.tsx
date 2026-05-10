@@ -102,42 +102,56 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
       wrapperRef.current = null;
       rendererRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
 
   // === ResizeObserver — merge with canvas interaction ref ===
   const setResizeRef = useResizeObserver(
-    useCallback((width: number, height: number) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
+    useCallback(
+      (width: number, height: number) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
 
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
 
-      if (controllerRef.current && wrapperRef.current) {
-        controllerRef.current.updateDimensions(width, height);
-        wrapperRef.current.updateContainerSize(width, height);
-        reRender();
-      }
-    }, [reRender]),
+        if (controllerRef.current && wrapperRef.current) {
+          controllerRef.current.updateDimensions(width, height);
+          wrapperRef.current.updateContainerSize(width, height);
+          reRender();
+        }
+      },
+      [reRender],
+    ),
   );
 
   // Canvas interaction hook - only enable when controller is ready
-  const { containerRef: interactionRef, cursor, isDragging, isScrolling } = useCanvasInteraction({
+  const {
+    containerRef: interactionRef,
+    cursor,
+    isDragging,
+    isScrolling,
+  } = useCanvasInteraction({
     controller,
     onZoomChange: () => reRender(),
     onPanChange: () => reRender(),
   });
 
   // Merge both refs into one callback ref
-  const containerRef = useCallback((el: HTMLElement | null) => {
-    (interactionRef as React.MutableRefObject<HTMLElement | null>).current = el;
-    setResizeRef(el);
-  }, [interactionRef, setResizeRef]);
+  const containerRef = useCallback(
+    (el: HTMLElement | null) => {
+      // MutableRefObject cast is intentional; interactionRef comes from useCanvasInteraction
+      // eslint-disable-next-line react-hooks/immutability
+      (interactionRef as React.MutableRefObject<HTMLElement | null>).current = el;
+      setResizeRef(el);
+    },
+    [interactionRef, setResizeRef],
+  );
 
-  // Handle color scheme / sun changes — recreate renderer and redraw
+  // Mount-effect: recreate renderer on color scheme / sun changes
   useEffect(() => {
     if (!controllerRef.current || !wrapperRef.current || !mapData) return;
 

@@ -369,6 +369,8 @@ export function DeckGLMap() {
     return () => {
       m.off('click', 'buildings-3d', handleClick);
     };
+    // Opacity deps intentionally omitted; the next useEffect handles dynamic paint updates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapInstance, mapLoaded, geoJsonData, mapStyle]);
 
   // ==========================================================================

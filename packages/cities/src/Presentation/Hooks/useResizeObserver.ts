@@ -17,10 +17,12 @@ export function useResizeObserver(
   const internalRef = useRef<HTMLElement>(null);
   const callbackRef = useRef<RefCallback<HTMLElement> | null>(null);
 
-  // If externalRef is a callback ref, use it; otherwise merge into internal ref
-  if (typeof externalRef === 'function') {
-    callbackRef.current = externalRef;
-  }
+  // Sync externalRef into callbackRef inside an effect to avoid ref mutation during render
+  useEffect(() => {
+    if (typeof externalRef === 'function') {
+      callbackRef.current = externalRef;
+    }
+  }, [externalRef]);
 
   useEffect(() => {
     const el = internalRef.current;

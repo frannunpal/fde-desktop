@@ -22,6 +22,3 @@ export {
   isSunBelowHorizon,
 } from './useDayNightCycle';
 export type { UseDayNightCycleReturn } from './useDayNightCycle';
-
-// WSAD camera movement (3D)
-export type { UseSceneData3DOptions } from './useSceneData3D';
