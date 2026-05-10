@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-05-01 | Total pages: 79
+> Last updated: 2026-05-09 | Total pages: 81
 
 ## Overview
 
@@ -111,10 +111,12 @@
 
 ### Cities Package
 
-- [[cities-cga-architecture]] — Cities CGA Shape Grammar architecture
+- [[cities-cga-architecture]] — [ARCHIVED] CGA Shape Grammar (no longer used)
 - [[cities-react-architecture]] — Cities React integration and components
-- [[cities-theatre-editor]] — Theatre.js editor + Scene Inspector: groups, sync, custom pane, BBox/Wire (Three.js legacy)
+- [[cities-theatre-editor]] — [ARCHIVED] Theatre.js editor + Scene Inspector (Three.js legacy, removed)
 - [[cities-deckgl-theatre]] — Deck.gl v9 + MapLibre + CitiesTheatre inspector 100% Mantine (actual)
+- [[worker]] — Web Worker + Comlink para generación procedural de ciudades
+- [[idea]] — Cities: la premisa conceptual del proyecto
 
 ## Guides
 

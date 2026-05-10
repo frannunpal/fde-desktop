@@ -366,18 +366,18 @@ const DEFAULT_STATE: CitiesState = {
   generationHistory: [],
   geoCoordinates: null,
   geoCoordinatesOverride: false,
-  sunAngle: 225, // SW, dramatic lighting
-  sunElevation: 45,
+  sunAngle: 90, // East, matches 6am sunrise
+  sunElevation: 0, // Horizon, matches 6am sunrise
   sunColor: '#ffee88', // warm golden hour default (matches theatreSchema)
   ambientIntensity: 0.6,
   directionalIntensity: 0.8,
   baseAmbientIntensity: 0.05,
-  enableShadows: false,
+  enableShadows: true,
   mapStyle: 'mapbox_standard',
 
   // Day/Night Cycle
-  useRealTime: true,
-  timeOfDay: 12, // Noon
+  useRealTime: false,
+  timeOfDay: 6, // Early morning
   timeSpeed: 1,
 
   // Live camera state
@@ -727,6 +727,18 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
     }),
     {
       name: 'cities-store',
+      version: 1,
+      migrate: (persistedState: unknown, version: number) => {
+        if (version < 1) {
+          // Ensure manual mode + early morning after default changes
+          return {
+            ...(persistedState as Record<string, unknown>),
+            useRealTime: false,
+            timeOfDay: 6,
+          } as CitiesState & CitiesActions;
+        }
+        return persistedState as CitiesState & CitiesActions;
+      },
       storage: createJSONStorage(() => {
         // Handle environments where localStorage is not available (test env, SSR, etc.)
         if (typeof localStorage === 'undefined') {

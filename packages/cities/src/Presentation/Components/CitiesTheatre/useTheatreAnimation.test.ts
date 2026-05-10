@@ -68,7 +68,7 @@ describe('useTheatreAnimation()', () => {
   it('returns default state (not playing, timeOfDay from store)', () => {
     const { result } = renderHook(() => useTheatreAnimation());
     expect(result.current.isPlaying).toBe(false);
-    expect(result.current.timeOfDay).toBe(12);
+    expect(result.current.timeOfDay).toBe(6);
   });
 
   it('play() starts the animation loop', () => {
@@ -97,14 +97,14 @@ describe('useTheatreAnimation()', () => {
     expect(rafCallbacks.length).toBe(0);
   });
 
-  it('reset() pauses and sets time to 12', () => {
+  it('reset() pauses and sets time to 6', () => {
     // First change the time to something else
     act(() => {
-      useCitiesStore.getState().setTimeOfDay(6);
+      useCitiesStore.getState().setTimeOfDay(18);
     });
 
     const { result } = renderHook(() => useTheatreAnimation());
-    expect(result.current.timeOfDay).toBe(6);
+    expect(result.current.timeOfDay).toBe(18);
 
     act(() => {
       result.current.play();
@@ -115,11 +115,14 @@ describe('useTheatreAnimation()', () => {
       result.current.reset();
     });
     expect(result.current.isPlaying).toBe(false);
-    expect(result.current.timeOfDay).toBe(12);
+    expect(result.current.timeOfDay).toBe(6);
   });
 
   it('play() sets useRealTime to false', () => {
-    // Default is useRealTime=true
+    // Start from real-time mode to verify play switches to manual
+    act(() => {
+      useCitiesStore.getState().setUseRealTime(true);
+    });
     expect(useCitiesStore.getState().useRealTime).toBe(true);
 
     const { result } = renderHook(() => useTheatreAnimation());
@@ -129,7 +132,7 @@ describe('useTheatreAnimation()', () => {
     expect(useCitiesStore.getState().useRealTime).toBe(false);
   });
 
-  it('reset() sets useRealTime back to true', () => {
+  it('reset() keeps useRealTime as false', () => {
     const { result } = renderHook(() => useTheatreAnimation());
     act(() => {
       result.current.play();
@@ -139,7 +142,7 @@ describe('useTheatreAnimation()', () => {
     act(() => {
       result.current.reset();
     });
-    expect(useCitiesStore.getState().useRealTime).toBe(true);
+    expect(useCitiesStore.getState().useRealTime).toBe(false);
   });
 
   it('play is idempotent — second call does not queue another RAF', () => {
@@ -236,7 +239,7 @@ describe('useTheatreAnimation()', () => {
       advanceFrames(1, 16);
     });
 
-    const hoursPerMs = 24 / 60_000; // 0.0004 hours/ms
+    const hoursPerMs = 24 / 240_000; // DAY_DURATION_MS = 240_000 (4 min day)
     const expectedAdvance = 16 * hoursPerMs;
     const timeAfter = result.current.timeOfDay;
 

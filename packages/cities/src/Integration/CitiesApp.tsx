@@ -48,7 +48,7 @@ const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
         <Box
           style={{
             position: 'absolute',
-            top: 8,
+            bottom: 32,
             left: 8,
             right: 8,
             zIndex: 10,

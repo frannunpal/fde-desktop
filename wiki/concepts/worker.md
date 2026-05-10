@@ -6,6 +6,8 @@
 
 ## Overview
 
+![Worker Architecture](../../assets/worker-architecture.svg)
+
 City generation now runs in a **Web Worker** using **Comlink** for RPC-style communication. This keeps the main thread completely free during generation, ensuring smooth UI and 60fps during the entire process.
 
 ```

@@ -23,12 +23,12 @@ describe('citiesStore render fields (flat store)', () => {
   // ===========================================================================
 
   describe('lighting fields', () => {
-    it('has sunAngle with default 225', () => {
-      expect(useCitiesStore.getState().sunAngle).toBe(225);
+    it('has sunAngle with default 90', () => {
+      expect(useCitiesStore.getState().sunAngle).toBe(90);
     });
 
-    it('has sunElevation with default 45', () => {
-      expect(useCitiesStore.getState().sunElevation).toBe(45);
+    it('has sunElevation with default 0', () => {
+      expect(useCitiesStore.getState().sunElevation).toBe(0);
     });
 
     it('has sunColor with default hex', () => {
@@ -130,10 +130,10 @@ describe('citiesStore render fields (flat store)', () => {
   // ===========================================================================
 
   describe('time of day', () => {
-    it('has timeOfDay as number (default 12)', () => {
+    it('has timeOfDay as number (default 6)', () => {
       const s = useCitiesStore.getState();
       expect(typeof s.timeOfDay).toBe('number');
-      expect(s.timeOfDay).toBe(12);
+      expect(s.timeOfDay).toBe(6);
     });
 
     it('has useRealTime boolean', () => {

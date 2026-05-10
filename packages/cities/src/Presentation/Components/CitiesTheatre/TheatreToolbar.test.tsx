@@ -71,14 +71,14 @@ describe('TheatreToolbar', () => {
 
   it('displays the current time as formatted text', () => {
     renderToolbar();
-    // Default timeOfDay is 12 -> formatted as "12:00"
-    expect(screen.getByText('12:00')).toBeTruthy();
+    // Default timeOfDay is 6 -> formatted as "06:00"
+    expect(screen.getByText('06:00')).toBeTruthy();
   });
 
   it('displays the current phase badge', () => {
     renderToolbar();
-    // At 12:00, phase should be "Midday"
-    expect(screen.getByText('Midday')).toBeTruthy();
+    // At 06:00, phase should be "Golden Hour" (hour >= 6 && < 8)
+    expect(screen.getByText('Golden Hour')).toBeTruthy();
   });
 
   it('shows "Night" phase for time=2', () => {
@@ -122,14 +122,15 @@ describe('TheatreToolbar', () => {
   });
 
   it('slider change sets useRealTime=false', () => {
-    expect(useCitiesStore.getState().useRealTime).toBe(true);
+    // Default is useRealTime=false, so no change needed
+    expect(useCitiesStore.getState().useRealTime).toBe(false);
     renderToolbar();
 
     // The slider renders a hidden input; changing the store value reflects in UI
     act(() => {
       useCitiesStore.getState().setTimeOfDay(10);
     });
-    expect(useCitiesStore.getState().useRealTime).toBe(true); // unchanged by direct store change
+    expect(useCitiesStore.getState().useRealTime).toBe(false); // unchanged by direct store change
 
     // useRealTime only changes via the handleTimeChange callback
     // which is triggered by the slider's onChange
@@ -168,32 +169,29 @@ describe('TheatreToolbar', () => {
   // Reset
   // ---------------------------------------------------------------------------
 
-  it('clicking Reset sets time to midday', () => {
+  it('clicking Reset sets time to 6am', () => {
     act(() => {
-      useCitiesStore.getState().setTimeOfDay(3);
+      useCitiesStore.getState().setTimeOfDay(18);
     });
 
     renderToolbar();
-    expect(screen.getByText('03:00')).toBeTruthy();
+    expect(screen.getByText('18:00')).toBeTruthy();
 
     act(() => {
       fireEvent.click(screen.getByTitle('Reset to defaults'));
     });
 
-    expect(useCitiesStore.getState().timeOfDay).toBe(12);
+    expect(useCitiesStore.getState().timeOfDay).toBe(6);
   });
 
-  it('clicking Reset restores useRealTime=true', () => {
-    act(() => {
-      useCitiesStore.getState().setUseRealTime(false);
-    });
-
+  it('clicking Reset keeps useRealTime=false', () => {
+    // Start from any state, reset should keep manual mode
     renderToolbar();
     act(() => {
       fireEvent.click(screen.getByTitle('Reset to defaults'));
     });
 
-    expect(useCitiesStore.getState().useRealTime).toBe(true);
+    expect(useCitiesStore.getState().useRealTime).toBe(false);
   });
 
   it('clicking Reset un-pauses if playing', () => {

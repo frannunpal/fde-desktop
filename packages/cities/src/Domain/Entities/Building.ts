@@ -45,6 +45,8 @@ export interface BuildingAttributes {
   buildingCode: string;
   /** Assigned neighborhood */
   neighborhoodId: string;
+  /** access code **/
+  accessCode: string;
 }
 
 /**

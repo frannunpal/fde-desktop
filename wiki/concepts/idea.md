@@ -14,7 +14,7 @@ Es una simulación de ciudad, no un mapa. La ciudad no pretende ser real. Preten
 
 El usuario ve un mapa en 2D: footprints de edificios sobre un plano, con calles entre ellos. Puede hacer hover sobre un edificio y ver su tooltip — tipo de edificio, altura, número de plantas. Puede hacer click y ver el panel de detalle: todos sus atributos, su perfil de estilo, sus metadatos.
 
-Si Three.js está disponible como peer dep, el mismo edificio se puede visualizar en 3D. El visor 3D no es obligatorio — la librería funciona sin él. Si está, aparece automáticamente.
+Si Deck.gl + MapLibre GL está disponible como peer dep, la ciudad se puede visualizar en 3D sobre un mapa base real (OpenFreeMap). El visor 3D no es obligatorio — la librería funciona en 2D sin él.
 
 Todo esto funciona dentro del desktop (como una app más que se abre desde el launcher) o embebido en cualquier app React propia.
 
@@ -60,7 +60,7 @@ Dos modos, ambos siempre disponibles:
 
 **2D (Canvas)** — un plano de planta con los footprints, coloreados por tipo o altura. Hover y click. Ligero.
 
-**3D (Three.js)** — Three.js es una dependencia directa del paquete. La geometría viene pre-computada por el generador — el componente solo la renderiza.
+**3D (Deck.gl + MapLibre)** — la geometría viene pre-computada por el generador, renderizada sobre un mapa base OpenFreeMap con MapLibre GL.
 
 ---
 
@@ -102,4 +102,4 @@ Los nombres de ciudad como seed son un guiño a esto: `"Zion"`, `"Midgar"`, `"Ch
 
 ## En una frase
 
-Una librería que convierte el nombre de una ciudad en un mundo completo, coherente y explorable, con un mapa 2D, visualización 3D con Three.js, y metadatos extensibles — integrable en cualquier app React o en el desktop con una línea.
+Una librería que convierte el nombre de una ciudad en un mundo completo, coherente y explorable, con un mapa 2D, visualización 3D con Deck.gl + MapLibre, y metadatos extensibles — integrable en cualquier app React o en el desktop con una línea.

@@ -60,7 +60,7 @@ export const initialCitiesState: CitiesReduxState = {
   showPerfOverlay: false,
   showBoundingBox: true,
   showWireframe: false,
-  enableShadows: false,
+  enableShadows: true,
 
   generation: { status: 'idle', phase: 'initializing', progress: 0, error: null },
   buildings: [],

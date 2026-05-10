@@ -68,8 +68,8 @@ export function useTheatreAnimation() {
 
   const reset = useCallback(() => {
     pause();
-    setTimeOfDay(6); // Reset to midday
-    setUseRealTime(true); // Resume real-time clock
+    setTimeOfDay(6);
+    setUseRealTime(false); // Stay in manual mode so timeOfDay controls lighting
   }, [pause, setTimeOfDay, setUseRealTime]);
 
   return {

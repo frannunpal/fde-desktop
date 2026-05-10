@@ -8,13 +8,18 @@
  *
  * Uses Zustand store directly. Mapbox GL JS for rendering + lighting.
  * DeckGL removed — shadows handled entirely by Mapbox directional light.
+ *
+ * Shared setup (camera sync, controls, geocoder flyTo) extracted to useMapboxControls.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { useEffect, useMemo, useState } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 import type { ViewStateChangeEvent } from 'react-map-gl/mapbox';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import { useMapboxControls } from '../../Utils/useMapboxControls';
 import {
   buildingsToGeoJson,
   roadsToGeoJson,
@@ -24,8 +29,8 @@ import {
 } from '../../../Infrastructure/Adapters/GeoJsonAdapter';
 
 import { MAP_STYLES } from '../../../Shared/Constants/mapStyles';
+import { DeckGLOverlay } from './DeckGLOverlay';
 
-// Mapbox token from environment
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
 
 type MapStyleKey = keyof typeof MAP_STYLES;
@@ -44,19 +49,6 @@ interface BuildingFeatureProperties {
   neighbourhoodId: string | null;
   name: string;
   area: number;
-}
-
-interface ViewState {
-  longitude: number;
-  latitude: number;
-  zoom: number;
-  pitch: number;
-  bearing: number;
-}
-
-function getInitialViewState(geoCoords: { lat: number; lon: number } | null): ViewState {
-  const coords = geoCoords ?? DEFAULT_COORDS;
-  return { longitude: coords.lon, latitude: coords.lat, zoom: 14, pitch: 45, bearing: 0 };
 }
 
 // ============================================================================
@@ -95,100 +87,17 @@ export function DeckGLMap() {
   const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
   const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
 
-  // Camera state for bidirectional sync
-  const camLat = useCitiesStore(s => s.camLat);
-  const camLon = useCitiesStore(s => s.camLon);
-  const camZoom = useCitiesStore(s => s.camZoom);
-  const camPitch = useCitiesStore(s => s.camPitch);
-  const camBearing = useCitiesStore(s => s.camBearing);
-  const setCamLat = useCitiesStore(s => s.setCamLat);
-  const setCamLon = useCitiesStore(s => s.setCamLon);
-  const setCamZoom = useCitiesStore(s => s.setCamZoom);
-  const setCamPitch = useCitiesStore(s => s.setCamPitch);
-  const setCamBearing = useCitiesStore(s => s.setCamBearing);
-
-  // === Local state ===
-  const [viewState, setViewState] = useState<ViewState>(() => getInitialViewState(geoCoordinates));
-  const [mapLoaded, setMapLoaded] = useState(false);
-  const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null);
+  // === Tooltip ===
   const [tooltip, setTooltip] = useState<BuildingFeatureProperties | null>(null);
-  const mapContainerRef = useRef<HTMLDivElement>(null);
 
-  // === ResizeObserver: keep Mapbox viewport in sync with container size ===
-  useEffect(() => {
-    const container = mapContainerRef.current;
-    if (!container || !mapLoaded) return;
-
-    const observer = new ResizeObserver(() => {
-      if (mapInstance) {
-        mapInstance.resize();
-      }
+  // === Shared map controls (camera sync + all UI controls) ===
+  const { viewState, setViewState, mapLoaded, mapInstance, mapContainerRef, onLoad } =
+    useMapboxControls({
+      defaultCoords: DEFAULT_COORDS,
+      initialZoom: 14,
+      initialPitch: 45,
+      mapStyleKey: mapStyle,
     });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [mapLoaded, mapInstance]);
-
-  // === Update view when geoCoordinates change (after city gen) ===
-  useEffect(() => {
-    if (geoCoordinates && mapLoaded) {
-      const id = setTimeout(
-        () =>
-          setViewState({
-            longitude: geoCoordinates.lon,
-            latitude: geoCoordinates.lat,
-            zoom: 14,
-            pitch: 45,
-            bearing: 0,
-          }),
-        0,
-      );
-      return () => clearTimeout(id);
-    }
-  }, [geoCoordinates, mapLoaded]);
-
-  // === Bidirectional camera sync: Map → Store ===
-  // When user moves the map, update the store
-  const lastCameraChange = useRef<'map' | 'store' | null>(null);
-
-  useEffect(() => {
-    if (lastCameraChange.current === 'store') {
-      lastCameraChange.current = null;
-      return;
-    }
-    lastCameraChange.current = 'map';
-    setCamLat(viewState.latitude);
-    setCamLon(viewState.longitude);
-    setCamZoom(viewState.zoom);
-    setCamPitch(viewState.pitch);
-    setCamBearing(viewState.bearing);
-  }, [viewState, mapLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // === Bidirectional camera sync: Store → Map ===
-  // When Theatre sliders change, move the map
-  useEffect(() => {
-    if (lastCameraChange.current === 'map') {
-      lastCameraChange.current = null;
-      return;
-    }
-    lastCameraChange.current = 'store';
-    setViewState(prev => {
-      const same =
-        prev.latitude === camLat &&
-        prev.longitude === camLon &&
-        prev.zoom === camZoom &&
-        prev.pitch === camPitch &&
-        prev.bearing === camBearing;
-      if (same) return prev;
-      return {
-        ...prev,
-        latitude: camLat,
-        longitude: camLon,
-        zoom: camZoom,
-        pitch: camPitch,
-        bearing: camBearing,
-      };
-    });
-  }, [camLat, camLon, camZoom, camPitch, camBearing]);
 
   // === Compute center for data projection ===
   const center = useMemo(() => geoCoordinates ?? DEFAULT_COORDS, [geoCoordinates]);
@@ -236,7 +145,7 @@ export function DeckGLMap() {
         'horizon-blend': Math.min(fogDensity * 50, 0.5),
       });
     } catch (_e) {
-      console.warn('[DeckGLMap] setFog not available:', e);
+      console.warn('[DeckGLMap] setFog not available:', _e);
     }
 
     // --- Mapbox setLights() synchronized with SunCalc ---
@@ -511,13 +420,11 @@ export function DeckGLMap() {
         mapStyle={MAP_STYLES[mapStyle as MapStyleKey] as string}
         mapboxAccessToken={MAPBOX_TOKEN}
         interactiveLayerIds={['buildings-3d']}
-        onLoad={e => {
-          console.log('[DeckGLMap] Map style loaded');
-          setMapInstance((e as any).target);
-          setMapLoaded(true);
-        }}
+        onLoad={onLoad}
         style={{ width: '100%', height: '100%' }}
-      />
+      >
+        <DeckGLOverlay />
+      </Map>
 
       {/* Loading indicator */}
       {!mapLoaded && (

@@ -24,5 +24,4 @@ export {
 export type { UseDayNightCycleReturn } from './useDayNightCycle';
 
 // WSAD camera movement (3D)
-export { useWSADCameraMovement, computeGroundBasis } from './useWSADCameraMovement';
-export type { UseWSADCameraMovementOptions } from './useWSADCameraMovement';
+export type { UseSceneData3DOptions } from './useSceneData3D';

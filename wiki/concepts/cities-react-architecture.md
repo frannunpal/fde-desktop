@@ -1,7 +1,7 @@
 ---
 title: Cities Package — React Architecture
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-09
 type: concept
 tags: [cities, react, components, integration, usage]
 sources: [raw/../docs/cities/react-architecture.md]
@@ -21,7 +21,7 @@ How to use the library from React: from simplest case to full control.
 |---|---|---|
 | **Plug & play** | `registerCitiesApp()` | You want the app in the desktop without thinking |
 | **App with seed** | `registerCitiesApp()` + `useOpenApp()` | Open the app passing a city name |
-| **Loose components** | `CityMap`, `BuildingViewer`, `BuildingTooltip` | Embed viewer in your own UI |
+| **Loose components** | `CityMap`, `BuildingTooltip`, `Building2D` | Embed viewer in your own UI |
 | **Direct generation** | `CityGenerator`, `AttributeRegistry` | Generate data without UI, or with your own UI |
 | **Full control** | `RuleEngine`, `Grammar`, `CGAShapeGenerator` | Custom grammar, own rules |
 
@@ -141,19 +141,18 @@ function MyCityView() {
 }
 ```
 
-### `BuildingViewer`
+### `Building2D`
 
-Shows a building in 2D (always) or 3D (if `three` is available as peer dep).
+Canvas 2D viewer for a single building.
 
 ```tsx
-import { BuildingViewer } from '@fde-desktop/cities';
+import { Building2D } from '@fde-desktop/cities';
 
-function MyBuildingPanel({ building, mesh }) {
+function MyBuildingPanel({ building }) {
   return (
     <div style={{ width: 400, height: 400 }}>
-      <BuildingViewer
+      <Building2D
         building={building}
-        mesh={mesh}              // optional — if not passed, always uses 2D
         onHover={b => console.log(b?.id)}
         onClick={b => console.log('clicked', b.id)}
       />
@@ -162,7 +161,7 @@ function MyBuildingPanel({ building, mesh }) {
 }
 ```
 
-`BuildingViewer` automatically detects if `three` is available. If not, uses `BuildingViewer2D`. Nothing to configure.
+`Building2D` renders the building footprint and elevation in Canvas 2D.
 
 ### `BuildingTooltip`
 
@@ -324,31 +323,6 @@ function useCityWithProgress(seed: string) {
 
 ---
 
-## Level 8 — Dynamic LoD with 3D Camera
-
-For Three.js scenes where LoD changes based on distance.
-
-```tsx
-import { useLoD, BuildingViewer, LoDLevel } from '@fde-desktop/cities';
-import { useThree } from '@react-three/fiber';
-
-function AdaptiveBuilding({ building, mesh, position }) {
-  const { camera } = useThree();
-  const [camPos, setCamPos] = useState({ x: 0, y: 0, z: 0 });
-
-  useFrame(() => {
-    setCamPos({ x: camera.position.x, y: camera.position.y, z: camera.position.z });
-  });
-
-  const lod = useLoD(camPos, position);
-
-  // In production: regenerate mesh when lod changes, or have pre-computed meshes per level
-  return <BuildingViewer building={building} mesh={mesh} />;
-}
-```
-
----
-
 ## Patterns to Avoid
 
 **Don't instantiate `CityGenerator` inside render:**
@@ -409,9 +383,9 @@ Your project
 └── @fde-desktop/cities      (dep)
     ├── @fde-desktop/fde-core  (peer — same instance as yours)
     ├── react                  (peer)
-    ├── three                  (peer, optional)
-    ├── @react-three/fiber     (peer, optional)
-    └── @react-three/drei      (peer, optional)
+    └── zustand                (peer)
 ```
+
+> **Nota:** `@react-three/fiber` y `@react-three/drei` han sido eliminados como dependencias. El renderizado 3D actual utiliza Deck.gl v9 + MapLibre GL. `three` se mantiene como peerDep solo por `Vector2`/`Color` usados en el Domain Layer de geometría.
 
 `@fde-desktop/fde-core` is a peer in cities to guarantee a single registry instance in memory. If it were a direct dependency, `registerCitiesApp()` would write to a different registry than `<FdeDesktop />` reads, and the app wouldn't appear.

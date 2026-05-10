@@ -1,10 +1,10 @@
 ---
 title: Cities — Deck.gl + CitiesTheatre Architecture
 created: 2026-05-07
-updated: 2026-05-07
+updated: 2026-05-09
 type: concept
-tags: [cities, deckgl, maplibre, theatre, inspector, dev-tools, 3d]
-sources: [packages/cities/src/Integration/CitiesApp.tsx, packages/cities/src/Presentation/Components/DeckGLMap/DeckGLMap.tsx, packages/cities/src/Presentation/Components/DeckGLMap/DeckGLScene3D.tsx, packages/cities/src/Infrastructure/Stores/citiesStore.ts, packages/cities/src/Presentation/Components/MapCanvas3D/theatreSchema.ts, packages/cities/src/Presentation/Components/CitiesTheatre/]
+tags: [cities, deckgl, maplibre, inspector, dev-tools, 3d]
+sources: [packages/cities/src/Integration/CitiesApp.tsx, packages/cities/src/Presentation/Components/DeckGLMap/DeckGLMap.tsx, packages/cities/src/Presentation/Components/DeckGLMap/DeckGLScene3D.tsx, packages/cities/src/Infrastructure/Stores/citiesStore.ts, packages/cities/src/Presentation/Components/CitiesTheatre/theatreSchema.ts, packages/cities/src/Presentation/Components/CitiesTheatre/]
 ---
 
 # Cities — Deck.gl + CitiesTheatre Architecture
@@ -14,6 +14,8 @@ Rendering 3D de ciudades con **Deck.gl v9 + MapLibre GL** y panel inspector **Ci
 ---
 
 ## Arquitectura de Vistas
+
+![Cities Architecture](../../assets/cities-architecture.svg)
 
 ```
 CitiesApp
@@ -37,7 +39,7 @@ CitiesApp
             └── LightingEffect (SunLight + AmbientLight)
 ```
 
-**Nota:** La arquitectura Three.js/Scene3D con `@theatre/r3f` sigue existiendo pero está en modo mantenimiento mínimo. Es la versión "legacy".
+**Nota:** La arquitectura Three.js/Scene3D con `@theatre/r3f` ha sido **completamente removida**. El sistema actual es Deck.gl v9 + MapLibre GL 100%.
 
 ---
 
@@ -252,27 +254,14 @@ seed = paramsToSeed(roadsConfig, coastlineConfig, riverConfig, parksConfig, buil
 
 - **Bloom post-processing** — `PostProcessEffect` importado pero comentado; deck.gl no tiene bloom nativo
 - **Vignette** — comentado (requiere `@luma.gl/effects` conectado)
-- **Farolas/emissive windows** — solo existen en Scene3D (Three.js), no en DeckGLMap
+- **Farolas/emissive windows** — no implementados en DeckGLMap (pendiente para futuro)
 - **Theatre.js runtime** — schema existe pero no hay `@theatre/core`
 - **Animación de keyframes** — `useTheatreAnimation` es stub
 - **Render state unification** — `useDayNightCycle` y `useTheatreRender` pueden no estar sincronizados
 
 ---
 
-## Comparación: Scene3D vs DeckGLMap
-
-| Característica | Scene3D (Three.js) | DeckGLMap (deck.gl) |
-|---------------|-------------------|---------------------|
-| Librería | Three.js + R3F | Deck.gl + MapLibre |
-| Mapa base | Propio (Sky shader) | MapLibre GL |
-| Teatro | @theatre/r3f (v0.7) | Mantine (sin Theatre.js) |
-| Farolas | ✅ Sí | ❌ No |
-| Post-processing | ✅ EffectComposer | ⚠️ Parcial |
-| Bloom | ✅ Sí | ❌ No |
-| Emissive windows | ✅ Sí | ❌ No |
-| Mantenimiento | Mínimo (legacy) | Activo |
-| Estado | Obsoleto | **Actual** |
-
+  
 ---
 
 ## Archivos Clave
@@ -292,7 +281,7 @@ seed = paramsToSeed(roadsConfig, coastlineConfig, riverConfig, parksConfig, buil
 
 ## Related
 
-- [[cities-theatre-editor]] — Three.js + Theatre.js (legacy)
+- [[cities-theatre-editor]] — Three.js + Theatre.js (legacy, archivado)
 - [[cities-react-architecture]] — Integración React del package
-- [[cities-cga-architecture]] — CGA Shape Grammar para generación procedural
+- [[cities-cga-architecture]] — CGA Shape Grammar para generación procedural (archivado)
 - [[state-management]] — Patrones Zustand usados en citiesStore

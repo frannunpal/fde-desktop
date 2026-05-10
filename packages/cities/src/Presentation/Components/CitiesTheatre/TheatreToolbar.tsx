@@ -149,7 +149,7 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
           <ActionIcon
             variant={isPlaying ? 'filled' : 'subtle'}
             color={isPlaying ? 'blue' : 'gray'}
-            size="sm"
+            size="lg"
             onClick={isPlaying ? pause : play}
             title={isPlaying ? 'Pause' : 'Play'}
           >
@@ -158,7 +158,7 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
           <ActionIcon
             variant="subtle"
             color="gray"
-            size="sm"
+            size="lg"
             onClick={reset}
             title="Reset to defaults"
           >
