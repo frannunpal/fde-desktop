@@ -240,9 +240,17 @@ export default defineConfig({
               test: /[\\/]Shared[\\/]ExternalLinkApp[\\/]/,
               priority: 5,
             },
+            // ═══════════════════════════════════════════════════════════════════
+            // PACKAGE CHUNKS (apps from workspace packages)
+            // ═══════════════════════════════════════════════════════════════════
             {
-              name: 'external-link-apps',
-              test: /[\\/]Apps[\\/](LinkekinApp|GithubApp)[\\/]/,
+              name: 'cities',
+              test: /[\\/]packages[\\/]cities[\\/]/,
+              priority: 5,
+            },
+            {
+              name: 'ink',
+              test: /[\\/]packages[\\/]ink[\\/]/,
               priority: 5,
             },
             // ═══════════════════════════════════════════════════════════════════
@@ -280,6 +288,14 @@ export default defineConfig({
       '@fde-desktop/fde-core': resolve(__dirname, 'packages/core/src/index.ts'),
       '@fde-desktop/chat': resolve(__dirname, 'packages/chat/src/index.ts'),
       '@fde-desktop/cities': resolve(__dirname, 'packages/cities/src'),
+      '@fde-desktop/ink/Integration/InkChatApp': resolve(
+        __dirname,
+        'packages/ink/src/Integration/InkChatApp.tsx',
+      ),
+      '@fde-desktop/ink/Integration/InkChatAppMenuBar': resolve(
+        __dirname,
+        'packages/ink/src/Integration/InkChatAppMenuBar.tsx',
+      ),
       '@fde-desktop/ink': resolve(__dirname, 'packages/ink/src/index.ts'),
       '@fde-desktop/fde-core-test': resolve(__dirname, 'packages/core/src/test'),
       '@fde-desktop/fde-core-test/*': resolve(__dirname, 'packages/core/src/test/*'),

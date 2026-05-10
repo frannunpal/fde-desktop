@@ -149,20 +149,18 @@ export const userApps: Record<string, AppRegistryEntry> = {
   },
   cities: {
     loader: () =>
-      import(/* webpackChunkName: "cities-app" */ '@fde-desktop/cities/Integration/CitiesApp').then(
-        m => ({ default: m.CitiesApp }),
-      ),
+      import('@fde-desktop/cities/Integration/CitiesApp').then(m => ({ default: m.CitiesApp })),
     menuBarLoader: () =>
-      import(
-        /* webpackChunkName: "cities-menubar" */ '@fde-desktop/cities/Integration/CitiesAppMenuBar'
-      ).then(m => ({ default: m.CitiesAppMenuBar })),
+      import('@fde-desktop/cities/Integration/CitiesAppMenuBar').then(m => ({
+        default: m.CitiesAppMenuBar,
+      })),
     isLazy: true,
   },
   'cities-theatre': {
     loader: () =>
-      import(
-        /* webpackChunkName: "cities-theatre" */ '@fde-desktop/cities/Presentation/Components/CitiesTheatre'
-      ).then(m => ({ default: m.CitiesTheatreApp })),
+      import('@fde-desktop/cities/Presentation/Components/CitiesTheatre').then(m => ({
+        default: m.CitiesTheatreApp,
+      })),
     isLazy: true,
     appName: 'Cities Theatre',
     singleWindow: true,
@@ -177,8 +175,10 @@ export const userApps: Record<string, AppRegistryEntry> = {
   },
   'ink-chat': {
     loader: () =>
-      import(/* webpackChunkName: "ink-chat-app" */ '@fde-desktop/ink').then(m => ({
-        default: m.InkChatApp,
+      import('@fde-desktop/ink/Integration/InkChatApp').then(m => ({ default: m.InkChatApp })),
+    menuBarLoader: () =>
+      import('@fde-desktop/ink/Integration/InkChatAppMenuBar').then(m => ({
+        default: m.InkChatAppMenuBar,
       })),
     isLazy: true,
   },

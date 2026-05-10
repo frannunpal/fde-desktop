@@ -48,7 +48,13 @@
       "@fde-desktop/fde-core-test/*": ["packages/core/src/test/*"],
       "@fde-desktop/fde-core-playwright": ["packages/core/src/test/playwright"],
       "@fde-desktop/ink": ["packages/ink/src/index.ts"],
-      "@fde-desktop/ink/*": ["packages/ink/src/*"]
+      "@fde-desktop/ink/*": ["packages/ink/src/*"],
+      "@fde-desktop/ink/Integration/InkChatApp": [
+        "packages/ink/src/Integration/InkChatApp.tsx"
+      ],
+      "@fde-desktop/ink/Integration/InkChatAppMenuBar": [
+        "packages/ink/src/Integration/InkChatAppMenuBar.tsx"
+      ]
     }
   },
   "include": ["src"],

@@ -95,7 +95,7 @@ export const THEATRE_GROUPS = {
     cloudEnabled: boolConfig(true, 'setCloudEnabled'),
     cloudOpacity: numberConfig(0, 1, 0.12, 'setCloudOpacity'),
     terrainEnabled: boolConfig(true, 'setTerrainEnabled'),
-    terrainExaggeration: numberConfig(0, 3, 1.2, 'setTerrainExaggeration'),
+    terrainExaggeration: numberConfig(0, 2, 1.0, 'setTerrainExaggeration'),
   },
   Debug: {
     enableShadows: boolConfig(false, 'setEnableShadows'),

@@ -183,7 +183,7 @@ describe('theatreSchema', () => {
       expect(d.turbidity).toBe(1);
       expect(d.rayleigh).toBe(0.5);
       expect(d.mieCoefficient).toBe(0.005);
-      expect(d.terrainExaggeration).toBe(1.2);
+      expect(d.terrainExaggeration).toBe(1.0);
     });
 
     it('scene booleans default to true', () => {

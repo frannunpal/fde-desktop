@@ -415,7 +415,7 @@ const DEFAULT_STATE: CitiesState = {
   cloudEnabled: true,
   cloudOpacity: 0.12,
   terrainEnabled: true,
-  terrainExaggeration: 1.2,
+  terrainExaggeration: 1.0,
   // Road Widths
   roadWidthMain: DEFAULT_ROAD_WIDTHS.main,
   roadWidthMajor: DEFAULT_ROAD_WIDTHS.major,

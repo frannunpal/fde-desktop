@@ -17,6 +17,7 @@ import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 import type { ViewStateChangeEvent } from 'react-map-gl/mapbox';
+import { mapboxFog, mapboxSetLights } from '../../Utils/mapboxLighting';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { useMapboxControls } from '../../Utils/useMapboxControls';
@@ -123,63 +124,36 @@ export function DeckGLMap() {
   }, [buildings, mapData, center]);
 
   // ==========================================================================
-  // Mapbox: Fog + Lights synchronized with SunCalc
+  // Mapbox: Fog
   // ==========================================================================
 
   useEffect(() => {
-    const map = mapInstance;
-    if (!map || !mapLoaded) return;
-
-    // --- Fog (clamped to Mapbox limits: range max 20) ---
+    if (!mapInstance || !mapLoaded) return;
     try {
-      const fogRangeStart = Math.min(fogNear / 100, 20);
-      const fogRangeEnd = Math.min(fogFar / 100, 20);
-      const range: [number, number] = [
-        Math.min(fogRangeStart, fogRangeEnd - 1),
-        Math.max(fogRangeStart + 1, fogRangeEnd),
-      ].map(v => Math.max(0, Math.min(v, 20))) as [number, number];
-
-      map.setFog({
-        range,
-        color: fogColor,
-        'horizon-blend': Math.min(fogDensity * 50, 0.5),
-      });
+      mapboxFog(mapInstance, { fogDensity, fogNear, fogFar, fogColor });
     } catch (_e) {
       console.warn('[DeckGLMap] setFog not available:', _e);
     }
+  }, [mapInstance, mapLoaded, fogDensity, fogNear, fogFar, fogColor]);
 
-    // --- Mapbox setLights() synchronized with SunCalc ---
+  // ==========================================================================
+  // Mapbox: Lights synchronized with SunCalc
+  // ==========================================================================
+
+  useEffect(() => {
+    if (!mapInstance || !mapLoaded) return;
     try {
-      const isNight = sunElevation < 5;
-      const shadowIntensity = isNight ? 0 : 0.6;
-      const azimuthDeg = sunAngle;
-      const polarDeg = Math.min(90, Math.max(0, 90 - sunElevation)); // Clamp to [0, 90]
-
-      map.setLights([
-        {
-          id: 'mapbox-ambient',
-          type: 'ambient',
-          properties: { intensity: isNight ? 0.05 : ambientIntensity },
-        },
-        {
-          id: 'mapbox-directional',
-          type: 'directional',
-          properties: {
-            intensity: isNight ? 0.15 : directionalIntensity,
-            direction: [azimuthDeg, polarDeg],
-            'cast-shadows': enableShadows && sunElevation > 5,
-            'shadow-intensity': shadowIntensity,
-          },
-        },
-      ]);
+      mapboxSetLights(mapInstance, {
+        sunAngle,
+        sunElevation,
+        enableShadows,
+        ambientIntensity,
+        directionalIntensity,
+      });
     } catch (_e) {
       // OpenFreeMap doesn't support setLights
     }
   }, [
-    fogDensity,
-    fogNear,
-    fogFar,
-    fogColor,
     mapInstance,
     mapLoaded,
     sunAngle,

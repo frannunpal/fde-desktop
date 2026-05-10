@@ -16,6 +16,14 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./Integration/InkChatApp": {
+      "import": "./dist/Integration/InkChatApp.js",
+      "types": "./dist/Integration/InkChatApp.d.ts"
+    },
+    "./Integration/InkChatAppMenuBar": {
+      "import": "./dist/Integration/InkChatAppMenuBar.js",
+      "types": "./dist/Integration/InkChatAppMenuBar.d.ts"
     }
   },
   "files": ["dist"],
