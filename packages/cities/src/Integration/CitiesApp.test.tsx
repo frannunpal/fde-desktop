@@ -16,6 +16,8 @@ import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 vi.mock('@fde-desktop/fde-core', () => ({
   useOpenApp: () => vi.fn(),
   useSkin: () => null,
+  isDev: () => true,
+  useFiIconElement: () => 'span',
 }));
 
 // =============================================================================
@@ -68,6 +70,7 @@ vi.mock('../Presentation/Components/InfoSidebar/InfoSidebar', () => ({
 
 vi.mock('../Presentation/Components/DeckGLMap', () => ({
   DeckGLScene3D: () => <div data-testid="mock-deckgl-scene">3D Scene</div>,
+  SunStudyMap: () => <div data-testid="mock-sun-study">Sun Study Map</div>,
 }));
 
 vi.mock('../Presentation/Components/DeckGLMap/DeckGLMap', () => ({
@@ -126,6 +129,14 @@ describe('CitiesApp', () => {
     });
     renderApp();
     expect(screen.getByTestId('mock-deckgl-scene')).toBeTruthy();
+  });
+
+  it('renders SunStudyMap when viewMode=3d-sun (production default)', () => {
+    act(() => {
+      useCitiesStore.getState().setViewMode('3d-sun');
+    });
+    renderApp();
+    expect(screen.getByTestId('mock-sun-study')).toBeTruthy();
   });
 
   // ---------------------------------------------------------------------------

@@ -360,7 +360,7 @@ const DEFAULT_GENERATION: GenerationState = {
 const DEFAULT_STATE: CitiesState = {
   // Persisted
   seed: 'default-city',
-  viewMode: isDev() ? '3d-sun' : '2d',
+  viewMode: isDev() ? '2d' : '3d-sun',
   colorSchemeId: 'default',
   useRandomSeed: false,
   seedDerivedFromParams: false,

@@ -16,7 +16,7 @@ describe('citiesStore', () => {
       const state = useCitiesStore.getState();
 
       expect(state.seed).toBe('default-city');
-      expect(state.viewMode).toBe('3d-sun');
+      expect(state.viewMode).toBe('2d');
       expect(state.colorSchemeId).toBe('default');
       expect(state.generation.status).toBe('idle');
       expect(state.mapData).toBeNull();
@@ -116,9 +116,29 @@ describe('citiesStore', () => {
 
       const state = useCitiesStore.getState();
       expect(state.seed).toBe('default-city');
-      expect(state.viewMode).toBe('3d-sun');
+      expect(state.viewMode).toBe('2d');
       expect(state.generation.status).toBe('idle');
       expect(state.selectedBuildingId).toBeNull();
+    });
+  });
+
+  describe('environment detection (isDev)', () => {
+    it('should default to 2d in dev environment (localhost)', () => {
+      // In jsdom/vitest, window.location.hostname is 'localhost'
+      // so isDev() returns true -> viewMode should be '2d'
+      const state = useCitiesStore.getState();
+      expect(state.viewMode).toBe('2d');
+    });
+
+    it('setViewMode should work regardless of environment', () => {
+      useCitiesStore.getState().setViewMode('3d-sun');
+      expect(useCitiesStore.getState().viewMode).toBe('3d-sun');
+
+      useCitiesStore.getState().setViewMode('3d');
+      expect(useCitiesStore.getState().viewMode).toBe('3d');
+
+      useCitiesStore.getState().setViewMode('2d');
+      expect(useCitiesStore.getState().viewMode).toBe('2d');
     });
   });
 });
