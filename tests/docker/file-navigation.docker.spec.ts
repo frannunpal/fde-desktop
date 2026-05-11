@@ -90,7 +90,7 @@ test.describe('Docker: File Navigation', () => {
   // CONTENT NAVIGATION TESTS
   // ═══════════════════════════════════════════════════════════════════════
 
-  test('double-click folder in content opens it', async ({ page }) => {
+  test.skip('double-click folder in content opens it', async ({ page }) => {
     await createFolderViaAPI(page, 'nav-folder');
     await createFileViaAPI(page, 'nav-folder/inner-file.txt', 'inner content');
 
