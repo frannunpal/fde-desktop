@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import i18n from 'i18next';
 import { ActionIcon } from '@mantine/core';
 import type { WindowControlStyle } from '../../interfaces';
 import VscIcon from './VscIcon';
@@ -30,11 +31,19 @@ const MACOS_COLORS = {
  * Default style: VSCode-style icons with explicit colors for visibility
  */
 export const defaultWindowControls = {
-  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <ActionIcon size="md" variant="subtle" c="gray.4" aria-label="Minimize" onClick={onClick}>
-      <VscIcon name="VscChromeMinimize" />
-    </ActionIcon>
-  ),
+  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <ActionIcon
+        size="md"
+        variant="subtle"
+        c="gray.4"
+        aria-label={i18n.t('common:windowControls.minimize')}
+        onClick={onClick}
+      >
+        <VscIcon name="VscChromeMinimize" />
+      </ActionIcon>
+    );
+  },
 
   maximize: ({ onClick, isMaximized }: WindowControlStyleProps): ReactNode => (
     <ActionIcon
@@ -48,11 +57,19 @@ export const defaultWindowControls = {
     </ActionIcon>
   ),
 
-  close: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <ActionIcon size="md" variant="subtle" color="red" aria-label="Close" onClick={onClick}>
-      <VscIcon name="VscChromeClose" />
-    </ActionIcon>
-  ),
+  close: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <ActionIcon
+        size="md"
+        variant="subtle"
+        color="red"
+        aria-label={i18n.t('common:windowControls.close')}
+        onClick={onClick}
+      >
+        <VscIcon name="VscChromeClose" />
+      </ActionIcon>
+    );
+  },
 };
 
 /**
@@ -62,17 +79,19 @@ export const defaultWindowControls = {
 const TRAFFIC_LIGHT_SIZE = 18;
 
 export const macosWindowControls = {
-  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <ActionIcon
-      size={TRAFFIC_LIGHT_SIZE}
-      variant="subtle"
-      aria-label="Minimize"
-      onClick={onClick}
-      style={{ backgroundColor: MACOS_COLORS.minimize, borderRadius: '50%' }}
-    >
-      <span style={{ fontSize: 0 }}>−</span>
-    </ActionIcon>
-  ),
+  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <ActionIcon
+        size={TRAFFIC_LIGHT_SIZE}
+        variant="subtle"
+        aria-label={i18n.t('common:windowControls.minimize')}
+        onClick={onClick}
+        style={{ backgroundColor: MACOS_COLORS.minimize, borderRadius: '50%' }}
+      >
+        <span style={{ fontSize: 0 }}>−</span>
+      </ActionIcon>
+    );
+  },
 
   maximize: ({ onClick, isMaximized }: WindowControlStyleProps): ReactNode => (
     <ActionIcon
@@ -86,17 +105,19 @@ export const macosWindowControls = {
     </ActionIcon>
   ),
 
-  close: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <ActionIcon
-      size={TRAFFIC_LIGHT_SIZE}
-      variant="subtle"
-      aria-label="Close"
-      onClick={onClick}
-      style={{ backgroundColor: MACOS_COLORS.close, borderRadius: '50%' }}
-    >
-      <span style={{ fontSize: 0 }}>×</span>
-    </ActionIcon>
-  ),
+  close: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <ActionIcon
+        size={TRAFFIC_LIGHT_SIZE}
+        variant="subtle"
+        aria-label={i18n.t('common:windowControls.close')}
+        onClick={onClick}
+        style={{ backgroundColor: MACOS_COLORS.close, borderRadius: '50%' }}
+      >
+        <span style={{ fontSize: 0 }}>×</span>
+      </ActionIcon>
+    );
+  },
 };
 
 // =============================================================================
@@ -124,11 +145,18 @@ const WIN93_BUTTON_BASE: CSSProperties = {
 };
 
 export const win93WindowControls = {
-  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <div style={WIN93_BUTTON_BASE} onClick={onClick} role="button" aria-label="Minimize">
-      _
-    </div>
-  ),
+  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <div
+        style={WIN93_BUTTON_BASE}
+        onClick={onClick}
+        role="button"
+        aria-label={i18n.t('common:windowControls.minimize')}
+      >
+        _
+      </div>
+    );
+  },
 
   maximize: ({ onClick, isMaximized }: WindowControlStyleProps): ReactNode => (
     <div
@@ -141,16 +169,18 @@ export const win93WindowControls = {
     </div>
   ),
 
-  close: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <div
-      style={{ ...WIN93_BUTTON_BASE, marginLeft: 2 }}
-      onClick={onClick}
-      role="button"
-      aria-label="Close"
-    >
-      ✕
-    </div>
-  ),
+  close: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <div
+        style={{ ...WIN93_BUTTON_BASE, marginLeft: 2 }}
+        onClick={onClick}
+        role="button"
+        aria-label={i18n.t('common:windowControls.close')}
+      >
+        ✕
+      </div>
+    );
+  },
 };
 
 // =============================================================================
@@ -183,16 +213,18 @@ const XP_GRADIENTS = {
 } as const;
 
 export const winXDWindowControls = {
-  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <div
-      style={makeXPButtonStyle(XP_GRADIENTS.minimize)}
-      onClick={onClick}
-      role="button"
-      aria-label="Minimize"
-    >
-      _
-    </div>
-  ),
+  minimize: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <div
+        style={makeXPButtonStyle(XP_GRADIENTS.minimize)}
+        onClick={onClick}
+        role="button"
+        aria-label={i18n.t('common:windowControls.minimize')}
+      >
+        _
+      </div>
+    );
+  },
 
   maximize: ({ onClick, isMaximized }: WindowControlStyleProps): ReactNode => (
     <div
@@ -205,16 +237,18 @@ export const winXDWindowControls = {
     </div>
   ),
 
-  close: ({ onClick }: WindowControlStyleProps): ReactNode => (
-    <div
-      style={makeXPButtonStyle(XP_GRADIENTS.close)}
-      onClick={onClick}
-      role="button"
-      aria-label="Close"
-    >
-      ✕
-    </div>
-  ),
+  close: ({ onClick }: WindowControlStyleProps): ReactNode => {
+    return (
+      <div
+        style={makeXPButtonStyle(XP_GRADIENTS.close)}
+        onClick={onClick}
+        role="button"
+        aria-label={i18n.t('common:windowControls.close')}
+      >
+        ✕
+      </div>
+    );
+  },
 };
 
 /**

@@ -1,6 +1,7 @@
 import { type FC, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Text, TextInput } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
 import { useAnimationDuration } from '../../hooks/useAnimationDuration';
 import { useFcIconElement } from '../../hooks/useDynamicIcon';
@@ -100,6 +101,7 @@ const FolderSection: FC<FolderSectionProps> = ({ folder, isExpanded, apps, onTog
 };
 
 const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => {
+  const { t } = useTranslation('common');
   const theme = useTheme();
   const accentColor = theme.colors.accent;
   const taskbarBackground = theme.colors.taskbar;
@@ -285,7 +287,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
         style={{ backgroundColor: accentColor }}
         onClick={handleTriggerClick}
         onContextMenu={handleContextMenu}
-        aria-label="Launcher"
+        aria-label={t('common:launcher.ariaLabel')}
         aria-expanded={open}
       >
         {icon}
@@ -297,7 +299,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
             className={classes.panel}
             style={{ background: taskbarBackground }}
             role="menu"
-            aria-label="App launcher"
+            aria-label={t('common:launcher.appLauncherLabel')}
             initial={panelVariants.initial}
             animate={panelVariants.animate}
             exit={panelVariants.exit}
@@ -305,13 +307,13 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
             <div className={classes.searchContainer}>
               <TextInput
                 ref={searchInputRef}
-                placeholder="Search apps..."
+                placeholder={t('common:launcher.searchPlaceholder')}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 leftSection={searchIcon}
                 size="xs"
                 classNames={{ input: classes.searchInput }}
-                aria-label="Search apps"
+                aria-label={t('common:launcher.searchLabel')}
               />
             </div>
 

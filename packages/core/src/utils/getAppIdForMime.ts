@@ -85,7 +85,7 @@ function findHandler(mimeType: string | undefined): AppFileHandler | null {
 /**
  * Finds the app ID for a given MIME type or file node.
  *
- * This function provides two overloads:
+ * Two overloads:
  * 1. String overload: Returns the app ID for a MIME type string
  * 2. Node overload: Returns the app ID with content data for a file node
  *

@@ -131,6 +131,7 @@
 - [[hooks]] — Complete hooks reference with all documented hooks
 - [[npm-api-reference]] — Complete API reference for @fde-desktop/fde-core
 - [[server-api]] — Server API reference (Docker mode): REST and WebSocket endpoints
+- [[environment-variables]] — All environment variables across the project
 
 ## Queries
 

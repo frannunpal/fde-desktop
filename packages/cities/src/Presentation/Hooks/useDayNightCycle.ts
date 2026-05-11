@@ -69,6 +69,8 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     const intervalMs = useRealTime && timeSpeed === 1 ? 5000 : 100;
     const id = setInterval(tick, intervalMs);
     return () => clearInterval(id);
+    // tick uses refs (timeOfDayRef, etc.) which stay current without dep tracking.
+    // Adding them to deps would tear down and recreate the interval on every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [useRealTime, timeSpeed]);
 
@@ -94,6 +96,10 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
 
   // Destructure once — avoids creating a new object reference on every render,
   // which would trigger the effect below (17 setters) on every call.
+  const atmosphereParams = useMemo(
+    () => DayNightCycleService.getAtmosphereParams(timeOfDay),
+    [timeOfDay],
+  );
   const {
     phase,
     turbidity,
@@ -103,10 +109,7 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     fogDensity: apFogDensity,
     vignetteIntensity,
     toneMappingExposure,
-  } = useMemo(
-    () => DayNightCycleService.getAtmosphereParams(timeOfDay),
-    [timeOfDay],
-  );
+  } = atmosphereParams;
   const sunPosition = SunCalculationService.getSunPositionFromTimeOfDay(timeOfDay);
 
   // Get store setters — Theatre overrides write to these same fields
@@ -190,16 +193,7 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
   return {
     timeOfDay,
     phase,
-    atmosphereParams: {
-      phase,
-      turbidity,
-      rayleigh,
-      mieCoefficient,
-      fogColor: apFogColor,
-      fogDensity: apFogDensity,
-      vignetteIntensity,
-      toneMappingExposure,
-    },
+    atmosphereParams,
     sunPosition,
     isNight: DayNightCycleService.isNightTime(timeOfDay),
     isSunBelowHorizon: DayNightCycleService.isSunBelowHorizon(timeOfDay),

@@ -89,16 +89,62 @@
     "openSelectedAria": "Open selected file",
     "fileNameAria": "File name"
   },
+  "colorPicker": {
+    "customColor": "Custom color",
+    "ariaLabel": "Custom color picker"
+  },
   "externalLink": {
     "securityMessage": "blocks embedding in iframes for security reasons.",
     "goToProfile": "Click below to go to my {{name}} profile."
   },
+  "customAppNotSupported": {
+    "title": "Custom Apps Not Available"
+  },
+  "dirtyIndicator": {
+    "unsavedChanges": "Unsaved changes"
+  },
   "taskbar": {
     "ariaLabel": "Taskbar"
   },
+  "appMenu": {
+    "ariaLabel": "Application menu"
+  },
+  "folderTree": {
+    "ariaLabel": "Folder tree",
+    "homeLabel": "Home"
+  },
+  "createItem": {
+    "clearName": "Clear name",
+    "itemName": "Item name"
+  },
+  "fileList": {
+    "ariaLabel": "Files"
+  },
   "launcher": {
     "label": "Launcher",
-    "ariaLabel": "App launcher",
+    "ariaLabel": "Launcher",
+    "appLauncherLabel": "App launcher",
+    "searchPlaceholder": "Search apps...",
+    "searchLabel": "Search apps",
     "selectedIcon": "Selected: {{icon}}"
+  },
+  "storybook": {
+    "title": "Storybook",
+    "ariaLabel": "Storybook component explorer"
+  },
+  "wiki": {
+    "title": "FDE Desktop Wiki",
+    "ariaLabel": "Wiki documentation with graph view"
+  },
+  "windowControls": {
+    "minimize": "Minimize",
+    "close": "Close"
+  },
+  "chat": {
+    "removeAttachment": "Remove attachment",
+    "retry": "Retry send",
+    "pending": "Sending...",
+    "attachFile": "Attach file",
+    "sendMessage": "Send message"
   }
 }

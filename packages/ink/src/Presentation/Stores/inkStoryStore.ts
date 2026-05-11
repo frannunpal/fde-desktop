@@ -73,6 +73,10 @@ export const useInkStoryPersistStore = create<InkStoryPersistStore>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
+      version: 0,
+      migrate: (persisted: unknown) => {
+        return persisted as InkStoryPersistStore;
+      },
     },
   ),
 );

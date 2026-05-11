@@ -1,6 +1,7 @@
 import { type FC, useState, useRef, useEffect, type ReactNode } from 'react';
 import { Text, Popover, Notification } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useClock } from '../../hooks/useClock';
@@ -133,7 +134,9 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const prevNotifLenRef = useRef(0);
   useEffect(() => {
     if (notifications.length > prevNotifLenRef.current) {
-      setTimeout(() => setNotifOpen(true), 0);
+      const timer = setTimeout(() => setNotifOpen(true), 0);
+      prevNotifLenRef.current = notifications.length;
+      return () => clearTimeout(timer);
     }
     prevNotifLenRef.current = notifications.length;
   }, [notifications.length]);
@@ -155,7 +158,7 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
         className={classes.root}
         style={{ background: taskbarBackground }}
         role="toolbar"
-        aria-label="Taskbar"
+        aria-label={i18n.t('common:taskbar.ariaLabel')}
         onContextMenu={openPanelMenu}
       >
         <Launcher fcIcon={launcherIcon} onContextMenu={openLauncherMenu} />

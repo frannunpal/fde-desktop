@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useDesktopStore, fetchFsManifest } from '../stores/desktopStore';
 import { useNotifications } from './useNotifications';
-import { isTauri } from '../utils/getRuntime';
+import { isTauri, isDev } from '../utils/getRuntime';
 import { isNewerVersion } from '../utils/isNewerVersion';
 import { fetchLatestRelease } from '../infrastructure/adapters/GitHubReleaseChecker';
 import { DESKTOP_APPS_ORDER } from '../constants/apps';
@@ -64,6 +64,9 @@ const checkWebUpdate = async (
   reorderDesktopApps: ReturnType<typeof useDesktopStore.getState>['reorderDesktopApps'],
   notify: ReturnType<typeof useNotifications>['notify'],
 ): Promise<void> => {
+  // Skip version check in dev — version.json only exists in production builds
+  if (isDev()) return;
+
   try {
     const stored = localStorage.getItem(VERSION_STORAGE_KEY);
     const storedVersion: AppVersion | null = stored ? (JSON.parse(stored) as AppVersion) : null;
@@ -84,6 +87,6 @@ const checkWebUpdate = async (
       onClose: () => window.location.reload(),
     });
   } catch {
-    appUpdateCheckStarted = false;
+    // version.json may not exist (dev, missing build step) — silently ignore
   }
 };

@@ -12,7 +12,7 @@
 - [[cities-deckgl-theatre]] — Quitada nota de Scene3D/Three.js "legacy" (removido, no legacy). Eliminada tabla comparativa con Scene3D. Actualizada fuente de `MapCanvas3D` a `CitiesTheatre`. Limpiado tag `theatre`.
 - [[cities-cga-architecture]] — `THREE.BufferGeometry` → `Deck.gl GeoJsonLayer extrusion`. `BuildingViewer (lazy 2D/3D)` → `Canvas 2D`. Eliminados `BuildingViewer3DInner`, `BuildingViewer2D`, `LoDManager`, `LoDStrategies`, hooks inexistentes (`useLoD`, `useCityData`, `useBuildingInteractions`). Layer structure actualizada con componentes reales.
 - [[cities-react-architecture]] — `BuildingViewer` → `Building2D` (no más Three.js auto-detection). Eliminado Level 8 (Dynamic LoD with R3F). Dependency tree limpio (sin r3f/drei).
-- [[index]] — theatre-editor marcado como [ARCHIVED]
+- [[wiki/index]] — theatre-editor marcado como [ARCHIVED]
 
 ### Package.json Cleanup
 - `packages/cities/package.json` — Eliminados `@react-three/postprocessing` (dep), `@react-three/fiber` (peer), `@react-three/drei` (peer). `three` se mantiene como peerDep para types `Vector2`/`Color`.
@@ -25,7 +25,7 @@
 
 ### Updated
 - [[idea]] — Actualizadas referencias de Three.js a Deck.gl + MapLibre GL.
-- [[index]] — Añadidos [[worker]] y [[idea]] al catálogo. Marcados 3d-rendering, TheatreEditor, scenedebugger como archivados (no estaban en index).
+- [[wiki/index]] — Añadidos [[worker]] y [[idea]] al catálogo. Marcados 3d-rendering, TheatreEditor, scenedebugger como archivados (no estaban en index).
 
 ### SVG Graphics
 - `assets/cities-architecture.svg` — Reemplazado SVG (era Three.js/Scene3D/Theatre). Ahora muestra arquitectura Deck.gl + CitiesTheatre actual.
@@ -50,7 +50,7 @@
 
 ### Updated
 - [[cities-deckgl-theatre]] — Related link cities-cga-architecture marcado como archivado.
-- [[index]] — cities-cga-architecture marcado como [ARCHIVED].
+- [[wiki/index]] — cities-cga-architecture marcado como [ARCHIVED].
 
 ## 2026-05-07
 
@@ -59,7 +59,7 @@
 
 ### Updated
 - [[cities-theatre-editor]] — Añadido "(Three.js legacy)" en el título del index para diferenciarlo de la nueva página deck.gl
-- [[index]] — Añadida cities-deckgl-theatre a la sección Cities Package
+- [[wiki/index]] — Añadida cities-deckgl-theatre a la sección Cities Package
 
 ## 2026-04-29
 
@@ -67,7 +67,7 @@
 - [[cities-theatre-editor]] — Theatre.js visual editor + Scene Inspector: architecture, groups, bidirectional sync, custom pane API, BBox/Wire toggles, store split (citiesStore vs sceneDebugStore), file map, testing notes
 
 ### Updated
-- [[index]] — Added cities-theatre-editor to Cities Package section
+- [[wiki/index]] — Added cities-theatre-editor to Cities Package section
 
 ## 2026-04-27
 
@@ -90,7 +90,7 @@
 
 ### Updated
 - [[settings-store]] — Added skin management (activeSkinId, windowControlStyle)
-- [[index]] — Added new pages to catalog
+- [[wiki/index]] — Added new pages to catalog
 
 ## 2025-01-23
 

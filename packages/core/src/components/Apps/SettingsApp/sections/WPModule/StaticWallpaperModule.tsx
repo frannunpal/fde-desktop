@@ -1,4 +1,4 @@
-import { type FC, useCallback, useRef, useState } from 'react';
+import { type FC, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, TextInput, Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../../../../../stores/settingsStore';
@@ -8,6 +8,7 @@ import { fileSystem } from '../../../../../stores/desktopStore';
 import { isCSSGradient } from '../../../../../utils/gradient';
 import { DEFAULT_WALLPAPER_URL } from '../../../../../constants/wallpaper';
 import type { FileNode } from '../../../../../interfaces/FileNode';
+import classes from '../../SettingsApp.module.css';
 
 const StaticWallpaperModule: FC = () => {
   const { t } = useTranslation('settings');
@@ -18,7 +19,15 @@ const StaticWallpaperModule: FC = () => {
   const [urlInput, setUrlInput] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
   const resolvedWallpaper = useResolvedUrl(wallpaper ?? undefined);
+
+  // Cleanup mountedRef on unmount
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // When in 'default' (static image) mode, always show an image
   // If the wallpaper is a CSS gradient (from previous state), show the default wallpaper instead
@@ -31,8 +40,10 @@ const StaticWallpaperModule: FC = () => {
       if (!file) return;
       try {
         const idbUrl = await fileSystem.saveBlob(file);
-        setWallpaper(idbUrl);
-        setWallpaperModule('default');
+        if (mountedRef.current) {
+          setWallpaper(idbUrl);
+          setWallpaperModule('default');
+        }
       } catch (err) {
         console.error('[StaticWallpaperModule] Failed to save wallpaper:', err);
       }
@@ -66,18 +77,14 @@ const StaticWallpaperModule: FC = () => {
 
   return (
     <>
-      <img
-        src={imgSrc}
-        alt={t('wallpaper.wallpaperPreview')}
-        style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 8 }}
-      />
+      <img src={imgSrc} alt={t('wallpaper.wallpaperPreview')} className={classes.previewImage} />
 
       <Group>
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
-          style={{ display: 'none' }}
+          className={classes.hiddenInput}
           onChange={handleFileChange}
           aria-label={t('wallpaper.uploadAria', { defaultValue: 'Upload wallpaper file' })}
         />
@@ -95,7 +102,7 @@ const StaticWallpaperModule: FC = () => {
           placeholder="https://example.com/image.jpg"
           value={urlInput}
           onChange={e => setUrlInput(e.currentTarget.value)}
-          style={{ flex: 1 }}
+          className={classes.urlInput}
         />
         <Button onClick={handleUrlApply} disabled={!urlInput.trim()}>
           {t('common:actions.apply')}

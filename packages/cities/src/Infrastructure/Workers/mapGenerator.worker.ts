@@ -78,6 +78,8 @@ function getService(): MapGenerationService {
 /**
  * Worker API - exposed via Comlink
  */
+let currentController: AbortController | null = null;
+
 const workerApi = {
   /**
    * Generate a city map
@@ -86,6 +88,10 @@ const workerApi = {
     params: GenerationParams,
     onProgress?: ProgressCallback,
   ): Promise<SerializedGenerationResult> {
+    // Cancel any previous generation still running
+    currentController?.abort();
+    currentController = new AbortController();
+
     currentCallback = onProgress ?? null;
 
     const mapService = getService();
@@ -96,18 +102,30 @@ const workerApi = {
       onProgress?.(phase, progress);
     };
 
-    const result = await mapService.generate(params, progressWrapper);
-
-    currentCallback = null;
-
-    return serializeResult(result);
+    try {
+      const result = await mapService.generate(
+        { ...params, signal: currentController.signal },
+        progressWrapper,
+      );
+      return serializeResult(result);
+    } catch (e) {
+      // If cancelled, re-throw so the caller knows generation was aborted
+      if (currentController?.signal.aborted) {
+        throw new DOMException('Generation cancelled', 'AbortError');
+      }
+      throw e;
+    } finally {
+      currentController = null;
+      currentCallback = null;
+    }
   },
 
   /**
-   * Cancel current generation (if supported)
+   * Cancel current generation
    */
   cancel(): void {
-    // TODO: implement cancellation via AbortController
+    currentController?.abort();
+    currentController = null;
     currentCallback = null;
   },
 

@@ -9,7 +9,9 @@ describe('win93WindowControls', () => {
       render(<>{win93WindowControls.minimize({ onClick: () => {} })}</>);
 
       // Assert
-      expect(screen.getByRole('button', { name: 'Minimize' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'common:windowControls.minimize' }),
+      ).toBeInTheDocument();
     });
 
     it('should call onClick when clicked', () => {
@@ -18,7 +20,7 @@ describe('win93WindowControls', () => {
       render(<>{win93WindowControls.minimize({ onClick })}</>);
 
       // Act
-      fireEvent.click(screen.getByRole('button', { name: 'Minimize' }));
+      fireEvent.click(screen.getByRole('button', { name: 'common:windowControls.minimize' }));
 
       // Assert
       expect(onClick).toHaveBeenCalledTimes(1);
@@ -61,7 +63,9 @@ describe('win93WindowControls', () => {
       render(<>{win93WindowControls.close({ onClick: () => {} })}</>);
 
       // Assert
-      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'common:windowControls.close' }),
+      ).toBeInTheDocument();
     });
 
     it('should call onClick when clicked', () => {
@@ -70,7 +74,7 @@ describe('win93WindowControls', () => {
       render(<>{win93WindowControls.close({ onClick })}</>);
 
       // Act
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.click(screen.getByRole('button', { name: 'common:windowControls.close' }));
 
       // Assert
       expect(onClick).toHaveBeenCalledTimes(1);
@@ -85,7 +89,9 @@ describe('winXDWindowControls', () => {
       render(<>{winXDWindowControls.minimize({ onClick: () => {} })}</>);
 
       // Assert
-      expect(screen.getByRole('button', { name: 'Minimize' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'common:windowControls.minimize' }),
+      ).toBeInTheDocument();
     });
 
     it('should call onClick when clicked', () => {
@@ -94,7 +100,7 @@ describe('winXDWindowControls', () => {
       render(<>{winXDWindowControls.minimize({ onClick })}</>);
 
       // Act
-      fireEvent.click(screen.getByRole('button', { name: 'Minimize' }));
+      fireEvent.click(screen.getByRole('button', { name: 'common:windowControls.minimize' }));
 
       // Assert
       expect(onClick).toHaveBeenCalledTimes(1);
@@ -137,7 +143,9 @@ describe('winXDWindowControls', () => {
       render(<>{winXDWindowControls.close({ onClick: () => {} })}</>);
 
       // Assert
-      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'common:windowControls.close' }),
+      ).toBeInTheDocument();
     });
 
     it('should call onClick when clicked', () => {
@@ -146,7 +154,7 @@ describe('winXDWindowControls', () => {
       render(<>{winXDWindowControls.close({ onClick })}</>);
 
       // Act
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.click(screen.getByRole('button', { name: 'common:windowControls.close' }));
 
       // Assert
       expect(onClick).toHaveBeenCalledTimes(1);

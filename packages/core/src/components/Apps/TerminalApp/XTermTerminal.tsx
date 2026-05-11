@@ -2,6 +2,7 @@ import { type FC, useEffect, useRef, useState, useCallback } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { ClipboardAddon } from '@xterm/addon-clipboard';
+import fallbackCopy from '../../../utils/fallbackCopy';
 import classes from './Terminal.module.css';
 import '@xterm/xterm/css/xterm.css';
 
@@ -44,6 +45,7 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
   const abortControllerRef = useRef<AbortController | null>(null);
   const connectRef = useRef<() => void>(() => {});
   const reconnectRef = useRef<() => void>(() => {});
+  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [status, setStatus] = useState<ConnectionStatus>('idle');
   const [canReconnect, setCanReconnect] = useState(false);
@@ -177,7 +179,7 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
         retryCountRef.current++;
         const delay = BASE_RETRY_DELAY_MS * Math.pow(2, retryCountRef.current - 1);
         console.log(`[XTermTerminal] Retrying in ${delay}ms`);
-        setTimeout(() => {
+        retryTimeoutRef.current = setTimeout(() => {
           if (mountedRef.current && !wsRef.current && !abortController.signal.aborted) {
             connectRef.current();
           }
@@ -203,7 +205,7 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
     retryCountRef.current = 0;
     setCanReconnect(false);
     disconnect();
-    setTimeout(() => connectRef.current(), 100);
+    retryTimeoutRef.current = setTimeout(() => connectRef.current(), 100);
   }, [disconnect]);
 
   // Keep refs in sync with callbacks
@@ -325,6 +327,10 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
       // Cancel pending reconnection attempts
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
+      }
 
       // Clear terminal content before dispose
       if (terminalRef.current) {
@@ -337,6 +343,8 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
       fitAddonRef.current = null;
       clipboardAddonRef.current = null;
     };
+    // Disabled because this cleanup effect must only run on unmount.
+    // Adding deps would cause it to re-run and tear down the terminal on every change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -388,29 +396,5 @@ const XTermTerminal: FC<XTermTerminalProps> = ({
     </div>
   );
 };
-
-/**
- * Fallback copy function for non-secure contexts or when clipboard API fails.
- * Uses deprecated execCommand but works in more contexts.
- */
-function fallbackCopy(text: string): void {
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.style.position = 'fixed';
-  textarea.style.left = '-9999px';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
-  textarea.setSelectionRange(0, text.length);
-
-  try {
-    const success = document.execCommand('copy');
-    console.log('[XTermTerminal] Fallback copy result:', success ? 'success' : 'failed');
-  } catch (err) {
-    console.error('[XTermTerminal] Fallback copy failed:', err);
-  } finally {
-    document.body.removeChild(textarea);
-  }
-}
 
 export default XTermTerminal;

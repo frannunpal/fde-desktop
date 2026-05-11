@@ -117,7 +117,9 @@ export function useCanvasInteraction(
   const isDraggingRef = useRef(false);
 
   // Sync ref with state (keeps handlers stable while state triggers re-renders)
-  useEffect(() => { isDraggingRef.current = isDragging; }, [isDragging]);
+  useEffect(() => {
+    isDraggingRef.current = isDragging;
+  }, [isDragging]);
 
   // Handle mouse down (start drag)
   const handleMouseDown = useCallback(

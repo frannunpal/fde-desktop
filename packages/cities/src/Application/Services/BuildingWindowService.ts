@@ -4,8 +4,7 @@
  * Generates deterministic window light patterns for buildings.
  * Uses SeededRandom for reproducible results based on building ID.
  *
- * This is a pure service with no dependencies on Three.js or React.
- * It can be tested without a browser.
+ * Pure service with no dependencies on Three.js or React — testable without a browser.
  *
  * @see PLAN-3D-Refinado.md - Section 4.3: Ventanas de Edificios
  */

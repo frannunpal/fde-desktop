@@ -175,7 +175,7 @@ export const CustomAppLoader: FC<CustomAppLoaderProps> = ({ appId, windowIcon, n
 
       if (!mountedRef.current) return;
 
-      setTimeout(() => {
+      readyTimeoutRef.current = setTimeout(() => {
         notifyReady?.();
       }, 50);
     } catch (err) {

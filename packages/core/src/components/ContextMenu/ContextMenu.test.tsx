@@ -22,7 +22,7 @@ describe('ContextMenu component', () => {
     expect(screen.getByText('Open FilesApp')).toBeInTheDocument();
     expect(screen.getByText('Open PDF Viewer')).toBeInTheDocument();
     expect(screen.getByText('Open Calendar')).toBeInTheDocument();
-    expect(screen.getByText('Toggle Theme')).toBeInTheDocument();
+    expect(screen.getByText('contextMenu:app.toggleTheme')).toBeInTheDocument();
   });
 
   it('should call onOpenApp with notepad when Open Notepad is clicked', () => {
@@ -43,7 +43,7 @@ describe('ContextMenu component', () => {
 
     // Act
     render(<ContextMenu {...defaultProps} onToggleTheme={handleToggleTheme} />, { wrapper });
-    fireEvent.click(screen.getByText('Toggle Theme'));
+    fireEvent.click(screen.getByText('contextMenu:app.toggleTheme'));
 
     // Assert
     expect(handleToggleTheme).toHaveBeenCalledOnce();

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../../../../stores/settingsStore';
 import ColorPicker from '../../../Shared/ColorPicker/ColorPicker';
 import type { ThemeMode } from '../../../../interfaces/IThemeProvider';
+import classes from '../SettingsApp.module.css';
 
 type ThemeValue = ThemeMode | 'system' | 'custom';
 
@@ -129,7 +130,7 @@ const AppearanceSettings: FC = () => {
             min={0.1}
             max={1}
             step={0.1}
-            style={{ flex: 1 }}
+            className={classes.animationSlider}
             marks={[
               { value: 0.1, label: '0.1s' },
               { value: 0.5, label: '0.5s' },
@@ -137,7 +138,7 @@ const AppearanceSettings: FC = () => {
             ]}
             aria-label={t('appearance.animationDuration')}
           />
-          <Text size="sm" fw={500} style={{ minWidth: 40 }}>
+          <Text size="sm" fw={500} className={classes.animationLabel}>
             {animationDuration.toFixed(1)}s
           </Text>
         </Group>

@@ -18,6 +18,7 @@ import {
   Text,
 } from '@mantine/core';
 import { useFcIconElement } from '@fde-desktop/fde-core';
+import { useTranslation } from 'react-i18next';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { COLOUR_SCHEMES, getSchemeIds } from '../Domain/Entities';
@@ -30,6 +31,7 @@ import { COLOUR_SCHEMES, getSchemeIds } from '../Domain/Entities';
  * Menu bar with generation controls and view mode switcher.
  */
 export const CitiesAppMenuBar: FC = () => {
+  const { t } = useTranslation('cities');
   const { status, generate, cancel, loadFromCache } = useMapGeneration();
   const seed = useCitiesStore(s => s.seed);
   const setSeed = useCitiesStore(s => s.setSeed);
@@ -85,7 +87,7 @@ export const CitiesAppMenuBar: FC = () => {
       const hit = await loadFromCache(picked);
       if (!hit) generate({ seed: picked, width: 800, height: 600 });
     },
-    [isGenerating, setSeed, loadFromCache, generate],
+    [isGenerating, isSunStudy, setSeed, loadFromCache, generate],
   );
 
   const handleExportPng = useCallback(() => {
@@ -106,7 +108,7 @@ export const CitiesAppMenuBar: FC = () => {
     <Group gap="xs" align="center">
       {/* Seed input — type a new seed (Enter to generate) or pick a previous one */}
       <Autocomplete
-        placeholder="City seed"
+        placeholder={t('cities:menuBar.citySeed')}
         value={inputSeed}
         onChange={setInputSeed}
         onKeyDown={handleKeyDown}
@@ -140,19 +142,19 @@ export const CitiesAppMenuBar: FC = () => {
 
       {/* Generate/Stop button — hidden in SunStudy, no generation needed */}
       {isSunStudy ? (
-        <Tooltip label="Generation not available in Sun Study view">
+        <Tooltip label={t('cities:menuBar.generationNotAvailable')}>
           <ActionIcon variant="light" color="gray" disabled size="lg">
             {refreshIcon}
           </ActionIcon>
         </Tooltip>
       ) : isGenerating ? (
-        <Tooltip label="Cancel generation">
+        <Tooltip label={t('cities:menuBar.cancelGeneration')}>
           <ActionIcon variant="light" color="red" onClick={cancel} size="lg">
             {cancelIcon}
           </ActionIcon>
         </Tooltip>
       ) : (
-        <Tooltip label="Generate city">
+        <Tooltip label={t('cities:menuBar.generateCity')}>
           <ActionIcon variant="light" color="blue" onClick={handleGenerate} size="lg">
             {refreshIcon}
           </ActionIcon>

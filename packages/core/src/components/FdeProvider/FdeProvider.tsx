@@ -83,7 +83,8 @@ export function FdeProvider({
     if (initialMode) {
       setThemeModeStore(initialMode);
     }
-    // Only run on mount
+    // Only run on mount: we only want to apply the initialMode prop once,
+    // not re-apply it if the prop changes later.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

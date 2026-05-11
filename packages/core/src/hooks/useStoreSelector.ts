@@ -1,9 +1,8 @@
 /**
  * useStoreSelector - Optimized Zustand selector with shallow comparison
  *
- * This hook provides a stable way to select multiple values from a Zustand store,
- * using shallow comparison to prevent unnecessary re-renders when the selected
- * values haven't changed.
+ * Selects multiple values from a Zustand store with shallow comparison,
+ * preventing unnecessary re-renders when values haven't changed.
  *
  * @example
  * ```ts

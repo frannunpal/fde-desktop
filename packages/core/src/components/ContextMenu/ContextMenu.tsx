@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Menu } from '@mantine/core';
 import type { DesktopContextMenuProps } from '../../interfaces/IComponentProps';
 import { APPS } from '../../constants/apps';
@@ -13,6 +14,7 @@ const ContextMenu: FC<DesktopContextMenuProps> = ({
   onOpenApp,
   onToggleTheme,
 }) => {
+  const { t } = useTranslation('contextMenu');
   return (
     <Menu
       opened={opened}
@@ -30,7 +32,7 @@ const ContextMenu: FC<DesktopContextMenuProps> = ({
           </Menu.Item>
         ))}
         <Menu.Divider />
-        <Menu.Item onClick={onToggleTheme}>Toggle Theme</Menu.Item>
+        <Menu.Item onClick={onToggleTheme}>{t('contextMenu:app.toggleTheme')}</Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );

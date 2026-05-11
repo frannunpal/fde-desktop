@@ -127,8 +127,11 @@
     "shell": "Shell"
   },
   "codeServer": {
+    "title": "VS Code",
     "notAvailable": "VS Code Not Available",
     "notAvailableMessage": "VS Code (code-server) cannot be used in browser mode.",
-    "dockerRequired": "Please run in Docker to use VS Code."
+    "dockerRequired": "Please run in Docker to use VS Code.",
+    "starting": "Starting VS Code...",
+    "failed": "Failed to start VS Code"
   }
 }

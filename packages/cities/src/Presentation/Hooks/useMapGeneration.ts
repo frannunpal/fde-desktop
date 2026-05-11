@@ -37,7 +37,7 @@ function writeCacheEntry(
       buildings: result.buildings,
       tensorFieldRecipe: tensorField ? tensorFieldToRecipe(tensorField, seed) : null,
     })
-    .then(() => cityCache.prune(CACHE_MAX_ENTRIES))
+    .then(() => cache.prune(CACHE_MAX_ENTRIES))
     .catch(err => {
       console.warn('[useMapGen] cache write failed:', err);
     });

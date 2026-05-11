@@ -1,5 +1,5 @@
 ---
-title: [ARCHIVED] Cities — Theatre Editor & Scene Inspector
+title: "[ARCHIVED] Cities — Theatre Editor & Scene Inspector"
 created: 2026-04-29
 updated: 2026-05-09
 type: concept
@@ -45,6 +45,7 @@ CitiesApp
 ```
 
 **TheatreEditorProvider** is a null-render component that:
+
 - Initializes Theatre studio on first mount (`studio.initialize()`)
 - Registers the `@theatre/r3f` extension and the `cities-scene-inspector` custom extension
 - Calls `studio.createPane('cities-scene-inspector')` when editor activates → opens Scene Inspector
@@ -56,17 +57,17 @@ CitiesApp
 
 All scene properties live in `theatreSchema.ts` as `THEATRE_GROUPS`. Each group becomes one Theatre.js sheet object. The 3D scene and Zustand store stay in sync bidirectionally.
 
-| Group | Keys |
-|---|---|
-| Lighting | sunAngle, sunElevation, ambientIntensity, directionalIntensity |
-| Sky | skyTurbidity, skyRayleigh, skyMieCoefficient, skyMieDirectionalG |
-| Z Layers | zGround, zParks, zSea, zRiver, zMinorRoads, zMajorRoads, zMainRoads, zBuildingsOffset |
-| Roads | roadWidthMain, roadWidthMajor, roadWidthMinor |
-| Materials | buildingRoughness, buildingMetalness, seaRoughness, seaMetalness, parksRoughness, parksMetalness, riverRoughness, riverMetalness, roadRoughness, roadMetalness |
-| Camera | cameraFov, cameraNear, cameraFar, orbitMinDistance, orbitMaxDistance |
-| Environment | environmentPresetIndex |
-| Post-processing | fogDensity, fogColorR, fogColorG, fogColorB, toneMappingExposure, vignetteIntensity, vignetteOffset |
-| Debug | showBoundingBox, showWireframe |
+| Group           | Keys                                                                                                                                                           |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lighting        | sunAngle, sunElevation, ambientIntensity, directionalIntensity                                                                                                 |
+| Sky             | skyTurbidity, skyRayleigh, skyMieCoefficient, skyMieDirectionalG                                                                                               |
+| Z Layers        | zGround, zParks, zSea, zRiver, zMinorRoads, zMajorRoads, zMainRoads, zBuildingsOffset                                                                          |
+| Roads           | roadWidthMain, roadWidthMajor, roadWidthMinor                                                                                                                  |
+| Materials       | buildingRoughness, buildingMetalness, seaRoughness, seaMetalness, parksRoughness, parksMetalness, riverRoughness, riverMetalness, roadRoughness, roadMetalness |
+| Camera          | cameraFov, cameraNear, cameraFar, orbitMinDistance, orbitMaxDistance                                                                                           |
+| Environment     | environmentPresetIndex                                                                                                                                         |
+| Post-processing | fogDensity, fogColorR, fogColorG, fogColorB, toneMappingExposure, vignetteIntensity, vignetteOffset                                                            |
+| Debug           | showBoundingBox, showWireframe                                                                                                                                 |
 
 ### Adding a new property
 
@@ -140,10 +141,10 @@ R3F component inside the Canvas. Reads `selectedObjectId` from `sceneDebugStore`
 
 ## Store split: citiesStore vs sceneDebugStore
 
-| What | Store | Why |
-|---|---|---|
-| showBoundingBox, showWireframe | `citiesStore` | Theatre-synced, persisted |
-| All other scene properties | `citiesStore` | Theatre-synced, persisted |
+| What                               | Store             | Why                                                              |
+| ---------------------------------- | ----------------- | ---------------------------------------------------------------- |
+| showBoundingBox, showWireframe     | `citiesStore`     | Theatre-synced, persisted                                        |
+| All other scene properties         | `citiesStore`     | Theatre-synced, persisted                                        |
 | sceneTree, selectedObjectId, stats | `sceneDebugStore` | Runtime only, changes every frame — not suitable for persistence |
 
 `sceneDebugStore` is never persisted. It resets on every page load. `citiesStore` is persisted to `localStorage` with Zustand `persist` middleware.
@@ -152,16 +153,16 @@ R3F component inside the Canvas. Reads `selectedObjectId` from `sceneDebugStore`
 
 ## Files
 
-| File | Role |
-|---|---|
-| `TheatreEditor.tsx` | Entry point: `TheatreEditorProvider`, `TheatreEditorSheetProvider`, `useTheatreValues`, studio extension registration, `BBoxWireButtons` |
-| `theatreSchema.ts` | `THEATRE_GROUPS`, `TheatreValues`, `generateGroupConfig`, `valuesAreEqual`, `getDefaultValues` |
-| `theatreSchema.test.ts` | Unit tests: property count, key order, default values, EPSILON comparison |
-| `TheatrePropertiesPanel.tsx` | Custom React panel (currently unused — all properties live in Theatre's native UI) |
-| `SceneDebugger/SceneDebuggerScanner.tsx` | R3F component — populates sceneDebugStore from Three.js scene, applies wireframe |
-| `SceneDebugger/BoundingBoxHelper.tsx` | R3F component — draws Box3Helper around selected object |
-| `SceneDebugger/SceneDebuggerPanel.tsx` | `HierarchyPanel` + `PropertiesPanel` React components |
-| `SceneDebugger/sceneDebugStore.ts` | Zustand store: sceneTree, selectedObjectId, expandedIds, stats |
+| File                                     | Role                                                                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `TheatreEditor.tsx`                      | Entry point: `TheatreEditorProvider`, `TheatreEditorSheetProvider`, `useTheatreValues`, studio extension registration, `BBoxWireButtons` |
+| `theatreSchema.ts`                       | `THEATRE_GROUPS`, `TheatreValues`, `generateGroupConfig`, `valuesAreEqual`, `getDefaultValues`                                           |
+| `theatreSchema.test.ts`                  | Unit tests: property count, key order, default values, EPSILON comparison                                                                |
+| `TheatrePropertiesPanel.tsx`             | Custom React panel (currently unused — all properties live in Theatre's native UI)                                                       |
+| `SceneDebugger/SceneDebuggerScanner.tsx` | R3F component — populates sceneDebugStore from Three.js scene, applies wireframe                                                         |
+| `SceneDebugger/BoundingBoxHelper.tsx`    | R3F component — draws Box3Helper around selected object                                                                                  |
+| `SceneDebugger/SceneDebuggerPanel.tsx`   | `HierarchyPanel` + `PropertiesPanel` React components                                                                                    |
+| `SceneDebugger/sceneDebugStore.ts`       | Zustand store: sceneTree, selectedObjectId, expandedIds, stats                                                                           |
 
 ---
 

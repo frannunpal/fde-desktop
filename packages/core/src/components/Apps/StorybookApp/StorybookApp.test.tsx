@@ -10,7 +10,7 @@ describe('StorybookApp', () => {
     render(<StorybookApp />);
 
     // Assert
-    const iframe = screen.getByTitle('Storybook');
+    const iframe = screen.getByTitle('common:storybook.title');
     expect(iframe).toBeInTheDocument();
     expect(iframe).toHaveAttribute('src', 'https://frannunpal.github.io/storybook/');
   });
@@ -20,7 +20,7 @@ describe('StorybookApp', () => {
     render(<StorybookApp />);
 
     // Assert
-    expect(screen.getByTitle('Storybook').tagName).toBe('IFRAME');
+    expect(screen.getByTitle('common:storybook.title').tagName).toBe('IFRAME');
   });
 
   it('should have an accessible label', () => {
@@ -28,6 +28,6 @@ describe('StorybookApp', () => {
     render(<StorybookApp />);
 
     // Assert
-    expect(screen.getByLabelText('Storybook component explorer')).toBeInTheDocument();
+    expect(screen.getByLabelText('common:storybook.ariaLabel')).toBeInTheDocument();
   });
 });

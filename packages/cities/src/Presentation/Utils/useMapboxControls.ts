@@ -18,7 +18,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 import '../Components/DeckGLMap/mapboxControls.css';
-// @ts-expect-error — no type declarations available for mapbox-gl-geocoder; it works at runtime
 import MapboxGeocoder from '@mapbox/mapbox-gl-geocoder';
 import { StatsControl } from './StatsControl';
 
@@ -118,6 +117,8 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
     setCamZoom(viewState.zoom);
     setCamPitch(viewState.pitch);
     setCamBearing(viewState.bearing);
+    // lastCameraSource ref prevents feedback loop — only lat/lng/zoom/pitch/bearing matter.
+    // The ref-controlled guard ensures correctness without listing every setter in deps.
   }, [viewState]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- Store → Map: Theatre sliders moved the camera ---
@@ -213,10 +214,12 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
         try {
           const geocoder = new MapboxGeocoder({
             accessToken: MAPBOX_TOKEN,
-            mapboxgl,
+            mapboxgl: mbgl as unknown as NonNullable<
+              ConstructorParameters<typeof MapboxGeocoder>[0]
+            >['mapboxgl'],
             flyTo: false,
           });
-          (geocoder as any).on('result', handleGeocoderResult(map));
+          geocoder.on('result', handleGeocoderResult(map));
           map.addControl(geocoder, 'top-right');
         } catch (_e) {
           // silently ignore invalid token

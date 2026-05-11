@@ -5,10 +5,10 @@
  */
 
 import { type FC } from 'react';
-import { FaSun } from 'react-icons/fa';
+import { useFiIconElement } from '@fde-desktop/fde-core';
 import { Slider, Group, Text, Stack, ActionIcon } from '@mantine/core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { CollapsibleSection } from './InfoSidebar';
+import { CollapsibleSection } from '../Shared/CollapsibleSection';
 
 /**
  * SunControls component
@@ -31,9 +31,10 @@ export const SunControls: FC = () => {
     { angle: 225, elevation: 45, label: 'Afternoon' },
     { angle: 315, elevation: 15, label: 'Evening' },
   ];
+  const SunIcon = useFiIconElement('FiSun', { size: 16 });
 
   return (
-    <CollapsibleSection title="Sun & Shadows" icon={<FaSun size={14} />}>
+    <CollapsibleSection title="Sun & Shadows" icon={SunIcon}>
       <Stack gap="md">
         {/* Azimuth */}
         <div>
@@ -81,7 +82,7 @@ export const SunControls: FC = () => {
                 }}
                 title={preset.label}
               >
-                <FaSun size={12} />
+                {SunIcon}
               </ActionIcon>
             ))}
           </Group>

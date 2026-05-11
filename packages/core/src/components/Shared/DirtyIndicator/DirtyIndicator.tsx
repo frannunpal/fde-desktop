@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFcIconElement } from '../../../hooks/useDynamicIcon';
 
 interface DirtyIndicatorProps {
@@ -6,6 +7,7 @@ interface DirtyIndicatorProps {
 }
 
 const DirtyIndicator: FC<DirtyIndicatorProps> = ({ size = 16 }) => {
+  const { t } = useTranslation('common');
   const icon = useFcIconElement('FcSynchronize', { size });
   return (
     <span
@@ -16,7 +18,7 @@ const DirtyIndicator: FC<DirtyIndicatorProps> = ({ size = 16 }) => {
         display: 'flex',
         alignItems: 'center',
       }}
-      title="Unsaved changes"
+      title={t('common:dirtyIndicator.unsavedChanges')}
     >
       {icon}
     </span>

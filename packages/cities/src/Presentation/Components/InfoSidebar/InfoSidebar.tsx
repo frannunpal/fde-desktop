@@ -8,16 +8,8 @@
  */
 
 import { type FC, useMemo } from 'react';
-import {
-  ScrollArea,
-  Stack,
-  Text,
-  Badge,
-  Group,
-  Divider,
-  Box,
-} from '@mantine/core';
-import { FaMap, FaBuilding, FaUsers, FaCity } from 'react-icons/fa';
+import { ScrollArea, Stack, Text, Badge, Group, Divider } from '@mantine/core';
+import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { BuildingInfo } from './BuildingInfo';
 import { CollapsibleSection } from '../Shared/CollapsibleSection';
@@ -80,6 +72,11 @@ export const InfoSidebar: FC = () => {
         viewMode: s.viewMode,
       })),
     );
+
+  const MapIcon = useFiIconElement('FiMap', { size: 16 });
+  const HomeIcon = useFiIconElement('FiHome', { size: 16 });
+  const UsersIcon = useFiIconElement('FiUsers', { size: 16 });
+  const GlobeIcon = useFiIconElement('FiGlobe', { size: 16 });
 
   const selectedBuilding = buildings.find(b => b.id === selectedBuildingId);
   const hoveredBuilding = buildings.find(b => b.id === hoveredBuildingId);
@@ -180,7 +177,7 @@ export const InfoSidebar: FC = () => {
         <Divider />
 
         {/* Generation Controls - always visible */}
-        <CollapsibleSection title="Generation Params" icon={<FaMap size={14} />}>
+        <CollapsibleSection title="Generation Params" icon={MapIcon}>
           <GenerationControls />
         </CollapsibleSection>
 
@@ -199,7 +196,7 @@ export const InfoSidebar: FC = () => {
 
         {/* Map Statistics */}
         {mapStats && (
-          <CollapsibleSection title="Map" icon={<FaMap size={14} />} defaultOpen>
+          <CollapsibleSection title="Map" icon={MapIcon} defaultOpen>
             <Stack gap={4}>
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">
@@ -266,7 +263,7 @@ export const InfoSidebar: FC = () => {
 
         {/* Building Statistics */}
         {buildingStats && (
-          <CollapsibleSection title="Buildings" icon={<FaBuilding size={14} />} defaultOpen>
+          <CollapsibleSection title="Buildings" icon={HomeIcon} defaultOpen>
             <Stack gap={4}>
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">
@@ -322,7 +319,7 @@ export const InfoSidebar: FC = () => {
 
         {/* Neighborhoods List */}
         {buildingStats && buildingStats.neighborhoodCount > 0 && (
-          <CollapsibleSection title="Neighborhoods" icon={<FaCity size={14} />}>
+          <CollapsibleSection title="Neighborhoods" icon={GlobeIcon}>
             <NeighborhoodList />
           </CollapsibleSection>
         )}
@@ -331,7 +328,7 @@ export const InfoSidebar: FC = () => {
 
         {/* Population */}
         {buildingStats && (
-          <CollapsibleSection title="Population" icon={<FaUsers size={14} />}>
+          <CollapsibleSection title="Population" icon={UsersIcon}>
             <Stack gap={4}>
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">

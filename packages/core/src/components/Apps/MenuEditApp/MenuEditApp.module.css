@@ -83,3 +83,7 @@
 .appItem[data-dragging='true'] {
   opacity: 0.5;
 }
+
+.editingInput {
+  flex: 1;
+}

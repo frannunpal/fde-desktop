@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import SettingsSection from '../../../Shared/SettingsSection/SettingsSection';
 import { clearBrowserData } from '../../../../utils/clearBrowserData';
 import { resetDockerWorkspace } from '../../../../utils/resetDockerWorkspace';
+import classes from '../SettingsApp.module.css';
 
 const ResetSettings: FC = () => {
   const { t } = useTranslation('settings');
@@ -31,36 +32,13 @@ const ResetSettings: FC = () => {
 
   return (
     <SettingsSection title={t('reset.title')} description={t('reset.description')}>
-      <Button color="red" onClick={handleOpenModal} style={{ alignSelf: 'flex-start' }}>
+      <Button color="red" onClick={handleOpenModal} className={classes.resetBtn}>
         {t('reset.resetButton')}
       </Button>
 
       {modalOpen && (
-        <Box
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-          }}
-          role="dialog"
-          aria-label="Confirm reset"
-        >
-          <Box
-            style={{
-              background: 'var(--mantine-color-default)',
-              borderRadius: 8,
-              padding: 24,
-              maxWidth: 400,
-              width: '100%',
-            }}
-          >
+        <Box className={classes.modalOverlay} role="dialog" aria-label={t('reset.confirmLabel')}>
+          <Box className={classes.modalContent}>
             <Stack gap="md">
               <Text fw={600} size="lg" ta="center">
                 {t('reset.modalTitle')}

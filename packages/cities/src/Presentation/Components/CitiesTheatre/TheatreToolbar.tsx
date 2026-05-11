@@ -14,8 +14,8 @@ import {
   Grid,
   GridCol,
 } from '@mantine/core';
-import { FaMoon, FaSun } from 'react-icons/fa';
 import { useFiIconElement } from '@fde-desktop/fde-core';
+import { useTranslation } from 'react-i18next';
 import { useTheatreAnimation } from './useTheatreAnimation';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { PHASE_INFO } from '../../../Application/Services/DayNightCycleService';
@@ -33,6 +33,7 @@ interface TheatreToolbarProps {
 }
 
 export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
+  const { t } = useTranslation('cities');
   const { isPlaying, play, pause, reset } = useTheatreAnimation();
   const theme = useMantineTheme();
 
@@ -43,6 +44,8 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
 
   const PlayIcon = useFiIconElement(isPlaying ? 'FiPause' : 'FiPlayCircle', { size: 14 });
   const ResetIcon = useFiIconElement('FiStopCircle', { size: 14 });
+  const SunIcon = useFiIconElement('FiSun', { size: 16 });
+  const MoonIcon = useFiIconElement('FiMoon', { size: 16 });
 
   const handleTimeChange = useCallback(
     (value: number) => {
@@ -114,7 +117,7 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
             variant="light"
             color={isDay ? 'yellow' : 'indigo'}
             size="xs"
-            leftSection={isDay ? <FaSun size={9} /> : <FaMoon size={9} />}
+            leftSection={isDay ? SunIcon : MoonIcon}
             style={{ fontSize: 10 }}
           >
             {phase}
@@ -160,7 +163,7 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
             color="gray"
             size="lg"
             onClick={reset}
-            title="Reset to defaults"
+            title={t('cities:theatre.resetDefaults')}
           >
             {ResetIcon}
           </ActionIcon>

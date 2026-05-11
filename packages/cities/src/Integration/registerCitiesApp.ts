@@ -1,14 +1,14 @@
 /**
  * Register Cities app with fde-desktop
  *
- * This module provides the registration function to add Cities
- * to the desktop application registry.
+ * Registration function to add Cities to the desktop application registry.
  *
  * @see packages/core/src/components/Window/helperRegistry.ts
  */
 
 import type { AppEntry } from '@fde-desktop/fde-core';
 import type { AppRegistryEntry } from '@fde-desktop/fde-core';
+import { isDev } from '@fde-desktop/fde-core';
 
 // App entry metadata
 export const CitiesAppEntry: AppEntry = {
@@ -29,7 +29,10 @@ export const CitiesAppEntry: AppEntry = {
 export function getCitiesAppRegistry(): AppRegistryEntry {
   return {
     loader: () => import('./CitiesApp').then(m => ({ default: m.CitiesApp })),
-    menuBarLoader: () => import('./CitiesAppMenuBar').then(m => ({ default: m.CitiesAppMenuBar })),
+    ...(isDev() && {
+      menuBarLoader: () =>
+        import('./CitiesAppMenuBar').then(m => ({ default: m.CitiesAppMenuBar })),
+    }),
     isLazy: true,
     appName: 'Cities',
     ...CitiesAppEntry,

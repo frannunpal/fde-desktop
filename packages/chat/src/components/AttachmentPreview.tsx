@@ -1,6 +1,7 @@
 import { type FC, useCallback } from 'react';
 import { Image, Text, Group, Paper, ActionIcon } from '@mantine/core';
-import { FiFile, FiX } from 'react-icons/fi';
+import { useFiIconElement } from '@fde-desktop/fde-core';
+import { useTranslation } from 'react-i18next';
 import type { ChatAttachment } from '../Types';
 import classes from './AttachmentPreview.module.css';
 
@@ -17,6 +18,9 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({
   showRemove = false,
   onRemove,
 }) => {
+  const { t } = useTranslation('common');
+  const FileIcon = useFiIconElement('FiFile', { size: 24 });
+  const XIcon = useFiIconElement('FiX', { size: 12 });
   const isImage = attachment.type === 'image' || attachment.mimeType?.startsWith('image/');
 
   const handleRemoveClick = useCallback(
@@ -44,7 +48,7 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({
         />
       ) : (
         <Group gap="xs" align="center" className={classes.fileIcon}>
-          <FiFile size={24} />
+          {FileIcon}
           <div className={classes.fileInfo}>
             <Text size="sm" lineClamp={1}>
               {attachment.name}
@@ -65,9 +69,9 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({
           color="red"
           className={classes.removeButton}
           onClick={handleRemoveClick}
-          aria-label="Remove attachment"
+          aria-label={t('common:chat.removeAttachment')}
         >
-          <FiX size={12} />
+          {XIcon}
         </ActionIcon>
       )}
     </Paper>

@@ -4,7 +4,8 @@
  * Views: 2D (Canvas2D via Zustand), 3D (Deck.gl + MapLibre), Debug (Canvas2D).
  */
 
-import { type FC, useEffect, useCallback, useState, useMemo } from 'react';
+import { type FC, useEffect, useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
 import { useOpenApp, useSkin } from '@fde-desktop/fde-core';
@@ -91,6 +92,7 @@ const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
 // ============================================================================
 
 export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
+  const { t } = useTranslation('cities');
   const { status, phase, progress, error, generate, cancel } = useMapGeneration();
   const viewMode = useCitiesStore(s => s.viewMode);
   const seed = useCitiesStore(s => s.seed);
@@ -136,6 +138,8 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   useEffect(() => {
     if (viewMode === '3d-sun') return;
     if ((status === 'idle' || status === 'error') && !mapData) generate(generationParams());
+    // Only auto-generate on mount when idle/error with no map data.
+    // Skipping deps ensures we don't re-trigger on every state transition.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode]);
 
@@ -181,9 +185,11 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
               padding: '20px',
             }}
           >
-            <p>Generation failed</p>
+            <p>{t('cities:generation.failed')}</p>
             {error && <p style={{ color: 'red', fontSize: '12px' }}>{error}</p>}
-            <button onClick={() => generate(generationParams())}>Retry</button>
+            <button onClick={() => generate(generationParams())}>
+              {t('cities:generation.retry')}
+            </button>
           </Box>
         )}
       </Box>

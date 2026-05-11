@@ -1,4 +1,5 @@
 import { type FC, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Menu, Select, Switch, Slider, TextInput, Tooltip, NumberInput } from '@mantine/core';
 import type { AppMenuElement, MenuItem } from '../../interfaces/IAppMenuElement';
 import { useFcIconElement } from '../../hooks/useDynamicIcon';
@@ -41,7 +42,7 @@ const MenuDropdownElement: FC<MenuDropdownElementProps> = ({
         <button className={classes.menuTrigger} onClick={() => setOpened(o => !o)}>
           {icon && triggerIcon}
           <span>{label}</span>
-          {rightSection && <span style={{ marginLeft: 'auto' }}>{rightSection}</span>}
+          {rightSection && <span className={classes.rightSection}>{rightSection}</span>}
         </button>
       </Menu.Target>
       <Menu.Dropdown>
@@ -52,8 +53,8 @@ const MenuDropdownElement: FC<MenuDropdownElementProps> = ({
           if (item.type === 'slider') {
             return (
               <Menu.Item key={idx} closeMenuOnClick={false}>
-                <div style={{ minWidth: 120 }}>
-                  {item.label && <div style={{ marginBottom: 4 }}>{item.label}</div>}
+                <div className={classes.sliderContainer}>
+                  {item.label && <div className={classes.sliderLabel}>{item.label}</div>}
                   <Slider
                     min={item.min}
                     max={item.max}
@@ -91,6 +92,7 @@ interface AppMenuBarProps {
 }
 
 const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => {
+  const { t } = useTranslation('common');
   const [sliderStates, setSliderStates] = useState<Record<number, SliderState>>({});
 
   const setSliderState = (idx: number, state: Partial<SliderState>) => {
@@ -101,7 +103,7 @@ const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => {
   };
 
   return (
-    <div className={classes.root} role="menubar" aria-label="Application menu">
+    <div className={classes.root} role="menubar" aria-label={t('common:appMenu.ariaLabel')}>
       {elements.map((el, idx) => {
         switch (el.type) {
           case 'menu':
@@ -222,7 +224,7 @@ const AppMenuBar: FC<AppMenuBarProps> = ({ elements }) => {
             );
           case 'dirty-indicator':
             return (
-              <span key={idx} style={{ marginLeft: 'auto' }}>
+              <span key={idx} className={classes.rightSection}>
                 <DirtyIndicator />
               </span>
             );

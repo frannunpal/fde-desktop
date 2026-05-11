@@ -98,7 +98,8 @@
     "modalDescription": "This will erase all your data and settings.",
     "goBack": "Please go back! 🙏",
     "burnEverything": "Yes, burn everything! 🔥",
-    "keepFiles": "Yes, but keep my files"
+    "keepFiles": "Yes, but keep my files",
+    "confirmLabel": "Confirm reset"
   },
   "language": {
     "title": "Language",
@@ -106,6 +107,11 @@
     "selectPlaceholder": "Select language",
     "english": "English",
     "spanish": "Español"
+  },
+  "launcher": {
+    "iconTitle": "Launcher Icon",
+    "searchPlaceholder": "Search icons...",
+    "searchLabel": "Search icons"
   },
   "sound": {
     "title": "Notification Sounds",
@@ -122,7 +128,10 @@
     "hit": "Hit",
     "drip": "Drip",
     "wistle": "Whistle",
-    "wood": "Wood"
+    "wood": "Wood",
+    "previewLabel": "Play custom sound preview"
   },
-  "all": "All Settings"
+  "all": "All Settings",
+  "sectionsLabel": "Settings sections",
+  "allLabel": "All Settings"
 }

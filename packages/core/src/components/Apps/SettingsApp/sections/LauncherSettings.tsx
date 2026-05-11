@@ -1,10 +1,13 @@
 import { type FC, useCallback, useDeferredValue, useEffect, useState } from 'react';
 import { ScrollArea, SimpleGrid, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../../../../stores/settingsStore';
 import AppIcon from '../../../Shared/AppIcon';
 import SettingsSection from '../../../Shared/SettingsSection/SettingsSection';
+import classes from '../SettingsApp.module.css';
 
 const LauncherSettings: FC = () => {
+  const { t } = useTranslation('settings');
   const launcherIcon = useSettingsStore(state => state.launcherIcon);
   const setLauncherIcon = useSettingsStore(state => state.setLauncherIcon);
   const [allIconNames, setAllIconNames] = useState<string[]>([]);
@@ -32,14 +35,14 @@ const LauncherSettings: FC = () => {
   );
 
   return (
-    <SettingsSection title="Launcher Icon" description={`Selected: ${launcherIcon}`}>
+    <SettingsSection title={t('launcher.iconTitle')} description={`Selected: ${launcherIcon}`}>
       <TextInput
-        placeholder="Search icons..."
+        placeholder={t('launcher.searchPlaceholder')}
         value={search}
         onChange={e => setSearch(e.currentTarget.value)}
-        aria-label="Search icons"
+        aria-label={t('launcher.searchLabel')}
       />
-      <ScrollArea style={{ flex: 1, height: 300 }}>
+      <ScrollArea className={classes.iconGridScroll}>
         <SimpleGrid cols={8} spacing={4}>
           {filtered.map(name => (
             <Tooltip key={name} label={name} withArrow openDelay={400}>

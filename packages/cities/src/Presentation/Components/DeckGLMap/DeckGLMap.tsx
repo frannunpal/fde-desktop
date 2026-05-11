@@ -31,6 +31,8 @@ import {
 
 import { MAP_STYLES } from '../../../Shared/Constants/mapStyles';
 import { DeckGLOverlay } from './DeckGLOverlay';
+import { ensureSource, ensureLayer } from './mapUtils';
+import MapOverlay from './MapOverlay';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
 
@@ -197,26 +199,10 @@ export function DeckGLMap() {
     if (!map || !mapLoaded || !geoJsonData) return;
     const m = map; // non-null ref for closures
 
-    // --- Helper: add or update a GeoJSON source ---
-    function ensureSource(id: string, data: GeoJSON.FeatureCollection) {
-      if (!m.getSource(id)) {
-        m.addSource(id, { type: 'geojson', data });
-      } else {
-        (m.getSource(id) as mapboxgl.GeoJSONSource).setData(data);
-      }
-    }
-
-    // --- Helper: add a layer if it doesn't exist ---
-    function ensureLayer(layer: mapboxgl.AnyLayer) {
-      if (!m.getLayer(layer.id)) {
-        m.addLayer(layer);
-      }
-    }
-
     // --- Sea / ground plane (bottom layer) ---
     if (geoJsonData.seaPolygon) {
-      ensureSource('sea', geoJsonData.seaPolygon);
-      ensureLayer({
+      ensureSource(m, 'sea', geoJsonData.seaPolygon);
+      ensureLayer(m, {
         id: 'sea-layer',
         type: 'fill',
         source: 'sea',
@@ -233,8 +219,8 @@ export function DeckGLMap() {
 
     // --- Parks ---
     if (geoJsonData.parks) {
-      ensureSource('parks', geoJsonData.parks);
-      ensureLayer({
+      ensureSource(m, 'parks', geoJsonData.parks);
+      ensureLayer(m, {
         id: 'parks-layer',
         type: 'fill',
         source: 'parks',
@@ -251,8 +237,8 @@ export function DeckGLMap() {
 
     // --- River ---
     if (geoJsonData.river) {
-      ensureSource('river', geoJsonData.river);
-      ensureLayer({
+      ensureSource(m, 'river', geoJsonData.river);
+      ensureLayer(m, {
         id: 'river-layer',
         type: 'fill',
         source: 'river',
@@ -268,8 +254,8 @@ export function DeckGLMap() {
 
     // --- Roads (above water/parks) ---
     if (geoJsonData.roads) {
-      ensureSource('roads', geoJsonData.roads);
-      ensureLayer({
+      ensureSource(m, 'roads', geoJsonData.roads);
+      ensureLayer(m, {
         id: 'roads-layer',
         type: 'line',
         source: 'roads',
@@ -295,8 +281,8 @@ export function DeckGLMap() {
 
     // --- Buildings (on TOP of everything) ---
     if (geoJsonData.buildings) {
-      ensureSource('buildings', geoJsonData.buildings);
-      ensureLayer({
+      ensureSource(m, 'buildings', geoJsonData.buildings);
+      ensureLayer(m, {
         id: 'buildings-3d',
         type: 'fill-extrusion',
         source: 'buildings',
@@ -348,7 +334,7 @@ export function DeckGLMap() {
       m.off('mouseenter', 'buildings-3d', handleMouseEnter);
       m.off('mouseleave', 'buildings-3d', handleMouseLeave);
     };
-    // Opacity deps intentionally omitted; the next useEffect handles dynamic paint updates
+    // Opacity deps intentionally omitted; the next useEffect handles dynamic paint updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapInstance, mapLoaded, geoJsonData, mapStyle]);
 
@@ -407,99 +393,14 @@ export function DeckGLMap() {
         <DeckGLOverlay />
       </Map>
 
-      {/* Loading indicator */}
-      {!mapLoaded && (
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            color: '#fff',
-            fontFamily: 'sans-serif',
-          }}
-        >
-          Loading map...
-        </div>
-      )}
-
-      {/* Tooltip */}
-      {tooltip && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 10,
-            left: 10,
-            background: 'rgba(30, 30, 40, 0.9)',
-            color: '#fff',
-            padding: '8px 12px',
-            borderRadius: 4,
-            fontSize: 12,
-            fontFamily: 'sans-serif',
-            pointerEvents: 'none',
-            zIndex: 1000,
-          }}
-        >
-          <strong>{tooltip.buildingId}</strong>
-          <br />
-          Height: {tooltip.height.toFixed(1)}m | Roof: {tooltip.roofType}
-        </div>
-      )}
-
-      {/* Status overlay */}
-      {generationStatus === 'generating' && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 20,
-            left: 20,
-            background: 'rgba(30, 30, 40, 0.85)',
-            color: '#fff',
-            padding: '12px 16px',
-            borderRadius: 8,
-            fontSize: 13,
-            fontFamily: 'sans-serif',
-          }}
-        >
-          <div style={{ marginBottom: 4 }}>
-            {generationPhase}: {(generationProgress * 100).toFixed(0)}%
-          </div>
-          <div
-            style={{
-              width: 150,
-              height: 4,
-              background: '#444',
-              borderRadius: 2,
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                width: `${generationProgress * 100}%`,
-                height: '100%',
-                background: '#4CAF50',
-                transition: 'width 0.3s ease',
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Seed indicator */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 10,
-          right: 10,
-          background: 'rgba(30, 30, 40, 0.7)',
-          color: '#aaa',
-          padding: '4px 8px',
-          borderRadius: 4,
-          fontSize: 11,
-        }}
-      >
-        seed: {seed}
-      </div>
+      <MapOverlay
+        mapLoaded={mapLoaded}
+        tooltip={tooltip}
+        generationStatus={generationStatus}
+        generationPhase={generationPhase}
+        generationProgress={generationProgress}
+        seed={seed}
+      />
     </div>
   );
 }

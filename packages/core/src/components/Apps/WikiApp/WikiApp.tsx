@@ -1,4 +1,5 @@
 import { type FC, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import { useSettingsStore } from '../../../stores/settingsStore';
 import classes from './WikiApp.module.css';
@@ -6,12 +7,17 @@ import classes from './WikiApp.module.css';
 const WIKI_URL = `${import.meta.env.BASE_URL}wiki/index.html`;
 
 const WikiApp: FC<WindowContentProps> = ({ notifyReady, window: win }) => {
+  const { t } = useTranslation('common');
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const hasNotified = useRef(false);
   const [wikiReady, setWikiReady] = useState(false);
   const themeMode = useSettingsStore(state => state.theme.mode);
   const themeModeRef = useRef(themeMode);
-  themeModeRef.current = themeMode;
+
+  // Keep themeModeRef in sync
+  useEffect(() => {
+    themeModeRef.current = themeMode;
+  }, [themeMode]);
 
   // Reset scroll on iframe navigation
   useEffect(() => {
@@ -69,8 +75,8 @@ const WikiApp: FC<WindowContentProps> = ({ notifyReady, window: win }) => {
         ref={iframeRef}
         src={WIKI_URL}
         className={classes.frame}
-        title="FDE Desktop Wiki"
-        aria-label="Wiki documentation with graph view"
+        title={t('common:wiki.title')}
+        aria-label={t('common:wiki.ariaLabel')}
       />
     </div>
   );

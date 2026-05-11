@@ -19,7 +19,8 @@ export class StoryEngineService {
   initialize(storyJson: object): void {
     this.engine = this.engineFactory();
     // Conectar todos los observers acumulados al nuevo engine
-    this.observers.forEach(obs => this.engine!.subscribe(obs));
+    const engine = this.engine;
+    this.observers.forEach(obs => engine.subscribe(obs));
     this.engine.initialize(storyJson);
     this.updateCache();
   }

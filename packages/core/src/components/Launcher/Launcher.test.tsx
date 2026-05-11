@@ -154,7 +154,7 @@ describe('Launcher component', () => {
     const button = screen.getByRole('button', { name: /launcher/i });
     fireEvent.click(button);
 
-    const menu = screen.getByRole('menu', { name: /app launcher/i });
+    const menu = screen.getByRole('menu', { name: /common:launcher.appLauncherLabel/i });
     expect(menu).toBeInTheDocument();
   });
 });

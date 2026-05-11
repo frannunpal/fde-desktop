@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import type { FC } from 'react';
 import { ChatWindow, type ChatActionButton } from '@fde-desktop/chat';
 import { Box, Alert, Button } from '@mantine/core';
-import { FiTarget, FiZap, FiClock, FiEye } from 'react-icons/fi';
-import { useNotifications, type WindowContentProps } from '@fde-desktop/fde-core';
+import { useFiIconElement, useNotifications, type WindowContentProps } from '@fde-desktop/fde-core';
 import { useInkStory } from '../../Hooks/useInkStory';
 import { useFdeAvatarColor } from '../../Hooks/useFdeAvatarColor';
 import { useInkStoryPersistence } from '../../Stores/inkStoryStore';
@@ -24,14 +23,6 @@ export interface InkChatAppProps extends WindowContentProps {
   autoLoad?: boolean;
 }
 
-/** Map of action names to icon components and colors */
-const ACTION_CONFIG: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
-  hunt: { icon: <FiTarget />, color: 'red', label: 'Hunt' },
-  think: { icon: <FiZap />, color: 'blue', label: 'Think' },
-  plan: { icon: <FiClock />, color: 'green', label: 'Plan' },
-  wait: { icon: <FiEye />, color: 'gray', label: 'Wait' },
-};
-
 export const InkChatApp: FC<InkChatAppProps> = ({
   window: win,
   notifyReady,
@@ -42,6 +33,17 @@ export const InkChatApp: FC<InkChatAppProps> = ({
   autoSave = true,
   autoLoad = true,
 }) => {
+  const huntIcon = useFiIconElement('FiTarget');
+  const thinkIcon = useFiIconElement('FiZap');
+  const planIcon = useFiIconElement('FiClock');
+  const waitIcon = useFiIconElement('FiEye');
+
+  const actionConfig = useMemo(() => ({
+    hunt: { icon: huntIcon, color: 'red' as const, label: 'Hunt' },
+    think: { icon: thinkIcon, color: 'blue' as const, label: 'Think' },
+    plan: { icon: planIcon, color: 'green' as const, label: 'Plan' },
+    wait: { icon: waitIcon, color: 'gray' as const, label: 'Wait' },
+  }), [huntIcon, thinkIcon, planIcon, waitIcon]);
   const contentData = win?.contentData as { storyJson?: object } | undefined;
   const json = propStoryJson ?? contentData?.storyJson ?? defaultStoryJson;
   const [error, setError] = useState<string | null>(null);
@@ -204,12 +206,12 @@ export const InkChatApp: FC<InkChatAppProps> = ({
     const actions = state.currentTags
       .filter(tag => tag.startsWith('action:'))
       .map(tag => tag.replace('action:', ''))
-      .filter(action => ACTION_CONFIG[action]);
+      .filter(action => actionConfig[action as keyof typeof actionConfig]);
 
     if (actions.length === 0) return undefined;
 
     return actions.map(action => {
-      const config = ACTION_CONFIG[action];
+      const config = actionConfig[action as keyof typeof actionConfig];
       return {
         id: `action-${action}`,
         label: config.label,
@@ -224,7 +226,7 @@ export const InkChatApp: FC<InkChatAppProps> = ({
         },
       };
     });
-  }, [state.currentTags, state.currentChoices.length, enableActionButtons, continueStory]);
+  }, [state.currentTags, state.currentChoices.length, enableActionButtons, continueStory, actionConfig]);
 
   const handleActionClick = useCallback((actionId: string) => {
     const action = actionId.replace('action-', '');

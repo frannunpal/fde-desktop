@@ -16,8 +16,8 @@ import { vi } from 'vitest';
 /**
  * Creates a canvas element with a working 2D context.
  * In jsdom, HTMLCanvasElement.getContext('2d') returns null because jsdom
- * doesn't fully implement the Canvas 2D API. This utility patches the
- * canvas prototype to return a proper mock context.
+ * doesn't fully implement the Canvas 2D API. Patches the canvas prototype
+ * to return a proper mock context.
  *
  * @param width - Canvas width in pixels (default: 800)
  * @param height - Canvas height in pixels (default: 600)
@@ -298,6 +298,20 @@ export function patchCanvasGetContext(width = 800, height = 600): () => void {
 }
 
 /**
+ * Only the function-typed (callable) keys of CanvasRenderingContext2D.
+ * Excludes properties like `filter` so the cast satisfies vi.spyOn's
+ * generic constraint (M extends Methods<Required<T>>).
+ */
+
+type CanvasMethodName = keyof {
+  [K in keyof CanvasRenderingContext2D as CanvasRenderingContext2D[K] extends (
+    ...args: any[]
+  ) => any
+    ? K
+    : never]: CanvasRenderingContext2D[K];
+};
+
+/**
  * Helper to create a mock 2D context and spy on specific methods.
  * Useful when you need to verify a method was called with specific args.
  *
@@ -312,7 +326,7 @@ export function createTrackedContext2D(
 
   for (const name of methodNames) {
     if (name in ctx) {
-      spies[name] = vi.spyOn(ctx, name as any);
+      spies[name] = vi.spyOn(ctx, name as CanvasMethodName);
     }
   }
 

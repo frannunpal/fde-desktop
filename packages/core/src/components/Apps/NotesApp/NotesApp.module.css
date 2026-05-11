@@ -125,3 +125,7 @@
   float: left;
   height: 0;
 }
+
+.loaderCenter {
+  height: 100%;
+}

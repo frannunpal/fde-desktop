@@ -7,8 +7,8 @@
  * - Toolbar: search + playback controls
  * - Optional FPS overlay via StatsWidget
  *
- * This component is designed to be embedded inside the DeckGL map view
- * as a floating overlay panel (toggleable), or rendered as a standalone app.
+ * Embeddable inside the DeckGL map view as a floating overlay panel (toggleable),
+ * or rendered as a standalone app.
  */
 
 import { type FC, useState, useMemo } from 'react';

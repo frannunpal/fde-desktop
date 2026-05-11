@@ -6,6 +6,7 @@ import { AVAILABLE_FONTS, GOOGLE_FONTS_HREF } from '../../../../constants/Fonts'
 import { useFontDownload } from '../../../../hooks/useFontDownload';
 import DownloadProgress from '../../../Shared/DownloadProgress/DownloadProgress';
 import { PRESET_COLORS } from '../../../../constants/Colors';
+import classes from '../SettingsApp.module.css';
 
 const ERROR_COLOR = PRESET_COLORS[1];
 
@@ -244,7 +245,7 @@ const CustomFontDownloader: FC<CustomFontDownloaderProps> = ({
             placeholder={t('font.namePlaceholder', { defaultValue: 'e.g. Open Sans' })}
             value={customFontName}
             onChange={e => handleNameChange(e.currentTarget.value)}
-            style={{ flex: 1 }}
+            className={classes.fontInput}
             aria-label={t('font.customNameAria', { defaultValue: 'Custom font name' })}
             error={hasError ? t('font.downloadError') : undefined}
           />

@@ -5,10 +5,10 @@
  */
 
 import { type FC } from 'react';
-import { FaMapMarkerAlt, FaUndo } from 'react-icons/fa';
+import { useFiIconElement } from '@fde-desktop/fde-core';
 import { NumberInput, Group, Text, Stack, ActionIcon, Tooltip } from '@mantine/core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { CollapsibleSection } from './InfoSidebar';
+import { CollapsibleSection } from '../Shared/CollapsibleSection';
 
 /**
  * LocationControls component
@@ -18,6 +18,8 @@ export const LocationControls: FC = () => {
   const geoCoordinatesOverride = useCitiesStore(s => s.geoCoordinatesOverride);
   const setGeoCoordinates = useCitiesStore(s => s.setGeoCoordinates);
   const resetGeoCoordinates = useCitiesStore(s => s.resetGeoCoordinates);
+  const MapMarkerIcon = useFiIconElement('FiMapPin', { size: 16 });
+  const UndoIcon = useFiIconElement('FiRotateCcw', { size: 16 });
 
   if (!geoCoordinates) {
     return null;
@@ -44,7 +46,7 @@ export const LocationControls: FC = () => {
   };
 
   return (
-    <CollapsibleSection title="Location" icon={<FaMapMarkerAlt size={14} />}>
+    <CollapsibleSection title="Location" icon={MapMarkerIcon}>
       <Stack gap="xs">
         <Group justify="space-between">
           <Text size="xs">
@@ -54,7 +56,7 @@ export const LocationControls: FC = () => {
           {geoCoordinatesOverride && (
             <Tooltip label="Reset to derived from seed">
               <ActionIcon variant="subtle" size="xs" onClick={resetGeoCoordinates}>
-                <FaUndo size={10} />
+                {UndoIcon}
               </ActionIcon>
             </Tooltip>
           )}

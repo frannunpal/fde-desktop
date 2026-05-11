@@ -11,6 +11,7 @@
  */
 
 import { BufferGeometry, Float32BufferAttribute, Vector2, Vector3 } from 'three';
+import { triangulatePolygon2D } from '../../Shared/Utils/triangulation';
 
 /**
  * ShapeGeometry for 2D terrain polygons (ground, parks, sea, river)
@@ -35,10 +36,7 @@ export function createTerrainGeometry(
   const geometry = new BufferGeometry();
 
   // Triangulate the polygon using earcut algorithm (via Shape)
-  // For now, we'll use a simple fan triangulation
-  // TODO: Use proper triangulation (earcut) for complex polygons
   const vertices: number[] = [];
-  const indices: number[] = [];
 
   // Create vertices (x, y, z)
   // Y is up, so elevation goes to Y
@@ -48,11 +46,9 @@ export function createTerrainGeometry(
     vertices.push(point.x, finalY, -point.y); // canvas Y → world Z (negated)
   }
 
-  // Simple fan triangulation from first vertex
-  // This works for convex polygons; use earcut for concave
-  for (let i = 1; i < polygon.length - 1; i++) {
-    indices.push(0, i, i + 1);
-  }
+  // Proper triangulation via Three.js ShapeUtils (earcut)
+  // Handles both convex and concave polygons correctly.
+  const indices = triangulatePolygon2D(polygon);
 
   geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
@@ -79,17 +75,16 @@ export function createTerrainGeometryFromWorld(
 
   const geometry = new BufferGeometry();
   const vertices: number[] = [];
-  const indices: number[] = [];
 
   // Use world coordinates directly (Y-up already applied)
   for (const point of worldPolygon) {
     vertices.push(point.x, point.y, point.z);
   }
 
-  // Fan triangulation (for convex polygons)
-  for (let i = 1; i < worldPolygon.length - 1; i++) {
-    indices.push(0, i, i + 1);
-  }
+  // Proper triangulation via Three.js ShapeUtils (earcut)
+  // Convert Vector3 to Vector2 using x,z (horizontal plane, Y-up)
+  const poly2D = worldPolygon.map(p => new Vector2(p.x, p.z));
+  const indices = triangulatePolygon2D(poly2D);
 
   geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);

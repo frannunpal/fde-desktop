@@ -299,10 +299,10 @@ export const useDesktopStore = create<DesktopState>()(
                   ic =>
                     ic.appId && !APPS.find(a => a.id === ic.appId) && !serverAppIds.has(ic.appId),
                 )
-                .map(ic => ic.appId!);
+                .map(ic => ic.appId as string);
               if (staleAppIds.length > 0) {
                 set(state => ({
-                  icons: state.icons.filter(ic => !staleAppIds.includes(ic.appId!)),
+                  icons: state.icons.filter(ic => ic.appId && !staleAppIds.includes(ic.appId)),
                   customApps: state.customApps.filter(a => !staleAppIds.includes(a.id)),
                 }));
               }
@@ -801,10 +801,17 @@ export const useDesktopStore = create<DesktopState>()(
   ),
 );
 
+// Track unsubscribe to prevent subscription leak on HMR
+let unsubDesktopState: (() => void) | null = null;
+
 if (typeof window !== 'undefined') {
+  if (unsubDesktopState) {
+    (unsubDesktopState as () => void)();
+  }
   (window as unknown as { __DESKTOP_STATE__: unknown }).__DESKTOP_STATE__ =
     useDesktopStore.getState();
-  useDesktopStore.subscribe(state => {
+  // eslint-disable-next-line no-useless-assignment -- HMR: stores unsub ref for next module re-execution
+  unsubDesktopState = useDesktopStore.subscribe(state => {
     (window as unknown as { __DESKTOP_STATE__: unknown }).__DESKTOP_STATE__ = state;
   });
 }

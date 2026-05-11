@@ -79,7 +79,7 @@ describe('IconColorPicker', () => {
     render(<IconColorPicker {...defaultProps} />, { wrapper });
 
     // Assert
-    expect(screen.getByLabelText('Custom color picker')).toBeInTheDocument();
+    expect(screen.getByLabelText('common:colorPicker.ariaLabel')).toBeInTheDocument();
   });
 
   it('should mark selected color swatch with aria-pressed', () => {

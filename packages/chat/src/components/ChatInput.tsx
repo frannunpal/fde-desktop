@@ -1,6 +1,7 @@
 import { type FC, useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { Textarea, ActionIcon, Group, FileButton, Button, Stack } from '@mantine/core';
-import { FiPaperclip, FiSend } from 'react-icons/fi';
+import { useFiIconElement } from '@fde-desktop/fde-core';
+import { useTranslation } from 'react-i18next';
 import { AttachmentPreview } from './AttachmentPreview';
 import { StoryChoices } from './StoryChoices';
 import type { ChatAttachment, StoryChoice, ChatActionButton } from '../Types';
@@ -81,8 +82,12 @@ const ChatInput: FC<ChatInputProps> = ({
   // Action buttons props
   actionButtons,
 }) => {
+  const { t } = useTranslation('common');
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const PaperclipIcon = useFiIconElement('FiPaperclip', { size: 18 });
+  const SendIcon = useFiIconElement('FiSend', { size: 18 });
 
   const canSend = (value.trim() || pendingAttachments.length > 0) && !disabled;
 
@@ -213,9 +218,9 @@ const ChatInput: FC<ChatInputProps> = ({
                 size="lg"
                 className={classes.attachButton}
                 data-testid="attach-button"
-                aria-label="Attach file"
+                aria-label={t('common:chat.attachFile')}
               >
-                <FiPaperclip size={18} />
+                {PaperclipIcon}
               </ActionIcon>
             )}
           </FileButton>
@@ -241,9 +246,9 @@ const ChatInput: FC<ChatInputProps> = ({
           size="lg"
           className={classes.sendButton}
           data-testid="send-button"
-          aria-label="Send message"
+          aria-label={t('common:chat.sendMessage')}
         >
-          <FiSend size={18} />
+          {SendIcon}
         </ActionIcon>
       </Group>
     </div>

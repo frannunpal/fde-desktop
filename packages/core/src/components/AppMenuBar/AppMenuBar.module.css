@@ -39,6 +39,7 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
+  margin-bottom: 4px;
 }
 
 .select,
@@ -50,6 +51,14 @@
 
 .numberInput {
   width: 120px;
+}
+
+.rightSection {
+  margin-left: auto;
+}
+
+.sliderContainer {
+  min-width: 120px;
 }
 
 .slider {

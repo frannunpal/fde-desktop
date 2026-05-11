@@ -37,8 +37,7 @@ export interface BuildingMatrixParams {
 /**
  * SceneCoordinator - Central coordinator for scene geometry
  *
- * This is a pure service with no dependencies on Three.js or React.
- * It can be tested without a browser.
+ * Pure service with no dependencies on Three.js or React — testable without a browser.
  */
 export class SceneCoordinator {
   private bounds: SceneBounds | null = null;

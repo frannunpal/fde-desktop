@@ -1,4 +1,5 @@
 import { type FC, useEffect, useState, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
 import { isDocker } from '../../../utils/getRuntime';
 import { CodeServerNotSupported } from './CodeServerNotSupported';
@@ -13,6 +14,7 @@ interface CodeServerAppState {
 }
 
 const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => {
+  const { t } = useTranslation('apps');
   const win = window;
 
   const [state, setState] = useState<CodeServerAppState>({
@@ -23,6 +25,7 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
 
   const hasNotifiedRef = useRef(false);
   const startingRef = useRef(false);
+  const mountedRef = useRef(true);
   const startCodeServerRef = useRef<() => void>(() => {});
   const stopCodeServerRef = useRef<() => void>(() => {});
 
@@ -42,6 +45,7 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
 
     try {
       const response = await fetch('/api/code-server/start', { method: 'POST' });
+      if (!mountedRef.current) return;
       const data = await response.json();
 
       if (data.success && data.url) {
@@ -80,6 +84,7 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
     startCodeServerRef.current();
 
     return () => {
+      mountedRef.current = false;
       stopCodeServerRef.current();
     };
   }, []);
@@ -109,7 +114,7 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
       <div className={classes.container}>
         <div className={classes.loading}>
           <div className={classes.spinner} />
-          <p>Starting VS Code...</p>
+          <p>{t('apps:codeServer.starting')}</p>
         </div>
       </div>
     );
@@ -119,7 +124,7 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
     return (
       <div className={classes.container}>
         <div className={classes.error}>
-          <h3>Failed to start VS Code</h3>
+          <h3>{t('apps:codeServer.failed')}</h3>
           <p>{state.error}</p>
           <button onClick={startCodeServer} className={classes.retryButton}>
             Retry
@@ -134,7 +139,7 @@ const CodeServerAppInner: FC<WindowContentProps> = ({ window, notifyReady }) => 
       <iframe
         src={state.url || ''}
         className={classes.iframe}
-        title="VS Code"
+        title={t('codeServer.title')}
         allow="clipboard-read; clipboard-write"
       />
     </div>

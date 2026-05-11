@@ -7,8 +7,8 @@
  * @see ACTION_PLAN.md - Fase 4
  */
 
-// jsts doesn't have proper ESM exports - import from dist directly
-// @ts-expect-error - jsts UMD bundle
+// jsts doesn't have proper ESM exports — import from dist directly
+// @ts-expect-error — jsts UMD bundle, no module-level type declarations
 import jsts from 'jsts/dist/jsts.min.js';
 import * as PolyK from 'polyk';
 import { Vector2 } from 'three';
@@ -84,7 +84,7 @@ export class PolygonUtil {
     const boundingPoly = PolygonUtil.polygonToJts(bounds);
     const union = boundingPoly.getExteriorRing().union(jstsLine);
 
-    const polygonizer = new (jsts.operation as any).polygonize.Polygonizer();
+    const polygonizer = new jsts.operation.polygonize.Polygonizer();
     polygonizer.add(union);
 
     const polygons = polygonizer.getPolygons();
@@ -233,7 +233,7 @@ export class PolygonUtil {
       const resized = jstsGeometry.buffer(
         spacing,
         8,
-        (jsts as any).operation.buffer.BufferParameters.CAP_FLAT,
+        jsts.operation.buffer.BufferParameters.CAP_FLAT,
       );
 
       if (!resized.isSimple()) {

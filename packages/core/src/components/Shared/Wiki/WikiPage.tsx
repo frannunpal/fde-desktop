@@ -56,6 +56,43 @@ function createPageResolver() {
  * />
  * ```
  */
+// ─── WikiLink component (module-level, no remount per render) ───────────────
+
+interface WikiLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  children?: ReactNode;
+  onWikiLinkClick?: (slug: string) => void;
+}
+
+const WikiLink = ({ href, children, className: linkClassName, onWikiLinkClick }: WikiLinkProps) => {
+  const isWikiLink = linkClassName?.includes('wiki-link');
+  const permalink = href?.replace('/wiki/', '') ?? '';
+  const isNew = linkClassName?.includes('wiki-link-new');
+
+  if (isWikiLink && onWikiLinkClick) {
+    return (
+      <a
+        href={href}
+        className={linkClassName}
+        onClick={e => {
+          e.preventDefault();
+          onWikiLinkClick(permalink);
+        }}
+        title={isNew ? `Create page: ${permalink}` : undefined}
+      >
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
+};
+
+// ─── Main component ─────────────────────────────────────────────────────────
+
 export const WikiPage: FC<WikiPageProps> = ({
   content,
   permalinks = [],
@@ -63,39 +100,6 @@ export const WikiPage: FC<WikiPageProps> = ({
   className,
 }) => {
   const { meta, content: body } = parseWikiPage(content);
-
-  // Custom link component for wikilinks
-  const LinkComponent = ({
-    href,
-    children,
-    className: linkClassName,
-  }: AnchorHTMLAttributes<HTMLAnchorElement> & { children?: ReactNode }) => {
-    const isWikiLink = linkClassName?.includes('wiki-link');
-    const permalink = href?.replace('/wiki/', '') ?? '';
-    const isNew = linkClassName?.includes('wiki-link-new');
-
-    if (isWikiLink && onWikiLinkClick) {
-      return (
-        <a
-          href={href}
-          className={linkClassName}
-          onClick={e => {
-            e.preventDefault();
-            onWikiLinkClick(permalink);
-          }}
-          title={isNew ? `Create page: ${permalink}` : undefined}
-        >
-          {children}
-        </a>
-      );
-    }
-
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        {children}
-      </a>
-    );
-  };
 
   return (
     <Paper className={className} p="md" withBorder>
@@ -157,7 +161,7 @@ export const WikiPage: FC<WikiPageProps> = ({
             ],
           ]}
           components={{
-            a: LinkComponent,
+            a: props => <WikiLink {...props} onWikiLinkClick={onWikiLinkClick} />,
             h1: ({ children }) => (
               <Title order={2} className={classes.h1}>
                 {children}

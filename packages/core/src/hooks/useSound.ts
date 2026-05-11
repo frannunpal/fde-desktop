@@ -136,12 +136,16 @@ export function useSound(): UseSoundReturn {
         });
       }
 
-      audio.addEventListener('ended', () => {
-        if (audioRef.current === audio) {
-          audioRef.current = null;
-          currentSoundRef.current = null;
-        }
-      });
+      audio.addEventListener(
+        'ended',
+        () => {
+          if (audioRef.current === audio) {
+            audioRef.current = null;
+            currentSoundRef.current = null;
+          }
+        },
+        { once: true },
+      );
     },
     [getSoundUrl],
   );

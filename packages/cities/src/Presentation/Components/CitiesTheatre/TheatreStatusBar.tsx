@@ -2,8 +2,7 @@
  * TheatreStatusBar — Status bar for CitiesTheatre
  *
  * Note: FPS/stats are shown via _StatsWidget integrated in DeckGLMap.
- * This component provides a simple status strip at the bottom of the
- * theatre panel showing playback state.
+ * Simple status strip at the bottom of the theatre panel showing playback state.
  * 100% Mantine components.
  */
 

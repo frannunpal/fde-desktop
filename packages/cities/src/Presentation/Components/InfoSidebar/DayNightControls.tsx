@@ -9,12 +9,13 @@
  */
 
 import { type FC, useCallback } from 'react';
-import { FaMoon, FaSun, FaClock, FaPlay } from 'react-icons/fa';
+import { useFiIconElement } from '@fde-desktop/fde-core';
+import { useTranslation } from 'react-i18next';
 import { Slider, Group, Text, Stack, Switch, Badge, SegmentedControl } from '@mantine/core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { PHASE_INFO } from '../../../Application/Services/DayNightCycleService';
 import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
-import { CollapsibleSection } from './InfoSidebar';
+import { CollapsibleSection } from '../Shared/CollapsibleSection';
 
 // ============================================================================
 // Helpers
@@ -39,6 +40,7 @@ const SPEED_OPTIONS = [
 // ============================================================================
 
 export const DayNightControls: FC = () => {
+  const { t } = useTranslation('cities');
   const useRealTime = useCitiesStore(s => s.useRealTime);
   const timeSpeed = useCitiesStore(s => s.timeSpeed);
   const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
@@ -48,6 +50,10 @@ export const DayNightControls: FC = () => {
   const { timeOfDay, phase, isSunBelowHorizon } = useDayNightCycle();
 
   const phaseInfo = PHASE_INFO[phase];
+  const MoonIcon = useFiIconElement('FiMoon', { size: 16 });
+  const SunIcon = useFiIconElement('FiSun', { size: 16 });
+  const ClockIcon = useFiIconElement('FiClock', { size: 16 });
+  const PlayIcon = useFiIconElement('FiPlay', { size: 16 });
 
   // Update time of day from slider
   const handleTimeOfDayChange = useCallback(
@@ -68,8 +74,8 @@ export const DayNightControls: FC = () => {
 
   return (
     <CollapsibleSection
-      title="Day / Night Cycle"
-      icon={isSunBelowHorizon ? <FaMoon size={14} /> : <FaSun size={14} />}
+      title={t('cities:dayNight.title')}
+      icon={isSunBelowHorizon ? MoonIcon : SunIcon}
       defaultOpen
     >
       <Stack gap="sm">
@@ -79,12 +85,12 @@ export const DayNightControls: FC = () => {
             variant="light"
             color={phaseInfo.isDay ? 'yellow' : 'indigo'}
             size="sm"
-            leftSection={isSunBelowHorizon ? <FaMoon size={10} /> : <FaSun size={10} />}
+            leftSection={isSunBelowHorizon ? MoonIcon : SunIcon}
           >
             {phaseInfo.label}
           </Badge>
           <Group gap={4}>
-            <FaClock size={10} />
+            {ClockIcon}
             <Text size="xs">{formatHour(timeOfDay)}</Text>
           </Group>
         </Group>
@@ -131,7 +137,7 @@ export const DayNightControls: FC = () => {
         {/* Speed control */}
         <div style={{ marginTop: 12 }}>
           <Group gap={4} mb={4}>
-            <FaPlay size={10} />
+            {PlayIcon}
             <Text size="xs" c="dimmed">
               Speed
             </Text>

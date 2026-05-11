@@ -15,9 +15,9 @@ type UseNotifications = () => {
 // Optional peer dependency - will be undefined if @fde-desktop/fde-core is not installed
 let useNotifications: UseNotifications | undefined;
 
-// Try to load the optional peer dependency at module initialization
-// This is a common pattern for optional dependencies in library code
+// Load optional peer dependency at module initialization
 try {
+  // Optional peer dep — guarded by try/catch
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   useNotifications = require('@fde-desktop/fde-core').useNotifications;
 } catch {

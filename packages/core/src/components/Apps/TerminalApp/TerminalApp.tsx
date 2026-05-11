@@ -33,6 +33,7 @@ const TerminalApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const terminalActionsRef = useRef<TerminalActions | null>(null);
   const hasNotifiedRef = useRef(false);
   const hasFetchedShellRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('idle');
   const [shellInfo, setShellInfo] = useState<ShellInfo | null>(null);
 
@@ -41,10 +42,13 @@ const TerminalApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     if (runtime !== 'docker' || hasFetchedShellRef.current) return;
     hasFetchedShellRef.current = true;
 
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
     const fetchShellInfo = async () => {
       try {
-        const response = await fetch('/api/shell');
-        if (response.ok) {
+        const response = await fetch('/api/shell', { signal: abortController.signal });
+        if (!abortController.signal.aborted && response.ok) {
           const info: ShellInfo = await response.json();
           setShellInfo(info);
           // Set default shell if not already set
@@ -53,6 +57,7 @@ const TerminalApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
           }
         }
       } catch (err) {
+        if (abortController.signal.aborted) return;
         console.error('[TerminalApp] Failed to fetch shell info:', err);
         // Fallback to stored or default
         if (!storedShell) {
@@ -62,6 +67,11 @@ const TerminalApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     };
 
     fetchShellInfo();
+
+    return () => {
+      abortController.abort();
+      abortControllerRef.current = null;
+    };
   }, [runtime, storedShell, setShell, windowId]);
 
   useEffect(() => {

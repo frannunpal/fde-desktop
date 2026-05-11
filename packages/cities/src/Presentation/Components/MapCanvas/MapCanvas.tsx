@@ -102,6 +102,8 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
       wrapperRef.current = null;
       rendererRef.current = null;
     };
+    // Mount-only cleanup: tear down canvas resources on unmount.
+    // Refs stay current without being in the dep array.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
 
@@ -143,7 +145,8 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
   // Merge both refs into one callback ref
   const containerRef = useCallback(
     (el: HTMLElement | null) => {
-      // MutableRefObject cast is intentional; interactionRef comes from useCanvasInteraction
+      // MutableRefObject cast is intentional: interactionRef comes from useCanvasInteraction
+      // which returns a RefObject, but we need to reassign .current in a callback ref.
       // eslint-disable-next-line react-hooks/immutability
       (interactionRef as React.MutableRefObject<HTMLElement | null>).current = el;
       setResizeRef(el);

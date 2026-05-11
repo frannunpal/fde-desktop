@@ -10,6 +10,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { isDev } from '@fde-desktop/fde-core';
 import type { Building } from '../../Domain/Entities';
 import type { TensorField } from '../../Domain/Geometry/TensorField';
 import type {
@@ -359,7 +360,7 @@ const DEFAULT_GENERATION: GenerationState = {
 const DEFAULT_STATE: CitiesState = {
   // Persisted
   seed: 'default-city',
-  viewMode: '2d',
+  viewMode: isDev() ? '3d-sun' : '2d',
   colorSchemeId: 'default',
   useRandomSeed: false,
   seedDerivedFromParams: false,
@@ -754,7 +755,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       // Only persist UI preferences and generation params, not runtime data
       partialize: state => ({
         seed: state.seed,
-        viewMode: state.viewMode,
         colorSchemeId: state.colorSchemeId,
         useRandomSeed: state.useRandomSeed,
         seedDerivedFromParams: state.seedDerivedFromParams,

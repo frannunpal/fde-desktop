@@ -40,7 +40,25 @@ export function DeckGLScene3D() {
     riverConfig,
     parksConfig,
   });
-  initParamsRef.current = {
+
+  const generateRef = useRef(generate);
+  const loadFromCacheRef = useRef(loadFromCache);
+
+  // Sync refs after render to avoid mutating refs during render (React no-no)
+  useEffect(() => {
+    initParamsRef.current = {
+      buildings,
+      status,
+      seed,
+      roadsConfig,
+      buildingsConfig,
+      coastlineConfig,
+      riverConfig,
+      parksConfig,
+    };
+    generateRef.current = generate;
+    loadFromCacheRef.current = loadFromCache;
+  }, [
     buildings,
     status,
     seed,
@@ -49,12 +67,9 @@ export function DeckGLScene3D() {
     coastlineConfig,
     riverConfig,
     parksConfig,
-  };
-
-  const generateRef = useRef(generate);
-  generateRef.current = generate;
-  const loadFromCacheRef = useRef(loadFromCache);
-  loadFromCacheRef.current = loadFromCache;
+    generate,
+    loadFromCache,
+  ]);
 
   // Try to load from cache on mount, then generate if needed
   useEffect(() => {
