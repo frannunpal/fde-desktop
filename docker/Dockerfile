@@ -140,6 +140,8 @@ CMD ["bun", "run", "/app/docker/apps-builder.ts"]
 # Builds framework with Vite and Storybook, no tests/electron
 FROM oven/bun:1.3 AS build
 
+ARG VITE_MAPBOX_TOKEN
+
 WORKDIR /app
 
 # Copy all deps (needed for tsc, vite, storybook, apps-builder)
