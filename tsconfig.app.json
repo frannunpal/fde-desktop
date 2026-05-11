@@ -54,7 +54,9 @@
       ],
       "@fde-desktop/ink/Integration/InkChatAppMenuBar": [
         "packages/ink/src/Integration/InkChatAppMenuBar.tsx"
-      ]
+      ],
+      "@fde-desktop/chat": ["packages/chat/src/index.ts"],
+      "@fde-desktop/chat/*": ["packages/chat/src/*"]
     }
   },
   "include": ["src"],
