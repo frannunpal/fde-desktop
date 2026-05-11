@@ -19,6 +19,7 @@ export interface WindowEntity {
   iconColor?: string;
   canMaximize?: boolean;
   alwaysOnTop?: boolean;
+  parentId?: string;
   contentData?: Record<string, unknown>;
   closeInterceptor?: () => boolean;
 }

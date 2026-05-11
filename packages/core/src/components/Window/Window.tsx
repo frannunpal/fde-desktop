@@ -84,17 +84,18 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({
 
   return (
     <>
-      {MenuBarComp ? (
-        <Suspense fallback={null}>
-          {createElement(MenuBarComp, {
-            windowId: win.id,
-            contentData: appContentData,
-            onExit: () => closeWindow(win.id),
-          })}
-        </Suspense>
-      ) : computedMenuBar && computedMenuBar.length > 0 ? (
-        <AppMenuBar elements={computedMenuBar} />
-      ) : null}
+      {import.meta.env.DEV &&
+        (MenuBarComp ? (
+          <Suspense fallback={null}>
+            {createElement(MenuBarComp, {
+              windowId: win.id,
+              contentData: appContentData,
+              onExit: () => closeWindow(win.id),
+            })}
+          </Suspense>
+        ) : computedMenuBar && computedMenuBar.length > 0 ? (
+          <AppMenuBar elements={computedMenuBar} />
+        ) : null)}
       <div className={classes.content}>
         {!isFocused && (
           <div
@@ -252,7 +253,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     <Rnd
       position={isMaximized ? { x: 0, y: 0 } : { x: win.x, y: win.y }}
       size={
-        isMaximized ? { width: '100vw', height: '100vh' } : { width: win.width, height: win.height }
+        isMaximized ? { width: '100%', height: '100%' } : { width: win.width, height: win.height }
       }
       minWidth={win.minWidth ?? 0}
       minHeight={win.minHeight ?? 0}

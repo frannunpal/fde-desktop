@@ -1,5 +1,7 @@
-import { create, StateCreator } from 'zustand';
-import { persist, createJSONStorage, PersistOptions } from 'zustand/middleware';
+import { create } from 'zustand';
+import type { StateCreator } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import type { PersistOptions } from 'zustand/middleware';
 
 /**
  * Creates a paused-aware storage wrapper for Zustand persist.
@@ -104,12 +106,16 @@ export interface CreatePersistedStoreOptions<T extends object, Persisted = T> {
   partialize?: (state: T) => Persisted;
   /** Custom merge function for rehydrating state */
   merge?: (persisted: unknown, current: T) => T;
+  /** Version number for the persisted state schema (for migrate) */
+  version?: number;
+  /** Migration function to transform persisted state from older versions */
+  migrate?: (persisted: unknown, version: number) => Persisted;
 }
 
 /**
  * Creates a persisted Zustand store factory.
  *
- * This is a lightweight helper for stores using the common pattern:
+ * Lightweight helper for stores using the pattern:
  * ```ts
  * persist(store, { name: 'key', storage: createJSONStorage(() => localStorage) })
  * ```
@@ -164,6 +170,8 @@ export function createPersistedStore<T extends object, Persisted = T>(
     pausedAware = false,
     partialize,
     merge,
+    version,
+    migrate,
     createState,
   } = options;
 
@@ -176,6 +184,8 @@ export function createPersistedStore<T extends object, Persisted = T>(
     storage: storageWrapper as unknown as PersistOptions<T, Persisted>['storage'],
     ...(partialize && { partialize }),
     ...(merge && { merge }),
+    ...(version !== undefined && { version }),
+    ...(migrate && { migrate }),
   };
 
   return create<T>()(persist(createState, persistOptions));

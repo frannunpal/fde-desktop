@@ -1,0 +1,96 @@
+/*
+ * mapboxControls.css — theme-aware overrides for Mapbox GL native controls
+ *
+ * Uses Mantine CSS variables so controls automatically follow:
+ *  - light/dark mode  (--mantine-color-body, --mantine-color-text, etc.)
+ *  - active FDE skin  (skins inject CSS vars onto :root via ThemeProvider)
+ *
+ * Import once in useMapboxControls.ts — applies to both DeckGLMap and SunStudyMap.
+ */
+
+/* ── Control group panel ─────────────────────────────────────────────────── */
+
+.mapboxgl-ctrl-group {
+  background-color: var(--mantine-color-body) !important;
+  border: 1px solid var(--mantine-color-default-border) !important;
+  border-radius: var(--mantine-radius-sm, 4px) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* ── Buttons inside the group ────────────────────────────────────────────── */
+
+.mapboxgl-ctrl-group button {
+  background-color: transparent !important;
+  color: var(--mantine-color-text) !important;
+  border-bottom: 1px solid var(--mantine-color-default-border) !important;
+}
+
+.mapboxgl-ctrl-group button:last-child {
+  border-bottom: none !important;
+}
+
+.mapboxgl-ctrl-group button:hover {
+  background-color: var(--mantine-color-default-hover) !important;
+}
+
+/* ── SVG icons: follow text color ────────────────────────────────────────── */
+
+.mapboxgl-ctrl-group button .mapboxgl-ctrl-icon {
+  filter: none;
+}
+
+[data-mantine-color-scheme='dark'] .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon {
+  filter: invert(1) brightness(0.85);
+}
+
+/* ── Scale control ───────────────────────────────────────────────────────── */
+
+.mapboxgl-ctrl-scale {
+  background-color: var(--mantine-color-body) !important;
+  border: 1px solid var(--mantine-color-default-border) !important;
+  color: var(--mantine-color-text) !important;
+  border-radius: var(--mantine-radius-sm, 4px) !important;
+  font-size: 10px;
+}
+
+/* ── Geocoder input ──────────────────────────────────────────────────────── */
+
+.mapboxgl-ctrl-geocoder {
+  background-color: var(--mantine-color-body) !important;
+  border: 1px solid var(--mantine-color-default-border) !important;
+  border-radius: var(--mantine-radius-sm, 4px) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important;
+  color: var(--mantine-color-text) !important;
+}
+
+.mapboxgl-ctrl-geocoder input {
+  background-color: transparent !important;
+  color: var(--mantine-color-text) !important;
+}
+
+.mapboxgl-ctrl-geocoder input::placeholder {
+  color: var(--mantine-color-dimmed, var(--mantine-color-text)) !important;
+  opacity: 0.5;
+}
+
+.mapboxgl-ctrl-geocoder .suggestions {
+  background-color: var(--mantine-color-body) !important;
+  border: 1px solid var(--mantine-color-default-border) !important;
+  border-radius: var(--mantine-radius-sm, 4px) !important;
+}
+
+.mapboxgl-ctrl-geocoder .suggestions > li > a {
+  color: var(--mantine-color-text) !important;
+}
+
+.mapboxgl-ctrl-geocoder .suggestions > .active > a,
+.mapboxgl-ctrl-geocoder .suggestions > li > a:hover {
+  background-color: var(--mantine-color-default-hover) !important;
+  color: var(--mantine-color-text) !important;
+}
+
+/* ── Geocoder search + clear icons ──────────────────────────────────────── */
+
+[data-mantine-color-scheme='dark'] .mapboxgl-ctrl-geocoder--icon {
+  fill: var(--mantine-color-dimmed, rgba(255, 255, 255, 0.5));
+}

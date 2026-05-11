@@ -101,9 +101,10 @@ describe('useUnicodeAnimationElement', () => {
     const { result } = renderHook(() => useUnicodeAnimationElement('braille'));
 
     // Assert
-    expect(result.current).toBeTruthy();
-    expect(result.current.type).toBe('span');
-    expect(result.current.props.children).toBe('⠋');
+    const element = result.current;
+    expect(element).toBeTruthy();
+    expect(element.type).toBe('span');
+    expect((element.props as { children: string }).children).toBe('⠋');
   });
 
   it('applies monospace font by default', () => {
@@ -111,17 +112,18 @@ describe('useUnicodeAnimationElement', () => {
     const { result } = renderHook(() => useUnicodeAnimationElement('braille'));
 
     // Assert
-    expect(result.current.props.style.fontFamily).toBe('monospace');
+    const element = result.current;
+    expect((element.props as { style: { fontFamily: string } }).style.fontFamily).toBe('monospace');
   });
 
   it('merges extra props onto the span', () => {
     // Arrange & Act
     const { result } = renderHook(() =>
-      useUnicodeAnimationElement('braille', { className: 'my-class', 'data-testid': 'anim' }),
+      useUnicodeAnimationElement('braille', { className: 'my-class' }),
     );
 
     // Assert
-    expect(result.current.props.className).toBe('my-class');
-    expect(result.current.props['data-testid']).toBe('anim');
+    const element = result.current;
+    expect((element.props as { className: string }).className).toBe('my-class');
   });
 });

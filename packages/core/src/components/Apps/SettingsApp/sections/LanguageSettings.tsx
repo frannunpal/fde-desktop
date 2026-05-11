@@ -8,6 +8,7 @@ import {
   type SupportedLanguage,
 } from '../../../../infrastructure/i18nConstants';
 import LanguageFlag from '../../../Shared/LanguageFlag';
+import classes from '../SettingsApp.module.css';
 
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   en: 'English',
@@ -35,17 +36,13 @@ const LanguageSettings: FC = () => {
             onClick={() => handleSelect(lang)}
             aria-label={LANGUAGE_NAMES[lang]}
             aria-pressed={lang === language}
+            className={classes.languageBtn}
             style={{
-              padding: '12px 16px',
-              borderRadius: 8,
-              width: '100%',
               background: lang === language ? 'var(--mantine-primary-color-light)' : 'transparent',
               border:
                 lang === language
                   ? '1px solid var(--mantine-primary-color-filled)'
                   : '1px solid transparent',
-              transition: 'all 0.15s ease',
-              cursor: 'pointer',
             }}
           >
             <Group gap="sm">

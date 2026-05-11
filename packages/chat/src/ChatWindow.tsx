@@ -15,9 +15,9 @@ type UseNotifications = () => {
 // Optional peer dependency - will be undefined if @fde-desktop/fde-core is not installed
 let useNotifications: UseNotifications | undefined;
 
-// Try to load the optional peer dependency at module initialization
-// This is a common pattern for optional dependencies in library code
+// Load optional peer dependency at module initialization
 try {
+  // Optional peer dep — guarded by try/catch
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   useNotifications = require('@fde-desktop/fde-core').useNotifications;
 } catch {
@@ -49,6 +49,14 @@ const ChatWindow: FC<ChatWindowProps> = ({
   error,
   enableNotifications = false,
   onNotification,
+  // Story mode props
+  mode,
+  storyChoices,
+  onStoryChoice,
+  canContinueStory,
+  onStoryContinue,
+  // Action buttons props
+  actionButtons,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
@@ -187,6 +195,14 @@ const ChatWindow: FC<ChatWindowProps> = ({
         pendingAttachments={pendingAttachments}
         onAttachmentSelect={handleAttachmentSelect}
         onRemoveAttachment={handleRemoveAttachment}
+        // Story mode props
+        mode={mode}
+        storyChoices={storyChoices}
+        onStoryChoice={onStoryChoice}
+        canContinueStory={canContinueStory}
+        onStoryContinue={onStoryContinue}
+        // Action buttons props
+        actionButtons={actionButtons}
       />
     </Stack>
   );

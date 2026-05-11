@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Text, UnstyledButton } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import type { FileNode } from '../../../../interfaces/FileNode';
 import type { FolderNode } from '../../../../interfaces/FolderNode';
 import { sortNodesByMode } from '../../../../utils/sortNodes';
@@ -78,6 +79,7 @@ const FileList: FC<FileListProps> = ({
   onNodeContextMenu,
   currentFolderId,
 }) => {
+  const { t } = useTranslation('common');
   const filesSortMode = useDesktopStore(state => state.filesSortMode);
 
   if (nodes.length === 0) {
@@ -93,7 +95,7 @@ const FileList: FC<FileListProps> = ({
   const sorted = sortNodesByMode(nodes, filesSortMode);
 
   return (
-    <div className={classes.grid} role="listbox" aria-label="Files">
+    <div className={classes.grid} role="listbox" aria-label={t('fileList.ariaLabel')}>
       {sorted.map(node => (
         <FileListItem
           key={node.id}

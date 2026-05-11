@@ -43,7 +43,7 @@ export function useCollapsible(initialExpanded?: Set<string>) {
     setExpanded(new Set());
   }, []);
 
-  const isExpanded = useCallback((id: string) => expanded.has(id), [expanded]);
+  const isExpanded = (id: string): boolean => expanded.has(id);
 
   return {
     expanded,

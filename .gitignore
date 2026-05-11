@@ -66,6 +66,11 @@ quartz/
 
 # Wiki compiled output — built in CI and distributed via artifact
 public/wiki/
+# Action plans (local workflow)
+ACTION_PLANS/**/**
+**/ACTION_PLAN.md
+# Wiki compiled output — built in CI and distributed via artifact
+public/wiki/
 
 # Tauri
 src-tauri/target/

@@ -190,7 +190,17 @@ export const useDesktopStore = create<DesktopState>()(
       },
       closeWindow: id => {
         windowManager.close(id);
-        set(state => ({ windows: state.windows.filter(w => w.id !== id) }));
+        set(state => ({
+          windows: state.windows.filter(w => w.id !== id),
+        }));
+        // Close child windows recursively
+        const closeChildren = (parentId: string) => {
+          const children = useDesktopStore.getState().windows.filter(w => w.parentId === parentId);
+          for (const child of children) {
+            useDesktopStore.getState().closeWindow(child.id);
+          }
+        };
+        closeChildren(id);
       },
       minimizeWindow: id => {
         windowManager.minimize(id);
@@ -289,10 +299,10 @@ export const useDesktopStore = create<DesktopState>()(
                   ic =>
                     ic.appId && !APPS.find(a => a.id === ic.appId) && !serverAppIds.has(ic.appId),
                 )
-                .map(ic => ic.appId!);
+                .map(ic => ic.appId as string);
               if (staleAppIds.length > 0) {
                 set(state => ({
-                  icons: state.icons.filter(ic => !staleAppIds.includes(ic.appId!)),
+                  icons: state.icons.filter(ic => ic.appId && !staleAppIds.includes(ic.appId)),
                   customApps: state.customApps.filter(a => !staleAppIds.includes(a.id)),
                 }));
               }
@@ -742,7 +752,8 @@ export const useDesktopStore = create<DesktopState>()(
       }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DesktopState>;
-        const TRANSIENT_WINDOWS = ['createItem'];
+        // In development, don't restore ink-chat window (it's under active development)
+        const TRANSIENT_WINDOWS = import.meta.env.DEV ? ['createItem', 'ink-chat'] : ['createItem'];
         const mergedWindows = (p.windows ?? [])
           .filter(w => !TRANSIENT_WINDOWS.includes(w.content))
           .map(w => {
@@ -790,10 +801,17 @@ export const useDesktopStore = create<DesktopState>()(
   ),
 );
 
+// Track unsubscribe to prevent subscription leak on HMR
+let unsubDesktopState: (() => void) | null = null;
+
 if (typeof window !== 'undefined') {
+  if (unsubDesktopState) {
+    (unsubDesktopState as () => void)();
+  }
   (window as unknown as { __DESKTOP_STATE__: unknown }).__DESKTOP_STATE__ =
     useDesktopStore.getState();
-  useDesktopStore.subscribe(state => {
+  // eslint-disable-next-line no-useless-assignment -- HMR: stores unsub ref for next module re-execution
+  unsubDesktopState = useDesktopStore.subscribe(state => {
     (window as unknown as { __DESKTOP_STATE__: unknown }).__DESKTOP_STATE__ = state;
   });
 }

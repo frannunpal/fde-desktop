@@ -52,6 +52,7 @@ The `@fde-desktop/fde-core` package exports:
 | [NPM Overview](../overview/npm-package.md) | Package overview |
 | [Getting Started](../guides/npm-getting-started.md) | Full tutorial: build a desktop app from zero |
 | [API Reference](../reference/npm-api-reference.md) | Complete reference for all exported symbols |
+| [Environment Variables](../reference/environment-variables.md) | All `.env` variables across the project |
 
 ## Example App
 

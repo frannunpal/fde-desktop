@@ -278,12 +278,12 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   return (
     <div className={classes.root}>
       <aside className={classes.sidebar}>
-        <nav aria-label="Settings sections">
+        <nav aria-label={t('sectionsLabel')}>
           <button
             className={classes.navItem}
             data-active={activeSectionId === null || undefined}
             onClick={handleShowAll}
-            aria-label="All Settings"
+            aria-label={t('allLabel')}
             aria-current={activeSectionId === null ? 'page' : undefined}
           >
             <AppIcon fcIcon="FcList" size={16} />

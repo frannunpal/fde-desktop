@@ -1,8 +1,10 @@
 import { type FC, useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { Textarea, ActionIcon, Group, FileButton } from '@mantine/core';
-import { FiPaperclip, FiSend } from 'react-icons/fi';
+import { Textarea, ActionIcon, Group, FileButton, Button, Stack } from '@mantine/core';
+import { useFiIconElement } from '@fde-desktop/fde-core';
+import { useTranslation } from 'react-i18next';
 import { AttachmentPreview } from './AttachmentPreview';
-import type { ChatAttachment } from '../Types';
+import { StoryChoices } from './StoryChoices';
+import type { ChatAttachment, StoryChoice, ChatActionButton } from '../Types';
 import classes from './ChatInput.module.css';
 
 interface ChatInputProps {
@@ -15,6 +17,14 @@ interface ChatInputProps {
   pendingAttachments: File[];
   onAttachmentSelect: (files: File[]) => void;
   onRemoveAttachment: (index: number) => void;
+  // Story mode props
+  mode?: 'chat' | 'story';
+  storyChoices?: StoryChoice[];
+  onStoryChoice?: (choiceId: string) => void;
+  canContinueStory?: boolean;
+  onStoryContinue?: () => void;
+  // Action buttons props
+  actionButtons?: ChatActionButton[];
 }
 
 function getFileType(mimeType: string): ChatAttachment['type'] {
@@ -63,9 +73,21 @@ const ChatInput: FC<ChatInputProps> = ({
   pendingAttachments,
   onAttachmentSelect,
   onRemoveAttachment,
+  // Story mode props
+  mode,
+  storyChoices,
+  onStoryChoice,
+  canContinueStory,
+  onStoryContinue,
+  // Action buttons props
+  actionButtons,
 }) => {
+  const { t } = useTranslation('common');
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const PaperclipIcon = useFiIconElement('FiPaperclip', { size: 18 });
+  const SendIcon = useFiIconElement('FiSend', { size: 18 });
 
   const canSend = (value.trim() || pendingAttachments.length > 0) && !disabled;
 
@@ -129,6 +151,43 @@ const ChatInput: FC<ChatInputProps> = ({
     }));
   }, [pendingAttachments]);
 
+  // If in story mode with choices, show StoryChoices component
+  if (mode === 'story' && storyChoices && storyChoices.length > 0 && onStoryChoice) {
+    return (
+      <StoryChoices
+        choices={storyChoices}
+        onSelect={onStoryChoice}
+        disabled={disabled}
+        canContinue={canContinueStory}
+        onContinue={onStoryContinue}
+      />
+    );
+  }
+
+  // If actionButtons are provided, render them instead of or alongside the input
+  if (actionButtons && actionButtons.length > 0) {
+    return (
+      <div className={classes.root}>
+        <Stack gap="xs" className={classes.actionButtons}>
+          {actionButtons.map(button => (
+            <Button
+              key={button.id}
+              variant={button.variant || 'light'}
+              color={button.color}
+              fullWidth
+              onClick={button.onClick}
+              disabled={disabled || button.disabled}
+              leftSection={button.icon}
+              className={classes.actionButton}
+            >
+              {button.label}
+            </Button>
+          ))}
+        </Stack>
+      </div>
+    );
+  }
+
   return (
     <div className={classes.root}>
       {attachmentPreviews.length > 0 && (
@@ -159,9 +218,9 @@ const ChatInput: FC<ChatInputProps> = ({
                 size="lg"
                 className={classes.attachButton}
                 data-testid="attach-button"
-                aria-label="Attach file"
+                aria-label={t('common:chat.attachFile')}
               >
-                <FiPaperclip size={18} />
+                {PaperclipIcon}
               </ActionIcon>
             )}
           </FileButton>
@@ -187,9 +246,9 @@ const ChatInput: FC<ChatInputProps> = ({
           size="lg"
           className={classes.sendButton}
           data-testid="send-button"
-          aria-label="Send message"
+          aria-label={t('common:chat.sendMessage')}
         >
-          <FiSend size={18} />
+          {SendIcon}
         </ActionIcon>
       </Group>
     </div>

@@ -10,16 +10,19 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@domain/*": ["src/Domain/*"],
-      "@application/*": ["src/Application/*"],
-      "@infrastructure/*": ["src/Infrastructure/*"],
-      "@presentation/*": ["src/Presentation/*"],
-      "@shared/*": ["src/Shared/*"],
-      "@fde-desktop/fde-core": ["packages/core/src"],
-      "@fde-desktop/fde-core/*": ["packages/core/src/*"]
+      "@/*": ["./src/*"],
+      "@domain/*": ["./src/Domain/*"],
+      "@application/*": ["./src/Application/*"],
+      "@infrastructure/*": ["./src/Infrastructure/*"],
+      "@presentation/*": ["./src/Presentation/*"],
+      "@shared/*": ["./src/Shared/*"],
+      "@fde-desktop/fde-core": ["./packages/core/src"],
+      "@fde-desktop/fde-core/*": ["./packages/core/src/*"],
+      "@fde-desktop/cities/": ["./packages/cities/src/"],
+      "@fde-desktop/cities/*": ["./packages/cities/src/*"], // Esto lo he resuelto sin GePeT0 y lo dejo desordenao yuju! :D
+      "@fde-desktop/ink/*": ["./packages/ink/src/*"],
+      "@fde-desktop/ink/": ["./packages/ink/src/"]
     },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,

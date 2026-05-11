@@ -25,13 +25,49 @@ export interface ChatMessage {
   timestamp?: Date;
   avatarUrl?: string;
   avatarIcon?: string; // Icon name for avatar fallback
+  /** Dynamic avatar color from FDE theme */
+  avatarColor?: string;
   attachments?: ChatAttachment[];
   status?: MessageStatus;
   errorMessage?: string; // Error message if status === 'error'
   isRead?: boolean;
 }
 
-export interface ChatWindowProps {
+export interface StoryChoice {
+  id: string;
+  text: string;
+  disabled?: boolean;
+}
+
+export interface ChatActionButton {
+  id: string;
+  label: string;
+  icon?: React.ReactNode;
+  variant?: 'filled' | 'light' | 'outline' | 'subtle' | 'transparent';
+  color?: string;
+  disabled?: boolean;
+  onClick: () => void | Promise<void>;
+}
+
+export interface ChatWindowStoryProps {
+  /** Story mode: disables text input, shows choice buttons */
+  mode?: 'chat' | 'story';
+  /** Available choices in story mode */
+  storyChoices?: StoryChoice[];
+  /** Callback when user selects a choice */
+  onStoryChoice?: (choiceId: string) => void;
+  /** Whether story can continue (show Continue button) */
+  canContinueStory?: boolean;
+  /** Callback when user clicks Continue in story mode */
+  onStoryContinue?: () => void;
+}
+
+export interface ChatWindowActionButtonsProps {
+  /** Custom action buttons to display instead of default input (replaces chat input when provided with single button, or shows multiple) */
+  actionButtons?: ChatActionButton[];
+}
+
+export interface ChatWindowProps extends ChatWindowStoryProps, ChatWindowActionButtonsProps {
   messages: ChatMessage[];
   onSend: (content: string, attachments?: File[]) => void | Promise<void>;
   onRetry?: (messageId: string) => void | Promise<void>;

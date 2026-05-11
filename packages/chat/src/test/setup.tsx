@@ -63,7 +63,7 @@ vi.mock('@mantine/core', async importOriginal => {
   const original = await importOriginal<typeof import('@mantine/core')>();
 
   const MockTextarea = ({
-    autosize: _autosize,
+    autosize: _autosize$,
     onChange,
     value,
     placeholder,

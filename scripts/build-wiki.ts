@@ -12,6 +12,7 @@
  *   bun run build:wiki              # Development (baseUrl: localhost:5173/wiki)
  *   bun run build:wiki:prod         # Production (baseUrl: frannunpal.github.io/wiki)
  *   WIKI_ENV=production bun run build:wiki  # Also production
+ *   NOWIKI=true bun run build:wiki  # Skip wiki build entirely
  */
 
 import { execSync, execFileSync } from 'child_process';
@@ -30,6 +31,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(__dirname, '..');
 const WIKI_DIR = resolve(ROOT_DIR, 'wiki');
 const PUBLIC_WIKI_DIR = resolve(ROOT_DIR, 'public/wiki');
+
+// Allow skipping wiki build entirely
+if (process.env.NOWIKI === 'true') {
+  console.log('⏭️  NOWIKI=true — skipping wiki build');
+  process.exit(0);
+}
 
 // Detect production mode: --prod flag, WIKI_ENV=production, or CI=true
 const isProduction =

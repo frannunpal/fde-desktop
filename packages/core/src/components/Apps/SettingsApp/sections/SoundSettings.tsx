@@ -12,13 +12,14 @@ import {
   Loader,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { FiPlay, FiSquare, FiVolume2 } from 'react-icons/fi';
+import { useFiIconElement } from '../../../../hooks/useDynamicIcon';
 import { useSettingsStore } from '../../../../stores/settingsStore';
 import { useSound, BUILT_IN_SOUNDS } from '../../../../hooks/useSound';
 import { FilePickerModal } from '../../../Shared/FilePickerApp/FilePickerApp';
 import { fileSystem } from '../../../../stores/desktopStore';
 import SettingsSection from '../../../Shared/SettingsSection/SettingsSection';
 import type { FileNode } from '../../../../interfaces/FileNode';
+import classes from '../SettingsApp.module.css';
 
 const SoundSettings: FC = () => {
   const { t } = useTranslation('settings');
@@ -29,6 +30,10 @@ const SoundSettings: FC = () => {
   const setSoundVolume = useSettingsStore(state => state.setSoundVolume);
 
   const { play, stop, isPlaying, preload, isLoaded, getBuiltInSoundIds } = useSound();
+
+  const playIcon = useFiIconElement('FiPlay', { size: 14 });
+  const squareIcon = useFiIconElement('FiSquare', { size: 14 });
+  const volumeIcon = useFiIconElement('FiVolume2', { size: 16 });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [previewingSound, setPreviewingSound] = useState<string | null>(null);
   const [readySounds, setReadySounds] = useState<Set<string>>(new Set());
@@ -219,9 +224,9 @@ const SoundSettings: FC = () => {
                   {!isReady(soundId) ? (
                     <Loader size={14} />
                   ) : previewingSound === soundId && isPlaying() ? (
-                    <FiSquare size={14} />
+                    squareIcon
                   ) : (
-                    <FiPlay size={14} />
+                    playIcon
                   )}
                 </ActionIcon>
               </Group>
@@ -242,14 +247,14 @@ const SoundSettings: FC = () => {
                   size="sm"
                   onClick={() => handlePlayPreview('custom')}
                   disabled={!soundSettings.enabled || !canPlay('custom')}
-                  aria-label="Play custom sound preview"
+                  aria-label={t('sound.previewLabel')}
                 >
                   {!isReady('custom') ? (
                     <Loader size={14} />
                   ) : previewingSound === 'custom' && isPlaying() ? (
-                    <FiSquare size={14} />
+                    squareIcon
                   ) : (
-                    <FiPlay size={14} />
+                    playIcon
                   )}
                 </ActionIcon>
               )}
@@ -263,7 +268,7 @@ const SoundSettings: FC = () => {
             ref={fileInputRef}
             type="file"
             accept="audio/*"
-            style={{ display: 'none' }}
+            className={classes.hiddenInput}
             onChange={handleFileChange}
             aria-label={t('sound.uploadFromDisk')}
           />
@@ -286,7 +291,7 @@ const SoundSettings: FC = () => {
         {/* Volume slider */}
         <Box>
           <Group gap="xs" mb="xs">
-            <FiVolume2 size={16} />
+            {volumeIcon}
             <Text size="sm" fw={500}>
               {t('sound.volume')} ({soundSettings.volume}%)
             </Text>

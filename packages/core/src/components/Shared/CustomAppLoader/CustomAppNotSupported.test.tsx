@@ -8,7 +8,7 @@ import { renderWithMantine } from '../../../test/Utils/renderWithMantine';
 describe('CustomAppNotSupported', () => {
   it('should render the info icon', () => {
     render(renderWithMantine({ children: <CustomAppNotSupported appId="test-app" /> }));
-    expect(screen.getByText('Custom Apps Not Available')).toBeInTheDocument();
+    expect(screen.getByText('common:customAppNotSupported.title')).toBeInTheDocument();
   });
 
   it('should display the app name in the message', () => {

@@ -54,9 +54,9 @@ describe('Window component', () => {
 
   it('should render minimize, maximize and close buttons', async () => {
     render(<Window window={makeWindow()} />, { wrapper });
-    expect(await screen.findByLabelText('Minimize')).toBeInTheDocument();
+    expect(await screen.findByLabelText(/common:windowControls.minimize/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Maximize')).toBeInTheDocument();
-    expect(screen.getByLabelText('Close')).toBeInTheDocument();
+    expect(screen.getByLabelText(/common:windowControls.close/i)).toBeInTheDocument();
   });
 
   it('should render the window title bar for any content type', async () => {
@@ -95,7 +95,7 @@ describe('Window component', () => {
 
     // Act
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('Close'));
+      fireEvent.click(screen.getByLabelText(/common:windowControls.close/i));
     });
 
     // Assert — animation is mocked (controls.start resolves instantly)
@@ -112,7 +112,7 @@ describe('Window component', () => {
 
     // Act
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('Minimize'));
+      fireEvent.click(screen.getByLabelText(/common:windowControls.minimize/i));
     });
 
     // Assert
@@ -127,8 +127,8 @@ describe('Window component', () => {
 
     // Assert
     expect(screen.queryByLabelText('Maximize')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Minimize')).toBeInTheDocument();
-    expect(screen.getByLabelText('Close')).toBeInTheDocument();
+    expect(screen.getByLabelText(/common:windowControls.minimize/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/common:windowControls.close/i)).toBeInTheDocument();
   });
 
   it('should render maximize button when canMaximize is true', () => {
@@ -313,7 +313,7 @@ it('should show modal when closeInterceptor returns false and modal matches curr
 
   // Act - try to close the window
   await act(async () => {
-    fireEvent.click(screen.getByLabelText('Close'));
+    fireEvent.click(screen.getByLabelText(/common:windowControls.close/i));
   });
 
   // Assert - modal should be visible (interceptor prevented close)
@@ -336,7 +336,7 @@ it('should not show modal when closeInterceptor returns true (not dirty)', async
 
   // Act - try to close the window
   await act(async () => {
-    fireEvent.click(screen.getByLabelText('Close'));
+    fireEvent.click(screen.getByLabelText(/common:windowControls.close/i));
   });
 
   // Assert - window should be closed, no modal visible

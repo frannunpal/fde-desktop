@@ -1,6 +1,7 @@
 import { type FC, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Text, TextInput } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
 import { useAnimationDuration } from '../../hooks/useAnimationDuration';
 import { useFcIconElement } from '../../hooks/useDynamicIcon';
@@ -100,6 +101,7 @@ const FolderSection: FC<FolderSectionProps> = ({ folder, isExpanded, apps, onTog
 };
 
 const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => {
+  const { t } = useTranslation('common');
   const theme = useTheme();
   const accentColor = theme.colors.accent;
   const taskbarBackground = theme.colors.taskbar;
@@ -205,22 +207,23 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
     }
   }, [open, reset]);
 
+  // Defined before the effect that references them — avoids TDZ in vitest
+  const handleMouseDown = useCallback((e: MouseEvent) => {
+    if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      setOpen(false);
+      setSearchQuery('');
+    }
+  }, []);
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setOpen(false);
+      setSearchQuery('');
+    }
+  }, []);
+
   useEffect(() => {
     if (!open) return;
-
-    const handleMouseDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setSearchQuery('');
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        setSearchQuery('');
-      }
-    };
 
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('keydown', handleKeyDown);
@@ -229,7 +232,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open]);
+  }, [open, handleMouseDown, handleKeyDown]);
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -284,7 +287,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
         style={{ backgroundColor: accentColor }}
         onClick={handleTriggerClick}
         onContextMenu={handleContextMenu}
-        aria-label="Launcher"
+        aria-label={t('common:launcher.ariaLabel')}
         aria-expanded={open}
       >
         {icon}
@@ -296,7 +299,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
             className={classes.panel}
             style={{ background: taskbarBackground }}
             role="menu"
-            aria-label="App launcher"
+            aria-label={t('common:launcher.appLauncherLabel')}
             initial={panelVariants.initial}
             animate={panelVariants.animate}
             exit={panelVariants.exit}
@@ -304,13 +307,13 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
             <div className={classes.searchContainer}>
               <TextInput
                 ref={searchInputRef}
-                placeholder="Search apps..."
+                placeholder={t('common:launcher.searchPlaceholder')}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 leftSection={searchIcon}
                 size="xs"
                 classNames={{ input: classes.searchInput }}
-                aria-label="Search apps"
+                aria-label={t('common:launcher.searchLabel')}
               />
             </div>
 

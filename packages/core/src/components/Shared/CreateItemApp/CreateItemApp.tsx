@@ -1,4 +1,5 @@
 import { type FC, useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Text,
   TextInput,
@@ -34,6 +35,7 @@ const DEFAULT_FOLDER_NAME = 'New Folder';
 const TITLE_BAR_HEIGHT = 36;
 
 const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
+  const { t } = useTranslation('common');
   const win = window;
   const mode = (win?.contentData?.mode as 'file' | 'folder') ?? 'folder';
   const parentId = (win?.contentData?.parentId as string | null) ?? null;
@@ -138,7 +140,7 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
                   variant="transparent"
                   size="sm"
                   onClick={() => setName('')}
-                  aria-label="Clear name"
+                  aria-label={t('common:createItem.clearName')}
                 >
                   <CancelIcon />
                 </ActionIcon>
@@ -146,7 +148,7 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
             }
             autoFocus
             className={classes.nameInput}
-            aria-label="Item name"
+            aria-label={t('common:createItem.itemName')}
           />
         </div>
 

@@ -244,3 +244,106 @@ const InteractiveChat = () => {
 export const Interactive: Story = {
   render: () => <InteractiveChat />,
 };
+
+// Story mode with choices
+export const StoryMode: Story = {
+  args: {
+    messages: [
+      {
+        id: '1',
+        content: 'You find yourself at a crossroads. The path splits in three directions.',
+        sender: 'other',
+        senderName: 'Narrator',
+        timestamp: new Date(Date.now() - 5000),
+      },
+      {
+        id: '2',
+        content: 'To the north, you see smoke rising from a distant village.',
+        sender: 'other',
+        senderName: 'Narrator',
+        timestamp: new Date(Date.now() - 4000),
+      },
+      {
+        id: '3',
+        content: 'To the east, a dark forest looms. To the west, the sound of running water.',
+        sender: 'other',
+        senderName: 'Narrator',
+        timestamp: new Date(),
+      },
+    ],
+    mode: 'story',
+    storyChoices: [
+      { id: 'choice-1', text: 'Go north towards the village', disabled: false },
+      { id: 'choice-2', text: 'Enter the dark forest', disabled: false },
+      { id: 'choice-3', text: 'Follow the sound of water', disabled: false },
+    ],
+    onStoryChoice: (choiceId: string) => console.log('Choice selected:', choiceId),
+    canContinueStory: false,
+    showAvatars: true,
+    showSenderName: true,
+  },
+};
+
+// Story mode with continue button
+export const StoryModeContinue: Story = {
+  args: {
+    messages: [
+      {
+        id: '1',
+        content: 'The mysterious figure nods slowly.',
+        sender: 'other',
+        senderName: 'Narrator',
+        timestamp: new Date(),
+      },
+    ],
+    mode: 'story',
+    storyChoices: [],
+    canContinueStory: true,
+    onStoryContinue: () => console.log('Continue pressed'),
+    showAvatars: true,
+    showSenderName: true,
+  },
+};
+
+// Action buttons
+const ActionButtonsExample = () => {
+  const [_clicked, setClicked] = useState<string | null>(null);
+
+  return (
+    <ChatWindow
+      messages={[
+        {
+          id: '1',
+          content: 'What would you like to do next?',
+          sender: 'other',
+          senderName: 'Game Master',
+          timestamp: new Date(),
+        },
+      ]}
+      onSend={() => {}}
+      actionButtons={[
+        { id: 'hunt', label: 'Hunt for food', color: 'red', onClick: () => setClicked('hunt') },
+        {
+          id: 'think',
+          label: 'Think carefully',
+          color: 'blue',
+          onClick: () => setClicked('think'),
+        },
+        {
+          id: 'plan',
+          label: 'Plan your next move',
+          color: 'green',
+          onClick: () => setClicked('plan'),
+        },
+        { id: 'wait', label: 'Wait and observe', color: 'gray', onClick: () => setClicked('wait') },
+      ]}
+      showAvatars
+      showSenderName
+      placeholder=""
+    />
+  );
+};
+
+export const WithActionButtons: Story = {
+  render: () => <ActionButtonsExample />,
+};

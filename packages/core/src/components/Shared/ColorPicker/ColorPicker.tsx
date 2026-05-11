@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ColorInput, UnstyledButton } from '@mantine/core';
 import { PRESET_COLORS } from '../../../constants/Colors';
 import classes from './ColorPicker.module.css';
@@ -11,6 +12,7 @@ export interface ColorPickerProps {
 }
 
 const ColorPicker: FC<ColorPickerProps> = ({ value, onChange, error, disabled = false }) => {
+  const { t } = useTranslation('common');
   return (
     <div className={classes.root}>
       <div className={classes.colorRow}>
@@ -31,10 +33,10 @@ const ColorPicker: FC<ColorPickerProps> = ({ value, onChange, error, disabled = 
       <ColorInput
         value={value}
         onChange={onChange}
-        placeholder="Custom color"
+        placeholder={t('common:colorPicker.customColor')}
         size="xs"
         className={classes.colorInput}
-        aria-label="Custom color picker"
+        aria-label={t('common:colorPicker.ariaLabel')}
         error={error}
         disabled={disabled}
       />

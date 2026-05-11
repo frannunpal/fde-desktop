@@ -5,6 +5,26 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+const rootDir = resolve(__dirname, '..');
+
+/**
+ * Centralized path alias configuration - DRY principle
+ */
+const PATH_ALIASES = {
+  '@': 'src',
+  '@domain': 'src/Domain',
+  '@application': 'src/Application',
+  '@infrastructure': 'src/Infrastructure',
+  '@presentation': 'src/Presentation',
+  '@shared': 'src/Shared',
+  '@fde-desktop/fde-core': 'packages/core/src/index.ts',
+  '@fde-desktop/fde-core-test': 'packages/core/src/test',
+} as const;
+
+// Generate Vite resolve.alias entries
+const viteAliases = Object.fromEntries(
+  Object.entries(PATH_ALIASES).map(([key, value]) => [key, resolve(rootDir, value)]),
+);
 
 const config: StorybookConfig = {
   stories: [
@@ -14,22 +34,22 @@ const config: StorybookConfig = {
   ],
   addons: [],
   framework: {
-    name: '@storybook/react-vite',
+    name: getAbsolutePath('@storybook/react-vite'),
     options: {},
   },
   viteFinal: async config => {
     config.resolve = config.resolve ?? {};
     config.resolve.alias = {
       ...config.resolve.alias,
-      '@': resolve(__dirname, '../src'),
-      '@domain': resolve(__dirname, '../src/Domain'),
-      '@application': resolve(__dirname, '../src/Application'),
-      '@infrastructure': resolve(__dirname, '../src/Infrastructure'),
-      '@presentation': resolve(__dirname, '../src/Presentation'),
-      '@shared': resolve(__dirname, '../src/Shared'),
-      '@fde-desktop/fde-core': resolve(__dirname, '../packages/core/src/index.ts'),
-      '@fde-desktop/fde-core-test': resolve(__dirname, '../packages/core/src/test'),
-    };
+      ...viteAliases,
+    } as Record<string, string>;
+
+    // Configure Rolldown options for TypeScript resolution (Vite 8+ uses Rolldown)
+    // Point to the tsconfig that covers all source files
+    config.optimizeDeps = config.optimizeDeps ?? {};
+    config.optimizeDeps.rolldownOptions = config.optimizeDeps.rolldownOptions ?? {};
+    config.optimizeDeps.rolldownOptions.tsconfig = resolve(rootDir, 'tsconfig.app.json');
+
     // When building for GitHub Pages, storybook lives at /fde-desktop/storybook/
     if (process.env.NODE_ENV === 'production') {
       config.base = '/storybook/';
@@ -39,3 +59,7 @@ const config: StorybookConfig = {
 };
 
 export default config;
+
+function getAbsolutePath(value: string): string {
+  return dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
+}

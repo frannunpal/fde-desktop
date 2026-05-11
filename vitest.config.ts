@@ -18,6 +18,9 @@ export default defineConfig({
       '**/tests/**',
       'docker/**',
       'packages/core/src/server/**',
+      'packages/cities/tests/**',
+      '**/*.visual.spec.ts',
+      '**/*.e2e.spec.ts',
     ],
     coverage: {
       provider: 'v8',

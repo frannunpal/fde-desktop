@@ -1,4 +1,5 @@
 import { type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { NotSupportedPage } from '../NotSupportedPage';
 
 export interface CustomAppNotSupportedProps {
@@ -6,10 +7,11 @@ export interface CustomAppNotSupportedProps {
 }
 
 export const CustomAppNotSupported: FC<CustomAppNotSupportedProps> = ({ appId }) => {
+  const { t } = useTranslation('common');
   return (
     <NotSupportedPage
       testId="custom-app-not-supported"
-      title="Custom Apps Not Available"
+      title={t('common:customAppNotSupported.title')}
       messages={[
         `The app "${appId}" cannot be loaded because this environment does not currently allow creating your own apps.`,
         'Please refer to the "Documentation" folder to learn more about it.',

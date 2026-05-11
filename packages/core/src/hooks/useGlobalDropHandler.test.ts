@@ -33,7 +33,7 @@ vi.mock('./useOpenApp', () => ({
 }));
 
 vi.mock('../utils/getAppIdForMime', () => ({
-  getAppIdForMime: vi.fn((node: { mimeType: string }) => {
+  getAppIdForMime: vi.fn((node: { mimeType: string; id: string }) => {
     if (node.mimeType === 'image/jpeg') {
       return { appId: 'image-viewer', contentData: { nodeId: node.id } };
     }

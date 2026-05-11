@@ -1,6 +1,7 @@
 import { type FC, useState, useRef, useEffect, type ReactNode } from 'react';
 import { Text, Popover, Notification } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useClock } from '../../hooks/useClock';
@@ -58,6 +59,43 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
   );
 };
 
+/** Component that handles auto-close functionality for notifications */
+const NotificationItemWithAutoClose: FC<{
+  notification: {
+    id: string;
+    title: string;
+    message: string;
+    onClose?: () => void;
+    fcIcon?: string;
+    autoClose?: number;
+  };
+  onRemove: (id: string) => void;
+}> = ({ notification, onRemove }) => {
+  useEffect(() => {
+    if (notification.autoClose && notification.autoClose > 0) {
+      const timer = setTimeout(() => {
+        onRemove(notification.id);
+        notification.onClose?.();
+      }, notification.autoClose);
+      return () => clearTimeout(timer);
+    }
+  }, [notification.id, notification.autoClose, notification.onClose, onRemove, notification]);
+
+  return (
+    <Notification
+      withBorder
+      icon={notification.fcIcon ? <AppIcon fcIcon={notification.fcIcon} size={18} /> : undefined}
+      title={notification.title}
+      onClose={() => {
+        onRemove(notification.id);
+        notification.onClose?.();
+      }}
+    >
+      {notification.message}
+    </Notification>
+  );
+};
+
 const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const { t } = useTranslation('notifications');
   const theme = useTheme();
@@ -96,7 +134,9 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const prevNotifLenRef = useRef(0);
   useEffect(() => {
     if (notifications.length > prevNotifLenRef.current) {
-      setTimeout(() => setNotifOpen(true), 0);
+      const timer = setTimeout(() => setNotifOpen(true), 0);
+      prevNotifLenRef.current = notifications.length;
+      return () => clearTimeout(timer);
     }
     prevNotifLenRef.current = notifications.length;
   }, [notifications.length]);
@@ -118,7 +158,7 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
         className={classes.root}
         style={{ background: taskbarBackground }}
         role="toolbar"
-        aria-label="Taskbar"
+        aria-label={i18n.t('common:taskbar.ariaLabel')}
         onContextMenu={openPanelMenu}
       >
         <Launcher fcIcon={launcherIcon} onContextMenu={openLauncherMenu} />
@@ -150,26 +190,19 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
                 <AppIcon fcIcon={notifOpen ? 'FcCollapse' : 'FcExpand'} size={18} />
               </button>
             </Popover.Target>
-            <Popover.Dropdown style={{ background: 'transparent', border: 'none', padding: 0 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 300 }}>
+            <Popover.Dropdown className={classes.notifDropdown}>
+              <div className={classes.notifList}>
                 {notifications.length === 0 ? (
                   <Notification title={t('empty.title')} onClose={() => setNotifOpen(false)}>
                     {t('empty.message')}
                   </Notification>
                 ) : (
                   notifications.map(n => (
-                    <Notification
+                    <NotificationItemWithAutoClose
                       key={n.id}
-                      withBorder
-                      icon={n.fcIcon ? <AppIcon fcIcon={n.fcIcon} size={18} /> : undefined}
-                      title={n.title}
-                      onClose={() => {
-                        removeNotification(n.id);
-                        n.onClose?.();
-                      }}
-                    >
-                      {n.message}
-                    </Notification>
+                      notification={n}
+                      onRemove={removeNotification}
+                    />
                   ))
                 )}
               </div>

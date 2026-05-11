@@ -182,7 +182,9 @@ describe('FilesApp', () => {
   it('should call openContextMenu without nodeId on right-click on empty area', () => {
     // Arrange
     render(<FilesApp />, { wrapper });
-    const rootDiv = screen.getByLabelText('Files').closest('[class]') as HTMLElement;
+    const rootDiv = screen
+      .getByLabelText('common:fileList.ariaLabel')
+      .closest('[class]') as HTMLElement;
 
     // Act
     fireEvent.contextMenu(rootDiv ?? document.body);

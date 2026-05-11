@@ -1,0 +1,41 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": null,
+    "baseUrl": "..",
+    "rootDir": "..",
+    "rootDirs": [".."],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "paths": {
+      "@/*": ["src/*"],
+      "@domain/*": ["src/Domain/*"],
+      "@application/*": ["src/Application/*"],
+      "@infrastructure/*": ["src/Infrastructure/*"],
+      "@presentation/*": ["src/Presentation/*"],
+      "@shared/*": ["src/Shared/*"],
+      "@fde-desktop/fde-core": ["packages/core/src"],
+      "@fde-desktop/fde-core/*": ["packages/core/src/*"],
+      "@fde-desktop/fde-core-test": ["packages/core/src/test"],
+      "@fde-desktop/ink": ["packages/ink/src/index.ts"],
+      "@fde-desktop/ink/*": ["packages/ink/src/*"],
+      "@fde-desktop/cities": ["packages/cities/src"],
+      "@fde-desktop/cities/*": ["packages/cities/src/*"]
+    }
+  },
+  "include": [
+    "**/*",
+    "../src/**/*",
+    "../packages/core/src/**/*",
+    "../packages/chat/src/**/*",
+    "../packages/ink/src/**/*",
+    "../packages/cities/src/**/*"
+  ],
+  "exclude": [
+    "../node_modules/**/*",
+    "../packages/core/src/server/**/*"
+  ]
+}

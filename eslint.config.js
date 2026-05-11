@@ -1,29 +1,30 @@
-import storybook from 'eslint-plugin-storybook';
 import js from '@eslint/js';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
-import tseslint from 'typescript-eslint';
 import prettier from 'eslint-plugin-prettier';
 import prettierConfig from 'eslint-config-prettier';
-import { defineConfig, globalIgnores } from 'eslint/config';
-import { fileURLToPath } from 'url';
-import path from 'path';
+import storybook from 'eslint-plugin-storybook';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-export default defineConfig([
-  globalIgnores([
-    'dist',
-    'coverage',
-    'public/js-dos',
-    'storybook-static',
-    'packages/*/dist',
-    'src-tauri/target',
-  ]),
+export default tseslint.config(
+  // Global ignores
   {
-    files: ['**/*.{ts,tsx}'],
+    ignores: [
+      'dist',
+      'coverage',
+      'public/js-dos',
+      'storybook-static',
+      'packages/*/dist',
+      'src-tauri/target',
+    ],
+  },
+
+  // ========================================
+  // Main Source Files (src/)
+  // ========================================
+  {
+    files: ['src/**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,
       ...tseslint.configs.recommended,
@@ -31,46 +32,138 @@ export default defineConfig([
       reactRefresh.configs.vite,
       prettierConfig,
     ],
-    plugins: {
-      prettier,
-    },
+    plugins: { prettier },
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ['*.js', '*.mjs'],
-        },
-        tsconfigRootDir: __dirname,
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
       },
     },
     rules: {
       'prettier/prettier': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
     },
   },
+
+  // ========================================
+  // Core Library (packages/core/) - No React Refresh
+  // ========================================
   {
-    files: [
-      '**/test/__mocks__/**',
-      '**/Testing/__mocks__/**',
-      '**/.storybook/**',
-      '**/hooks/useDragDrop/**',
-      '**/hooks/useWindowButtonRegistry.tsx',
-      '**/test/Storybook/**',
+    files: ['packages/core/**/*.ts', 'packages/core/**/*.tsx'],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      prettierConfig,
     ],
+    plugins: { prettier },
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: globals.browser,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
+      'prettier/prettier': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
       'react-refresh/only-export-components': 'off',
     },
   },
+
+  // ========================================
+  // Cities Package (packages/cities/) - Three.js library
+  // ========================================
   {
-    files: ['**/docker/**', '**/apps-builder.ts'],
+    files: ['packages/cities/**/*.ts', 'packages/cities/**/*.tsx'],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      prettierConfig,
+    ],
+    plugins: { prettier },
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: globals.browser,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
+      'prettier/prettier': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
+      'react-refresh/only-export-components': 'off',
+      // Allow `any` for Three.js interop
       '@typescript-eslint/no-explicit-any': 'off',
     },
   },
+
+  // ========================================
+  // Chat Package (packages/chat/)
+  // ========================================
+  {
+    files: ['packages/chat/**/*.ts', 'packages/chat/**/*.tsx'],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      prettierConfig,
+    ],
+    plugins: { prettier },
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: globals.browser,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      'prettier/prettier': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+
+  // ========================================
+  // Config files (JS/MJS/Vite configs, Storybook)
+  // ========================================
+  {
+    files: [
+      '*.js',
+      '*.mjs',
+      '**/vite.config.ts',
+      '**/vitest.config.ts',
+      '.storybook/**/*.ts',
+      'playwright.config.ts',
+    ],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended, prettierConfig],
+    plugins: { prettier },
+    rules: {
+      'prettier/prettier': 'error',
+    },
+  },
+
+  // ========================================
+  // Tests, Stories, and Config files (no type checking)
+  // ========================================
   {
     files: [
       '**/*.test.ts',
@@ -81,14 +174,24 @@ export default defineConfig([
       '**/*.stories.tsx',
       '**/test/**/*.ts',
       '**/test/**/*.tsx',
+      'packages/cities/src/test-utils/**',
       '**/*.config.ts',
     ],
+    extends: [...tseslint.configs.recommended, prettierConfig],
+    plugins: { prettier },
     languageOptions: {
       parserOptions: {
         project: false,
         projectService: false,
       },
     },
+    rules: {
+      'prettier/prettier': 'error',
+    },
   },
+
+  // ========================================
+  // Storybook
+  // ========================================
   ...storybook.configs['flat/recommended'],
-]);
+);

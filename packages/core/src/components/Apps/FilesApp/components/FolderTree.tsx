@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Text, UnstyledButton } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import type { FSNode } from '../../../../types/FileSystemTypes';
 import type { FolderNode } from '../../../../interfaces/FolderNode';
 import FileIcon from '../../../Shared/FileIcon/FileIcon';
@@ -60,18 +61,18 @@ interface FolderTreeProps {
 }
 
 const FolderTree: FC<FolderTreeProps> = ({ allNodes, currentFolderId, onNavigate }) => {
+  const { t } = useTranslation('common');
   const rootFolders = allNodes.filter(
     n => n.parentId === null && n.type === 'folder',
   ) as FolderNode[];
 
   return (
-    <nav className={classes.root} aria-label="Folder tree">
+    <nav className={classes.root} aria-label={t('folderTree.ariaLabel')}>
       <UnstyledButton
         className={classes.item}
         data-active={currentFolderId === null || undefined}
-        style={{ paddingLeft: 8 }}
         onClick={() => onNavigate(null)}
-        aria-label="Home"
+        aria-label={t('folderTree.homeLabel')}
         aria-current={currentFolderId === null ? 'page' : undefined}
       >
         <FileIcon type="folder" size={14} />

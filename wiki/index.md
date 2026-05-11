@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-05-01 | Total pages: 79
+> Last updated: 2026-05-09 | Total pages: 81
 
 ## Overview
 
@@ -51,7 +51,7 @@
 - [[indexeddb-filesystem]] — File system in IndexedDB (browser mode)
 - [[docker-filesystem]] — File system via REST API (Docker mode)
 - [[window-manager-adapter]] — Window management with z-index strategy
-- [[fde-api-adapter]] — Public API window.__FDE_API__ for custom apps
+- [[fde-api-adapter]] — Public API window.**FDE_API** for custom apps
 
 ### Server
 
@@ -70,7 +70,7 @@
 - [[state-management]] — State with Zustand: stores, persist, snapshot pattern
 - [[drag-and-drop]] — Complete drag & drop system with DragDropProvider
 - [[runtime-detection]] — Runtime detection: browser/docker/tauri
-- [[runtime-flags]] — Runtime flags: __FDE_IN_DOCKER__, __IS_DEV__
+- [[runtime-flags]] — Runtime flags: **FDE_IN_DOCKER**, **IS_DEV**
 - [[skins]] — Skin system: themed appearances, window control styles, skin registry
 - [[sounds]] — Audio feedback system for user interactions
 
@@ -111,8 +111,12 @@
 
 ### Cities Package
 
-- [[cities-cga-architecture]] — Cities CGA Shape Grammar architecture
+- [[cities-cga-architecture]] — [ARCHIVED] CGA Shape Grammar (no longer used)
 - [[cities-react-architecture]] — Cities React integration and components
+- [[cities-theatre-editor]] — [ARCHIVED] Theatre.js editor + Scene Inspector (Three.js legacy, removed)
+- [[cities-deckgl-theatre]] — Deck.gl v9 + MapLibre + CitiesTheatre inspector 100% Mantine (actual)
+- [[worker]] — Web Worker + Comlink para generación procedural de ciudades
+- [[idea]] — Cities: la premisa conceptual del proyecto
 
 ## Guides
 
@@ -127,6 +131,7 @@
 - [[hooks]] — Complete hooks reference with all documented hooks
 - [[npm-api-reference]] — Complete API reference for @fde-desktop/fde-core
 - [[server-api]] — Server API reference (Docker mode): REST and WebSocket endpoints
+- [[environment-variables]] — All environment variables across the project
 
 ## Queries
 

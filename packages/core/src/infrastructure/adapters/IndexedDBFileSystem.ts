@@ -65,7 +65,7 @@ export class IndexedDBFileSystem implements IFileSystem {
     if (!this.db) return;
 
     return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(NODES_STORE, 'readonly');
+      const tx = this.dbSafe.transaction(NODES_STORE, 'readonly');
       const store = tx.objectStore(NODES_STORE);
       const request = store.getAll();
 
@@ -110,6 +110,15 @@ export class IndexedDBFileSystem implements IFileSystem {
     return this.ready;
   }
 
+  /**
+   * Safe accessor for the database instance.
+   * All callers guard with `if (!this.db)` or `await this.initialize()` before calling, so the ! is safe.
+   * This getter centralises the assertion in one place instead of spreading 10+ non-null assertions.
+   */
+  private get dbSafe(): IDBDatabase {
+    return this.db!;
+  }
+
   async reinitialize(): Promise<void> {
     if (!this.ready) {
       await this.initialize();
@@ -120,7 +129,7 @@ export class IndexedDBFileSystem implements IFileSystem {
     if (!this.db) return Promise.resolve();
 
     return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(NODES_STORE, 'readwrite');
+      const tx = this.dbSafe.transaction(NODES_STORE, 'readwrite');
       const store = tx.objectStore(NODES_STORE);
 
       for (const [id, node] of this.nodes.entries()) {
@@ -183,7 +192,7 @@ export class IndexedDBFileSystem implements IFileSystem {
     if (existing) return `idb://${hash}`;
 
     return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(BLOBS_STORE, 'readwrite');
+      const tx = this.dbSafe.transaction(BLOBS_STORE, 'readwrite');
       const store = tx.objectStore(BLOBS_STORE);
       const request = store.put(blob, hash);
 
@@ -198,7 +207,7 @@ export class IndexedDBFileSystem implements IFileSystem {
     const hash = url.startsWith('idb://') ? url.slice('idb://'.length) : url;
 
     return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(BLOBS_STORE, 'readonly');
+      const tx = this.dbSafe.transaction(BLOBS_STORE, 'readonly');
       const store = tx.objectStore(BLOBS_STORE);
       const request = store.get(hash);
 
@@ -218,7 +227,7 @@ export class IndexedDBFileSystem implements IFileSystem {
     if (!this.db) return;
 
     return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(BLOBS_STORE, 'readwrite');
+      const tx = this.dbSafe.transaction(BLOBS_STORE, 'readwrite');
       const store = tx.objectStore(BLOBS_STORE);
       const request = store.clear();
 
@@ -335,7 +344,7 @@ export class IndexedDBFileSystem implements IFileSystem {
   async getManifestSha(): Promise<string | null> {
     if (!this.db) await this.initialize();
     return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(METADATA_STORE, 'readonly');
+      const tx = this.dbSafe.transaction(METADATA_STORE, 'readonly');
       const store = tx.objectStore(METADATA_STORE);
       const request = store.get('manifestSha');
       request.onsuccess = () => resolve(request.result ?? null);
@@ -346,7 +355,7 @@ export class IndexedDBFileSystem implements IFileSystem {
   async saveManifestSha(sha: string): Promise<void> {
     if (!this.db) await this.initialize();
     return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(METADATA_STORE, 'readwrite');
+      const tx = this.dbSafe.transaction(METADATA_STORE, 'readwrite');
       const store = tx.objectStore(METADATA_STORE);
       const request = store.put(sha, 'manifestSha');
       request.onsuccess = () => resolve();
@@ -361,19 +370,19 @@ export class IndexedDBFileSystem implements IFileSystem {
     if (this.db) {
       await Promise.all([
         new Promise<void>((resolve, reject) => {
-          const tx = this.db!.transaction(NODES_STORE, 'readwrite');
+          const tx = this.dbSafe.transaction(NODES_STORE, 'readwrite');
           tx.objectStore(NODES_STORE).clear();
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         }),
         new Promise<void>((resolve, reject) => {
-          const tx = this.db!.transaction(BLOBS_STORE, 'readwrite');
+          const tx = this.dbSafe.transaction(BLOBS_STORE, 'readwrite');
           tx.objectStore(BLOBS_STORE).clear();
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         }),
         new Promise<void>((resolve, reject) => {
-          const tx = this.db!.transaction(METADATA_STORE, 'readwrite');
+          const tx = this.dbSafe.transaction(METADATA_STORE, 'readwrite');
           tx.objectStore(METADATA_STORE).clear();
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);

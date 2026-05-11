@@ -1,4 +1,4 @@
-import { type FC, useEffect } from 'react';
+import { type FC, useEffect, useCallback } from 'react';
 import { Stack, Text, Code, Paper } from '@mantine/core';
 import { useDeviceDetection } from '../../../hooks/useDeviceDetection';
 import { useAdaptiveDimensions } from '../../../hooks/useAdaptiveDimensions';
@@ -19,14 +19,15 @@ const DeviceInfoApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => 
     notifyReady?.({});
   }, [notifyReady]);
 
+  const handleResize = useCallback(() => {
+    setViewportSize(window.innerWidth, window.innerHeight);
+  }, [setViewportSize]);
+
   useEffect(() => {
-    const handleResize = () => {
-      setViewportSize(window.innerWidth, window.innerHeight);
-    };
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [setViewportSize]);
+  }, [handleResize]);
 
   return (
     <div className={classes.container} data-windowid={win?.id}>

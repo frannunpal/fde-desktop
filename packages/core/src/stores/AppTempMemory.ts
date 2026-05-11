@@ -46,6 +46,10 @@ export const useAppTempMemoryStore = create<AppTempMemoryState>()(
     {
       name: 'fde-desktop:appTempMemory',
       storage: createJSONStorage(() => localStorage),
+      version: 0,
+      migrate: (persisted: unknown) => {
+        return persisted as AppTempMemoryState;
+      },
     },
   ),
 );

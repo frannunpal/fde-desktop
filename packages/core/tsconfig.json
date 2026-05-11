@@ -35,6 +35,9 @@
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
     "src/**/*.stories.ts",
-    "src/**/*.stories.tsx"
+    "src/**/*.stories.tsx",
+    "src/test/**",
+    "src/__mocks__/**",
+    "src/**/__mocks__/**"
   ]
 }

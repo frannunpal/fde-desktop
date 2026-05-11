@@ -1,4 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
+function loadEnvFlag(flag: string): boolean {
+  try {
+    const env = readFileSync(resolve(import.meta.dirname, '.env'), 'utf-8');
+    return env.split('\n').some(line => line.trim() === `${flag}=true`);
+  } catch {
+    return false;
+  }
+}
+
+const NO_DOCKER = process.env.NO_DOCKER === 'true' || loadEnvFlag('NO_DOCKER');
 
 export default defineConfig({
   testDir: './tests/docker',
@@ -26,42 +39,44 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
 
-  projects: [
-    // Grupo A: Tests independientes (pueden correr en paralelo total)
-    {
-      name: 'docker-parallel',
-      testMatch:
-        /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual|wallpaper)\.docker\.spec\.ts/,
-      fullyParallel: true,
-      workers: 4,
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
-      },
-    },
+  projects: NO_DOCKER
+    ? []
+    : [
+        // Grupo A: Tests independientes (pueden correr en paralelo total)
+        {
+          name: 'docker-parallel',
+          testMatch:
+            /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual|wallpaper)\.docker\.spec\.ts/,
+          fullyParallel: true,
+          workers: 4,
+          use: {
+            ...devices['Desktop Chrome'],
+            viewport: { width: 1280, height: 720 },
+          },
+        },
 
-    // Grupo B: Tests de clipboard y filesystem (serial dentro del archivo)
-    {
-      name: 'docker-filesystem',
-      testMatch: /(file-clipboard|file-operations|uploader)\.docker\.spec\.ts/,
-      fullyParallel: false,
-      workers: 1,
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
-      },
-    },
+        // Grupo B: Tests de clipboard y filesystem (serial dentro del archivo)
+        {
+          name: 'docker-filesystem',
+          testMatch: /(file-clipboard|file-operations|uploader)\.docker\.spec\.ts/,
+          fullyParallel: false,
+          workers: 1,
+          use: {
+            ...devices['Desktop Chrome'],
+            viewport: { width: 1280, height: 720 },
+          },
+        },
 
-    // Grupo C: Tests de apps y servicios (serial dentro del archivo)
-    {
-      name: 'docker-services',
-      testMatch: /(custom-apps|code-server)\.docker\.spec\.ts/,
-      fullyParallel: false,
-      workers: 1,
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
-      },
-    },
-  ],
+        // Grupo C: Tests de apps y servicios (serial dentro del archivo)
+        {
+          name: 'docker-services',
+          testMatch: /(custom-apps|code-server)\.docker\.spec\.ts/,
+          fullyParallel: false,
+          workers: 1,
+          use: {
+            ...devices['Desktop Chrome'],
+            viewport: { width: 1280, height: 720 },
+          },
+        },
+      ],
 });

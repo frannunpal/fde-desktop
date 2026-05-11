@@ -20,7 +20,7 @@ describe('WikiApp', () => {
   it('renders an iframe pointing to the wiki', () => {
     render(<WikiApp notifyReady={notifyReady} />);
 
-    const iframe = screen.getByTitle('FDE Desktop Wiki');
+    const iframe = screen.getByTitle('common:wiki.title');
     expect(iframe).toBeInTheDocument();
     expect(iframe.tagName).toBe('IFRAME');
     expect(iframe).toHaveAttribute('src', expect.stringContaining('wiki/index.html'));
@@ -49,7 +49,7 @@ describe('WikiApp', () => {
   it('sends theme to iframe on wiki-ready message', async () => {
     render(<WikiApp notifyReady={notifyReady} />);
 
-    const iframe = screen.getByTitle('FDE Desktop Wiki') as HTMLIFrameElement;
+    const iframe = screen.getByTitle('common:wiki.title') as HTMLIFrameElement;
     const postMessage = vi.fn();
     Object.defineProperty(iframe, 'contentWindow', { value: { postMessage }, writable: true });
 
@@ -63,7 +63,7 @@ describe('WikiApp', () => {
   it('has correct aria-label for accessibility', () => {
     render(<WikiApp notifyReady={notifyReady} />);
 
-    const iframe = screen.getByTitle('FDE Desktop Wiki');
-    expect(iframe).toHaveAttribute('aria-label', 'Wiki documentation with graph view');
+    const iframe = screen.getByTitle('common:wiki.title');
+    expect(iframe).toHaveAttribute('aria-label', 'common:wiki.ariaLabel');
   });
 });

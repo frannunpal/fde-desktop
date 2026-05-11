@@ -48,7 +48,9 @@ describe('ColorPicker', () => {
     render(<ColorPicker value="#123456" onChange={() => {}} />, { wrapper });
 
     // Assert
-    expect(screen.getByRole('textbox', { name: 'Custom color picker' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'common:colorPicker.ariaLabel' }),
+    ).toBeInTheDocument();
   });
 
   it('displays error message when error prop is provided', () => {

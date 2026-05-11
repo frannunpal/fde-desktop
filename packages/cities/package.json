@@ -1,0 +1,95 @@
+{
+  "name": "@fde-desktop/cities",
+  "version": "0.1.0",
+  "description": "Procedural city generator for FDE Desktop",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./Integration/CitiesApp": {
+      "import": "./dist/Integration/CitiesApp.js",
+      "types": "./dist/Integration/CitiesApp.d.ts"
+    },
+    "./Integration/CitiesAppMenuBar": {
+      "import": "./dist/Integration/CitiesAppMenuBar.js",
+      "types": "./dist/Integration/CitiesAppMenuBar.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node node_modules/vitest/vitest.mjs run",
+    "test:run": "node node_modules/vitest/vitest.mjs run",
+    "test:watch": "node node_modules/vitest/vitest.mjs",
+    "test:visual": "playwright test --project=chromium-visual-cities",
+    "test:visual:update": "playwright test --project=chromium-visual-cities --update-snapshots",
+    "lint": "eslint src --report-unused-disable-directives"
+  },
+  "dependencies": {
+    "@deck.gl/core": "~9.3.2",
+    "@deck.gl/geo-layers": "^9.3.2",
+    "@deck.gl/layers": "~9.3.2",
+    "@deck.gl/mapbox": "^9.3.2",
+    "@deck.gl/react": "~9.3.2",
+    "@deck.gl/widgets": "~9.3.2",
+    "@luma.gl/core": "^9.3.3",
+    "@luma.gl/effects": "~9.3.3",
+    "@luma.gl/engine": "^9.3.3",
+    "@luma.gl/webgl": "^9.3.3",
+    "@mapbox/mapbox-gl-geocoder": "^5.1.2",
+    "@types/geojson": "^7946.0.16",
+    "comlink": "^4.4.2",
+    "d3-quadtree": "^3.0.1",
+    "deck.gl": "^9.3.2",
+    "isect": "^3.0.2",
+    "jsts": "2.7.1",
+    "polyk": "^0.24.0",
+    "simplex-noise": "^4.0.3",
+    "simplify-js": "^1.2.4",
+    "suncalc": "^1.9.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": ">=0.160.0",
+    "zustand": "^5.0.0",
+    "@mantine/core": "^9.0.0",
+    "@fde-desktop/fde-core": "*",
+    "react-map-gl": "^8.0.0",
+    "mapbox-gl": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/d3-quadtree": "^3.0.1",
+    "@types/jsts": "^0.17.1",
+    "@types/react": "^19.0.0",
+    "@types/suncalc": "^1.9.2",
+    "@types/three": ">=0.160.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/dom": "^10.4.1",
+    "jsdom": "^29.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.4"
+  },
+  "keywords": [
+    "procedural",
+    "city",
+    "generator",
+    "map",
+    "threejs",
+    "fde-desktop"
+  ],
+  "license": "MIT"
+}

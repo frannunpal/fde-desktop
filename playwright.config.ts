@@ -1,8 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-import { dirname } from 'path';
-import { fileURLToPath } from 'url';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   testDir: './tests',
@@ -88,6 +84,23 @@ export default defineConfig({
       name: 'chromium-visual-core',
       testMatch: '**/*.visual.spec.ts',
       testDir: './packages/core/tests/visual',
+      fullyParallel: true,
+      workers: 2,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 720 },
+        colorScheme: 'light',
+        launchOptions: {
+          args: ['--font-render-hinting=none', '--disable-lcd-text'],
+        },
+        video: 'retain-on-failure',
+        trace: 'retain-on-failure',
+      },
+    },
+    {
+      name: 'chromium-visual-cities',
+      testMatch: '**/*.visual.spec.ts',
+      testDir: './tests/visual/cities',
       fullyParallel: true,
       workers: 2,
       use: {

@@ -8,6 +8,11 @@ WIKI_HASH_FILE="$PROJECT_ROOT/.wiki-build-hash"
 
 cd "$PROJECT_ROOT"
 
+# shellcheck source=scripts/lib/env.sh
+source "$SCRIPT_DIR/lib/env.sh"
+load_env
+check_no_docker
+
 log() { echo -e "\033[32m[Docker]\033[0m $1"; }
 warn() { echo -e "\033[33m[Docker]\033[0m WARN: $1"; }
 info() { echo -e "\033[36m[Docker]\033[0m $1"; }
@@ -170,6 +175,7 @@ fi
 if wiki_needs_rebuild; then
     build_wiki
 fi
+
 
 if needs_rebuild; then
     log "Building Docker image with progress output..."

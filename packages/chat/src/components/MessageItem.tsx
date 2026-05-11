@@ -34,8 +34,15 @@ const MessageItem: FC<MessageItemProps> = memo(
         transition={{ duration: 0.2 }}
       >
         {showAvatar && !isUser && (
-          <Avatar src={message.avatarUrl} size="sm" radius="xl" className={classes.avatar}>
+          <Avatar
+            src={message.avatarUrl}
+            size="sm"
+            radius="xl"
+            className={classes.avatar}
+            style={message.avatarColor ? { backgroundColor: message.avatarColor } : undefined}
+          >
             {message.avatarIcon && <span>{message.avatarIcon}</span>}
+            {!message.avatarUrl && !message.avatarIcon && message.senderName?.[0]}
           </Avatar>
         )}
 
@@ -88,7 +95,13 @@ const MessageItem: FC<MessageItemProps> = memo(
         </div>
 
         {showAvatar && isUser && (
-          <Avatar src={message.avatarUrl} size="sm" radius="xl" className={classes.avatar} />
+          <Avatar
+            src={message.avatarUrl}
+            size="sm"
+            radius="xl"
+            className={classes.avatar}
+            style={message.avatarColor ? { backgroundColor: message.avatarColor } : undefined}
+          />
         )}
       </motion.div>
     );

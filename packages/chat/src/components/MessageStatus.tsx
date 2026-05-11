@@ -1,7 +1,8 @@
 import { type FC } from 'react';
 import { Tooltip, ActionIcon, Badge } from '@mantine/core';
-import { FiAlertCircle } from 'react-icons/fi';
+import { useFiIconElement } from '@fde-desktop/fde-core';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import type { MessageStatus as Status } from '../Types';
 import classes from './MessageStatus.module.css';
 
@@ -11,9 +12,9 @@ interface MessageStatusProps {
   onRetry?: () => void;
 }
 
-const PENDING_TEXT = 'Sending...';
-
 const MessageStatus: FC<MessageStatusProps> = ({ status, errorMessage, onRetry }) => {
+  const { t } = useTranslation('common');
+  const AlertIcon = useFiIconElement('FiAlertCircle', { size: 14 });
   if (!status || status === 'sent') {
     return null;
   }
@@ -26,7 +27,7 @@ const MessageStatus: FC<MessageStatusProps> = ({ status, errorMessage, onRetry }
         transition={{ repeat: Infinity, duration: 1.5 }}
       >
         <Badge size="xs" variant="light" color="gray">
-          {PENDING_TEXT}
+          {t('common:chat.pending')}
         </Badge>
       </motion.div>
     );
@@ -41,9 +42,9 @@ const MessageStatus: FC<MessageStatusProps> = ({ status, errorMessage, onRetry }
           color="red"
           onClick={onRetry}
           className={classes.errorButton}
-          aria-label="Retry send"
+          aria-label={t('common:chat.retry')}
         >
-          <FiAlertCircle size={14} />
+          {AlertIcon}
         </ActionIcon>
       </Tooltip>
     );
