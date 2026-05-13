@@ -1,5 +1,13 @@
 /* OnboardingTour.module.css — Overlay styles for the tour renderer */
 
+.overlayInline {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  overflow: hidden;
+}
+
 .overlayBackdrop {
   position: absolute;
   inset: 0;
@@ -16,7 +24,7 @@
 }
 
 .overlayPopover {
-  position: fixed;
+  position: absolute;
   z-index: 202;
   max-width: 360px;
   width: 100%;
