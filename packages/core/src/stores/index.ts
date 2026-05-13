@@ -9,3 +9,5 @@ export { useSettingsStore, getPersistedThemeMode } from './settingsStore';
 export { useCustomAppStore } from './customAppStore';
 export { useAppTempMemoryStore } from './AppTempMemory';
 export { useCloseModalStore } from './closeModalStore';
+export { useOnboardingStore, isTourCompleted, markTourCompleted, resetTourCompleted } from './onboardingStore';
+export { usePickSelectorStore } from './pickSelectorStore';

@@ -19,6 +19,7 @@ import {
   PdfMenuBarLazy,
   ImageViewerMenuBarLazy,
 } from './lazyApps';
+import OnboardingEditorApp from '../Apps/OnboardingEditorApp/OnboardingEditorApp';
 
 export type AppComponent = FC<WindowContentProps>;
 
@@ -172,6 +173,19 @@ export function initCoreRegistry(): void {
       component: WikiAppLazy as AppComponent,
       appName: 'Wiki',
       isLazy: true,
+    },
+    'onboarding-editor': {
+      component: OnboardingEditorApp as AppComponent,
+      appName: 'Onboarding Editor',
+      singleWindow: true,
+      canMaximize: true,
+      defaultWidth: 900,
+      defaultHeight: 700,
+      minWidth: 700,
+      minHeight: 500,
+      alwaysOnTop: true,
+      icon: '✏️',
+      fcIcon: 'FcFeedback',
     },
   };
 

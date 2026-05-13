@@ -3,6 +3,7 @@ import '@mantine/charts/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/tiptap/styles.css';
 import '@gfazioli/mantine-depth-select/styles.css';
+import '@gfazioli/mantine-onboarding-tour/styles.css';
 import './styles/variables.css';
 
 // Apps

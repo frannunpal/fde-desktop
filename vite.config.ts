@@ -85,10 +85,29 @@ function wikiPrettyUrlsPlugin() {
   };
 }
 
+function removeCrossoriginPlugin() {
+  return {
+    name: 'remove-crossorigin',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html: string): string {
+        return html.replace(/\s+crossorigin(="[^"]*")?/g, '');
+      },
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',
-  plugins: [react(), manifestShaPlugin(), copyDistAssetsPlugin(), wikiPrettyUrlsPlugin()],
+  plugins: [
+    react(),
+    manifestShaPlugin(),
+    copyDistAssetsPlugin(),
+    wikiPrettyUrlsPlugin(),
+    removeCrossoriginPlugin(),
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __PROD__: true,

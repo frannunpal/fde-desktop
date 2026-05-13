@@ -2,6 +2,8 @@ import { type FC, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Container, Title, Stack, Divider, Group } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { useRegisterOnboarding } from '@fde-desktop/fde-core';
+import onboardingSteps from './onboarding.json';
 import HeroSection from './components/HeroSection';
 import SkillsBar from './components/SkillsBar';
 import TechTags from './components/TechTags';
@@ -12,6 +14,8 @@ import classes from './WelcomeApp.module.css';
 
 const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
   const { t } = useTranslation('welcome');
+
+  useRegisterOnboarding('welcome', onboardingSteps as any);
 
   useEffect(() => {
     notifyReady?.({});

@@ -41,3 +41,5 @@ export { NotSupportedPage } from './NotSupportedPage';
 export type { NotSupportedPageProps } from './NotSupportedPage';
 export { SaveButton } from './SaveButton';
 export type { SaveButtonProps } from './SaveButton';
+export { TipTapEditorLazy } from './TipTapEditor';
+export type { TipTapEditorProps } from './TipTapEditor';
