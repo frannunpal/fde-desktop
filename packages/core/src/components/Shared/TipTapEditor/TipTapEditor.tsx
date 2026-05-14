@@ -35,9 +35,9 @@ export interface TipTapEditorProps {
 const TipTapEditor: FC<TipTapEditorProps> = ({
   initialContent = '',
   onChange,
-  showSave = false,
-  onSave,
-  isDirty = false,
+  showSave: _showSave = false,
+  onSave: _onSave,
+  isDirty: _isDirty = false,
 }) => {
   const { t } = useTranslation();
   const lastNotifiedContent = useRef<string | null>(null);
@@ -123,16 +123,26 @@ const TipTapEditor: FC<TipTapEditorProps> = ({
     colorPickerColorPicker: t('colorPicker.picker', 'Color picker'),
     colorPickerPalette: t('colorPicker.palette', 'Palette'),
     colorPickerSave: t('common:actions.save', 'Save'),
-    colorPickerColorLabel: (color: string) =>
-      t('colorPicker.color', `Set text color ${color}`),
+    colorPickerColorLabel: (color: string) => t('colorPicker.color', `Set text color ${color}`),
     subscriptControlLabel: t('notes:toolbar.subscript', 'Subscript'),
     superscriptControlLabel: t('notes:toolbar.superscript', 'Superscript'),
   };
 
   const colorPalette = [
-    '#25262b', '#868e96', '#fa5252', '#e64980', '#be4bdb',
-    '#7950f2', '#4c6ef5', '#228be6', '#15aabf', '#12b886',
-    '#40c057', '#82c91e', '#fab005', '#fd7e14',
+    '#25262b',
+    '#868e96',
+    '#fa5252',
+    '#e64980',
+    '#be4bdb',
+    '#7950f2',
+    '#4c6ef5',
+    '#228be6',
+    '#15aabf',
+    '#12b886',
+    '#40c057',
+    '#82c91e',
+    '#fab005',
+    '#fd7e14',
   ];
 
   return (

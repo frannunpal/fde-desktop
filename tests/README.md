@@ -135,7 +135,7 @@ The application loads files from `public/fs-manifest.json`. This manifest define
 **Files that appear as desktop icons:**
 
 - Only files with `folder: "Desktop"` appear as draggable icons
-- Example: `CV_2026_English.pdf`, `NotesAppWelcome.md`, `wallpaper.jpg`
+- Example: `CV_2026_EN.pdf`, `NotesAppWelcome.md`, `wallpaper.jpg`
 
 **Files in subfolders:**
 

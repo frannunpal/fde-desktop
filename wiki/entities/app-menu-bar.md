@@ -1,7 +1,7 @@
 ---
 title: App Menu Bar
 created: 2025-01-23
-updated: 2025-01-23
+updated: 2026-05-13
 type: entity
 tags: [menu-bar, component]
 sources: []

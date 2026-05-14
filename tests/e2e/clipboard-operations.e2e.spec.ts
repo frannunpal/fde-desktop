@@ -43,8 +43,15 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
       await page.waitForTimeout(500);
 
+      // Close Files window so right-click hits desktop, not the window
+      const closeBtn = filesWindow.locator('button[aria-label="Close"]');
+      await closeBtn.click();
+      await expect(filesWindow).not.toBeVisible({ timeout: 3000 });
+      await page.waitForTimeout(200);
+
+      // Right-click on desktop to paste
       const desktop = page.locator('[data-testid="desktop-area"]');
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      await desktop.click({ button: 'right' });
       await waitForContextMenu(page);
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteOption).toBeVisible({ timeout: 3000 });
@@ -59,11 +66,11 @@ test.describe('Clipboard Operations E2E Tests', () => {
   test.describe('Cut File Operations', () => {
     test('can cut and paste a file (move)', async ({ page }) => {
       const desktop = page.locator('[data-testid="desktop-area"]');
-      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]');
+      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN.pdf"]');
       await expect(pdfIcon).toBeVisible();
 
       const initialDesktopCount = await page
-        .locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]')
+        .locator('[role="button"][aria-label="CV_2026_EN.pdf"]')
         .count();
 
       await pdfIcon.click({ button: 'right' });
@@ -75,16 +82,15 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
       await page.waitForTimeout(500);
 
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      // Right-click on desktop to paste
+      await desktop.click({ button: 'right' });
       await waitForContextMenu(page);
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteOption).toBeVisible({ timeout: 3000 });
       await pasteOption.click();
       await page.waitForTimeout(1000);
 
-      const finalCount = await page
-        .locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]')
-        .count();
+      const finalCount = await page.locator('[role="button"][aria-label="CV_2026_EN.pdf"]').count();
       expect(finalCount).toBe(initialDesktopCount);
     });
   });
@@ -106,8 +112,15 @@ test.describe('Clipboard Operations E2E Tests', () => {
         });
         await page.waitForTimeout(500);
 
+        // Close Files window so right-click hits desktop, not the window
+        const closeBtn = filesWindow.locator('button[aria-label="Close"]');
+        await closeBtn.click();
+        await expect(filesWindow).not.toBeVisible({ timeout: 3000 });
+        await page.waitForTimeout(200);
+
+        // Right-click on desktop to paste
         const desktop = page.locator('[data-testid="desktop-area"]');
-        await desktop.click({ button: 'right', position: { x: 100, y: 200 } });
+        await desktop.click({ button: 'right' });
         await waitForContextMenu(page);
 
         const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
@@ -140,8 +153,15 @@ test.describe('Clipboard Operations E2E Tests', () => {
         timeout: 3000,
       });
 
+      // Close Files window so right-click hits desktop, not the window
+      const closeBtn = filesWindow.locator('button[aria-label="Close"]');
+      await closeBtn.click();
+      await expect(filesWindow).not.toBeVisible({ timeout: 3000 });
+      await page.waitForTimeout(200);
+
+      // Right-click on desktop to paste
       const desktop = page.locator('[data-testid="desktop-area"]');
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      await desktop.click({ button: 'right' });
       await waitForContextMenu(page);
       // Paste should be available after cut
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
@@ -150,7 +170,7 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await page.waitForTimeout(1000);
 
       // After cut+paste, clipboard should be cleared — Paste no longer appears
-      await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
+      await desktop.click({ button: 'right' });
       await waitForContextMenu(page);
       const pasteAfterMove = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteAfterMove).not.toBeVisible({ timeout: 3000 });
@@ -173,8 +193,15 @@ test.describe('Clipboard Operations E2E Tests', () => {
         timeout: 3000,
       });
 
+      // Close Files window so right-click hits desktop, not the window
+      const closeBtn = filesWindow.locator('button[aria-label="Close"]');
+      await closeBtn.click();
+      await expect(filesWindow).not.toBeVisible({ timeout: 3000 });
+      await page.waitForTimeout(200);
+
+      // Right-click on desktop to paste
       const desktop = page.locator('[data-testid="desktop-area"]');
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      await desktop.click({ button: 'right' });
       await waitForContextMenu(page);
       // Paste should be available after copy
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
@@ -183,7 +210,7 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await page.waitForTimeout(500);
 
       // After copy+paste, clipboard still has content — Paste remains available
-      await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
+      await desktop.click({ button: 'right' });
       await waitForContextMenu(page);
       const pasteAgain = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteAgain).toBeVisible({ timeout: 3000 });
@@ -192,7 +219,7 @@ test.describe('Clipboard Operations E2E Tests', () => {
 
   test.describe('Replace Confirmation', () => {
     test('shows replace confirmation when pasting file with same name', async ({ page }) => {
-      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]');
+      const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN.pdf"]');
       await expect(pdfIcon).toBeVisible();
 
       await pdfIcon.click({ button: 'right' });

@@ -1,7 +1,7 @@
 ---
 title: Cities Package — React Architecture
 created: 2026-04-24
-updated: 2026-05-09
+updated: 2026-05-13
 type: concept
 tags: [cities, react, components, integration, usage]
 sources: [raw/../docs/cities/react-architecture.md]

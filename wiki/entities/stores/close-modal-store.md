@@ -1,7 +1,7 @@
 ---
 title: Close Modal Store
 created: 2025-01-23
-updated: 2025-01-23
+updated: 2026-05-13
 type: entity
 tags: [close-modal-store, zustand, store]
 sources: []

@@ -1,11 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useRegisterOnboarding } from './useRegisterOnboarding';
 import { useOnboardingStore } from '../stores/onboardingStore';
 
-const MOCK_STEPS = [
-  { id: '[data-testid="hero"]', title: 'Hero', content: 'Welcome' },
-];
+const MOCK_STEPS = [{ id: '[data-testid="hero"]', title: 'Hero', content: 'Welcome' }];
 
 describe('useRegisterOnboarding', () => {
   beforeEach(() => {
@@ -32,14 +30,11 @@ describe('useRegisterOnboarding', () => {
   });
 
   it('should update steps when they change', () => {
-    const { rerender } = renderHook(
-      ({ steps }) => useRegisterOnboarding('welcome', steps),
-      { initialProps: { steps: MOCK_STEPS } },
-    );
+    const { rerender } = renderHook(({ steps }) => useRegisterOnboarding('welcome', steps), {
+      initialProps: { steps: MOCK_STEPS },
+    });
 
-    const newSteps = [
-      { id: '#new-section', title: 'Updated', content: 'Changed' },
-    ];
+    const newSteps = [{ id: '#new-section', title: 'Updated', content: 'Changed' }];
     rerender({ steps: newSteps });
 
     expect(useOnboardingStore.getState().getSteps('welcome')).toHaveLength(1);
@@ -48,9 +43,9 @@ describe('useRegisterOnboarding', () => {
 
   it('should handle multiple different appIds independently', () => {
     renderHook(() => useRegisterOnboarding('app1', MOCK_STEPS));
-    renderHook(() => useRegisterOnboarding('app2', [
-      { id: '#section', title: 'Section', content: 'Desc' },
-    ]));
+    renderHook(() =>
+      useRegisterOnboarding('app2', [{ id: '#section', title: 'Section', content: 'Desc' }]),
+    );
 
     expect(useOnboardingStore.getState().hasSteps('app1')).toBe(true);
     expect(useOnboardingStore.getState().hasSteps('app2')).toBe(true);

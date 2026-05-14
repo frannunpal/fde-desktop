@@ -1,7 +1,7 @@
 ---
 title: NPM Getting Started
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: guide
 tags: [npm, package, tutorial, getting-started]
 sources: [raw/../docs/npm/getting-started.md]

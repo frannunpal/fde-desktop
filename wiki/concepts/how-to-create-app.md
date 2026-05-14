@@ -1,7 +1,7 @@
 ---
 title: How to Create an App
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: concept
 tags: [how-to, app, component, registration, custom]
 sources: [raw/../docs/how-to-create-an-app.md]

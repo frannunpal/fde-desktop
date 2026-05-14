@@ -1,7 +1,7 @@
 ---
 title: Terminal App
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: entity
 tags: [terminal, xterm, websocket, pty, docker]
 sources: [raw/../docs/terminal-app.md]

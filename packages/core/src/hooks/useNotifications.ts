@@ -16,7 +16,7 @@ export const useNotifications = () => {
     (
       title: string,
       message: string,
-      options?: { fcIcon?: string; onClose?: () => void; autoClose?: number },
+      options?: { fcIcon?: string; onClose?: () => void; onClick?: () => void; autoClose?: number },
     ) => {
       const item: NotificationItem = {
         id: generateUUID(),
@@ -24,6 +24,7 @@ export const useNotifications = () => {
         message,
         fcIcon: options?.fcIcon,
         onClose: options?.onClose,
+        onClick: options?.onClick,
         autoClose: options?.autoClose,
       };
       addNotification(item);

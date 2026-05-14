@@ -1,7 +1,7 @@
 ---
 title: Architecture
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: concept
 tags: [architecture, hexagonal, react, typescript, zustand]
 sources: [raw/../docs/architecture.md]
@@ -105,7 +105,7 @@ function App() {
 
 ### How They Connect
 
-1. `packages/core/` exports everything via `src/index.ts`
+1. `packages/core/` exports everything via `packages/core/src/index.ts`
 2. `src/App.tsx` imports `FdeDesktop` and passes custom apps
 3. Core apps (Files, Settings, etc.) are loaded automatically by `FdeDesktop`
 4. Custom apps (Welcome, LinkedIn, GitHub) are registered via `customApps` prop

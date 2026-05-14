@@ -157,10 +157,10 @@ export function createDocumentFsNodes(): Array<FileNode | FolderNode> {
     }),
     createMockFileNode({
       id: 'file-cv',
-      name: 'CV_2026_English.pdf',
+      name: 'CV_2026_EN.pdf',
       parentId: 'folder-desktop',
       mimeType: 'application/pdf',
-      url: '/Desktop/CV_2026_English.pdf',
+      url: '/Desktop/CV_2026_EN.pdf',
     }),
     createMockFolderNode('folder-documents', {
       name: 'Documents',
@@ -187,10 +187,10 @@ export function createFullFsNodes(): Array<FileNode | FolderNode> {
     }),
     createMockFileNode({
       id: 'file-cv',
-      name: 'CV_2026_English.pdf',
+      name: 'CV_2026_EN.pdf',
       parentId: 'folder-desktop',
       mimeType: 'application/pdf',
-      url: '/Desktop/CV_2026_English.pdf',
+      url: '/Desktop/CV_2026_EN.pdf',
     }),
     createMockFolderNode('folder-documents', {
       name: 'Documents',

@@ -23,6 +23,8 @@ export interface NotificationItem {
   title: string;
   message: string;
   onClose?: () => void;
+  /** Callback when user clicks the notification body (not the close button) */
+  onClick?: () => void;
   fcIcon?: string;
   /** Auto-close timeout in milliseconds. If set, notification will dismiss automatically */
   autoClose?: number;

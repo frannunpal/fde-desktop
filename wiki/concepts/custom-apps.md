@@ -1,7 +1,7 @@
 ---
 title: Custom Apps
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: concept
 tags: [custom-apps, docker, dynamic-apps, fde-api]
 sources: [raw/../docs/custom-apps.md, raw/../docs/docker/apps-development.md]

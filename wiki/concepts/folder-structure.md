@@ -1,7 +1,7 @@
 ---
 title: Folder Structure
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: concept
 tags: [architecture, folder-structure, organization, monorepo]
 sources: [raw/../docs/folder-structure.md]

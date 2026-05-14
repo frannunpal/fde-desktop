@@ -5,7 +5,7 @@
  * so it stays below other windows. POPOVER renders via Portal to overflow if needed.
  * Coordinates are window-relative (computed via getBoundingClientRect offset).
  */
-import { type FC, useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { OnboardingTourStep } from '@gfazioli/mantine-onboarding-tour';
 import { isTourCompleted, markTourCompleted } from '../../stores/onboardingStore';
 import classes from './OnboardingTour.module.css';
@@ -21,68 +21,149 @@ export interface OnboardingTourRendererProps {
   onSkip?: () => void;
 }
 
-function useTourState(steps: OnboardingTourStep[], options?: {
-  onComplete?: () => void;
-  onSkip?: () => void;
-}) {
+function useTourState(
+  steps: OnboardingTourStep[],
+  options?: {
+    onComplete?: () => void;
+    onSkip?: () => void;
+  },
+) {
   const [currentStepIndex, setCurrentStepIndex] = useState<number | undefined>(undefined);
   const [isActive, setIsActive] = useState(false);
-  const startTour = useCallback(() => { if (steps.length === 0) return; setCurrentStepIndex(0); setIsActive(true); }, [steps.length]);
-  const endTour = useCallback(() => { setIsActive(false); setCurrentStepIndex(undefined); }, []);
-  const skipTour = useCallback(() => { setIsActive(false); setCurrentStepIndex(undefined); options?.onSkip?.(); }, [options]);
-  const nextStep = useCallback(() => { if (currentStepIndex === undefined) return; if (currentStepIndex >= steps.length - 1) { options?.onComplete?.(); setIsActive(false); setCurrentStepIndex(undefined); } else { setCurrentStepIndex(currentStepIndex + 1); } }, [currentStepIndex, steps.length, options]);
-  const prevStep = useCallback(() => { if (currentStepIndex === undefined || currentStepIndex <= 0) return; setCurrentStepIndex(currentStepIndex - 1); }, [currentStepIndex]);
+  const startTour = useCallback(() => {
+    if (steps.length === 0) return;
+    setCurrentStepIndex(0);
+    setIsActive(true);
+  }, [steps.length]);
+  const endTour = useCallback(() => {
+    setIsActive(false);
+    setCurrentStepIndex(undefined);
+  }, []);
+  const skipTour = useCallback(() => {
+    setIsActive(false);
+    setCurrentStepIndex(undefined);
+    options?.onSkip?.();
+  }, [options]);
+  const nextStep = useCallback(() => {
+    if (currentStepIndex === undefined) return;
+    if (currentStepIndex >= steps.length - 1) {
+      options?.onComplete?.();
+      setIsActive(false);
+      setCurrentStepIndex(undefined);
+    } else {
+      setCurrentStepIndex(currentStepIndex + 1);
+    }
+  }, [currentStepIndex, steps.length, options]);
+  const prevStep = useCallback(() => {
+    if (currentStepIndex === undefined || currentStepIndex <= 0) return;
+    setCurrentStepIndex(currentStepIndex - 1);
+  }, [currentStepIndex]);
   const currentStep = currentStepIndex !== undefined ? steps[currentStepIndex] : undefined;
-  return { currentStep, currentStepIndex, isActive, startTour, endTour, skipTour, nextStep, prevStep };
+  return {
+    currentStep,
+    currentStepIndex,
+    isActive,
+    startTour,
+    endTour,
+    skipTour,
+    nextStep,
+    prevStep,
+  };
 }
 
 function getWindowRect(): { left: number; top: number; width: number; height: number } {
   const el = document.querySelector('[data-testid^="window-"]');
-  if (el) { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
+  if (el) {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
   return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 }
 
-export function OnboardingTourRenderer({ appId, steps, autoStart = true, onComplete, onSkip }: OnboardingTourRendererProps) {
+export function OnboardingTourRenderer({
+  appId,
+  steps,
+  autoStart = true,
+  onComplete,
+  onSkip,
+}: OnboardingTourRendererProps) {
   const [shouldAutoStart] = useState(() => autoStart && !isTourCompleted(appId));
-  const [position, setPosition] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const [position, setPosition] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const rafRef = useRef<number>(0);
 
   const tour = useTourState(steps, {
-    onComplete: () => { markTourCompleted(appId); onComplete?.(); },
-    onSkip: () => { onSkip?.(); },
+    onComplete: () => {
+      markTourCompleted(appId);
+      onComplete?.();
+    },
+    onSkip: () => {
+      onSkip?.();
+    },
   });
 
   const currentStep = tour.currentStep;
   const currentIndex = tour.currentStepIndex;
   const isActive = tour.isActive;
 
-  useEffect(() => { if (shouldAutoStart && steps.length > 0) tour.startTour(); }, []);
+  useEffect(() => {
+    if (shouldAutoStart && steps.length > 0) tour.startTour();
+  }, [shouldAutoStart, steps.length, tour]);
 
   // Measure target position relative to window
   const measure = useCallback(() => {
-    if (!currentStep) { setPosition(null); return; }
+    if (!currentStep) {
+      setPosition(null);
+      return;
+    }
     try {
       const el = document.querySelector(currentStep.id);
-      if (!el) { setPosition(null); return; }
+      if (!el) {
+        setPosition(null);
+        return;
+      }
       const t = el.getBoundingClientRect();
       const w = getWindowRect();
       setPosition({ x: t.left - w.left, y: t.top - w.top, width: t.width, height: t.height });
-    } catch { setPosition(null); }
+    } catch {
+      setPosition(null);
+    }
   }, [currentStep]);
 
+  // Subscribe to measurements while tour is active; cleanup resets position
   useEffect(() => {
-    if (!isActive || currentIndex === undefined) { setPosition(null); return; }
+    if (!isActive || currentIndex === undefined) return;
+
     const init = setTimeout(measure, 50);
     const poll = setInterval(measure, 100);
     window.addEventListener('scroll', measure, true);
     window.addEventListener('resize', measure);
-    return () => { clearTimeout(init); clearInterval(poll); window.removeEventListener('scroll', measure, true); window.removeEventListener('resize', measure); cancelAnimationFrame(rafRef.current); };
+
+    const raf = rafRef.current;
+    return () => {
+      clearTimeout(init);
+      clearInterval(poll);
+      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('resize', measure);
+      cancelAnimationFrame(raf);
+      setPosition(null);
+    };
   }, [isActive, currentIndex, measure]);
 
   useEffect(() => {
     if (!isActive || !currentStep || currentIndex === undefined) return;
-    try { document.querySelector(currentStep.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
-  }, [isActive, currentIndex]);
+    try {
+      document
+        .querySelector(currentStep.id)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch {
+      // Element may not exist yet; retry on next measurement cycle
+    }
+  }, [isActive, currentIndex, currentStep]);
 
   if (!isActive || !currentStep || steps.length === 0) return null;
 
@@ -121,16 +202,41 @@ export function OnboardingTourRenderer({ appId, steps, autoStart = true, onCompl
         }}
       >
         <div className={classes.popoverHeader}>
-          <span className={classes.stepCounter}>{stepNumber} / {totalSteps}</span>
-          <button className={classes.closeButton} onClick={() => tour.skipTour()} aria-label="Close">✕</button>
+          <span className={classes.stepCounter}>
+            {stepNumber} / {totalSteps}
+          </span>
+          <button
+            className={classes.closeButton}
+            onClick={() => tour.skipTour()}
+            aria-label="Close"
+          >
+            ✕
+          </button>
         </div>
-        {currentStep.title && typeof currentStep.title === 'string' && <h4 className={classes.stepTitle}>{currentStep.title}</h4>}
-        {currentStep.content && typeof currentStep.content === 'string' && <p className={classes.stepContent}>{currentStep.content}</p>}
+        {currentStep.title && typeof currentStep.title === 'string' && (
+          <h4 className={classes.stepTitle}>{currentStep.title}</h4>
+        )}
+        {currentStep.content && typeof currentStep.content === 'string' && (
+          <p className={classes.stepContent}>{currentStep.content}</p>
+        )}
         <div className={classes.navBar}>
-          <button className={classes.navPrev} disabled={currentIndex === 0} onClick={() => tour.prevStep()}>Prev</button>
+          <button
+            className={classes.navPrev}
+            disabled={currentIndex === 0}
+            onClick={() => tour.prevStep()}
+          >
+            Prev
+          </button>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className={classes.navSkip} onClick={() => tour.skipTour()}>Skip</button>
-            <button className={classes.navNext} onClick={() => (isLastStep ? tour.endTour() : tour.nextStep())}>{isLastStep ? 'Done' : 'Next'}</button>
+            <button className={classes.navSkip} onClick={() => tour.skipTour()}>
+              Skip
+            </button>
+            <button
+              className={classes.navNext}
+              onClick={() => (isLastStep ? tour.endTour() : tour.nextStep())}
+            >
+              {isLastStep ? 'Done' : 'Next'}
+            </button>
           </div>
         </div>
       </div>

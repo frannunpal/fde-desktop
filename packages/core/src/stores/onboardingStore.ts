@@ -5,7 +5,6 @@
  * have been completed (persisted to localStorage).
  */
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import type { OnboardingTourStep } from '@gfazioli/mantine-onboarding-tour';
 
 export interface OnboardingState {
@@ -26,12 +25,22 @@ export interface OnboardingState {
 
   /** Update steps for an app (from editor) */
   updateSteps: (appId: string, steps: OnboardingTourStep[]) => void;
+
+  /** AppId of the tour that should auto-start. Set by external triggers (e.g. notification click). */
+  autoStartTour: string | null;
+
+  /** Request a tour to auto-start for the given app */
+  requestAutoStartTour: (appId: string) => void;
+
+  /** Consume and reset the autoStartTour flag. Returns the appId that was set. */
+  consumeAutoStartTour: () => string | null;
 }
 
 const ONBOARDING_KEY = 'fde-desktop:onboarding-completed';
 
 export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
   steps: {},
+  autoStartTour: null,
 
   registerSteps: (appId, steps) =>
     set(state => ({
@@ -52,6 +61,16 @@ export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
     set(state => ({
       steps: { ...state.steps, [appId]: steps },
     })),
+
+  requestAutoStartTour: appId => set({ autoStartTour: appId }),
+
+  consumeAutoStartTour: () => {
+    const current = get().autoStartTour;
+    if (current !== null) {
+      set({ autoStartTour: null });
+    }
+    return current;
+  },
 }));
 
 // --- Persisted completed tours ---

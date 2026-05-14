@@ -8,10 +8,7 @@ import { useEffect } from 'react';
 import { useOnboardingStore } from '../stores/onboardingStore';
 import type { OnboardingTourStep } from '@gfazioli/mantine-onboarding-tour';
 
-export function useRegisterOnboarding(
-  appId: string,
-  steps: OnboardingTourStep[]
-): void {
+export function useRegisterOnboarding(appId: string, steps: OnboardingTourStep[]): void {
   const registerSteps = useOnboardingStore(s => s.registerSteps);
   const unregisterSteps = useOnboardingStore(s => s.unregisterSteps);
 

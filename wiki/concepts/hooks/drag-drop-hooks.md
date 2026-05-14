@@ -1,7 +1,7 @@
 ---
 title: Drag Drop Hooks
 created: 2025-01-23
-updated: 2025-01-23
+updated: 2026-05-13
 type: concept
 tags: [hooks, drag-drop]
 sources: []

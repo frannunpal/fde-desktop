@@ -3,16 +3,16 @@
   "folders": ["Desktop", "Documents", "Images", "Games"],
   "files": [
     {
-      "name": "CV_2026_EN_v4.pdf",
+      "name": "CV_2026_EN.pdf",
       "folder": "Desktop",
       "mimeType": "application/pdf",
-      "url": "Desktop/CV_2026_EN_v4.pdf"
+      "url": "Desktop/CV_2026_EN.pdf"
     },
     {
-      "name": "CV_2026_ES_v4.pdf",
+      "name": "CV_2026_ES.pdf",
       "folder": "Desktop",
       "mimeType": "application/pdf",
-      "url": "Desktop/CV_2026_ES_v4.pdf"
+      "url": "Desktop/CV_2026_ES.pdf"
     },
     {
       "name": "NotesAppWelcome.md",

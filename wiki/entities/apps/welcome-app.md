@@ -1,7 +1,7 @@
 ---
 title: Welcome App
 created: 2026-04-25
-updated: 2026-04-25
+updated: 2026-05-13
 type: entity
 tags: [welcome-app, custom-app, portfolio]
 sources: [src/Presentation/Components/Apps/WelcomeApp/]

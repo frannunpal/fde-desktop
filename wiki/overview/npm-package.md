@@ -1,7 +1,7 @@
 ---
 title: NPM Package Overview
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: overview
 tags: [npm, package, fde-core]
 sources: [raw/../docs/npm/README.md]

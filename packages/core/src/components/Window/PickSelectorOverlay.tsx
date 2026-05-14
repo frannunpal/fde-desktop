@@ -94,7 +94,6 @@ export const PickSelectorOverlay: FC<{ appId: string; pickMessage?: string }> = 
   pickMessage,
 }) => {
   const hoveredRef = useRef<Element | null>(null);
-  const lastPickRef = useRef<string | null>(null);
   const [hoveredEl, setHoveredEl] = useState<Element | null>(null);
   const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
   const rafRef = useRef<number>(0);
@@ -106,10 +105,7 @@ export const PickSelectorOverlay: FC<{ appId: string; pickMessage?: string }> = 
     donePick: usePickSelectorStore.getState().donePick,
     cancelPick: usePickSelectorStore.getState().cancelPick,
   });
-  // Keep refs in sync each render so clicks always use latest functions
-  storeRef.current.setPick = usePickSelectorStore.getState().setPick;
-  storeRef.current.donePick = usePickSelectorStore.getState().donePick;
-  storeRef.current.cancelPick = usePickSelectorStore.getState().cancelPick;
+  // Store actions are stable in Zustand — no need to sync on every render
 
   useEffect(() => {
     if (!appId) return;
@@ -123,8 +119,7 @@ export const PickSelectorOverlay: FC<{ appId: string; pickMessage?: string }> = 
         // Use elementsFromPoint and filter out our portal elements
         const els = document.elementsFromPoint(e.clientX, e.clientY);
         const realEl = els.find(
-          el => !el.hasAttribute('data-pick-overlay') &&
-                el !== badgeRef.current,
+          el => !el.hasAttribute('data-pick-overlay') && el !== badgeRef.current,
         );
 
         if (realEl && realEl !== hoveredRef.current) {
@@ -159,8 +154,7 @@ export const PickSelectorOverlay: FC<{ appId: string; pickMessage?: string }> = 
 
       const els = document.elementsFromPoint(e.clientX, e.clientY);
       const realEl = els.find(
-        el => !el.hasAttribute('data-pick-overlay') &&
-              el !== badgeRef.current,
+        el => !el.hasAttribute('data-pick-overlay') && el !== badgeRef.current,
       );
       if (!realEl) return;
 
@@ -207,12 +201,15 @@ export const PickSelectorOverlay: FC<{ appId: string; pickMessage?: string }> = 
 
   if (hoveredEl) {
     const rect = hoveredEl.getBoundingClientRect();
-    const tagName = hoveredEl instanceof HTMLElement
-      ? hoveredEl.tagName.toLowerCase() + (hoveredEl.id ? `#${hoveredEl.id}` : '')
-      : hoveredEl.tagName.toLowerCase();
+    const tagName =
+      hoveredEl instanceof HTMLElement
+        ? hoveredEl.tagName.toLowerCase() + (hoveredEl.id ? `#${hoveredEl.id}` : '')
+        : hoveredEl.tagName.toLowerCase();
     let tagLabel = tagName;
     if (hoveredEl instanceof HTMLElement) {
-      const cls = Array.from(hoveredEl.classList).filter(c => c.length > 0).join('.');
+      const cls = Array.from(hoveredEl.classList)
+        .filter(c => c.length > 0)
+        .join('.');
       if (cls) tagLabel += `.${cls}`;
     }
     tagInfo = tagLabel;

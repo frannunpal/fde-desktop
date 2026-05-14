@@ -1,7 +1,7 @@
 ---
 title: Cities — Deck.gl + CitiesTheatre Architecture
 created: 2026-05-07
-updated: 2026-05-09
+updated: 2026-05-13
 type: concept
 tags: [cities, deckgl, maplibre, inspector, dev-tools, 3d]
 sources: [packages/cities/src/Integration/CitiesApp.tsx, packages/cities/src/Presentation/Components/DeckGLMap/DeckGLMap.tsx, packages/cities/src/Presentation/Components/DeckGLMap/DeckGLScene3D.tsx, packages/cities/src/Infrastructure/Stores/citiesStore.ts, packages/cities/src/Presentation/Components/CitiesTheatre/theatreSchema.ts, packages/cities/src/Presentation/Components/CitiesTheatre/]

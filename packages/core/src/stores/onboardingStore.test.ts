@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useOnboardingStore, isTourCompleted, markTourCompleted, resetTourCompleted } from './onboardingStore';
+import {
+  useOnboardingStore,
+  isTourCompleted,
+  markTourCompleted,
+  resetTourCompleted,
+} from './onboardingStore';
 
 const MOCK_STEPS = [
   { id: '[data-testid="hero"]', title: 'Hero', content: 'Welcome' },
@@ -58,9 +63,9 @@ describe('onboardingStore', () => {
 
   it('should handle multiple apps independently', () => {
     useOnboardingStore.getState().registerSteps('app1', MOCK_STEPS);
-    useOnboardingStore.getState().registerSteps('app2', [
-      { id: '#section', title: 'Section', content: 'Desc' },
-    ]);
+    useOnboardingStore
+      .getState()
+      .registerSteps('app2', [{ id: '#section', title: 'Section', content: 'Desc' }]);
 
     expect(useOnboardingStore.getState().getSteps('app1')).toHaveLength(2);
     expect(useOnboardingStore.getState().getSteps('app2')).toHaveLength(1);
@@ -83,5 +88,38 @@ describe('onboardingStore', () => {
     markTourCompleted('welcome');
     const stored = JSON.parse(localStorage.getItem('fde-desktop:onboarding-completed') || '[]');
     expect(stored.filter((id: string) => id === 'welcome')).toHaveLength(1);
+  });
+
+  // --- autoStartTour ---
+
+  it('autoStartTour starts as null', () => {
+    expect(useOnboardingStore.getState().autoStartTour).toBeNull();
+  });
+
+  it('requestAutoStartTour sets the appId', () => {
+    useOnboardingStore.getState().requestAutoStartTour('welcome');
+    expect(useOnboardingStore.getState().autoStartTour).toBe('welcome');
+  });
+
+  it('consumeAutoStartTour returns the appId and resets to null', () => {
+    useOnboardingStore.getState().requestAutoStartTour('settings');
+    const consumed = useOnboardingStore.getState().consumeAutoStartTour();
+    expect(consumed).toBe('settings');
+    expect(useOnboardingStore.getState().autoStartTour).toBeNull();
+  });
+
+  it('consumeAutoStartTour returns null when nothing is set', () => {
+    expect(useOnboardingStore.getState().consumeAutoStartTour()).toBeNull();
+    expect(useOnboardingStore.getState().autoStartTour).toBeNull();
+  });
+
+  it('autoStartTour is independent from steps state', () => {
+    useOnboardingStore.getState().registerSteps('welcome', MOCK_STEPS);
+    useOnboardingStore.getState().requestAutoStartTour('welcome');
+    expect(useOnboardingStore.getState().autoStartTour).toBe('welcome');
+    expect(useOnboardingStore.getState().getSteps('welcome')).toHaveLength(2);
+    // Consuming doesn't affect steps
+    useOnboardingStore.getState().consumeAutoStartTour();
+    expect(useOnboardingStore.getState().getSteps('welcome')).toHaveLength(2);
   });
 });

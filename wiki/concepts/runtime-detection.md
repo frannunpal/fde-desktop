@@ -1,7 +1,7 @@
 ---
 title: Runtime Detection
 created: 2025-01-23
-updated: 2026-04-28
+updated: 2026-05-13
 type: concept
 tags: [runtime, environment, tauri]
 sources: []

@@ -94,7 +94,7 @@ test.describe('Drag Drop Visual', () => {
     await page.waitForTimeout(300);
 
     // Act — drag a PDF file over the notepad window (PDF is incompatible with notepad's text handler)
-    const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN_v4.pdf"]').first();
+    const pdfIcon = page.locator('[role="button"][aria-label="CV_2026_EN.pdf"]').first();
     const notepadWindow = page.locator('[data-testid="window-notepad"]').first();
 
     const iconVisible = await pdfIcon.isVisible({ timeout: 3000 }).catch(() => false);

@@ -526,7 +526,7 @@ docker compose up prod --build
 Include the framework API types in your app:
 
 ```typescript
-// src/types/fde-api.d.ts
+// packages/core/src/types/fde-api.d.ts
 declare global {
   interface Window {
     __FDE_API__?: {

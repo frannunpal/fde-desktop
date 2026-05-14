@@ -1,7 +1,7 @@
 ---
 title: Docker File System
 created: 2025-01-23
-updated: 2025-01-23
+updated: 2026-05-13
 type: entity
 tags: [filesystem, infrastructure, docker]
 sources: []

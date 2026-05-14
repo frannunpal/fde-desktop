@@ -1,7 +1,7 @@
 ---
 title: Adding Games to DOS Emulator
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: concept
 tags: [dos, emulator, games, js-dos, jsdos]
 sources: [raw/../docs/adding-games-to-dos-emulator.md]

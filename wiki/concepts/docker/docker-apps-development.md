@@ -1,7 +1,7 @@
 ---
 title: Developing Apps in Docker
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: concept
 tags: [docker, apps, development, hmr, custom-apps]
 sources: [raw/../docs/docker/apps-development.md]
@@ -302,7 +302,7 @@ When running in Docker with `--watch`, apps are automatically rebuilt when files
 Include framework API types in your app:
 
 ```typescript
-// src/types/fde-api.d.ts
+// packages/core/src/types/fde-api.d.ts
 declare global {
   interface Window {
     __FDE_API__?: {

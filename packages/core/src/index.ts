@@ -102,6 +102,9 @@ export { default as i18n } from './i18n/index';
 // Re-export QueryClient for consumers who want to provide a custom instance
 export { QueryClient } from '@tanstack/react-query';
 
+// Re-export onboarding types for consumers
+export type { OnboardingTourStep } from '@gfazioli/mantine-onboarding-tour';
+
 // Server utilities (for Docker deployment) - exclude bun-pty dependencies
 // Note: server exports are available via direct import from './server/exports'
 // but not re-exported here to avoid bundling bun-pty in browser contexts

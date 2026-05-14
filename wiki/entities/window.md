@@ -1,7 +1,7 @@
 ---
 title: Window
 created: 2025-01-23
-updated: 2026-04-27
+updated: 2026-05-13
 type: entity
 tags: [window, component, fde-desktop]
 sources: []

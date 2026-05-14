@@ -293,7 +293,7 @@ When running in Docker with `--watch`, apps are automatically rebuilt when files
 Include framework API types in your app:
 
 ```typescript
-// src/types/fde-api.d.ts
+// packages/core/src/types/fde-api.d.ts
 declare global {
   interface Window {
     __FDE_API__?: {

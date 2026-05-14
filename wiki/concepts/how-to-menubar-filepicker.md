@@ -1,7 +1,7 @@
 ---
 title: How to Add a Menu Bar and File Picker to an App
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: concept
 tags: [how-to, menubar, file-picker, modal, notifyReady]
 sources: [raw/../docs/how-to-add-menubar-and-file-picker-to-an-app.md]

@@ -6,7 +6,7 @@ test.describe('Docker: File Seed', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     // Restore seed files to Desktop if they were moved by other tests
-    const seedFiles = ['NotesAppWelcome.md', 'CV_2026_EN_v4.pdf', 'wallpaper.jpg'];
+    const seedFiles = ['NotesAppWelcome.md', 'CV_2026_EN.pdf', 'wallpaper.jpg'];
     for (const seed of seedFiles) {
       const desktopFiles = await page.request
         .get('http://localhost:5173/api/fs?action=readdir&path=/Desktop')
@@ -50,7 +50,7 @@ test.describe('Docker: File Seed', () => {
   test('seeded files exist in Desktop', async ({ page }) => {
     await closeAllWindows(page);
 
-    const desktopFiles = ['CV_2026_EN_v4.pdf', 'NotesAppWelcome.md', 'wallpaper.jpg'];
+    const desktopFiles = ['CV_2026_EN.pdf', 'NotesAppWelcome.md', 'wallpaper.jpg'];
 
     for (const file of desktopFiles) {
       const icon = page.locator(`[aria-label*="${file}"]`);
@@ -74,7 +74,7 @@ test.describe('Docker: File Seed', () => {
   test('seeded PDF file opens in PDF viewer', async ({ page }) => {
     await closeAllWindows(page);
 
-    const pdfIcon = page.locator('[aria-label*="CV_2026_EN_v4.pdf"]').first();
+    const pdfIcon = page.locator('[aria-label*="CV_2026_EN.pdf"]').first();
     await expect(pdfIcon).toBeVisible({ timeout: 10000 });
     await pdfIcon.dblclick({ force: true });
 

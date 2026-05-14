@@ -1,7 +1,7 @@
 ---
 title: State Management
 created: 2025-01-23
-updated: 2025-01-23
+updated: 2026-05-13
 type: concept
 tags: [zustand, state, architecture]
 sources: []

@@ -66,6 +66,7 @@ const NotificationItemWithAutoClose: FC<{
     title: string;
     message: string;
     onClose?: () => void;
+    onClick?: () => void;
     fcIcon?: string;
     autoClose?: number;
   };
@@ -81,18 +82,24 @@ const NotificationItemWithAutoClose: FC<{
     }
   }, [notification.id, notification.autoClose, notification.onClose, onRemove, notification]);
 
+  const handleClick = () => {
+    notification.onClick?.();
+  };
+
   return (
-    <Notification
-      withBorder
-      icon={notification.fcIcon ? <AppIcon fcIcon={notification.fcIcon} size={18} /> : undefined}
-      title={notification.title}
-      onClose={() => {
-        onRemove(notification.id);
-        notification.onClose?.();
-      }}
-    >
-      {notification.message}
-    </Notification>
+    <div onClick={handleClick} style={{ cursor: notification.onClick ? 'pointer' : undefined }}>
+      <Notification
+        withBorder
+        icon={notification.fcIcon ? <AppIcon fcIcon={notification.fcIcon} size={18} /> : undefined}
+        title={notification.title}
+        onClose={() => {
+          onRemove(notification.id);
+          notification.onClose?.();
+        }}
+      >
+        {notification.message}
+      </Notification>
+    </div>
   );
 };
 

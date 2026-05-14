@@ -1,7 +1,7 @@
 ---
 title: Docker Development Workflow
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: guide
 tags: [docker, development, hmr, debugging]
 sources: [raw/../docs/docker/development.md]

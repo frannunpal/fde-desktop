@@ -1,4 +1,13 @@
-import { createElement, type FC, useEffect, useMemo, useRef, useCallback, useState, Suspense } from 'react';
+import {
+  createElement,
+  type FC,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+  useState,
+  Suspense,
+} from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
 import { Group, Text, ActionIcon } from '@mantine/core';
@@ -15,6 +24,7 @@ import { useTheme } from '../Theme/useTheme';
 import { useWindowControls } from '../Theme/useSkin';
 import { defaultWindowControls } from '../Shared/WindowControlStyles';
 import { useHasOnboarding, useOnboardingSteps } from '../../hooks/useHasOnboarding';
+import { useOnboardingStore } from '../../stores/onboardingStore';
 import { useOpenApp } from '../../hooks/useOpenApp';
 import { OnboardingTourRenderer } from '../OnboardingTour';
 import { PickSelectorOverlay } from './PickSelectorOverlay';
@@ -188,7 +198,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
 
   // Check if the editor window is already open
   const editorWindow = useDesktopStore(
-    useCallback(s => s.windows.find(w => w.content === 'onboarding-editor'), [])
+    useCallback(s => s.windows.find(w => w.content === 'onboarding-editor'), []),
   );
 
   const handleToggleEditor = useCallback(() => {
@@ -205,6 +215,17 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
   useEffect(() => {
     controls.start('visible');
   }, [controls]);
+
+  // Listen for auto-start tour requests (e.g. triggered by notification click)
+  const autoStartTour = useOnboardingStore(s => s.autoStartTour);
+  const consumeAutoStartTour = useOnboardingStore(s => s.consumeAutoStartTour);
+  useEffect(() => {
+    if (autoStartTour === win.content && steps.length > 0 && !tourStarted) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to Zustand store
+      setTourStarted(true);
+      consumeAutoStartTour();
+    }
+  }, [autoStartTour, win.content, steps.length, tourStarted, consumeAutoStartTour]);
 
   useEffect(() => {
     if (prevStateRef.current === 'minimized' && win.state !== 'minimized') {

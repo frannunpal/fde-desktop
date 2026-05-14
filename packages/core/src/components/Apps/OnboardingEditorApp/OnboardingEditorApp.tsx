@@ -4,7 +4,7 @@
  * Opens as a child window from the parent app (e.g. WelcomeApp).
  * Provides a timeline of steps (left) and a TipTap markdown editor (right).
  */
-import { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type FC, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Container,
   Group,
@@ -17,19 +17,24 @@ import {
   Paper,
   ScrollArea,
   TextInput,
-  NumberInput,
   Divider,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
-import { TipTapEditorLazy, type TipTapEditorProps } from '../../Shared/TipTapEditor';
+import { TipTapEditorLazy } from '../../Shared/TipTapEditor';
 import { usePickSelectorStore } from '../../../stores/pickSelectorStore';
 import { useOnboardingStore } from '../../../stores/onboardingStore';
 import type { OnboardingTourStep } from '@gfazioli/mantine-onboarding-tour';
 
+/** Extended step type carrying pick selector metadata */
+interface EditorStep extends OnboardingTourStep {
+  _bulletHtml?: string;
+  title?: OnboardingTourStep['title'];
+}
+
 interface OnboardingEditorContentData {
   appId?: string;
-  steps?: OnboardingTourStep[];
+  steps?: EditorStep[];
 }
 
 const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
@@ -39,20 +44,18 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
   const appId = contentData?.appId ?? 'unknown';
   const initialSteps = contentData?.steps ?? [];
 
-  const [steps, setSteps] = useState<OnboardingTourStep[]>(initialSteps);
+  const [steps, setSteps] = useState<EditorStep[]>(initialSteps);
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
-  const [content, setContent] = useState<string>(
-    steps[0]?.content?.toString() ?? ''
-  );
+  const [content, setContent] = useState<string>(steps[0]?.content?.toString() ?? '');
 
   const pickSelector = usePickSelectorStore();
 
   const currentStep = steps[selectedIndex];
 
   // Notify parent that editor is ready
-  useMemo(() => {
+  useEffect(() => {
     notifyReady?.({});
-  }, []);
+  }, [notifyReady]);
 
   // Handle pick selector result
   const resultRef = useRef<string | null>(null);
@@ -74,7 +77,7 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
     } else if (!pickSelector.result) {
       resultRef.current = null;
     }
-  }, [pickSelector.result]);
+  }, [pickSelector.result, selectedIndex, steps]);
 
   // Sync local steps to the onboarding store so parent window reflects edits
   useEffect(() => {
@@ -89,22 +92,25 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
     } else {
       pickSelector.startPick(appId);
     }
-  }, [appId, pickSelector.active]);
+  }, [appId, pickSelector]);
 
   const handleAddStep = useCallback(() => {
-    const newStep: OnboardingTourStep = {
+    const newStep: EditorStep = {
       id: `step-${steps.length + 1}`,
       title: t('newStep'),
       content: '',
     };
     setSteps(prev => [...prev, newStep]);
     setSelectedIndex(steps.length);
-  }, [steps.length]);
+  }, [steps.length, t]);
 
-  const handleDeleteStep = useCallback((index: number) => {
-    setSteps(prev => prev.filter((_, i) => i !== index));
-    setSelectedIndex(prev => Math.min(prev, steps.length - 2));
-  }, [steps.length]);
+  const handleDeleteStep = useCallback(
+    (index: number) => {
+      setSteps(prev => prev.filter((_, i) => i !== index));
+      setSelectedIndex(prev => Math.min(prev, steps.length - 2));
+    },
+    [steps.length],
+  );
 
   const handleStepTitleChange = useCallback(
     (value: string) => {
@@ -165,12 +171,7 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
         >
           {pickSelector.active ? t('cancelPick') : t('pickSelector')}
         </Button>
-        <Button
-          variant="subtle"
-          size="xs"
-          leftSection="＋"
-          onClick={handleAddStep}
-        >
+        <Button variant="subtle" size="xs" leftSection="＋" onClick={handleAddStep}>
           {t('addStep')}
         </Button>
         {selectedIndex !== undefined && steps.length > 1 && (
@@ -235,12 +236,14 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
                           lineHeight: 1,
                           textAlign: 'center',
                           textTransform: 'uppercase',
-                          color: selectedIndex === i
-                            ? 'var(--mantine-color-white)'
-                            : 'var(--mantine-color-dimmed)',
-                          backgroundColor: selectedIndex === i
-                            ? 'var(--mantine-color-blue-filled)'
-                            : 'var(--mantine-color-default-border)',
+                          color:
+                            selectedIndex === i
+                              ? 'var(--mantine-color-white)'
+                              : 'var(--mantine-color-dimmed)',
+                          backgroundColor:
+                            selectedIndex === i
+                              ? 'var(--mantine-color-blue-filled)'
+                              : 'var(--mantine-color-default-border)',
                         }}
                         title={step.id}
                       >
@@ -263,7 +266,7 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
                       style={{ cursor: 'pointer' }}
                       onClick={() => setSelectedIndex(i)}
                     >
-                      {step.title || step.id}
+                      {(typeof step.title === 'function' ? step.id : step.title) || step.id}
                     </Text>
                   }
                   onClick={() => setSelectedIndex(i)}
@@ -285,7 +288,10 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
               <Stack gap="sm">
                 <Group justify="space-between" align="center">
                   <Title order={5}>
-                    {t('step')} {stepNumber}: {currentStep.title || t('untitled')}
+                    {t('step')} {stepNumber}:{' '}
+                    {(typeof currentStep.title === 'function'
+                      ? currentStep.id
+                      : currentStep.title) || t('untitled')}
                   </Title>
                 </Group>
 
@@ -317,11 +323,14 @@ const OnboardingEditorApp: FC<WindowContentProps> = ({ window: win, notifyReady 
 
                 <Divider label={t('contentDivider')} labelPosition="center" />
 
-                <div style={{ minHeight: 300, border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}>
-                  <TipTapEditorLazy
-                    initialContent={content}
-                    onChange={handleContentChange}
-                  />
+                <div
+                  style={{
+                    minHeight: 300,
+                    border: '1px solid var(--mantine-color-default-border)',
+                    borderRadius: 4,
+                  }}
+                >
+                  <TipTapEditorLazy initialContent={content} onChange={handleContentChange} />
                 </div>
               </Stack>
             </ScrollArea>

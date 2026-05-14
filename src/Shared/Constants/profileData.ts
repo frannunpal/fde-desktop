@@ -7,8 +7,8 @@ export const PROFILE = {
   linkedin: 'https://www.linkedin.com/in/francisco-núñez-palomares-74a484171/',
   github: 'https://github.com/frannunpal',
   cvUrls: {
-    en: 'Desktop/CV_2026_EN_v4.pdf',
-    es: 'Desktop/CV_2026_ES_v4.pdf',
+    en: 'Desktop/CV_2026_EN.pdf',
+    es: 'Desktop/CV_2026_ES.pdf',
   },
 };
 

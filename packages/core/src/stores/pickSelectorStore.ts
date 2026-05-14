@@ -36,20 +36,17 @@ export interface PickSelectorState {
   cancelPick: () => void;
 }
 
-export const usePickSelectorStore = create<PickSelectorState>()((set) => ({
+export const usePickSelectorStore = create<PickSelectorState>()(set => ({
   active: false,
   parentAppId: null,
   result: null,
   error: null,
 
-  startPick: (parentAppId) =>
-    set({ active: true, parentAppId, result: null, error: null }),
+  startPick: parentAppId => set({ active: true, parentAppId, result: null, error: null }),
 
-  setPick: (result) =>
-    set({ result, error: null }),
+  setPick: result => set({ result, error: null }),
 
-  donePick: () =>
-    set({ active: false, parentAppId: null, error: null, result: null }),
+  donePick: () => set({ active: false, parentAppId: null, error: null, result: null }),
 
   cancelPick: () =>
     set({ active: false, parentAppId: null, error: 'Pick cancelled', result: null }),

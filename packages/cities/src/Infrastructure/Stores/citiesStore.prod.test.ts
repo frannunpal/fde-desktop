@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // =============================================================================
 // Mock isDev to return false (production environment)
 // =============================================================================
-vi.mock('@fde-desktop/fde-core', async (importOriginal) => {
+vi.mock('@fde-desktop/fde-core', async importOriginal => {
   const actual = await importOriginal<typeof import('@fde-desktop/fde-core')>();
   return {
     ...actual,

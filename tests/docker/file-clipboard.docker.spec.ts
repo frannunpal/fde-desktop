@@ -69,7 +69,7 @@ test.describe.serial('Docker: File Clipboard Operations', () => {
         .catch(() => {});
     }
     // Restore seed files if accidentally moved out of Desktop
-    const seedFiles = ['NotesAppWelcome.md', 'CV_2026_EN_v4.pdf', 'wallpaper.jpg'];
+    const seedFiles = ['NotesAppWelcome.md', 'CV_2026_EN.pdf', 'wallpaper.jpg'];
     for (const seed of seedFiles) {
       const desktopFiles = await page.request
         .get('http://localhost:5173/api/fs?action=readdir&path=/Desktop')

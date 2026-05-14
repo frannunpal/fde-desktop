@@ -1,7 +1,7 @@
 ---
 title: Docker Production Deployment
 created: 2026-04-24
-updated: 2026-04-24
+updated: 2026-05-13
 type: guide
 tags: [docker, production, deployment, nginx]
 sources: [raw/../docs/docker/production.md]

@@ -55,7 +55,7 @@ test.describe('Uploader App E2E (Web/IndexedDB)', () => {
 
   test('upload PDF and open in PDF viewer', async ({ page }) => {
     await openUploader(page);
-    await uploadFileAndWait(page, 'public/Desktop/CV_2026_EN_v4.pdf');
+    await uploadFileAndWait(page, 'public/Desktop/CV_2026_EN.pdf');
 
     const uploaderWindow = page.locator('[data-testid="window-uploader"]');
     await uploaderWindow.locator('[data-testid="uploader-open-file"]').click();

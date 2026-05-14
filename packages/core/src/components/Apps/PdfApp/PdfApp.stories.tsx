@@ -20,7 +20,7 @@ export const Default: Story = {
         fcIcon: 'FcDocument',
         width: 780,
         height: 580,
-        contentData: { src: `${import.meta.env.BASE_URL}Desktop/CV_2026_EN_v4.pdf` },
+        contentData: { src: `${import.meta.env.BASE_URL}Desktop/CV_2026_EN.pdf` },
       })}
       fsNodes={createDocumentFsNodes()}
     />

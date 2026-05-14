@@ -11,7 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // =============================================================================
 const mockIsDev = vi.hoisted(() => vi.fn());
 
-vi.mock('@fde-desktop/fde-core', async (importOriginal) => {
+vi.mock('@fde-desktop/fde-core', async importOriginal => {
   const actual = await importOriginal<typeof import('@fde-desktop/fde-core')>();
   return {
     ...actual,
@@ -22,6 +22,7 @@ vi.mock('@fde-desktop/fde-core', async (importOriginal) => {
 // =============================================================================
 // SUT
 // =============================================================================
+import type { AppRegistryEntry } from '@fde-desktop/fde-core';
 import { getCitiesAppRegistry, registerCitiesApp } from './registerCitiesApp';
 
 describe('getCitiesAppRegistry', () => {
@@ -80,7 +81,7 @@ describe('getCitiesAppRegistry', () => {
   describe('registerCitiesApp helper', () => {
     it('should merge registry with cities entry', () => {
       mockIsDev.mockReturnValue(true);
-      const baseRegistry = { existing: { id: 'existing' } } as any;
+      const baseRegistry = { existing: { id: 'existing' } } as Record<string, AppRegistryEntry>;
       const result = registerCitiesApp(baseRegistry);
 
       expect(result).toHaveProperty('existing');
@@ -90,7 +91,7 @@ describe('getCitiesAppRegistry', () => {
 
     it('should not mutate the original registry', () => {
       mockIsDev.mockReturnValue(true);
-      const baseRegistry = { existing: { id: 'existing' } } as any;
+      const baseRegistry = { existing: { id: 'existing' } } as Record<string, AppRegistryEntry>;
       const originalKeys = Object.keys(baseRegistry);
       registerCitiesApp(baseRegistry);
       expect(Object.keys(baseRegistry)).toEqual(originalKeys);

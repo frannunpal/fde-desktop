@@ -1,7 +1,7 @@
 ---
 title: Testing
 created: 2026-04-24
-updated: 2026-04-27
+updated: 2026-05-13
 type: concept
 tags: [testing, vitest, playwright, e2e, visual, unit-test]
 sources: [raw/../docs/testing/testing.md]
