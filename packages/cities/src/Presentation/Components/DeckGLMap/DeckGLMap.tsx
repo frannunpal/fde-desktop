@@ -12,7 +12,7 @@
  * Shared setup (camera sync, controls, geocoder flyTo) extracted to useMapboxControls.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
@@ -31,6 +31,10 @@ import {
 
 import { MAP_STYLES } from '../../../Shared/Constants/mapStyles';
 import { DeckGLOverlay } from './DeckGLOverlay';
+import { BuildingFilterControl } from './BuildingFilterControl';
+import { BuildingTooltipControl } from './BuildingTooltipControl';
+import { applyBuildingFilters } from '../../../Infrastructure/Adapters/applyBuildingFilters';
+import './buildingFilterControl.css';
 import { ensureSource, ensureLayer } from './mapUtils';
 import MapOverlay from './MapOverlay';
 
@@ -43,16 +47,6 @@ const DEFAULT_COORDS = { lat: 39.17, lon: -3.02 };
 // ============================================================================
 // Types
 // ============================================================================
-
-interface BuildingFeatureProperties {
-  buildingId: string;
-  height: number;
-  roofType: string;
-  color: string;
-  neighbourhoodId: string | null;
-  name: string;
-  area: number;
-}
 
 // ============================================================================
 // Main Component
@@ -67,6 +61,8 @@ export function DeckGLMap() {
   const generationPhase = useCitiesStore(s => s.generation.phase);
   const generationProgress = useCitiesStore(s => s.generation.progress);
   const seed = useCitiesStore(s => s.seed);
+  const buildingFilters = useCitiesStore(s => s.buildingFilters);
+  const selectBuilding = useCitiesStore(s => s.selectBuilding);
 
   const riverOpacity = useCitiesStore(s => s.riverOpacity);
   const parksOpacity = useCitiesStore(s => s.parksOpacity);
@@ -90,9 +86,6 @@ export function DeckGLMap() {
   const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
   const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
 
-  // === Tooltip ===
-  const [tooltip, setTooltip] = useState<BuildingFeatureProperties | null>(null);
-
   // === Shared map controls (camera sync + all UI controls) ===
   const { viewState, setViewState, mapLoaded, mapInstance, mapContainerRef, onLoad } =
     useMapboxControls({
@@ -105,13 +98,20 @@ export function DeckGLMap() {
   // === Compute center for data projection ===
   const center = geoCoordinates ?? DEFAULT_COORDS;
 
-  // === Convert data to GeoJSON ===
+  // === Filter buildings ===
+  const filteredBuildings = useMemo(
+    () => applyBuildingFilters(buildings, buildingFilters),
+    [buildings, buildingFilters],
+  );
+
+  // === Convert data to GeoJSON (uses filtered buildings) ===
   const geoJsonData = useMemo(() => {
-    if (buildings.length === 0 && (!mapData || mapData.parks.length === 0)) {
+    if (filteredBuildings.length === 0 && (!mapData || mapData.parks.length === 0)) {
       return null;
     }
     return {
-      buildings: buildings.length > 0 ? buildingsToGeoJson(buildings, center) : null,
+      buildings:
+        filteredBuildings.length > 0 ? buildingsToGeoJson(filteredBuildings, center) : null,
       roads: mapData ? roadsToGeoJson(mapData.roads, center) : null,
       parks: mapData && mapData.parks.length > 0 ? parksToGeoJson(mapData.parks, center) : null,
       river:
@@ -123,7 +123,7 @@ export function DeckGLMap() {
           ? seaPolygonToGeoJson(mapData.seaPolygon, center)
           : null,
     };
-  }, [buildings, mapData, center]);
+  }, [filteredBuildings, mapData, center]);
 
   // ==========================================================================
   // Mapbox: Fog
@@ -305,15 +305,7 @@ export function DeckGLMap() {
       if (features && features.length > 0) {
         const props = features[0].properties;
         if (props) {
-          setTooltip({
-            buildingId: props.buildingId ?? 'Unknown',
-            height: props.height ?? 0,
-            roofType: props.roofType ?? 'N/A',
-            color: props.color ?? '#ccc',
-            neighbourhoodId: props.neighbourhoodId ?? null,
-            name: props.name ?? '',
-            area: props.area ?? 0,
-          });
+          selectBuilding(props.buildingId ?? null);
         }
       }
     };
@@ -376,6 +368,67 @@ export function DeckGLMap() {
   ]);
 
   // ==========================================================================
+  // Selected building: green bounding box over full 3D volume
+  // ==========================================================================
+
+  const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
+
+  useEffect(() => {
+    const map = mapInstance;
+    if (!map || !mapLoaded) return;
+
+    // Clean up previous layers/sources
+    for (const id of ['building-selection', 'building-selection-line']) {
+      if (map.getLayer(id)) map.removeLayer(id);
+      if (map.getSource(id)) map.removeSource(id);
+    }
+
+    if (!selectedBuildingId) return;
+
+    const building = buildings.find(b => b.id === selectedBuildingId);
+    if (!building || building.footprint.length < 3) return;
+
+    // Convert footprint to GeoJSON coordinates
+    const mPerDegLat = 111320;
+    const mPerDegLon = 111320 * Math.cos((center.lat * Math.PI) / 180);
+    const coords = building.footprint.map(
+      p => [center.lon + p.x / mPerDegLon, center.lat + p.y / mPerDegLat] as [number, number],
+    );
+    coords.push(coords[0]); // close ring
+
+    const geoJson: GeoJSON.Feature<GeoJSON.Polygon> = {
+      type: 'Feature',
+      properties: { height: building.height },
+      geometry: { type: 'Polygon', coordinates: [coords] },
+    };
+
+    // 1) Fill-extrusion on TOP of buildings-3d → green semi-transparent volume
+    map.addSource('building-selection', { type: 'geojson', data: geoJson });
+    map.addLayer({
+      id: 'building-selection',
+      type: 'fill-extrusion',
+      source: 'building-selection',
+      paint: {
+        'fill-extrusion-color': '#00ff66',
+        'fill-extrusion-opacity': 0.3,
+        'fill-extrusion-height': ['get', 'height'],
+        'fill-extrusion-base': 0,
+        'fill-extrusion-vertical-gradient': false,
+      },
+    });
+
+    // 2) Green outline at ground level
+    map.addSource('building-selection-line', { type: 'geojson', data: geoJson });
+    map.addLayer({
+      id: 'building-selection-line',
+      type: 'line',
+      source: 'building-selection-line',
+      paint: { 'line-color': '#00ff66', 'line-width': 3, 'line-opacity': 1 },
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+    });
+  }, [mapInstance, mapLoaded, selectedBuildingId, buildings, center]);
+
+  // ==========================================================================
   // Render
   // ==========================================================================
 
@@ -391,11 +444,12 @@ export function DeckGLMap() {
         style={{ width: '100%', height: '100%' }}
       >
         <DeckGLOverlay />
+        <BuildingFilterControl />
+        <BuildingTooltipControl />
       </Map>
 
       <MapOverlay
         mapLoaded={mapLoaded}
-        tooltip={tooltip}
         generationStatus={generationStatus}
         generationPhase={generationPhase}
         generationProgress={generationProgress}

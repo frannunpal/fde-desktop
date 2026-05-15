@@ -12,6 +12,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { isDev } from '@fde-desktop/fde-core';
 import type { Building } from '../../Domain/Entities';
+import type { BuildingFiltersState, BuildingFilterValue } from '../../Infrastructure/Adapters/applyBuildingFilters';
 import type { TensorField } from '../../Domain/Geometry/TensorField';
 import type {
   GeneratedMapData,
@@ -226,6 +227,9 @@ export interface CitiesState {
   hoveredBuildingId: string | null;
   /** Currently highlighted neighborhood for visual feedback */
   highlightedNeighborhoodId: string | null;
+
+  /** Building filter state (runtime — resets on reload) */
+  buildingFilters: BuildingFiltersState;
 }
 
 /**
@@ -344,6 +348,10 @@ export interface CitiesActions {
   // History
   // Reset
   reset: () => void;
+
+  // Building filters
+  setBuildingFilter: (key: string, value: BuildingFilterValue) => void;
+  resetBuildingFilters: () => void;
 }
 
 // ============================================================================
@@ -453,6 +461,7 @@ const DEFAULT_STATE: CitiesState = {
   selectedBuildingId: null,
   hoveredBuildingId: null,
   highlightedNeighborhoodId: null,
+  buildingFilters: {},
 };
 
 // ============================================================================
@@ -725,6 +734,13 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       // Reset
       reset: () => set(DEFAULT_STATE),
+
+      // Building filters
+      setBuildingFilter: (key: string, value: BuildingFilterValue) =>
+        set(state => ({
+          buildingFilters: { ...state.buildingFilters, [key]: value },
+        })),
+      resetBuildingFilters: () => set({ buildingFilters: {} }),
     }),
     {
       name: 'cities-store',

@@ -35,6 +35,9 @@ export function buildingsToGeoJson(
   buildings: Building[],
   center: { lat: number; lon: number },
 ): FeatureCollection {
+  if (buildings.length === 0) {
+    return { type: 'FeatureCollection', features: [] };
+  }
   return {
     type: 'FeatureCollection',
     features: buildings.map(
@@ -49,6 +52,25 @@ export function buildingsToGeoJson(
           neighbourhoodId: b.attributes.neighborhoodId ?? null,
           name: b.id,
           area: 100,
+          // All BuildingAttributes — enables filtering on any attribute
+          residents: b.attributes.residents,
+          manager: b.attributes.manager ?? '',
+          ipAddress: b.attributes.ipAddress ?? '',
+          securityLevel: b.attributes.securityLevel ?? 'medium',
+          buildingCode: b.attributes.buildingCode ?? '',
+        } as Record<string, unknown> & {
+          buildingId: string;
+          height: number;
+          roofType: string;
+          color: string;
+          neighbourhoodId: string | null;
+          name: string;
+          area: number;
+          residents: number;
+          manager: string;
+          ipAddress: string;
+          securityLevel: string;
+          buildingCode: string;
         },
         geometry: {
           type: 'Polygon',
@@ -240,6 +262,11 @@ export function buildingsRoadsToGeoJson(
         neighbourhoodId: b.attributes.neighborhoodId ?? null,
         name: b.id,
         area: 100,
+        residents: b.attributes.residents,
+        manager: b.attributes.manager ?? '',
+        ipAddress: b.attributes.ipAddress ?? '',
+        securityLevel: b.attributes.securityLevel ?? 'medium',
+        buildingCode: b.attributes.buildingCode ?? '',
       },
       geometry: {
         type: 'Polygon',
