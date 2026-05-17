@@ -7,16 +7,60 @@
  * Stats widget is intentionally absent — FPS is handled by the native StatsControl in useMapboxControls.
  */
 
+import { useEffect } from 'react';
 import { useControl } from 'react-map-gl/mapbox';
 import { MapboxOverlay } from '@deck.gl/mapbox';
-import type { LayersList } from '@deck.gl/core';
+import type { Effect, LayersList } from '@deck.gl/core';
+import { Viewport, MapView } from '@deck.gl/core';
+
+// PROJECTION_MODE constants (not exported from @deck.gl/core index)
+const WEB_MERCATOR = 1;
+const WEB_MERCATOR_AUTO_OFFSET = 4;
+
+// Fix known deck.gl bug: projectionMode switches between WEB_MERCATOR and
+// WEB_MERCATOR_AUTO_OFFSET at zoom 12 (viewport.ts getter), causing a visible
+// jump in GeoJsonLayer rendering. Force WEB_MERCATOR_AUTO_OFFSET at all zoom
+// levels for consistent rendering.
+// The getter is on Viewport.prototype (parent class), inherited by WebMercatorViewport.
+const desc = Object.getOwnPropertyDescriptor(Viewport.prototype, 'projectionMode');
+if (desc?.get) {
+  Object.defineProperty(Viewport.prototype, 'projectionMode', {
+    get() {
+      if (this.isGeospatial) {
+        return WEB_MERCATOR_AUTO_OFFSET;
+      }
+      return WEB_MERCATOR;
+    },
+    configurable: true,
+  });
+}
+
+const MAPBOX_VIEW_ID = 'mapbox';
+const stableMapView = new MapView({ id: MAPBOX_VIEW_ID });
 
 interface Props {
   layers?: LayersList;
+  effects?: Effect[];
 }
 
-export function DeckGLOverlay({ layers = [] }: Props) {
-  const overlay = useControl<MapboxOverlay>(() => new MapboxOverlay({ interleaved: false }));
-  overlay.setProps({ layers });
+export function DeckGLOverlay({ layers = [], effects = [] }: Props) {
+  const overlay = useControl<MapboxOverlay>(
+    () =>
+      new MapboxOverlay({
+        interleaved: false,
+        views: stableMapView as any,
+      }),
+  );
+  overlay.setProps({ layers, effects });
+
+  // Fix margin on the overlay container — Mapbox controls default to 10px margin
+  useEffect(() => {
+    const canvas = overlay.getCanvas();
+    if (!canvas) return;
+    const container = canvas.parentElement;
+    if (!container) return;
+    container.style.margin = '0';
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return null;
 }

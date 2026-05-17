@@ -25,12 +25,6 @@ export interface AtmosphereParams {
   /** Current day phase */
   phase: DayPhase;
 
-  // Bruneton sky parameters (Three.js Sky / Preetham model)
-  turbidity: number;
-  rayleigh: number;
-  mieCoefficient: number; // 0–0.1: haze/aerosol density
-  mieDirectionalG: number; // 0–1: solar halo concentration (0.6 diffuse → 0.9 sharp)
-
   // Sun lighting
   sunColor: string;
   sunIntensity: number;
@@ -136,10 +130,6 @@ export interface RoadRibbon {
 export interface AtmospherePreset {
   hour: number;
   phase: DayPhase;
-  turbidity: number;
-  rayleigh: number;
-  mieCoefficient: number;
-  mieDirectionalG: number;
   sunColor: string;
   sunIntensity: number;
   hemisphereIntensity: number;

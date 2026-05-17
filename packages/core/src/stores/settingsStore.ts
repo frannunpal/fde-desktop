@@ -135,6 +135,7 @@ export const useSettingsStore = create<ISettingsState>()(
         customSoundUrl: null,
         volume: 50,
       },
+      firstLaunchCompleted: false,
 
       setWallpaper: url => set({ wallpaper: url }),
       setWallpaperModule: module => set({ wallpaperModule: module }),
@@ -220,6 +221,7 @@ export const useSettingsStore = create<ISettingsState>()(
       setCustomSoundUrl: customSoundUrl =>
         set(state => ({ sound: { ...state.sound, customSoundUrl } })),
       setSoundVolume: volume => set(state => ({ sound: { ...state.sound, volume } })),
+      setFirstLaunchCompleted: () => set({ firstLaunchCompleted: true }),
     }),
     {
       name: 'fde-desktop:settings',

@@ -85,6 +85,8 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
   const setCamZoom = useCitiesStore(s => s.setCamZoom);
   const setCamPitch = useCitiesStore(s => s.setCamPitch);
   const setCamBearing = useCitiesStore(s => s.setCamBearing);
+  const flyToTarget = useCitiesStore(s => s.flyToTarget);
+  const setFlyToTarget = useCitiesStore(s => s.setFlyToTarget);
 
   // --- Local state ---
   const [viewState, setViewState] = useState<ViewState>(() => {
@@ -125,6 +127,19 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
   useEffect(() => {
     if (lastCameraSource.current === 'map') return;
     lastCameraSource.current = 'store';
+
+    const map = mapInstance;
+    if (!map) return;
+
+    map.jumpTo({
+      center: [camLon, camLat],
+      zoom: camZoom,
+      pitch: camPitch,
+      bearing: camBearing,
+    });
+
+    // Also update local viewState for initialViewState consistency
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setViewState(prev => {
       if (
         prev.latitude === camLat &&
@@ -144,7 +159,38 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
         bearing: camBearing,
       };
     });
-  }, [camLat, camLon, camZoom, camPitch, camBearing]);
+  }, [camLat, camLon, camZoom, camPitch, camBearing, mapInstance]);
+
+  // --- flyToTarget: animated camera flyTo ---
+  useEffect(() => {
+    if (!flyToTarget || !mapInstance || !mapLoaded) return;
+
+    // Mark as 'map' so subsequent onMove events propagate to the store
+    // (rather than being blocked by the 'store' guard)
+    lastCameraSource.current = 'map';
+    mapInstance.flyTo({
+      center: [flyToTarget.longitude, flyToTarget.latitude],
+      zoom: flyToTarget.zoom,
+      pitch: flyToTarget.pitch,
+      bearing: flyToTarget.bearing,
+      duration: 2000,
+    });
+
+    // Sync local viewState immediately so the static map is at the right position
+    setViewState(prev => ({
+      ...prev,
+      longitude: flyToTarget.longitude,
+      latitude: flyToTarget.latitude,
+      zoom: flyToTarget.zoom,
+      pitch: flyToTarget.pitch,
+      bearing: flyToTarget.bearing,
+    }));
+
+    // Do NOT call setCamLat/Lon here — let the flyTo's onMove events sync back
+    // naturally (lastCameraSource = 'map' allows propagation).
+    // Clear the request so it doesn't re-trigger
+    setFlyToTarget(null);
+  }, [flyToTarget, mapInstance, mapLoaded, setFlyToTarget, setViewState]);
 
   // --- geoCoordinates change: fly to generated city (only if not ignored) ---
   useEffect(() => {
@@ -157,9 +203,16 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
         pitch: initialPitch,
         bearing: 0,
       });
+      mapInstance?.flyTo({
+        center: [geoCoordinates.lon, geoCoordinates.lat],
+        zoom: initialZoom,
+        pitch: initialPitch,
+        bearing: 0,
+        duration: 2000,
+      });
     }, 0);
     return () => clearTimeout(id);
-  }, [geoCoordinates, ignoreMapGeneratorCoords, initialPitch, initialZoom, mapLoaded]);
+  }, [geoCoordinates, ignoreMapGeneratorCoords, initialPitch, initialZoom, mapLoaded, mapInstance]);
 
   // --- ResizeObserver ---
   useEffect(() => {
@@ -225,6 +278,13 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
           // silently ignore invalid token
         }
       }
+
+      // --- Tile cache: 2GB limit (~20,000 tiles @ ~100KB/tile) ---
+      // Cache is global (shared across all Map instances via Cache API),
+      // but calling this once is enough to bump the default 500-tile limit.
+      // checkThreshold: 200 — purge check runs every 200 tile adds instead of default 50
+
+      (map as any)._setCacheLimits(20000, 200);
 
       setMapInstance(map);
       setMapLoaded(true);

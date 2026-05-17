@@ -1,23 +1,26 @@
 /**
- * DeckGLMap — 3D City Rendering with Mapbox GL JS native layers
+ * DeckGLMap — 3D City Rendering with deck.gl layers + Mapbox basemap
  *
- * All layers (buildings, roads, parks, water) are Mapbox native:
- *  - Buildings: fill-extrusion with native shadow casting via setLights()
- *  - Roads: line layers
- *  - Parks, river, sea: fill layers
+ * All data layers (buildings, roads, parks, water) are deck.gl GeoJsonLayers
+ * rendered via MapboxOverlay (IControl). Mapbox GL JS provides the basemap,
+ * terrain, fog, and native lighting.
  *
- * Uses Zustand store directly. Mapbox GL JS for rendering + lighting.
- * DeckGL removed — shadows handled entirely by Mapbox directional light.
- *
- * Shared setup (camera sync, controls, geocoder flyTo) extracted to useMapboxControls.
+ * Uses Zustand store directly.
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useCallback } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 import type { ViewStateChangeEvent } from 'react-map-gl/mapbox';
+import { GeoJsonLayer, SolidPolygonLayer } from '@deck.gl/layers';
+import type { LayersList, Effect } from '@deck.gl/core';
+import { SunLightingExtension } from '../../Effects';
 import { mapboxFog, mapboxSetLights } from '../../Utils/mapboxLighting';
+import { SunCalculationService } from '../../../Application/UseCases/SunCalculationService';
+
+import { buildSceneGraphPipeline } from '../../../Presentation/SceneGraph/buildSceneGraphPipeline';
+import type { SceneContext } from '../../../Presentation/SceneGraph/types';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { useMapboxControls } from '../../Utils/useMapboxControls';
@@ -33,9 +36,9 @@ import { MAP_STYLES } from '../../../Shared/Constants/mapStyles';
 import { DeckGLOverlay } from './DeckGLOverlay';
 import { BuildingFilterControl } from './BuildingFilterControl';
 import { BuildingTooltipControl } from './BuildingTooltipControl';
+import { CssEffectsOverlay } from './CssEffectsOverlay';
 import { applyBuildingFilters } from '../../../Infrastructure/Adapters/applyBuildingFilters';
 import './buildingFilterControl.css';
-import { ensureSource, ensureLayer } from './mapUtils';
 import MapOverlay from './MapOverlay';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
@@ -45,8 +48,15 @@ type MapStyleKey = keyof typeof MAP_STYLES;
 const DEFAULT_COORDS = { lat: 39.17, lon: -3.02 };
 
 // ============================================================================
-// Types
+// Helpers
 // ============================================================================
+
+/** Convert hex color string (#rrggbb) to [r, g, b] tuple */
+function hexToRgb(hex: string): [number, number, number] {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!result) return [128, 128, 128];
+  return [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)];
+}
 
 // ============================================================================
 // Main Component
@@ -60,15 +70,9 @@ export function DeckGLMap() {
   const generationStatus = useCitiesStore(s => s.generation.status);
   const generationPhase = useCitiesStore(s => s.generation.phase);
   const generationProgress = useCitiesStore(s => s.generation.progress);
+
   const seed = useCitiesStore(s => s.seed);
   const buildingFilters = useCitiesStore(s => s.buildingFilters);
-  const selectBuilding = useCitiesStore(s => s.selectBuilding);
-
-  const riverOpacity = useCitiesStore(s => s.riverOpacity);
-  const parksOpacity = useCitiesStore(s => s.parksOpacity);
-  const roadsOpacity = useCitiesStore(s => s.roadsOpacity);
-  const seaOpacity = useCitiesStore(s => s.seaOpacity);
-  const buildingsOpacity = useCitiesStore(s => s.buildingsOpacity);
 
   const mapStyle = useCitiesStore(s => s.mapStyle);
 
@@ -77,14 +81,27 @@ export function DeckGLMap() {
   const fogFar = useCitiesStore(s => s.fogFar);
   const fogColor = useCitiesStore(s => s.fogColor);
 
-  const terrainEnabled = useCitiesStore(s => s.terrainEnabled);
-  const terrainExaggeration = useCitiesStore(s => s.terrainExaggeration);
-
   const sunAngle = useCitiesStore(s => s.sunAngle);
   const sunElevation = useCitiesStore(s => s.sunElevation);
+  const sunColor = useCitiesStore(s => s.sunColor);
   const enableShadows = useCitiesStore(s => s.enableShadows);
   const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
   const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
+  const setSunColor = useCitiesStore(s => s.setSunColor);
+  const setSunAngle = useCitiesStore(s => s.setSunAngle);
+  const setSunElevation = useCitiesStore(s => s.setSunElevation);
+
+  // Scene graph nodes
+  const sceneNodes = useCitiesStore(s => s.sceneNodes);
+
+  // Helper: read a scene node's value by schema type
+  const getNodeValue = useCallback(
+    (schemaType: string, key: string, fallback: unknown = undefined) => {
+      const node = sceneNodes.find(n => n.schemaType === schemaType);
+      return node?.values?.[key] ?? fallback;
+    },
+    [sceneNodes],
+  );
 
   // === Shared map controls (camera sync + all UI controls) ===
   const { viewState, setViewState, mapLoaded, mapInstance, mapContainerRef, onLoad } =
@@ -104,7 +121,7 @@ export function DeckGLMap() {
     [buildings, buildingFilters],
   );
 
-  // === Convert data to GeoJSON (uses filtered buildings) ===
+  // === Convert data to GeoJSON ===
   const geoJsonData = useMemo(() => {
     if (filteredBuildings.length === 0 && (!mapData || mapData.parks.length === 0)) {
       return null;
@@ -126,6 +143,197 @@ export function DeckGLMap() {
   }, [filteredBuildings, mapData, center]);
 
   // ==========================================================================
+  // deck.gl layers
+  // ==========================================================================
+
+  const layers: LayersList = useMemo(() => {
+    const result: LayersList = [];
+
+    // --- Sea / ground plane (bottom layer) ---
+    if (geoJsonData?.seaPolygon) {
+      const seaColor = hexToRgb(getNodeValue('sea-mesh', 'color', '#1a6ea0') as string);
+      const seaOpacity = getNodeValue('sea-mesh', 'opacity', 1) as number;
+      result.push(
+        new GeoJsonLayer({
+          id: 'sea-layer',
+          data: geoJsonData.seaPolygon,
+          filled: true,
+          getFillColor: [seaColor[0], seaColor[1], seaColor[2], 255 * seaOpacity * 0.7],
+          stroked: true,
+          getLineColor: [20, 80, 138, 255],
+          lineWidthUnits: 'pixels',
+          getLineWidth: 1,
+          updateTriggers: { getFillColor: [seaOpacity] },
+        }),
+      );
+    }
+
+    // --- Parks ---
+    if (geoJsonData?.parks) {
+      const parkColor = hexToRgb(getNodeValue('park-mesh', 'color', '#50a050') as string);
+      const parksOpacity = getNodeValue('park-mesh', 'opacity', 1) as number;
+      result.push(
+        new GeoJsonLayer({
+          id: 'parks-layer',
+          data: geoJsonData.parks,
+          filled: true,
+          getFillColor: [parkColor[0], parkColor[1], parkColor[2], 255 * parksOpacity * 0.6],
+          stroked: true,
+          getLineColor: [50, 112, 50, 255],
+          lineWidthUnits: 'pixels',
+          getLineWidth: 1,
+          updateTriggers: { getFillColor: [parksOpacity] },
+        }),
+      );
+    }
+
+    // --- River ---
+    if (geoJsonData?.river) {
+      const riverColor = hexToRgb(getNodeValue('river-mesh', 'color', '#1e78c8') as string);
+      const riverOpacity = getNodeValue('river-mesh', 'opacity', 1) as number;
+      result.push(
+        new GeoJsonLayer({
+          id: 'river-layer',
+          data: geoJsonData.river,
+          filled: true,
+          getFillColor: [riverColor[0], riverColor[1], riverColor[2], 255 * riverOpacity * 0.7],
+          updateTriggers: { getFillColor: [riverOpacity] },
+        }),
+      );
+    }
+
+    // --- Roads (above water/parks) ---
+    if (geoJsonData?.roads) {
+      const roadOpacity = getNodeValue('road-mesh', 'opacity', 1) as number;
+      const roadColor = hexToRgb(getNodeValue('road-mesh', 'color', '#aaaaaa') as string);
+      const roadLineWidth = getNodeValue('road-mesh', 'lineWidth', 2) as number;
+      result.push(
+        new GeoJsonLayer({
+          id: 'roads-layer',
+          data: geoJsonData.roads,
+          lineWidthUnits: 'pixels',
+          getLineColor: () => [roadColor[0], roadColor[1], roadColor[2], 255 * roadOpacity],
+          getLineWidth: () => roadLineWidth,
+          updateTriggers: { getLineColor: [roadOpacity, roadColor], getLineWidth: [roadLineWidth] },
+        }),
+      );
+    }
+
+    // --- Buildings (on TOP of everything) ---
+    // SolidPolygonLayer instead of GeoJsonLayer: GeoJsonLayer does not forward
+    // `extensions` to its internal SolidPolygonLayer sub-layer, so the
+    // SunLightingExtension shader inject would never apply.
+    if (geoJsonData?.buildings) {
+      type BuildingFeature = {
+        properties: { height: number; color: string };
+        geometry: { coordinates: number[][][] };
+      };
+      const buildingFeatures = geoJsonData.buildings.features as unknown as BuildingFeature[];
+      const buildingOpacity = getNodeValue('building-mesh', 'opacity', 1) as number;
+      const buildingTint = hexToRgb(getNodeValue('building-mesh', 'color', '#888899') as string);
+      const buildingWireframe = getNodeValue('building-mesh', 'wireframe', false) as boolean;
+      result.push(
+        new SolidPolygonLayer<BuildingFeature>({
+          id: 'buildings-3d',
+          data: buildingFeatures,
+          extruded: true,
+          wireframe: buildingWireframe,
+          getPolygon: f => f.geometry.coordinates[0] as [number, number][],
+          getElevation: f => f.properties.height,
+          getFillColor: () => [buildingTint[0], buildingTint[1], buildingTint[2], 255 * buildingOpacity],
+          getLineColor: () => [buildingTint[0], buildingTint[1], buildingTint[2], 255 * buildingOpacity],
+          updateTriggers: { getFillColor: [buildingOpacity, buildingTint], getLineColor: [buildingWireframe, buildingOpacity, buildingTint] },
+          // Neutral material: built-in LightingEffect is disabled so
+          // SunLightingExtension handles ALL lighting (ambient + directional)
+          // in a single vertex shader pass.
+          material: { ambient: 0, diffuse: 0, shininess: 0 },
+          extensions: [
+            new SunLightingExtension({
+              lightDirection: SunCalculationService.getSunDirection(sunAngle, sunElevation),
+              ambientIntensity,  // from store, research: 0.05-0.2
+              directionalIntensity,  // from store, research: 0.5-2.0
+              shadowStrength: 0.4, // Research: 0.35-0.45, más dramático
+              shadowTint: [30, 25, 40], // Sombra más oscura y fría
+            }),
+          ],
+        }),
+      );
+    }
+
+    return result;
+  }, [geoJsonData, sceneNodes, getNodeValue, sunAngle, sunElevation]);
+
+  // ==========================================================================
+  // deck.gl lighting
+  // ==========================================================================
+
+  // Sync sunColor with sunElevation — uses real SunCalc color temperature
+  useEffect(() => {
+    const currentColor = SunCalculationService.getSunColor(sunElevation);
+    if (currentColor !== sunColor) {
+      setSunColor(currentColor);
+    }
+  }, [sunElevation, sunColor, setSunColor]);
+
+  // Sync timeOfDay → sunAngle + sunElevation for the lighting cycle
+  const timeOfDay = useCitiesStore(s => s.timeOfDay);
+  useEffect(() => {
+    const { azimuth, elevation } = SunCalculationService.getSunAnglesFromTimeOfDay(timeOfDay);
+    setSunAngle(azimuth);
+    setSunElevation(elevation);
+  }, [timeOfDay, setSunAngle, setSunElevation]);
+
+  // deck.gl's LightingEffect shadow maps are incompatible with custom shader
+  // extensions — the shadow module is not injected into extension-compiled
+  // models, producing "shadow_uShadowMap not found" warnings and no shadows.
+  // Face shading is handled entirely by SunLightingExtension.
+  // Future: schema-driven layers from sceneNodes will replace hardcoded layers.
+  const sceneCtx: SceneContext = useMemo(
+    () => ({
+      center: [center.lon, center.lat] as [number, number],
+      zoom: viewState.zoom,
+      getSunDirection: () => SunCalculationService.getSunDirection(sunAngle, sunElevation),
+      geoJsonData: geoJsonData ?? undefined,
+    }),
+    [center, viewState.zoom, sunAngle, sunElevation, geoJsonData],
+  );
+
+  const pipeline = useMemo(
+    () => buildSceneGraphPipeline(sceneNodes, sceneCtx),
+    [sceneNodes, sceneCtx],
+  );
+
+  const effects: Effect[] = pipeline.effects;
+
+  // ==========================================================================
+  // Mapbox: Terrain
+  // ==========================================================================
+
+  useEffect(() => {
+    const map = mapInstance;
+    if (!map || !mapLoaded) return;
+
+    const terrainEnabled = getNodeValue('terrain', 'enabled', true) as boolean;
+    const terrainExaggeration = getNodeValue('terrain', 'exaggeration', 1.0) as number;
+
+    if (terrainEnabled && mapStyle !== 'clean_standard' && mapStyle !== 'game') {
+      try {
+        if (!map.getSource('mapbox-dem')) {
+          map.addSource('mapbox-dem', {
+            type: 'raster-dem',
+            url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
+          });
+        }
+        map.setTerrain({ source: 'mapbox-dem', exaggeration: terrainExaggeration });
+      } catch (_e) {
+        // Some style types (e.g. openfree) don't support terrain
+      }
+    } else if (!terrainEnabled) {
+      if (map.getTerrain()) map.setTerrain(null);
+    }
+  }, [mapInstance, mapLoaded, mapStyle, sceneNodes, getNodeValue]);
+
+  // ==========================================================================
   // Mapbox: Fog
   // ==========================================================================
 
@@ -139,7 +347,7 @@ export function DeckGLMap() {
   }, [mapInstance, mapLoaded, fogDensity, fogNear, fogFar, fogColor]);
 
   // ==========================================================================
-  // Mapbox: Lights synchronized with SunCalc
+  // Mapbox: Lights synchronized with SunCalc (basemap only)
   // ==========================================================================
 
   useEffect(() => {
@@ -166,284 +374,39 @@ export function DeckGLMap() {
   ]);
 
   // ==========================================================================
-  // Terrain 3D
+  // Tone-mapping: apply CSS filter to the map container
   // ==========================================================================
-
-  useEffect(() => {
-    const map = mapInstance;
-    if (!map || !mapLoaded) return;
-
-    if (terrainEnabled) {
-      try {
-        if (!map.getSource('mapbox-dem')) {
-          map.addSource('mapbox-dem', {
-            type: 'raster-dem',
-            url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
-          });
-        }
-        map.setTerrain({ source: 'mapbox-dem', exaggeration: terrainExaggeration });
-      } catch (_e) {
-        // Some style types (e.g. openfree) don't support terrain
-      }
-    } else {
-      if (map.getTerrain()) map.setTerrain(null);
-    }
-  }, [mapInstance, mapLoaded, terrainEnabled, terrainExaggeration, mapStyle]);
-
-  // ==========================================================================
-  // Mapbox: All native data sources and layers
-  // ==========================================================================
-
-  useEffect(() => {
-    const map = mapInstance;
-    if (!map || !mapLoaded || !geoJsonData) return;
-    const m = map; // non-null ref for closures
-
-    // --- Sea / ground plane (bottom layer) ---
-    if (geoJsonData.seaPolygon) {
-      ensureSource(m, 'sea', geoJsonData.seaPolygon);
-      ensureLayer(m, {
-        id: 'sea-layer',
-        type: 'fill',
-        source: 'sea',
-        paint: {
-          'fill-color': '#1e78c8',
-          'fill-opacity': seaOpacity * 0.7,
-          'fill-outline-color': '#14508a',
-        },
-      });
-    } else if (m.getLayer('sea-layer')) {
-      m.removeLayer('sea-layer');
-      if (m.getSource('sea')) m.removeSource('sea');
-    }
-
-    // --- Parks ---
-    if (geoJsonData.parks) {
-      ensureSource(m, 'parks', geoJsonData.parks);
-      ensureLayer(m, {
-        id: 'parks-layer',
-        type: 'fill',
-        source: 'parks',
-        paint: {
-          'fill-color': '#50a050',
-          'fill-opacity': parksOpacity * 0.6,
-          'fill-outline-color': '#327032',
-        },
-      });
-    } else if (m.getLayer('parks-layer')) {
-      m.removeLayer('parks-layer');
-      if (m.getSource('parks')) m.removeSource('parks');
-    }
-
-    // --- River ---
-    if (geoJsonData.river) {
-      ensureSource(m, 'river', geoJsonData.river);
-      ensureLayer(m, {
-        id: 'river-layer',
-        type: 'fill',
-        source: 'river',
-        paint: {
-          'fill-color': '#1e78c8',
-          'fill-opacity': riverOpacity * 0.7,
-        },
-      });
-    } else if (m.getLayer('river-layer')) {
-      m.removeLayer('river-layer');
-      if (m.getSource('river')) m.removeSource('river');
-    }
-
-    // --- Roads (above water/parks) ---
-    if (geoJsonData.roads) {
-      ensureSource(m, 'roads', geoJsonData.roads);
-      ensureLayer(m, {
-        id: 'roads-layer',
-        type: 'line',
-        source: 'roads',
-        paint: {
-          'line-color': [
-            'match',
-            ['get', 'type'],
-            'main-road',
-            '#3c3c3c',
-            'major-road',
-            '#505050',
-            '#666666',
-          ],
-          'line-width': ['match', ['get', 'type'], 'main-road', 3, 'major-road', 2, 1],
-          'line-opacity': roadsOpacity,
-        },
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-      });
-    } else if (m.getLayer('roads-layer')) {
-      m.removeLayer('roads-layer');
-      if (m.getSource('roads')) m.removeSource('roads');
-    }
-
-    // --- Buildings (on TOP of everything) ---
-    if (geoJsonData.buildings) {
-      ensureSource(m, 'buildings', geoJsonData.buildings);
-      ensureLayer(m, {
-        id: 'buildings-3d',
-        type: 'fill-extrusion',
-        source: 'buildings',
-        paint: {
-          'fill-extrusion-height': ['get', 'height'],
-          'fill-extrusion-base': 0,
-          'fill-extrusion-color': ['get', 'color'],
-          'fill-extrusion-opacity': buildingsOpacity,
-          'fill-extrusion-vertical-gradient': false,
-        },
-      });
-    } else if (m.getLayer('buildings-3d')) {
-      m.removeLayer('buildings-3d');
-      if (m.getSource('buildings')) m.removeSource('buildings');
-    }
-
-    // --- Building click/hover ---
-    const handleClick = (e: mapboxgl.MapMouseEvent) => {
-      const features = e.features;
-      if (features && features.length > 0) {
-        const props = features[0].properties;
-        if (props) {
-          selectBuilding(props.buildingId ?? null);
-        }
-      }
-    };
-
-    const handleMouseEnter = () => {
-      m.getCanvas().style.cursor = 'pointer';
-    };
-    const handleMouseLeave = () => {
-      m.getCanvas().style.cursor = '';
-    };
-
-    m.on('click', 'buildings-3d', handleClick);
-    m.on('mouseenter', 'buildings-3d', handleMouseEnter);
-    m.on('mouseleave', 'buildings-3d', handleMouseLeave);
-
-    return () => {
-      m.off('click', 'buildings-3d', handleClick);
-      m.off('mouseenter', 'buildings-3d', handleMouseEnter);
-      m.off('mouseleave', 'buildings-3d', handleMouseLeave);
-    };
-    // Opacity deps intentionally omitted; the next useEffect handles dynamic paint updates.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapInstance, mapLoaded, geoJsonData, mapStyle]);
-
-  // ==========================================================================
-  // Dynamic paint updates (frequent store changes)
-  // ==========================================================================
-
-  useEffect(() => {
-    const map = mapInstance;
-    if (!map || !mapLoaded) return;
-
-    try {
-      if (map.getLayer('buildings-3d')) {
-        map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', buildingsOpacity);
-      }
-      if (map.getLayer('roads-layer')) {
-        map.setPaintProperty('roads-layer', 'line-opacity', roadsOpacity);
-      }
-      if (map.getLayer('parks-layer')) {
-        map.setPaintProperty('parks-layer', 'fill-opacity', parksOpacity * 0.6);
-      }
-      if (map.getLayer('river-layer')) {
-        map.setPaintProperty('river-layer', 'fill-opacity', riverOpacity * 0.7);
-      }
-      if (map.getLayer('sea-layer')) {
-        map.setPaintProperty('sea-layer', 'fill-opacity', seaOpacity * 0.7);
-      }
-    } catch (_e) {
-      // Layer might not exist yet — ignore
-    }
-  }, [
-    mapInstance,
-    mapLoaded,
-    buildingsOpacity,
-    roadsOpacity,
-    parksOpacity,
-    riverOpacity,
-    seaOpacity,
-  ]);
-
-  // ==========================================================================
-  // Selected building: green bounding box over full 3D volume
-  // ==========================================================================
-
-  const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
-
-  useEffect(() => {
-    const map = mapInstance;
-    if (!map || !mapLoaded) return;
-
-    // Clean up previous layers/sources
-    for (const id of ['building-selection', 'building-selection-line']) {
-      if (map.getLayer(id)) map.removeLayer(id);
-      if (map.getSource(id)) map.removeSource(id);
-    }
-
-    if (!selectedBuildingId) return;
-
-    const building = buildings.find(b => b.id === selectedBuildingId);
-    if (!building || building.footprint.length < 3) return;
-
-    // Convert footprint to GeoJSON coordinates
-    const mPerDegLat = 111320;
-    const mPerDegLon = 111320 * Math.cos((center.lat * Math.PI) / 180);
-    const coords = building.footprint.map(
-      p => [center.lon + p.x / mPerDegLon, center.lat + p.y / mPerDegLat] as [number, number],
-    );
-    coords.push(coords[0]); // close ring
-
-    const geoJson: GeoJSON.Feature<GeoJSON.Polygon> = {
-      type: 'Feature',
-      properties: { height: building.height },
-      geometry: { type: 'Polygon', coordinates: [coords] },
-    };
-
-    // 1) Fill-extrusion on TOP of buildings-3d → green semi-transparent volume
-    map.addSource('building-selection', { type: 'geojson', data: geoJson });
-    map.addLayer({
-      id: 'building-selection',
-      type: 'fill-extrusion',
-      source: 'building-selection',
-      paint: {
-        'fill-extrusion-color': '#00ff66',
-        'fill-extrusion-opacity': 0.3,
-        'fill-extrusion-height': ['get', 'height'],
-        'fill-extrusion-base': 0,
-        'fill-extrusion-vertical-gradient': false,
-      },
-    });
-
-    // 2) Green outline at ground level
-    map.addSource('building-selection-line', { type: 'geojson', data: geoJson });
-    map.addLayer({
-      id: 'building-selection-line',
-      type: 'line',
-      source: 'building-selection-line',
-      paint: { 'line-color': '#00ff66', 'line-width': 3, 'line-opacity': 1 },
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-    });
-  }, [mapInstance, mapLoaded, selectedBuildingId, buildings, center]);
+  const toneMapFilter = useMemo(() => {
+    const exposure = getNodeValue('tone-mapping', 'exposure', 1.0) as number;
+    const contrast = getNodeValue('tone-mapping', 'contrast', 1.0) as number;
+    const saturation = getNodeValue('tone-mapping', 'saturation', 1.0) as number;
+    return `brightness(${exposure}) contrast(${contrast}) saturate(${saturation})`;
+  }, [sceneNodes, getNodeValue]);
+  // Unused variable kept for future use with DeckGLMap post-processing
 
   // ==========================================================================
   // Render
   // ==========================================================================
 
   return (
-    <div ref={mapContainerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div
+      ref={mapContainerRef}
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        filter: toneMapFilter,
+      }}
+    >
       <Map
-        {...viewState}
+        initialViewState={viewState}
         onMove={(evt: ViewStateChangeEvent) => setViewState(evt.viewState)}
         mapStyle={MAP_STYLES[mapStyle as MapStyleKey] as string}
         mapboxAccessToken={MAPBOX_TOKEN}
-        interactiveLayerIds={['buildings-3d']}
         onLoad={onLoad}
         style={{ width: '100%', height: '100%' }}
       >
-        <DeckGLOverlay />
+        <DeckGLOverlay layers={layers} effects={effects} />
         <BuildingFilterControl />
         <BuildingTooltipControl />
       </Map>
@@ -455,6 +418,8 @@ export function DeckGLMap() {
         generationProgress={generationProgress}
         seed={seed}
       />
+      {/* CssEffectsOverlay — only vignette, tone-mapping is on the container */}
+      <CssEffectsOverlay effects={pipeline.cssEffects.filter(fx => fx.key !== 'tone-mapping')} />
     </div>
   );
 }

@@ -32,6 +32,12 @@ export {
   getCloseInterceptor,
 } from './useCloseInterceptor';
 export type { UseCloseInterceptorOptions } from './useCloseInterceptor';
+export {
+  useWindowClose,
+  registerCloseHandler,
+  unregisterCloseHandler,
+  getCloseHandler,
+} from './useWindowClose';
 export { useAppName } from './useAppName';
 export { useTaskbarContextMenu } from './useTaskbarContextMenu';
 export type { TaskbarMenuType } from './useTaskbarContextMenu';

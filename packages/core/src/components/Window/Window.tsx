@@ -11,6 +11,7 @@ import { useWindowButtonRegistry } from '../../hooks/useWindowButtonRegistry';
 import { useAnimationDuration } from '../../hooks/useAnimationDuration';
 import { useAppName } from '../../hooks/useAppName';
 import { getCloseInterceptor } from '../../hooks/useCloseInterceptor';
+import { getCloseHandler, unregisterCloseHandler } from '../../hooks/useWindowClose';
 import { useTheme } from '../Theme/useTheme';
 import { useWindowControls } from '../Theme/useSkin';
 import { defaultWindowControls } from '../Shared/WindowControlStyles';
@@ -227,6 +228,9 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     if (closeInterceptor && !closeInterceptor()) {
       return;
     }
+    // Call the app's close handler (save state, cleanup)
+    getCloseHandler(win.id)?.();
+    unregisterCloseHandler(win.id);
     await controls.start({ ...animVariants.exit, transition: easeIn });
     closeWindow(win.id);
   };

@@ -10,7 +10,6 @@ import { useCallback, useRef, useState, useEffect } from 'react';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
 const DAY_DURATION_MS = 240_000;
-const FRAME_INTERVAL_MS = 16; // ~60fps
 
 export function useTheatreAnimation() {
   const timeOfDay = useCitiesStore(s => s.timeOfDay);
@@ -28,14 +27,13 @@ export function useTheatreAnimation() {
       if (!isPlayingRef.current) return;
 
       const elapsed = timestamp - lastFrameTimeRef.current;
-      if (elapsed >= FRAME_INTERVAL_MS) {
-        lastFrameTimeRef.current = timestamp - (elapsed % FRAME_INTERVAL_MS);
+      lastFrameTimeRef.current = timestamp;
 
-        const state = useCitiesStore.getState();
-        const currentTime = state.timeOfDay;
-        const newTime = (currentTime + (FRAME_INTERVAL_MS / DAY_DURATION_MS) * 24) % 24;
-        setTimeOfDay(newTime);
-      }
+      const state = useCitiesStore.getState();
+      const currentTime = state.timeOfDay;
+      const speed = state.timeSpeed;
+      const newTime = (currentTime + (elapsed / DAY_DURATION_MS) * 24 * speed) % 24;
+      setTimeOfDay(newTime);
 
       animationRef.current = requestAnimationFrame((t: number) => tickRef.current?.(t));
     },
@@ -68,7 +66,7 @@ export function useTheatreAnimation() {
 
   const reset = useCallback(() => {
     pause();
-    setTimeOfDay(6);
+    setTimeOfDay(9.5); // Reset to mid-morning default
     setUseRealTime(false); // Stay in manual mode so timeOfDay controls lighting
   }, [pause, setTimeOfDay, setUseRealTime]);
 

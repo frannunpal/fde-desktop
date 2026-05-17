@@ -103,7 +103,11 @@ function FdeDesktopContent({
     migrateStorage().finally(() => {
       initFs();
       if (initialApp) {
-        openApp(initialApp);
+        const { firstLaunchCompleted, setFirstLaunchCompleted } = useSettingsStore.getState();
+        if (!firstLaunchCompleted) {
+          openApp(initialApp);
+          setFirstLaunchCompleted();
+        }
       }
     });
   }, [initFs, openApp, initialApp]);

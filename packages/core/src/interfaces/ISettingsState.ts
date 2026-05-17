@@ -35,6 +35,8 @@ export interface ISettingsState {
   windowControlStyle: WindowControlStyle;
   language: SupportedLanguage;
   sound: ISoundSettings;
+  /** Whether the welcome app has been shown on first launch */
+  firstLaunchCompleted: boolean;
 
   setWallpaper: (url: string | null) => void;
   setWallpaperModule: (module: string) => void;
@@ -59,4 +61,6 @@ export interface ISettingsState {
   setNotificationSound: (soundId: string) => void;
   setCustomSoundUrl: (url: string | null) => void;
   setSoundVolume: (volume: number) => void;
+  /** Mark the first-launch welcome experience as completed */
+  setFirstLaunchCompleted: () => void;
 }

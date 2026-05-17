@@ -6,10 +6,8 @@ describe('DayNightCycleService', () => {
       // Arrange & Act
       const params = DayNightCycleService.getAtmosphereParams(12);
 
-      // Assert — midday preset values (clear blue sky, low turbidity)
+      // Assert — midday preset values (clear blue sky)
       expect(params.phase).toBe('midday');
-      expect(params.turbidity).toBeCloseTo(0.8, 1);
-      expect(params.rayleigh).toBeCloseTo(0.3, 1);
       expect(params.sunIntensity).toBeCloseTo(1.5, 1);
       expect(params.bloomIntensity).toBeCloseTo(0.2, 1);
       expect(params.windowEmissiveIntensity).toBeCloseTo(0, 1);
@@ -20,7 +18,6 @@ describe('DayNightCycleService', () => {
       const params = DayNightCycleService.getAtmosphereParams(0);
 
       expect(params.phase).toBe('night');
-      expect(params.turbidity).toBeCloseTo(2, 0);
       expect(params.windowEmissiveIntensity).toBeGreaterThan(1.5);
       expect(params.windowLitFraction).toBeGreaterThan(0.5);
     });
@@ -30,7 +27,7 @@ describe('DayNightCycleService', () => {
       const paramsAt24 = DayNightCycleService.getAtmosphereParams(24);
 
       expect(paramsAt0.phase).toBe(paramsAt24.phase);
-      expect(paramsAt0.turbidity).toBeCloseTo(paramsAt24.turbidity, 5);
+      expect(paramsAt0.sunIntensity).toBeCloseTo(paramsAt24.sunIntensity, 5);
     });
 
     it('interpolates between golden-hour and morning at hour 8', () => {
@@ -59,8 +56,6 @@ describe('DayNightCycleService', () => {
       const params = DayNightCycleService.getAtmosphereParams(15);
 
       expect(params).toHaveProperty('phase');
-      expect(params).toHaveProperty('turbidity');
-      expect(params).toHaveProperty('rayleigh');
       expect(params).toHaveProperty('sunColor');
       expect(params).toHaveProperty('sunIntensity');
       expect(params).toHaveProperty('skyColor');

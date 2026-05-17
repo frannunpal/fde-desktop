@@ -50,9 +50,10 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
   const handleTimeChange = useCallback(
     (value: number) => {
       if (useRealTime) setUseRealTime(false);
+      if (isPlaying) pause();
       setTimeOfDay(value);
     },
-    [useRealTime, setUseRealTime, setTimeOfDay],
+    [useRealTime, setUseRealTime, isPlaying, pause, setTimeOfDay],
   );
 
   // Derive current phase from timeOfDay

@@ -1,0 +1,831 @@
+// ============================================================================
+// Scene Element Schemas — Schema-driven definitions for all scene node types
+//
+// Each schema describes:
+//   - What properties the element exposes (kind, label, default, min/max/step)
+//   - How to materialize it in deck.gl (layers, lights)
+//   - How to apply Mapbox native effects (terrain, fog)
+//   - Shadow configuration
+//   - Default shader injection hooks
+// ============================================================================
+
+import { AmbientLight, DirectionalLight, PointLight } from '@deck.gl/core';
+import { GeoJsonLayer, SolidPolygonLayer } from '@deck.gl/layers';
+import type { Layer } from '@deck.gl/core';
+import type { SceneContext, SceneNode, CssEffect } from './types';
+import { hexToRgb } from './colorUtils';
+
+// Light type union for schema definitions
+type Light = AmbientLight | DirectionalLight | PointLight;
+
+// ============================================================================
+// Types
+// ============================================================================
+
+export type PropKind = 'number' | 'boolean' | 'color' | 'vector3' | 'select' | 'text';
+
+export interface PropSchema {
+  kind: PropKind;
+  label: string;
+  default: unknown;
+  min?: number;
+  max?: number;
+  step?: number;
+  options?: readonly string[];
+}
+
+export interface MapboxEffect {
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface ShadowConfig {
+  lightDirection: [number, number, number];
+  bias: number;
+  mapSize: number;
+  intensity: number;
+}
+
+export interface SceneElementSchema {
+  type: string;
+  label: string;
+  icon: string;
+  category: 'environment' | 'light' | 'mesh' | 'effect' | 'camera' | 'custom';
+  properties: Record<string, PropSchema>;
+  toDeckGlLayers?(node: SceneNode, ctx: SceneContext): Layer[];
+  toDeckGlLights?(node: SceneNode, _ctx: SceneContext): Light[];
+  toMapboxEffects?(node: SceneNode, _ctx: SceneContext): MapboxEffect[];
+  toShadowConfig?(node: SceneNode): ShadowConfig | null;
+  toCssEffects?(node: SceneNode): CssEffect[];
+  defaultInject?: Record<string, string>;
+}
+
+// ============================================================================
+// Schema definitions
+// ============================================================================
+
+export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
+  // ── Ambient Light ─────────────────────────────────────────────────────────
+  'ambient-light': {
+    type: 'ambient-light',
+    label: 'Ambient Light',
+    icon: '💡',
+    category: 'light',
+    properties: {
+      color: { kind: 'color', label: 'Color', default: '#ffffff' },
+      intensity: {
+        kind: 'number',
+        label: 'Intensity',
+        default: 0.5, // deck.gl built-in: paired with material.ambient=0.3 gives 0.15 base
+        min: 0,
+        max: 3,
+        step: 0.05,
+      },
+    },
+    toDeckGlLights(node, _ctx) {
+      return [
+        new AmbientLight({
+          color: hexToRgb(node.values.color as string),
+          intensity: node.values.intensity as number,
+        }),
+      ];
+    },
+  },
+
+  // ── Directional Light ─────────────────────────────────────────────────────
+  'directional-light': {
+    type: 'directional-light',
+    label: 'Directional Light',
+    icon: '☀️',
+    category: 'light',
+    properties: {
+      color: { kind: 'color', label: 'Color', default: '#ffee88' },
+      intensity: {
+        kind: 'number',
+        label: 'Intensity',
+        default: 1.5, // Research: 0.5-2.0, más contraste = más drama
+        min: 0,
+        max: 10,
+        step: 0.1,
+      },
+      directionX: {
+        kind: 'number',
+        label: 'Dir X',
+        default: 0.5,
+        min: -1,
+        max: 1,
+        step: 0.01,
+      },
+      directionY: {
+        kind: 'number',
+        label: 'Dir Y',
+        default: -1,
+        min: -1,
+        max: 1,
+        step: 0.01,
+      },
+      directionZ: {
+        kind: 'number',
+        label: 'Dir Z',
+        default: 0.3,
+        min: -1,
+        max: 1,
+        step: 0.01,
+      },
+      castShadow: {
+        kind: 'boolean',
+        label: 'Cast Shadows',
+        default: false,
+      },
+      shadowBias: {
+        kind: 'number',
+        label: 'Shadow Bias',
+        default: -0.001,
+        min: -1,
+        max: 1,
+        step: 0.001,
+      },
+    },
+    toDeckGlLights(node, ctx) {
+      // NOTE: _shadow is intentionally NOT passed — deck.gl 9.3.2 _shadow
+      // is incompatible with SolidPolygonLayer/GeoJsonLayer (known bug #6924/#1937).
+      // Shadow mapping will be handled by a custom ShadowMapEffect pipeline.
+
+      // Use dynamic sun direction from scene context when available.
+      // NOTE: getSunDirection returns FROM-scene-TO-sun (pointing at sky, Y+).
+      // Deck.gl's DirectionalLight convention is FROM-light-TO-scene (pointing
+      // at ground, Y-), and the shader NEGATES it again internally.
+      // So we negate to convert: scene→sun  →  light→scene (pointing at ground).
+      const rawDir = ctx.getSunDirection?.();
+      const direction: [number, number, number] = rawDir
+        ? ([-rawDir[0], -rawDir[1], -rawDir[2]] as [number, number, number])
+        : [
+            node.values.directionX as number,
+            node.values.directionY as number,
+            node.values.directionZ as number,
+          ];
+
+      return [
+        new DirectionalLight({
+          color: hexToRgb(node.values.color as string),
+          intensity: node.values.intensity as number,
+          direction,
+        }),
+      ];
+    },
+    toShadowConfig(node) {
+      if (!node.values.castShadow) return null;
+      return {
+        lightDirection: [
+          node.values.directionX as number,
+          node.values.directionY as number,
+          node.values.directionZ as number,
+        ],
+        bias: node.values.shadowBias as number,
+        mapSize: 2048,
+        intensity: 0.6,
+      };
+    },
+  },
+
+  // ── Point Light ───────────────────────────────────────────────────────────
+  'point-light': {
+    type: 'point-light',
+    label: 'Point Light',
+    icon: '🔦',
+    category: 'light',
+    properties: {
+      color: { kind: 'color', label: 'Color', default: '#ffffff' },
+      intensity: {
+        kind: 'number',
+        label: 'Intensity',
+        default: 1.0,
+        min: 0,
+        max: 10,
+        step: 0.1,
+      },
+      positionX: {
+        kind: 'number',
+        label: 'Pos X',
+        default: 0,
+        min: -500,
+        max: 500,
+        step: 1,
+      },
+      positionY: {
+        kind: 'number',
+        label: 'Pos Y',
+        default: 0,
+        min: -500,
+        max: 500,
+        step: 1,
+      },
+      positionZ: {
+        kind: 'number',
+        label: 'Pos Z',
+        default: 50,
+        min: 0,
+        max: 500,
+        step: 1,
+      },
+      attenuation: {
+        kind: 'number',
+        label: 'Attenuation',
+        default: 0,
+        min: 0,
+        max: 1,
+        step: 0.01,
+      },
+    },
+    toDeckGlLights(node, _ctx) {
+      return [
+        new PointLight({
+          color: hexToRgb(node.values.color as string),
+          intensity: node.values.intensity as number,
+          position: [
+            node.values.positionX as number,
+            node.values.positionY as number,
+            node.values.positionZ as number,
+          ],
+          attenuation: [1, node.values.attenuation as number, 0],
+        }),
+      ];
+    },
+  },
+
+  // ── Building Mesh ─────────────────────────────────────────────────────────
+  'building-mesh': {
+    type: 'building-mesh',
+    label: 'Buildings',
+    icon: '🏢',
+    category: 'mesh',
+    properties: {
+      opacity: {
+        kind: 'number',
+        label: 'Opacity',
+        default: 1,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      color: { kind: 'color', label: 'Tint', default: '#888899' },
+      wireframe: {
+        kind: 'boolean',
+        label: 'Wireframe',
+        default: false,
+      },
+      wireframeColor: {
+        kind: 'color',
+        label: 'Wireframe Color',
+        default: '#4a4a55',
+      },
+    },
+    toDeckGlLayers(node, ctx) {
+      const geoJson = ctx.geoJsonData?.buildings;
+      if (!geoJson) return [];
+      const features = (geoJson as any).features ?? [];
+      const opacity = node.values.opacity as number ?? 1;
+      const tint = hexToRgb(node.values.color as string ?? '#888899');
+      const wireframe = node.values.wireframe as boolean ?? false;
+      const wfColor = hexToRgb(node.values.wireframeColor as string ?? '#4a4a55');
+      return [
+        new SolidPolygonLayer({
+          id: `buildings-${node.id}`,
+          data: features,
+          extruded: true,
+          wireframe,
+          getPolygon: (f: any) => f.geometry.coordinates[0] as [number, number][],
+          getElevation: (f: any) => f.properties.height,
+          getFillColor: () => [tint[0], tint[1], tint[2], Math.round(255 * opacity)],
+          // Wireframe: use wireframeColor when enabled, fall back to fill color otherwise.
+          // getLineColor must ALWAYS be a function (deck.gl 9.3.2 bug).
+          getLineColor: () => {
+            if (wireframe) {
+              return [wfColor[0], wfColor[1], wfColor[2], 255];
+            }
+            return [tint[0], tint[1], tint[2], Math.round(255 * opacity)];
+          },
+          getLineWidth: 2,
+          lineWidthUnits: 'pixels',
+          updateTriggers: { getFillColor: [opacity, tint], getLineColor: [wireframe, opacity, tint] },
+          material: { ambient: 1, diffuse: 0, shininess: 0 },
+        }),
+      ];
+    },
+    defaultInject: {
+      'fs:DECKGL_FILTER_COLOR': '// custom building shader code here',
+    },
+  },
+
+  // ── Road Mesh ─────────────────────────────────────────────────────────────
+  'road-mesh': {
+    type: 'road-mesh',
+    label: 'Roads',
+    icon: '🛣️',
+    category: 'mesh',
+    properties: {
+      opacity: {
+        kind: 'number',
+        label: 'Opacity',
+        default: 1,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      color: { kind: 'color', label: 'Color', default: '#aaaaaa' },
+      lineWidth: {
+        kind: 'number',
+        label: 'Line Width',
+        default: 2,
+        min: 0.5,
+        max: 20,
+        step: 0.5,
+      },
+    },
+    toDeckGlLayers(node, ctx) {
+      const data = ctx.geoJsonData?.roads as any;
+      if (!data) return [];
+      const opacity = node.values.opacity as number ?? 1;
+      const color = hexToRgb(node.values.color as string ?? '#aaaaaa');
+      return [
+        new GeoJsonLayer({
+          id: `roads-${node.id}`,
+          data,
+          lineWidthUnits: 'pixels',
+          getLineColor: () => [color[0], color[1], color[2], Math.round(255 * opacity)],
+          getLineWidth: 2,
+          updateTriggers: { getLineColor: [opacity, color] },
+        }),
+      ];
+    },
+  },
+
+  // ── Park Mesh ─────────────────────────────────────────────────────────────
+  'park-mesh': {
+    type: 'park-mesh',
+    label: 'Parks',
+    icon: '🌳',
+    category: 'mesh',
+    properties: {
+      opacity: {
+        kind: 'number',
+        label: 'Opacity',
+        default: 1,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      color: { kind: 'color', label: 'Color', default: '#50a050' },
+    },
+    toDeckGlLayers(node, ctx) {
+      const data = ctx.geoJsonData?.parks as any;
+      if (!data) return [];
+      const opacity = node.values.opacity as number ?? 1;
+      const color = hexToRgb(node.values.color as string ?? '#50a050');
+      return [
+        new GeoJsonLayer({
+          id: `parks-${node.id}`,
+          data,
+          filled: true,
+          getFillColor: [color[0], color[1], color[2], Math.round(255 * opacity * 0.6)],
+          updateTriggers: { getFillColor: [opacity] },
+        }),
+      ];
+    },
+  },
+
+  // ── River Mesh ────────────────────────────────────────────────────────────
+  'river-mesh': {
+    type: 'river-mesh',
+    label: 'River',
+    icon: '🌊',
+    category: 'mesh',
+    properties: {
+      opacity: {
+        kind: 'number',
+        label: 'Opacity',
+        default: 1,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      color: { kind: 'color', label: 'Color', default: '#1e78c8' },
+    },
+    toDeckGlLayers(node, ctx) {
+      const data = ctx.geoJsonData?.river as any;
+      if (!data) return [];
+      const opacity = node.values.opacity as number ?? 1;
+      const color = hexToRgb(node.values.color as string ?? '#1e78c8');
+      return [
+        new GeoJsonLayer({
+          id: `river-${node.id}`,
+          data,
+          filled: true,
+          getFillColor: [color[0], color[1], color[2], Math.round(255 * opacity * 0.7)],
+          updateTriggers: { getFillColor: [opacity] },
+        }),
+      ];
+    },
+  },
+
+  // ── Sea Mesh ──────────────────────────────────────────────────────────────
+  'sea-mesh': {
+    type: 'sea-mesh',
+    label: 'Sea',
+    icon: '🌊',
+    category: 'mesh',
+    properties: {
+      opacity: {
+        kind: 'number',
+        label: 'Opacity',
+        default: 1,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      color: { kind: 'color', label: 'Color', default: '#1a6ea0' },
+    },
+    toDeckGlLayers(node, ctx) {
+      const data = ctx.geoJsonData?.seaPolygon as any;
+      if (!data) return [];
+      const opacity = node.values.opacity as number ?? 1;
+      const color = hexToRgb(node.values.color as string ?? '#1a6ea0');
+      return [
+        new GeoJsonLayer({
+          id: `sea-${node.id}`,
+          data,
+          filled: true,
+          getFillColor: [color[0], color[1], color[2], Math.round(255 * opacity * 0.7)],
+          updateTriggers: { getFillColor: [opacity] },
+        }),
+      ];
+    },
+  },
+
+  // ── Terrain ───────────────────────────────────────────────────────────────
+  terrain: {
+    type: 'terrain',
+    label: 'Terrain',
+    icon: '⛰️',
+    category: 'environment',
+    properties: {
+      enabled: { kind: 'boolean', label: 'Enabled', default: false },
+      exaggeration: {
+        kind: 'number',
+        label: 'Exaggeration',
+        default: 1.0,
+        min: 0.5,
+        max: 2,
+        step: 0.1,
+      },
+    },
+    toMapboxEffects(node, _ctx) {
+      return [
+        {
+          type: 'terrain',
+          enabled: (node.values as { enabled: boolean }).enabled,
+          exaggeration: (node.values as { exaggeration: number }).exaggeration,
+        },
+      ];
+    },
+  },
+
+  // ── Fog ───────────────────────────────────────────────────────────────────
+  fog: {
+    type: 'fog',
+    label: 'Fog',
+    icon: '🌫️',
+    category: 'environment',
+    properties: {
+      enabled: { kind: 'boolean', label: 'Enabled', default: true },
+      color: { kind: 'color', label: 'Color', default: '#f0ece0' }, // Warm tint for mid-morning
+      density: {
+        kind: 'number',
+        label: 'Density',
+        default: 0.0002,
+        min: 0,
+        max: 0.01,
+        step: 0.0001,
+      },
+      near: {
+        kind: 'number',
+        label: 'Near',
+        default: 50,
+        min: 0,
+        max: 500,
+        step: 10,
+      },
+      far: {
+        kind: 'number',
+        label: 'Far',
+        default: 800,
+        min: 100,
+        max: 2000,
+        step: 10,
+      },
+    },
+    toMapboxEffects(node, _ctx) {
+      const vals = node.values as { enabled: boolean; color: string; density: number; near: number; far: number };
+      return [
+        {
+          type: 'fog',
+          enabled: vals.enabled,
+          color: vals.color,
+          range: [vals.near, vals.far],
+          density: vals.density,
+        },
+      ];
+    },
+  },
+
+  // ── Shadow Settings ───────────────────────────────────────────────────────
+  'shadow-settings': {
+    type: 'shadow-settings',
+    label: 'Shadow Settings',
+    icon: '🔲',
+    category: 'effect',
+    properties: {
+      enabled: { kind: 'boolean', label: 'Enable Shadows', default: false },
+      mapSize: {
+        kind: 'number',
+        label: 'Map Size',
+        default: 2048,
+        min: 256,
+        max: 4096,
+        step: 256,
+      },
+      intensity: {
+        kind: 'number',
+        label: 'Intensity',
+        default: 0.6,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      bias: {
+        kind: 'number',
+        label: 'Bias',
+        default: -0.001,
+        min: -1,
+        max: 1,
+        step: 0.001,
+      },
+      normalBias: {
+        kind: 'number',
+        label: 'Normal Bias',
+        default: 0.02,
+        min: 0,
+        max: 1,
+        step: 0.01,
+      },
+      shadowType: {
+        kind: 'select',
+        label: 'Shadow Type',
+        default: 'PCF',
+        options: ['PCF', 'PCSS', 'VSM', 'Custom'] as const,
+      },
+    },
+  },
+
+  // ── Custom GeoJSON Layer ──────────────────────────────────────────────────
+  'custom-geojson': {
+    type: 'custom-geojson',
+    label: 'Custom GeoJSON',
+    icon: '🗺️',
+    category: 'custom',
+    properties: {
+      url: { kind: 'text', label: 'GeoJSON URL', default: '' },
+      fillColor: { kind: 'color', label: 'Fill', default: '#ff6600' },
+      fillOpacity: {
+        kind: 'number',
+        label: 'Fill Opacity',
+        default: 0.5,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      lineColor: { kind: 'color', label: 'Stroke', default: '#ff6600' },
+      lineWidth: {
+        kind: 'number',
+        label: 'Stroke Width',
+        default: 2,
+        min: 0,
+        max: 20,
+        step: 1,
+      },
+      extruded: { kind: 'boolean', label: 'Extruded', default: false },
+      height: {
+        kind: 'number',
+        label: 'Height',
+        default: 10,
+        min: 0,
+        max: 200,
+        step: 1,
+      },
+    },
+    toDeckGlLayers(node, _ctx) {
+      const vals = node.values as {
+        url: string;
+        fillColor: string;
+        fillOpacity: number;
+        lineColor: string;
+        lineWidth: number;
+        extruded: boolean;
+        height: number;
+      };
+      if (!vals.url) return [];
+      return [
+        new GeoJsonLayer({
+          id: `custom-${node.id}`,
+          data: vals.url,
+          filled: true,
+          extruded: vals.extruded,
+          getFillColor: [...hexToRgb(vals.fillColor), Math.round(vals.fillOpacity * 255)] as [
+            number,
+            number,
+            number,
+            number,
+          ],
+          getLineColor: hexToRgb(vals.lineColor),
+          getLineWidth: vals.lineWidth,
+          getElevation: vals.height,
+        }),
+      ];
+    },
+  },
+
+  // ── Vignette ──────────────────────────────────────────────────────────────
+  vignette: {
+    type: 'vignette',
+    label: 'Vignette',
+    icon: '🎨',
+    category: 'effect',
+    properties: {
+      intensity: {
+        kind: 'number',
+        label: 'Intensity',
+        default: 0.2, // Research: 0.2 day, 0.6 night
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      offset: {
+        kind: 'number',
+        label: 'Offset',
+        default: 0.3,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+    },
+    toCssEffects(node) {
+      const intensity = node.values.intensity as number;
+      const offset = node.values.offset as number;
+      const centerPct = offset * 50;
+      const edgePct = Math.min(centerPct + 50, 100);
+      return [
+        {
+          key: 'vignette',
+          style: {
+            position: 'absolute' as const,
+            inset: 0,
+            pointerEvents: 'none' as const,
+            zIndex: 10,
+            background: `radial-gradient(ellipse at center, transparent ${centerPct}%, rgba(0,0,0,${intensity}) ${edgePct}%)`,
+          },
+        },
+      ];
+    },
+  },
+
+  // ── Tone Mapping ──────────────────────────────────────────────────────────
+  'tone-mapping': {
+    type: 'tone-mapping',
+    label: 'Tone Mapping',
+    icon: '🎨',
+    category: 'effect',
+    properties: {
+      exposure: {
+        kind: 'number',
+        label: 'Exposure',
+        default: 1.2, // Un toque más brillante (research: ACES middleGrey 0.6)
+        min: 0.1,
+        max: 3,
+        step: 0.1,
+      },
+      contrast: {
+        kind: 'number',
+        label: 'Contrast',
+        default: 1.0,
+        min: 0,
+        max: 3,
+        step: 0.05,
+      },
+      saturation: {
+        kind: 'number',
+        label: 'Saturation',
+        default: 1.0,
+        min: 0,
+        max: 3,
+        step: 0.05,
+      },
+    },
+    toCssEffects(node) {
+      const exposure = node.values.exposure as number;
+      const contrast = node.values.contrast as number;
+      const saturation = node.values.saturation as number;
+      return [
+        {
+          key: 'tone-mapping',
+          style: {
+            position: 'absolute' as const,
+            inset: 0,
+            pointerEvents: 'none' as const,
+            zIndex: 11,
+            filter: `brightness(${exposure}) contrast(${contrast}) saturate(${saturation})`,
+          },
+        },
+      ];
+    },
+  },
+
+  // ── Camera ────────────────────────────────────────────────────────────────
+  camera: {
+    type: 'camera',
+    label: 'Camera',
+    icon: '📷',
+    category: 'camera',
+    properties: {
+      lat: { kind: 'number', label: 'Latitude', default: 39.47, min: -90, max: 90, step: 0.01 },
+      lon: { kind: 'number', label: 'Longitude', default: -0.38, min: -180, max: 180, step: 0.01 },
+      zoom: { kind: 'number', label: 'Zoom', default: 14, min: 0, max: 22, step: 0.1 },
+      pitch: { kind: 'number', label: 'Pitch', default: 45, min: 0, max: 85, step: 1 },
+      bearing: { kind: 'number', label: 'Bearing', default: 0, min: -180, max: 180, step: 1 },
+    },
+  },
+
+  // ── Time Controls (Calendar / Day-Night Cycle) ───────────────────────────
+  'time-controls': {
+    type: 'time-controls',
+    label: 'Time Controls',
+    icon: '🕐',
+    category: 'effect',
+    properties: {
+      timeSpeed: { kind: 'number', label: 'Time Speed', default: 1, min: 0, max: 120, step: 1 },
+      simulationDate: { kind: 'text', label: 'Simulation Date', default: '' },
+    },
+  },
+
+  // ── Map Style ─────────────────────────────────────────────────────────────
+  'map-style': {
+    type: 'map-style',
+    label: 'Map Style',
+    icon: '🗺️',
+    category: 'effect',
+    properties: {
+      style: {
+        kind: 'select',
+        label: 'Style',
+        default: 'game',
+        options: [
+          'openfree',
+          'mapbox_standard',
+          'mapbox_street',
+          'mapbox_dark',
+          'mapbox_satellite',
+          'cool_custom',
+          'clean_standard',
+          'game',
+        ] as const,
+      },
+    },
+  },
+};
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+export function getSchema(type: string): SceneElementSchema | undefined {
+  return SCENE_ELEMENT_SCHEMAS[type];
+}
+
+export function getDefaultValues(schemaType: string): Record<string, unknown> {
+  const schema = SCENE_ELEMENT_SCHEMAS[schemaType];
+  if (!schema) return {};
+  const values: Record<string, unknown> = {};
+  for (const [key, prop] of Object.entries(schema.properties)) {
+    values[key] = prop.default;
+  }
+  return values;
+}
+
+export function getAllSchemaTypes(): string[] {
+  return Object.keys(SCENE_ELEMENT_SCHEMAS);
+}
+
+export function getSchemasByCategory(
+  category: SceneElementSchema['category'],
+): SceneElementSchema[] {
+  return Object.values(SCENE_ELEMENT_SCHEMAS).filter(s => s.category === category);
+}

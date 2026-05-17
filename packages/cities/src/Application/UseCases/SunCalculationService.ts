@@ -295,6 +295,25 @@ export class SunCalculationService {
   }
 
   /**
+   * Get unit direction vector FROM the sun TOWARDS the scene.
+   * DirectionalLight expects direction from light to scene (negated in phong shader).
+   * Azimuth convention: 0=North, 90=East, 180=South.
+   * @param azimuth - Sun azimuth in degrees (0-360)
+   * @param elevation - Sun elevation in degrees (0-90)
+   * @returns Unit-length [x, y, z] direction vector
+   */
+  static getSunDirection(azimuth: number, elevation: number): [number, number, number] {
+    const azRad = (azimuth * Math.PI) / 180;
+    const elClamped = Math.max(0, Math.min(90, elevation));
+    const polRad = ((90 - elClamped) * Math.PI) / 180;
+    return [
+      Math.sin(polRad) * Math.sin(azRad),
+      Math.cos(polRad),
+      Math.sin(polRad) * Math.cos(azRad),
+    ];
+  }
+
+  /**
    * Get sun color based on altitude.
    * High altitude (midday) → white/blue-white
    * Low altitude (golden hour) → warm orange/yellow
@@ -325,16 +344,21 @@ export class SunCalculationService {
     }
   }
 
-  private static lerpColor(a: string, b: string, t: number): string {
+  static lerpColor(a: string, b: string, t: number): string {
+    // Validate hex format — if invalid, return target color (t >= 0.5 ? b : a)
+    if (!/^#[0-9a-fA-F]{6}$/.test(a) || !/^#[0-9a-fA-F]{6}$/.test(b)) {
+      console.warn(`[SunCalc] lerpColor received invalid hex: a=${a}, b=${b}`);
+      return t >= 0.5 ? b : a;
+    }
     const ar = parseInt(a.slice(1, 3), 16);
     const ag = parseInt(a.slice(3, 5), 16);
     const ab = parseInt(a.slice(5, 7), 16);
     const br = parseInt(b.slice(1, 3), 16);
     const bg = parseInt(b.slice(3, 5), 16);
     const bb = parseInt(b.slice(5, 7), 16);
-    const r = Math.round(ar + (br - ar) * t);
-    const g = Math.round(ag + (bg - ag) * t);
-    const bv = Math.round(ab + (bb - ab) * t);
+    const r = Math.max(0, Math.min(255, Math.round(ar + (br - ar) * t)));
+    const g = Math.max(0, Math.min(255, Math.round(ag + (bg - ag) * t)));
+    const bv = Math.max(0, Math.min(255, Math.round(ab + (bb - ab) * t)));
     return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bv.toString(16).padStart(2, '0')}`;
   }
 }

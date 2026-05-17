@@ -11,17 +11,10 @@ import type { AtmosphereParams, AtmospherePreset, DayPhase } from '../../Shared/
 // Keyframe Presets
 // ============================================================================
 
-// mieCoefficient: aerosol/haze density (day 0.005 → sunset 0.02 → night 0)
-// mieDirectionalG: solar halo focus (day 0.8 sharp → night 0.6 diffuse, large at sunset)
 export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 0,
     phase: 'night',
-    // Night: dark sky, NO atmospheric scattering (sun below horizon)
-    turbidity: 2,
-    rayleigh: 0.1,
-    mieCoefficient: 0.0,
-    mieDirectionalG: 0.6,
     sunColor: '#223344',
     sunIntensity: 0.0,
     hemisphereIntensity: 0.05,
@@ -40,11 +33,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 5,
     phase: 'astronomical-dawn',
-    // Pre-dawn: very dark, minimal atmospheric scattering
-    turbidity: 2,
-    rayleigh: 0.3,
-    mieCoefficient: 0.0,
-    mieDirectionalG: 0.6,
     sunColor: '#1a2244',
     sunIntensity: 0.0,
     hemisphereIntensity: 0.06,
@@ -63,11 +51,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 6,
     phase: 'blue-hour',
-    // Blue hour: deep blue sky, low haze, transitioning from night
-    turbidity: 3,
-    rayleigh: 2.0,
-    mieCoefficient: 0.001,
-    mieDirectionalG: 0.7,
     sunColor: '#4455aa',
     sunIntensity: 0.1,
     hemisphereIntensity: 0.12,
@@ -86,11 +69,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 7,
     phase: 'golden-hour',
-    // Golden hour: warm tones, moderate turbidity
-    turbidity: 10,
-    rayleigh: 2,
-    mieCoefficient: 0.005,
-    mieDirectionalG: 0.8,
     sunColor: '#ff9944',
     sunIntensity: 0.6,
     hemisphereIntensity: 0.22,
@@ -109,11 +87,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 9,
     phase: 'morning',
-    // Clear morning: low turbidity = blue sky
-    turbidity: 1,
-    rayleigh: 0.5,
-    mieCoefficient: 0.005,
-    mieDirectionalG: 0.8,
     sunColor: '#fff4e5',
     sunIntensity: 1.2,
     hemisphereIntensity: 0.3,
@@ -132,11 +105,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 12,
     phase: 'midday',
-    // Clear midday: very low turbidity = saturated blue sky
-    turbidity: 0.8,
-    rayleigh: 0.3,
-    mieCoefficient: 0.005,
-    mieDirectionalG: 0.8,
     sunColor: '#ffffff',
     sunIntensity: 1.5,
     hemisphereIntensity: 0.35,
@@ -155,11 +123,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 17,
     phase: 'afternoon',
-    // Clear afternoon: similar to morning
-    turbidity: 1,
-    rayleigh: 0.5,
-    mieCoefficient: 0.005,
-    mieDirectionalG: 0.8,
     sunColor: '#fff4e5',
     sunIntensity: 1.1,
     hemisphereIntensity: 0.3,
@@ -178,11 +141,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 19,
     phase: 'golden-hour-evening',
-    // Golden hour evening: warm tones, moderate turbidity
-    turbidity: 10,
-    rayleigh: 2,
-    mieCoefficient: 0.005,
-    mieDirectionalG: 0.8,
     sunColor: '#ff9944',
     sunIntensity: 0.6,
     hemisphereIntensity: 0.22,
@@ -201,11 +159,6 @@ export const ATMOSPHERE_PRESETS: AtmospherePreset[] = [
   {
     hour: 20,
     phase: 'dusk',
-    // Dusk: transitioning to night, dark blue tones
-    turbidity: 3,
-    rayleigh: 1.0,
-    mieCoefficient: 0.0,
-    mieDirectionalG: 0.6,
     sunColor: '#334466',
     sunIntensity: 0.05,
     hemisphereIntensity: 0.08,
@@ -325,10 +278,6 @@ export class DayNightCycleService {
 
     return {
       phase: raw < 0.5 ? prev.phase : next.phase,
-      turbidity: lerp(prev.turbidity, next.turbidity, t),
-      rayleigh: lerp(prev.rayleigh, next.rayleigh, t),
-      mieCoefficient: lerp(prev.mieCoefficient, next.mieCoefficient, t),
-      mieDirectionalG: lerp(prev.mieDirectionalG, next.mieDirectionalG, t),
       sunColor: lerpColor(prev.sunColor, next.sunColor, t),
       sunIntensity: lerp(prev.sunIntensity, next.sunIntensity, t),
       skyColor: lerpColor(prevHemi.skyColor, nextHemi.skyColor, t),

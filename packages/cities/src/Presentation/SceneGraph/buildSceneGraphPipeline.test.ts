@@ -1,0 +1,182 @@
+/**
+ * buildSceneGraphPipeline Tests
+ */
+import { describe, it, expect } from 'vitest';
+import { buildSceneGraphPipeline } from './buildSceneGraphPipeline';
+import { getDefaultValues } from './sceneElementSchemas';
+import type { SceneNode, SceneContext } from './types';
+
+const mockCtx: SceneContext = {
+  center: [0, 0],
+  zoom: 14,
+};
+
+function makeNode(
+  schemaType: string,
+  overrides: Partial<SceneNode> = {},
+): SceneNode {
+  return {
+    id: `node-${Math.random().toString(36).slice(2, 7)}`,
+    schemaType,
+    label: schemaType,
+    enabled: true,
+    visible: true,
+    values: { ...getDefaultValues(schemaType), ...(overrides.values || {}) },
+    ...overrides,
+  };
+}
+
+describe('buildSceneGraphPipeline', () => {
+  describe('with empty nodes', () => {
+    it('returns empty layers and null lighting', () => {
+      const result = buildSceneGraphPipeline([], mockCtx);
+      expect(result.layers).toHaveLength(0);
+      expect(result.lightingEffect).toBeNull();
+      expect(result.effects).toHaveLength(0);
+      expect(result.mapboxEffects.size).toBe(0);
+    });
+  });
+
+  describe('with light nodes', () => {
+    it('creates a LightingEffect from ambient and directional lights', () => {
+      const nodes = [
+        makeNode('ambient-light'),
+        makeNode('directional-light'),
+      ];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.lightingEffect).not.toBeNull();
+      expect(result.effects).toHaveLength(1);
+    });
+
+    it('returns null when all lights are disabled', () => {
+      const nodes = [
+        makeNode('ambient-light', { enabled: false }),
+      ];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.lightingEffect).toBeNull();
+    });
+
+    it('handles point lights', () => {
+      const nodes = [makeNode('point-light')];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.lightingEffect).not.toBeNull();
+    });
+  });
+
+  describe('with mesh nodes', () => {
+    it('collects layers from building-mesh', () => {
+      const nodes = [makeNode('building-mesh')];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(Array.isArray(result.layers)).toBe(true);
+    });
+  });
+
+  describe('with environment nodes', () => {
+    it('collects mapbox effects from terrain and fog', () => {
+      const nodes = [
+        makeNode('terrain', { values: { enabled: true, exaggeration: 1.2 } }),
+        makeNode('fog', {
+          values: {
+            enabled: true,
+            color: '#ffffff',
+            density: 0.001,
+            near: 50,
+            far: 500,
+          },
+        }),
+      ];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.mapboxEffects.has('terrain')).toBe(true);
+      expect(result.mapboxEffects.has('fog')).toBe(true);
+      const fog = result.mapboxEffects.get('fog') as any;
+      expect(fog.range).toEqual([50, 500]);
+    });
+
+    it('skips disabled environment nodes', () => {
+      const nodes = [makeNode('terrain', { enabled: false })];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.mapboxEffects.has('terrain')).toBe(false);
+    });
+  });
+
+  describe('with default scene', () => {
+    it('produces lights from default nodes', () => {
+      const nodes = [
+        makeNode('ambient-light'),
+        makeNode('directional-light'),
+        makeNode('fog'),
+        makeNode('building-mesh'),
+        makeNode('shadow-settings'),
+        makeNode('vignette'),
+        makeNode('tone-mapping'),
+      ];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.lightingEffect).not.toBeNull();
+      expect(result.mapboxEffects.has('fog')).toBe(true);
+    });
+  });
+
+  describe('CSS effects', () => {
+    it('returns empty cssEffects with no effect nodes', () => {
+      const result = buildSceneGraphPipeline([], mockCtx);
+      expect(result.cssEffects).toHaveLength(0);
+    });
+
+    it('collects vignette css effect', () => {
+      const nodes = [makeNode('vignette')];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.cssEffects).toHaveLength(1);
+      expect(result.cssEffects[0].key).toBe('vignette');
+      expect(result.cssEffects[0].style.background).toContain('radial-gradient');
+      expect(result.cssEffects[0].style.pointerEvents).toBe('none');
+    });
+
+    it('collects tone-mapping css effect', () => {
+      const nodes = [makeNode('tone-mapping')];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.cssEffects).toHaveLength(1);
+      expect(result.cssEffects[0].key).toBe('tone-mapping');
+      expect(result.cssEffects[0].style.filter).toContain('brightness');
+    });
+
+    it('collects both vignette and tone-mapping effects', () => {
+      const nodes = [makeNode('vignette'), makeNode('tone-mapping')];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.cssEffects).toHaveLength(2);
+      expect(result.cssEffects.map(fx => fx.key)).toEqual(['vignette', 'tone-mapping']);
+    });
+
+    it('skips disabled effect nodes', () => {
+      const nodes = [makeNode('vignette', { enabled: false })];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.cssEffects).toHaveLength(0);
+    });
+
+    it('vignette intensity and offset affect the gradient', () => {
+      const nodes = [
+        makeNode('vignette', {
+          values: { intensity: 0.8, offset: 0.1 },
+        }),
+      ];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.cssEffects).toHaveLength(1);
+      const bg = result.cssEffects[0].style.background as string;
+      expect(bg).toContain('rgba(0,0,0,0.8)');
+      expect(bg).toContain('5%'); // offset * 50 = 5
+    });
+
+    it('tone-mapping exposure, contrast, and saturation produce correct filter', () => {
+      const nodes = [
+        makeNode('tone-mapping', {
+          values: { exposure: 1.5, contrast: 1.2, saturation: 0.8 },
+        }),
+      ];
+      const result = buildSceneGraphPipeline(nodes, mockCtx);
+      expect(result.cssEffects).toHaveLength(1);
+      const filter = result.cssEffects[0].style.filter as string;
+      expect(filter).toContain('brightness(1.5)');
+      expect(filter).toContain('contrast(1.2)');
+      expect(filter).toContain('saturate(0.8)');
+    });
+  });
+});

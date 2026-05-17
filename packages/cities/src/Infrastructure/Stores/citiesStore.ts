@@ -12,7 +12,10 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { isDev } from '@fde-desktop/fde-core';
 import type { Building } from '../../Domain/Entities';
-import type { BuildingFiltersState, BuildingFilterValue } from '../../Infrastructure/Adapters/applyBuildingFilters';
+import type {
+  BuildingFiltersState,
+  BuildingFilterValue,
+} from '../../Infrastructure/Adapters/applyBuildingFilters';
 import type { TensorField } from '../../Domain/Geometry/TensorField';
 import type {
   GeneratedMapData,
@@ -27,6 +30,8 @@ import type { CityCacheEntry } from '../../Application/Ports/ICityCache';
 import { recipeToTensorField } from '../../Application/UseCases/SerializeTensorField';
 import { seedToCoordinates } from '../../Application/UseCases/GeoCoordinates';
 import { DEFAULT_ROAD_WIDTHS } from '../../Shared/Constants/roadWidths';
+import type { SceneNode } from '../../Presentation/SceneGraph/types';
+import { getDefaultValues } from '../../Presentation/SceneGraph/sceneElementSchemas';
 
 // ============================================================================
 // Generation Params Defaults
@@ -155,8 +160,26 @@ export interface CitiesState {
   /** Enable shadow casting on directional light (Theatre Debug group) */
   enableShadows: boolean;
 
-  /** Base map style: 'openfree' | 'mapbox_standard' | 'mapbox_street' | 'mapbox_dark' | 'mapbox_satellite' */
-  mapStyle: 'openfree' | 'mapbox_standard' | 'mapbox_street' | 'mapbox_dark' | 'mapbox_satellite';
+  // --- Shadow quality ---
+  /** Shadow map resolution (square pixels) */
+  shadowMapSize: number;
+  /** Depth bias to prevent shadow acne */
+  shadowBias: number;
+  /** Normal bias to prevent shadow acne */
+  shadowNormalBias: number;
+  /** Shadow darkness (0-1) */
+  shadowIntensity: number;
+
+  /** Base map style */
+  mapStyle:
+    | 'openfree'
+    | 'mapbox_standard'
+    | 'mapbox_street'
+    | 'mapbox_dark'
+    | 'mapbox_satellite'
+    | 'cool_custom'
+    | 'clean_standard'
+    | 'game';
 
   // --- Day/Night Cycle ---
   /** Use real-time clock instead of manual timeOfDay */
@@ -165,6 +188,8 @@ export interface CitiesState {
   timeOfDay: number;
   /** Speed multiplier for time simulation (1 = real-time, 60 = 1 min = 1 hour) */
   timeSpeed: number;
+  /** Simulation date (ISO string "YYYY-MM-DD") or null to use today's date */
+  simulationDate: string | null;
   // --- Live Camera State (bidirectional with Mapbox) ---
   camLat: number;
   camLon: number;
@@ -172,11 +197,8 @@ export interface CitiesState {
   camPitch: number;
   camBearing: number;
 
-  // --- Sky (Theatre.js overrides) ---
-  turbidity: number;
-  rayleigh: number;
-  mieCoefficient: number;
-  mieDirectionalG: number;
+  /** When set, the map should fly to these coords and then clear */
+  flyToTarget: { longitude: number; latitude: number; zoom: number; pitch: number; bearing: number } | null;
 
   // --- Fog (Theatre.js overrides) ---
   fogDensity: number;
@@ -191,11 +213,7 @@ export interface CitiesState {
   vignetteOffset: number;
   toneMappingExposure: number;
 
-  // --- Atmosphere effects (CSS overlays) ---
-  skyEnabled: boolean;
-  skyOpacity: number;
-  cloudEnabled: boolean;
-  cloudOpacity: number;
+  // --- Atmosphere ---
   terrainEnabled: boolean;
   terrainExaggeration: number;
 
@@ -210,6 +228,8 @@ export interface CitiesState {
   parksEnabled: boolean;
   riverEnabled: boolean;
   seaEnabled: boolean;
+  /** Color hex for building wireframe lines when wireframe mode is on */
+  wireframeColor: string;
 
   // --- Geometry Layer Opacity ---
   riverOpacity: number;
@@ -230,6 +250,9 @@ export interface CitiesState {
 
   /** Building filter state (runtime — resets on reload) */
   buildingFilters: BuildingFiltersState;
+
+  /** Scene graph nodes (schema-driven element tree) */
+  sceneNodes: SceneNode[];
 }
 
 /**
@@ -286,18 +309,27 @@ export interface CitiesActions {
 
   // --- Debug ---
   setEnableShadows: (v: boolean) => void;
+  // --- Shadow quality ---
+  setShadowMapSize: (v: number) => void;
+  setShadowBias: (v: number) => void;
+  setShadowNormalBias: (v: number) => void;
+  setShadowIntensity: (v: number) => void;
 
   // --- Lighting ---
   setBaseAmbientIntensity: (v: number) => void;
   setUseRealTime: (v: boolean) => void;
   setTimeOfDay: (v: number) => void;
   setTimeSpeed: (v: number) => void;
+  /** Set simulation date (ISO string) or null to use today */
+  setSimulationDate: (v: string | null) => void;
   // --- Live Camera State ---
   setCamLat: (v: number) => void;
   setCamLon: (v: number) => void;
   setCamZoom: (v: number) => void;
   setCamPitch: (v: number) => void;
   setCamBearing: (v: number) => void;
+  /** Set flyToTarget to trigger a camera flyTo animation in the map */
+  setFlyToTarget: (target: { longitude: number; latitude: number; zoom: number; pitch: number; bearing: number } | null) => void;
 
   // Z Layers
 
@@ -307,12 +339,6 @@ export interface CitiesActions {
   setRoadWidthMain: (v: number) => void;
 
   // Per-material PBR
-
-  // --- Sky (Theatre.js overrides) ---
-  setTurbidity: (v: number) => void;
-  setRayleigh: (v: number) => void;
-  setMieCoefficient: (v: number) => void;
-  setMieDirectionalG: (v: number) => void;
 
   // --- Fog (Theatre.js overrides) ---
   setFogDensity: (v: number) => void;
@@ -324,17 +350,15 @@ export interface CitiesActions {
   setVignetteOffset: (v: number) => void;
   setToneMappingExposure: (v: number) => void;
 
-  // --- Atmosphere effects ---
-  setSkyEnabled: (v: boolean) => void;
-  setSkyOpacity: (v: number) => void;
-  setCloudEnabled: (v: boolean) => void;
-  setCloudOpacity: (v: number) => void;
+  // --- Atmosphere ---
   setTerrainEnabled: (v: boolean) => void;
   setBuildingsEnabled: (v: boolean) => void;
   setRoadsEnabled: (v: boolean) => void;
   setParksEnabled: (v: boolean) => void;
   setRiverEnabled: (v: boolean) => void;
   setSeaEnabled: (v: boolean) => void;
+  /** Set wireframe line color hex (e.g. '#4a4a55') */
+  setWireframeColor: (v: string) => void;
   setTerrainExaggeration: (v: number) => void;
   // Road Widths
 
@@ -352,6 +376,22 @@ export interface CitiesActions {
   // Building filters
   setBuildingFilter: (key: string, value: BuildingFilterValue) => void;
   resetBuildingFilters: () => void;
+
+  // ── Scene Graph Actions ────────────────────────────────────────
+  /** Add a new scene node by schema type */
+  addSceneNode: (schemaType: string, label?: string, parentId?: string) => void;
+  /** Remove a scene node by id */
+  removeSceneNode: (id: string) => void;
+  /** Update a single property on a scene node */
+  updateNodeProperty: (id: string, key: string, value: unknown) => void;
+  /** Toggle enabled/disabled state */
+  toggleNode: (id: string) => void;
+  /** Move a node to a new index (reorder) */
+  moveNode: (id: string, toIndex: number) => void;
+  /** Create and populate default scene nodes */
+  createDefaultScene: () => void;
+  /** Reset a node's values to its schema defaults */
+  resetNodeValues: (id: string) => void;
 }
 
 // ============================================================================
@@ -375,19 +415,24 @@ const DEFAULT_STATE: CitiesState = {
   generationHistory: [],
   geoCoordinates: null,
   geoCoordinatesOverride: false,
-  sunAngle: 90, // East, matches 6am sunrise
-  sunElevation: 0, // Horizon, matches 6am sunrise
-  sunColor: '#ffee88', // warm golden hour default (matches theatreSchema)
-  ambientIntensity: 0.6,
-  directionalIntensity: 0.8,
+  sunAngle: 135, // Southeast (135°), mid-morning lighting
+  sunElevation: 35, // ~35° elevation = 9:30am, balanced shadows
+  sunColor: '#fcf7e7', // warm white mid-morning (synced with elevation)
+  ambientIntensity: 0.2, // Baja para no aplanar (research: 0.05-0.2)
+  directionalIntensity: 1.5, // Más contraste = más drama (research: 0.5-2.0)
   baseAmbientIntensity: 0.05,
   enableShadows: true,
-  mapStyle: 'mapbox_standard',
+  shadowMapSize: 4096, // Alta calidad (research: 4096 recomendado)
+  shadowBias: -0.001,
+  shadowNormalBias: 0.02,
+  shadowIntensity: 0.5,
+  mapStyle: 'game',
 
   // Day/Night Cycle
   useRealTime: false,
-  timeOfDay: 6, // Early morning
+  timeOfDay: 9.5, // Mid-morning, ~35° elevation
   timeSpeed: 1,
+  simulationDate: null,
 
   // Live camera state
   camLat: 39.4699,
@@ -395,6 +440,7 @@ const DEFAULT_STATE: CitiesState = {
   camZoom: 14,
   camPitch: 45,
   camBearing: 0,
+  flyToTarget: null,
 
   // Z Layers
 
@@ -406,23 +452,13 @@ const DEFAULT_STATE: CitiesState = {
 
   // Camera Pose — null until first OrbitControls movement or scene positioning
 
-  // --- Sky (Theatre.js overrides) — default to midday blue sky ---
-  turbidity: 1,
-  rayleigh: 0.5,
-  mieCoefficient: 0.005,
-  mieDirectionalG: 0.8,
-
   // --- Fog (Theatre.js overrides) ---
   fogDensity: 0.0002,
   fogNear: 50,
   fogFar: 800,
-  fogColor: '#ffffff',
+  fogColor: '#f0ece0', // Warm tint for mid-morning (research: sync con hora del día)
 
-  // --- Atmosphere effects ---
-  skyEnabled: true,
-  skyOpacity: 0.85,
-  cloudEnabled: true,
-  cloudOpacity: 0.12,
+  // --- Atmosphere ---
   terrainEnabled: true,
   terrainExaggeration: 1.0,
   // Road Widths
@@ -434,10 +470,11 @@ const DEFAULT_STATE: CitiesState = {
   parksEnabled: true,
   riverEnabled: true,
   seaEnabled: true,
+  wireframeColor: '#4a4a55',
   // --- Post-processing (Theatre.js overrides) ---
-  vignetteIntensity: 0.3,
+  vignetteIntensity: 0.2, // Más sutil en día (research: 0.2 day, 0.6 night)
   vignetteOffset: 0.3,
-  toneMappingExposure: 1.0,
+  toneMappingExposure: 1.2, // Un toque más brillante (research: ACES middleGrey 0.6)
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -462,6 +499,7 @@ const DEFAULT_STATE: CitiesState = {
   hoveredBuildingId: null,
   highlightedNeighborhoodId: null,
   buildingFilters: {},
+  sceneNodes: [],
 };
 
 // ============================================================================
@@ -598,6 +636,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             highlightedNeighborhoodId: null,
             generationHistory: updatedHistory,
             geoCoordinates,
+            // Sync camera position to city coordinates so SunCalc lighting uses the new location
+            camLat: geoCoordinates?.lat ?? state.camLat,
+            camLon: geoCoordinates?.lon ?? state.camLon,
           };
         }),
 
@@ -639,6 +680,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             highlightedNeighborhoodId: null,
             generationHistory: updatedHistory,
             geoCoordinates,
+            // Sync camera position to city coordinates so SunCalc lighting uses the new location
+            camLat: geoCoordinates?.lat ?? state.camLat,
+            camLon: geoCoordinates?.lon ?? state.camLon,
           };
         }),
 
@@ -666,18 +710,24 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       // Debug
       setEnableShadows: (enableShadows: boolean) => set({ enableShadows }),
+      setShadowMapSize: (shadowMapSize: number) => set({ shadowMapSize }),
+      setShadowBias: (shadowBias: number) => set({ shadowBias }),
+      setShadowNormalBias: (shadowNormalBias: number) => set({ shadowNormalBias }),
+      setShadowIntensity: (shadowIntensity: number) => set({ shadowIntensity }),
       setMapStyle: (mapStyle: CitiesState['mapStyle']) => set({ mapStyle }),
 
       // --- Lighting ---
       setUseRealTime: (useRealTime: boolean) => set({ useRealTime }),
       setTimeOfDay: (timeOfDay: number) => set({ timeOfDay }),
       setTimeSpeed: (timeSpeed: number) => set({ timeSpeed }),
+      setSimulationDate: (simulationDate: string | null) => set({ simulationDate }),
       // Live camera state
       setCamLat: (camLat: number) => set({ camLat }),
       setCamLon: (camLon: number) => set({ camLon }),
       setCamZoom: (camZoom: number) => set({ camZoom }),
       setCamPitch: (camPitch: number) => set({ camPitch }),
       setCamBearing: (camBearing: number) => set({ camBearing }),
+      setFlyToTarget: (target) => set({ flyToTarget: target }),
 
       // Z Layers
 
@@ -692,12 +742,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       // Camera Orbit
 
       // Camera Pose
-      // --- Sky (Theatre.js overrides) ---
-      setTurbidity: (turbidity: number) => set({ turbidity }),
-      setRayleigh: (rayleigh: number) => set({ rayleigh }),
-      setMieCoefficient: (mieCoefficient: number) => set({ mieCoefficient }),
-      setMieDirectionalG: (mieDirectionalG: number) => set({ mieDirectionalG }),
-
       // --- Fog (Theatre.js overrides) ---
       setFogDensity: (fogDensity: number) => set({ fogDensity }),
       setFogNear: (fogNear: number) => set({ fogNear }),
@@ -708,11 +752,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setVignetteOffset: (vignetteOffset: number) => set({ vignetteOffset }),
       setToneMappingExposure: (toneMappingExposure: number) => set({ toneMappingExposure }),
 
-      // --- Atmosphere effects ---
-      setSkyEnabled: (skyEnabled: boolean) => set({ skyEnabled }),
-      setSkyOpacity: (skyOpacity: number) => set({ skyOpacity }),
-      setCloudEnabled: (cloudEnabled: boolean) => set({ cloudEnabled }),
-      setCloudOpacity: (cloudOpacity: number) => set({ cloudOpacity }),
+      // --- Atmosphere ---
       setTerrainEnabled: (terrainEnabled: boolean) => set({ terrainEnabled }),
       setTerrainExaggeration: (terrainExaggeration: number) => set({ terrainExaggeration }),
       // Road Widths
@@ -724,6 +764,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setParksEnabled: (parksEnabled: boolean) => set({ parksEnabled }),
       setRiverEnabled: (riverEnabled: boolean) => set({ riverEnabled }),
       setSeaEnabled: (seaEnabled: boolean) => set({ seaEnabled }),
+      setWireframeColor: (wireframeColor: string) => set({ wireframeColor }),
 
       // Geometry Layer Opacity
       setRiverOpacity: (riverOpacity: number) => set({ riverOpacity }),
@@ -735,6 +776,96 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       // Reset
       reset: () => set(DEFAULT_STATE),
 
+      // ── Scene Graph Actions ──────────────────────────────────────
+      addSceneNode: (schemaType: string, label?: string, parentId?: string) =>
+        set(state => {
+          const id = `node-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          const defaults = getDefaultValues(schemaType);
+          const newNode: SceneNode = {
+            id,
+            schemaType,
+            label: label ?? schemaType,
+            enabled: true,
+            visible: true,
+            values: { ...defaults },
+            children: parentId ? undefined : [],
+          };
+          // Reparent: add to parent's children array
+          if (parentId) {
+            const updatedNodes = state.sceneNodes.map(n =>
+              n.id === parentId
+                ? { ...n, children: [...(n.children ?? []), id] }
+                : n,
+            );
+            return { sceneNodes: [...updatedNodes, newNode] };
+          }
+          return { sceneNodes: [...state.sceneNodes, newNode] };
+        }),
+
+      removeSceneNode: (id: string) =>
+        set(state => ({
+          sceneNodes: state.sceneNodes.filter(n => n.id !== id).map(n => ({
+            ...n,
+            children: n.children?.filter(c => c !== id),
+          })),
+        })),
+
+      updateNodeProperty: (id: string, key: string, value: unknown) =>
+        set(state => ({
+          sceneNodes: state.sceneNodes.map(n =>
+            n.id === id ? { ...n, values: { ...n.values, [key]: value } } : n,
+          ),
+        })),
+
+      toggleNode: (id: string) =>
+        set(state => ({
+          sceneNodes: state.sceneNodes.map(n =>
+            n.id === id ? { ...n, enabled: !n.enabled } : n,
+          ),
+        })),
+
+      moveNode: (id: string, toIndex: number) =>
+        set(state => {
+          const nodes = [...state.sceneNodes];
+          const fromIndex = nodes.findIndex(n => n.id === id);
+          if (fromIndex === -1) return state;
+          const [moved] = nodes.splice(fromIndex, 1);
+          nodes.splice(toIndex, 0, moved);
+          return { sceneNodes: nodes };
+        }),
+
+      createDefaultScene: () =>
+        set(state => {
+          if (state.sceneNodes.length > 0) return state;
+          const defaults: SceneNode[] = [
+            { id: 'env-terrain', schemaType: 'terrain', label: 'Terrain', enabled: true, visible: true, values: getDefaultValues('terrain') },
+            { id: 'env-fog', schemaType: 'fog', label: 'Fog', enabled: true, visible: true, values: getDefaultValues('fog') },
+            { id: 'mesh-buildings', schemaType: 'building-mesh', label: 'Buildings', enabled: true, visible: true, values: getDefaultValues('building-mesh') },
+            { id: 'mesh-roads', schemaType: 'road-mesh', label: 'Roads', enabled: true, visible: true, values: getDefaultValues('road-mesh') },
+            { id: 'mesh-parks', schemaType: 'park-mesh', label: 'Parks', enabled: true, visible: true, values: getDefaultValues('park-mesh') },
+            { id: 'mesh-river', schemaType: 'river-mesh', label: 'River', enabled: true, visible: true, values: getDefaultValues('river-mesh') },
+            { id: 'mesh-sea', schemaType: 'sea-mesh', label: 'Sea', enabled: true, visible: true, values: getDefaultValues('sea-mesh') },
+            { id: 'light-ambient', schemaType: 'ambient-light', label: 'Ambient Light', enabled: true, visible: true, values: getDefaultValues('ambient-light') },
+            { id: 'light-sun', schemaType: 'directional-light', label: 'Sun', enabled: true, visible: true, values: getDefaultValues('directional-light') },
+            { id: 'effect-vignette', schemaType: 'vignette', label: 'Vignette', enabled: true, visible: true, values: getDefaultValues('vignette') },
+            { id: 'effect-tone-mapping', schemaType: 'tone-mapping', label: 'Tone Mapping', enabled: true, visible: true, values: getDefaultValues('tone-mapping') },
+            { id: 'effect-shadow', schemaType: 'shadow-settings', label: 'Shadow Settings', enabled: true, visible: true, values: getDefaultValues('shadow-settings') },
+            { id: 'cam-main', schemaType: 'camera', label: 'Camera', enabled: true, visible: true, values: getDefaultValues('camera') },
+            { id: 'time-main', schemaType: 'time-controls', label: 'Time Controls', enabled: true, visible: true, values: getDefaultValues('time-controls') },
+            { id: 'style-main', schemaType: 'map-style', label: 'Map Style', enabled: true, visible: true, values: getDefaultValues('map-style') },
+          ];
+          return { sceneNodes: defaults };
+        }),
+
+      resetNodeValues: (id: string) =>
+        set(state => ({
+          sceneNodes: state.sceneNodes.map(n =>
+            n.id === id
+              ? { ...n, values: { ...getDefaultValues(n.schemaType) } }
+              : n,
+          ),
+        })),
+
       // Building filters
       setBuildingFilter: (key: string, value: BuildingFilterValue) =>
         set(state => ({
@@ -744,7 +875,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
     }),
     {
       name: 'cities-store',
-      version: 1,
+      version: 5,
       migrate: (persistedState: unknown, version: number) => {
         if (version < 1) {
           // Ensure manual mode + early morning after default changes
@@ -752,7 +883,46 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             ...(persistedState as Record<string, unknown>),
             useRealTime: false,
             timeOfDay: 6,
+            mapStyle: 'clean_standard',
           } as CitiesState & CitiesActions;
+        }
+        if (version < 2) {
+          // v2: switch default map style to clean_standard and fix orphaned values
+          return {
+            ...(persistedState as Record<string, unknown>),
+            mapStyle: 'clean_standard',
+          } as CitiesState & CitiesActions;
+        }
+        if (version < 3) {
+          // v3: add simulationDate field (null = use today's date)
+          return {
+            ...(persistedState as Record<string, unknown>),
+            simulationDate: null,
+          } as CitiesState & CitiesActions;
+        }
+        if (version < 4) {
+          // v4: add sceneNodes field (empty array — populated on first theatre use)
+          return {
+            ...(persistedState as Record<string, unknown>),
+            sceneNodes: [],
+          } as unknown as CitiesState & CitiesActions;
+        }
+        if (version < 5) {
+          // v5: apply new lighting defaults from Obsidian research
+          return {
+            ...(persistedState as Record<string, unknown>),
+            sunAngle: 135,
+            sunElevation: 35,
+            sunColor: '#fcf7e7',
+            ambientIntensity: 0.2,
+            directionalIntensity: 1.5,
+            timeOfDay: 9.5,
+            fogColor: '#f0ece0',
+            vignetteIntensity: 0.2,
+            toneMappingExposure: 1.2,
+            shadowMapSize: 4096,
+            shadowIntensity: 0.5,
+          } as unknown as CitiesState & CitiesActions;
         }
         return persistedState as CitiesState & CitiesActions;
       },
@@ -770,6 +940,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       }),
       // Only persist UI preferences and generation params, not runtime data
       partialize: state => ({
+        viewMode: state.viewMode,
+        sceneNodes: state.sceneNodes,
         seed: state.seed,
         colorSchemeId: state.colorSchemeId,
         useRandomSeed: state.useRandomSeed,
@@ -788,6 +960,10 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         directionalIntensity: state.directionalIntensity,
         baseAmbientIntensity: state.baseAmbientIntensity,
         enableShadows: state.enableShadows,
+        shadowMapSize: state.shadowMapSize,
+        shadowBias: state.shadowBias,
+        shadowNormalBias: state.shadowNormalBias,
+        shadowIntensity: state.shadowIntensity,
         mapStyle: state.mapStyle,
         // Z Layers
         // Road Widths
@@ -800,6 +976,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         useRealTime: state.useRealTime,
         timeOfDay: state.timeOfDay,
         timeSpeed: state.timeSpeed,
+        simulationDate: state.simulationDate,
         // Live camera state
         camLat: state.camLat,
         camLon: state.camLon,
@@ -807,20 +984,12 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         camPitch: state.camPitch,
         camBearing: state.camBearing,
         // Sky
-        turbidity: state.turbidity,
-        rayleigh: state.rayleigh,
-        mieCoefficient: state.mieCoefficient,
-        mieDirectionalG: state.mieDirectionalG,
         // Fog
         fogDensity: state.fogDensity,
         fogNear: state.fogNear,
         fogFar: state.fogFar,
         fogColor: state.fogColor,
-        // Atmosphere effects
-        skyEnabled: state.skyEnabled,
-        skyOpacity: state.skyOpacity,
-        cloudEnabled: state.cloudEnabled,
-        cloudOpacity: state.cloudOpacity,
+        // Atmosphere
         terrainEnabled: state.terrainEnabled,
         terrainExaggeration: state.terrainExaggeration,
         // Road Widths
@@ -832,6 +1001,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         parksEnabled: state.parksEnabled,
         riverEnabled: state.riverEnabled,
         seaEnabled: state.seaEnabled,
+        wireframeColor: state.wireframeColor,
         // Post-processing
         vignetteIntensity: state.vignetteIntensity,
         vignetteOffset: state.vignetteOffset,

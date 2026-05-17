@@ -20,7 +20,8 @@ export type TheatrePropertyConfig =
     }
   | { kind: 'boolean'; defaultValue: boolean; storeSetter: string }
   | { kind: 'color'; defaultValue: string /* hex */; storeSetter: string }
-  | { kind: 'select'; defaultValue: string; options: readonly string[]; storeSetter: string };
+  | { kind: 'select'; defaultValue: string; options: readonly string[]; storeSetter: string }
+  | { kind: 'date'; defaultValue: string | null; storeSetter: string };
 
 // Backwards-compatible constructor helpers (preserves existing group entries clean)
 export function numberConfig(
@@ -45,6 +46,9 @@ export function selectConfig(
 ): TheatrePropertyConfig {
   return { kind: 'select', defaultValue, options, storeSetter };
 }
+export function dateConfig(storeSetter: string): TheatrePropertyConfig {
+  return { kind: 'date', defaultValue: null as string | null, storeSetter };
+}
 
 // ============================================================================
 // Groups — each becomes a separate Theatre object in the panel
@@ -52,18 +56,13 @@ export function selectConfig(
 
 export const THEATRE_GROUPS = {
   Lighting: {
-    sunAngle: numberConfig(0, 360, 225, 'setSunAngle'),
-    sunElevation: numberConfig(0, 90, 45, 'setSunElevation'),
-    sunColor: colorConfig('#ffee88', 'setSunColor'),
-    ambientIntensity: numberConfig(0, 3, 0.6, 'setAmbientIntensity'),
-    directionalIntensity: numberConfig(0, 3, 0.8, 'setDirectionalIntensity'),
+    sunAngle: numberConfig(0, 360, 135, 'setSunAngle'), // Southeast (135°) = mid-morning
+    sunElevation: numberConfig(0, 90, 35, 'setSunElevation'), // ~35° elevation = balanced shadows
+    sunColor: colorConfig('#fcf7e7', 'setSunColor'), // warm white mid-morning
+    ambientIntensity: numberConfig(0, 3, 0.2, 'setAmbientIntensity'), // Baja para no aplanar
+    directionalIntensity: numberConfig(0, 3, 1.5, 'setDirectionalIntensity'), // Más contraste
   },
-  Sky: {
-    turbidity: numberConfig(1, 20, 1, 'setTurbidity'),
-    rayleigh: numberConfig(0, 10, 0.5, 'setRayleigh'),
-    mieCoefficient: numberConfig(0, 0.1, 0.005, 'setMieCoefficient'),
-    mieDirectionalG: numberConfig(0, 1, 0.8, 'setMieDirectionalG'),
-  },
+  // Sky group removed — Three.js sky params (turbidity, rayleigh, mie) no longer used
 
   Fog: {
     fogDensity: numberConfig(0, 0.01, 0.0002, 'setFogDensity'),
@@ -76,6 +75,7 @@ export const THEATRE_GROUPS = {
     parksEnabled: boolConfig(true, 'setParksEnabled'),
     riverEnabled: boolConfig(true, 'setRiverEnabled'),
     seaEnabled: boolConfig(true, 'setSeaEnabled'),
+    wireframeColor: colorConfig('#4a4a55', 'setWireframeColor'),
   },
   'Post-processing': {
     vignetteIntensity: numberConfig(0, 1, 0.3, 'setVignetteIntensity'),
@@ -90,22 +90,183 @@ export const THEATRE_GROUPS = {
     camBearing: numberConfig(-180, 180, 0, 'setCamBearing'),
   },
   Atmosphere: {
-    skyEnabled: boolConfig(true, 'setSkyEnabled'),
-    skyOpacity: numberConfig(0, 1, 0.85, 'setSkyOpacity'),
-    cloudEnabled: boolConfig(true, 'setCloudEnabled'),
-    cloudOpacity: numberConfig(0, 1, 0.12, 'setCloudOpacity'),
     terrainEnabled: boolConfig(true, 'setTerrainEnabled'),
     terrainExaggeration: numberConfig(0, 2, 1.0, 'setTerrainExaggeration'),
+  },
+  Calendar: {
+    simulationDate: dateConfig('setSimulationDate'),
   },
   Debug: {
     enableShadows: boolConfig(false, 'setEnableShadows'),
     mapStyle: selectConfig(
-      'mapbox_standard',
-      ['openfree', 'mapbox_standard', 'mapbox_street', 'mapbox_dark', 'mapbox_satellite'],
+      'game',
+      [
+        'openfree',
+        'mapbox_standard',
+        'mapbox_street',
+        'mapbox_dark',
+        'mapbox_satellite',
+        'cool_custom',
+        'clean_standard',
+        'game',
+      ],
       'setMapStyle',
     ),
   },
 } as const satisfies Record<string, Record<string, TheatrePropertyConfig>>;
+
+// ============================================================================
+// Scene Tree — Blender-style hierarchy referencing THEATRE_GROUPS by key
+// ============================================================================
+
+export interface SceneTreeNode {
+  id: string;
+  label: string;
+  /** Icon mapping for tree display */
+  type: 'group' | 'mesh' | 'light' | 'camera' | 'environment' | 'effect';
+  icon: string;
+  /** Visibility toggle binding (eye icon). Store getter/setter keys. */
+  visibility?: { getter: string; setter: string };
+  /** Property keys from THEATRE_GROUPS shown when this node is selected */
+  properties?: string[];
+  /** WIP status — shows 🚧 badge in the tree */
+  status?: 'wip';
+  children?: SceneTreeNode[];
+}
+
+export const SCENE_TREE: SceneTreeNode[] = [
+  {
+    id: 'environment',
+    label: 'Environment',
+    type: 'group',
+    icon: '🌍',
+    children: [
+      {
+        id: 'terrain',
+        label: 'Terrain',
+        type: 'mesh',
+        icon: '⛰️',
+        visibility: { getter: 'terrainEnabled', setter: 'setTerrainEnabled' },
+        properties: ['terrainExaggeration'],
+      },
+      {
+        id: 'fog',
+        label: 'Fog',
+        type: 'environment',
+        icon: '🌫️',
+        properties: ['fogDensity', 'fogNear', 'fogFar'],
+      },
+    ],
+  },
+  {
+    id: 'city',
+    label: 'City',
+    type: 'group',
+    icon: '🏙️',
+    children: [
+      {
+        id: 'buildings',
+        label: 'Buildings',
+        type: 'mesh',
+        icon: '🏢',
+        visibility: { getter: 'buildingsEnabled', setter: 'setBuildingsEnabled' },
+        properties: ['buildingsOpacity', 'wireframeColor'],
+      },
+      {
+        id: 'roads',
+        label: 'Roads',
+        type: 'mesh',
+        icon: '🛣️',
+        visibility: { getter: 'roadsEnabled', setter: 'setRoadsEnabled' },
+        properties: ['roadsOpacity'],
+      },
+      {
+        id: 'parks',
+        label: 'Parks',
+        type: 'mesh',
+        icon: '🌳',
+        visibility: { getter: 'parksEnabled', setter: 'setParksEnabled' },
+        properties: ['parksOpacity'],
+      },
+      {
+        id: 'river',
+        label: 'River',
+        type: 'mesh',
+        icon: '🌊',
+        visibility: { getter: 'riverEnabled', setter: 'setRiverEnabled' },
+        properties: ['riverOpacity'],
+      },
+      {
+        id: 'sea',
+        label: 'Sea',
+        type: 'mesh',
+        icon: '🌊',
+        visibility: { getter: 'seaEnabled', setter: 'setSeaEnabled' },
+        properties: ['seaOpacity'],
+      },
+    ],
+  },
+  {
+    id: 'lighting',
+    label: 'Lighting',
+    type: 'group',
+    icon: '💡',
+    children: [
+      {
+        id: 'ambient-light',
+        label: 'Ambient Light',
+        type: 'light',
+        icon: '💡',
+        properties: ['ambientIntensity'],
+      },
+      {
+        id: 'sun',
+        label: 'Sun',
+        type: 'light',
+        icon: '☀️',
+        properties: ['sunAngle', 'sunElevation', 'sunColor', 'directionalIntensity'],
+        status: 'wip',
+      },
+      {
+        id: 'shadows',
+        label: 'Shadows',
+        type: 'effect',
+        icon: '🔲',
+        properties: ['enableShadows'],
+        status: 'wip',
+      },
+    ],
+  },
+  {
+    id: 'camera',
+    label: 'Camera',
+    type: 'camera',
+    icon: '📷',
+    properties: ['camLat', 'camLon', 'camZoom', 'camPitch', 'camBearing'],
+  },
+  {
+    id: 'effects',
+    label: 'Effects',
+    type: 'group',
+    icon: '✨',
+    children: [
+      {
+        id: 'vignette',
+        label: 'Vignette',
+        type: 'effect',
+        icon: '🎨',
+        properties: ['vignetteIntensity', 'vignetteOffset'],
+      },
+      {
+        id: 'tone-mapping',
+        label: 'Tone Mapping',
+        type: 'effect',
+        icon: '🎨',
+        properties: ['toneMappingExposure'],
+      },
+    ],
+  },
+];
 
 export type TheatreGroupName = keyof typeof THEATRE_GROUPS;
 export const THEATRE_GROUP_NAMES = Object.keys(THEATRE_GROUPS) as TheatreGroupName[];
@@ -150,12 +311,9 @@ export interface TheatreValues {
   parksEnabled: boolean;
   riverEnabled: boolean;
   seaEnabled: boolean;
+  wireframeColor: string;
 
   // Atmosphere
-  skyEnabled: boolean;
-  skyOpacity: number;
-  cloudEnabled: boolean;
-  cloudOpacity: number;
   terrainEnabled: boolean;
   terrainExaggeration: number;
 
@@ -167,6 +325,9 @@ export interface TheatreValues {
   // Debug
   enableShadows: boolean;
   mapStyle: string;
+
+  // Calendar
+  simulationDate: string | null;
 }
 
 export const THEATRE_PROPERTY_KEYS = Object.keys(THEATRE_PROPERTIES) as TheatrePropertyKey[];
@@ -184,6 +345,9 @@ export function valuesAreEqual(a: TheatreValues, b: TheatreValues): boolean {
   return THEATRE_PROPERTY_KEYS.every(key => {
     const aVal = a[key];
     const bVal = b[key];
+    if (aVal === null || bVal === null) {
+      return aVal === bVal;
+    }
     if (typeof aVal === 'boolean' || typeof bVal === 'boolean') {
       return aVal === bVal;
     }

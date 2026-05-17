@@ -24,12 +24,12 @@ describe('theatreSchema', () => {
     it('has all 8 groups', () => {
       expect(THEATRE_GROUP_NAMES).toHaveLength(8);
       expect(THEATRE_GROUP_NAMES).toContain('Lighting');
-      expect(THEATRE_GROUP_NAMES).toContain('Sky');
       expect(THEATRE_GROUP_NAMES).toContain('Fog');
       expect(THEATRE_GROUP_NAMES).toContain('Scene');
       expect(THEATRE_GROUP_NAMES).toContain('Post-processing');
       expect(THEATRE_GROUP_NAMES).toContain('Camera');
       expect(THEATRE_GROUP_NAMES).toContain('Atmosphere');
+      expect(THEATRE_GROUP_NAMES).toContain('Calendar');
       expect(THEATRE_GROUP_NAMES).toContain('Debug');
     });
 
@@ -54,7 +54,7 @@ describe('theatreSchema', () => {
       for (const groupName of THEATRE_GROUP_NAMES) {
         const group = THEATRE_GROUPS[groupName];
         for (const [_propKey, cfg] of Object.entries(group)) {
-          expect(['number', 'boolean', 'color', 'select']).toContain(cfg.kind);
+          expect(['number', 'boolean', 'color', 'select', 'date']).toContain(cfg.kind);
         }
       }
     });
@@ -172,17 +172,14 @@ describe('theatreSchema', () => {
 
     it('lighting defaults are in expected ranges', () => {
       const d = getDefaultValues();
-      expect(d.sunAngle).toBe(225);
-      expect(d.sunElevation).toBe(45);
-      expect(d.ambientIntensity).toBe(0.6);
-      expect(d.directionalIntensity).toBe(0.8);
+      expect(d.sunAngle).toBe(135); // Southeast mid-morning
+      expect(d.sunElevation).toBe(35); // ~35° balanced shadows
+      expect(d.ambientIntensity).toBe(0.2); // Research: 0.05-0.2
+      expect(d.directionalIntensity).toBe(1.5); // Research: 0.5-2.0
     });
 
     it('atmosphere defaults are in expected ranges', () => {
       const d = getDefaultValues();
-      expect(d.turbidity).toBe(1);
-      expect(d.rayleigh).toBe(0.5);
-      expect(d.mieCoefficient).toBe(0.005);
       expect(d.terrainExaggeration).toBe(1.0);
     });
 
@@ -353,9 +350,9 @@ describe('theatreSchema', () => {
     });
 
     it('total property count is reasonable', () => {
-      // 8 groups with an average ~5 properties = ~40 expected
-      expect(THEATRE_PROPERTY_KEYS.length).toBeGreaterThan(30);
-      expect(THEATRE_PROPERTY_KEYS.length).toBeLessThan(60);
+      // 8 groups with ~3 properties each = ~24 expected
+      expect(THEATRE_PROPERTY_KEYS.length).toBeGreaterThan(20);
+      expect(THEATRE_PROPERTY_KEYS.length).toBeLessThan(40);
     });
   });
 

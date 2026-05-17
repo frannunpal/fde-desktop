@@ -1,0 +1,57 @@
+/**
+ * SceneNode — a single node in the scene graph
+ *
+ * Each node represents a renderable/controllable element:
+ * lights, meshes (buildings, roads, etc.), environment (terrain, fog),
+ * effects (vignette, shadows, tone-mapping), and custom layers.
+ *
+ * The schemaType determines which SceneElementSchema drives the node's
+ * properties, rendering logic, and UI controls.
+ */
+export interface SceneNode {
+  id: string;
+  schemaType: string;
+  label: string;
+  enabled: boolean;
+  visible: boolean;
+  values: Record<string, unknown>;
+  /** Optional GLSL injection hooks for custom shader code */
+  customInject?: Record<string, string>;
+  /** Child node IDs (for hierarchical scene trees) */
+  children?: string[];
+}
+
+/**
+ * SceneContext — shared context passed to schema render functions
+ * Contains everything a toDeckGlLayers/toDeckGlLights callback needs
+ * to produce deck.gl objects.
+ */
+export interface SceneContext {
+  /** Map data from the generation pipeline (buildings GeoJSON, roads, etc.) */
+  mapData?: unknown;
+  /** Geographic center of the scene [lng, lat] */
+  center?: [number, number];
+  /** Current sun direction in common space (for lighting) */
+  getSunDirection?: () => [number, number, number];
+  /** Viewport zoom level (for LOD decisions) */
+  zoom?: number;
+
+  /** Pre-converted GeoJSON data for mesh layers */
+  geoJsonData?: {
+    buildings?: unknown;
+    roads?: unknown;
+    parks?: unknown;
+    river?: unknown;
+    seaPolygon?: unknown;
+  };
+}
+
+/**
+ * CssEffect — a CSS-based post-processing effect rendered as an overlay
+ * on top of the map. Each effect produces a React.CSSProperties object
+ * along with a unique key for rendering order.
+ */
+export interface CssEffect {
+  key: string;
+  style: React.CSSProperties;
+}
