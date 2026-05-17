@@ -138,7 +138,7 @@ describe('citiesStore', () => {
         expect(nodes[0].label).toBe('My Light');
         expect(nodes[0].enabled).toBe(true);
         expect(nodes[0].values.color).toBe('#ffffff');
-        expect(nodes[0].values.intensity).toBe(0.5); // Research: 0.05-0.5
+        expect(nodes[0].values.intensity).toBe(1.0); // paired with material.ambient=0.3
       });
 
       it('should auto-generate label from schemaType', () => {
@@ -150,7 +150,7 @@ describe('citiesStore', () => {
         useCitiesStore.getState().addSceneNode('ambient-light', 'Ambient');
         useCitiesStore.getState().addSceneNode('directional-light', 'Sun');
         expect(useCitiesStore.getState().sceneNodes).toHaveLength(2);
-        expect(useCitiesStore.getState().sceneNodes[0].values.intensity).toBe(0.5); // Research: 0.05-0.5
+        expect(useCitiesStore.getState().sceneNodes[0].values.intensity).toBe(1.0); // paired with material.ambient=0.3
         expect(useCitiesStore.getState().sceneNodes[1].values.directionX).toBe(0.5);
       });
     });
@@ -184,7 +184,7 @@ describe('citiesStore', () => {
         const idA = useCitiesStore.getState().sceneNodes[0].id;
         useCitiesStore.getState().updateNodeProperty(idA, 'intensity', 0.9);
         expect(useCitiesStore.getState().sceneNodes[0].values.intensity).toBe(0.9);
-        expect(useCitiesStore.getState().sceneNodes[1].values.intensity).toBe(0.5); // Research: 0.05-0.5
+        expect(useCitiesStore.getState().sceneNodes[1].values.intensity).toBe(1.0);
       });
 
       it('should add new property if key does not exist', () => {

@@ -127,7 +127,7 @@ describe('getDefaultValues', () => {
   it('returns defaults for ambient-light', () => {
     const vals = getDefaultValues('ambient-light');
     expect(vals.color).toBe('#ffffff');
-    expect(vals.intensity).toBe(0.5); // deck.gl: paired with material.ambient=0.3 → 0.15 base
+    expect(vals.intensity).toBe(1.0); // paired with material.ambient=0.3 → 0.3 base
   });
 
   it('returns defaults for directional-light', () => {

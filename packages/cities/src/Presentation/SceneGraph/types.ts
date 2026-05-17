@@ -15,6 +15,8 @@ export interface SceneNode {
   enabled: boolean;
   visible: boolean;
   values: Record<string, unknown>;
+  /** If true, node cannot be removed by the user (e.g. default lights) */
+  locked?: boolean;
   /** Optional GLSL injection hooks for custom shader code */
   customInject?: Record<string, string>;
   /** Child node IDs (for hierarchical scene trees) */
@@ -33,6 +35,8 @@ export interface SceneContext {
   center?: [number, number];
   /** Current sun direction in common space (for lighting) */
   getSunDirection?: () => [number, number, number];
+  /** Current sun elevation in degrees (for light color computation) */
+  sunElevation?: number;
   /** Viewport zoom level (for LOD decisions) */
   zoom?: number;
 

@@ -4,7 +4,7 @@
  * Views: 2D (Canvas2D via Zustand), 3D (Deck.gl + MapLibre), Debug (Canvas2D).
  */
 
-import { type FC, useEffect, useCallback, useState } from 'react';
+import { type FC, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
@@ -28,18 +28,16 @@ const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
 }) => {
   const openApp = useOpenApp();
   const skin = useSkin();
-  const [theatreOpen, setTheatreOpen] = useState(false);
 
   const handleTheatreToggle = useCallback(() => {
     openApp('cities-theatre', { parentId: parentWindowId });
-    setTheatreOpen(true);
   }, [openApp, parentWindowId]);
 
   const toolbarBg = (skin?.colors?.window ?? '#2a2a32') + 'bf';
 
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
-      {isSunStudy ? <SunStudyMap /> : <DeckGLScene3D />}
+      {isSunStudy ? <SunStudyMap /> : <DeckGLScene3D onTheatreToggle={handleTheatreToggle} />}
       {isSunStudy ? (
         /* Sun Study: inline time-of-day toolbar */
         <Box
@@ -57,32 +55,7 @@ const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
         >
           <TheatreToolbar />
         </Box>
-      ) : (
-        /* 3D: button to open full CitiesTheatre window */
-        <Box
-          style={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 10,
-          }}
-        >
-          <button
-            onClick={handleTheatreToggle}
-            style={{
-              padding: '6px 12px',
-              background: theatreOpen ? 'rgba(100, 200, 255, 0.2)' : 'rgba(0,0,0,0.5)',
-              border: '1px solid rgba(255,255,255,0.2)',
-              borderRadius: 4,
-              color: theatreOpen ? '#64c8ff' : 'rgba(255,255,255,0.7)',
-              cursor: 'pointer',
-              fontSize: 11,
-            }}
-          >
-            🎭 Theatre
-          </button>
-        </Box>
-      )}
+      ) : null}
     </Box>
   );
 };

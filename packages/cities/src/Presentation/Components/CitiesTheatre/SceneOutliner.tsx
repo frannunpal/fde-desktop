@@ -115,10 +115,7 @@ const CategoryGroup: FC<CategoryGroupProps> = ({
   const [open, setOpen] = useState(true);
 
   // Schemas available for this category
-  const availableTypes = useMemo(
-    () => getSchemasByCategory(category.categories[0]),
-    [category],
-  );
+  const availableTypes = useMemo(() => getSchemasByCategory(category.categories[0]), [category]);
 
   // Filter sceneNodes that belong to this category
   const categoryNodes = useMemo(
@@ -219,10 +216,7 @@ const CategoryGroup: FC<CategoryGroupProps> = ({
               </Menu.Target>
               <Menu.Dropdown>
                 {availableTypes.map(s => (
-                  <Menu.Item
-                    key={s.type}
-                    onClick={() => addSceneNode(s.type, s.label)}
-                  >
+                  <Menu.Item key={s.type} onClick={() => addSceneNode(s.type, s.label)}>
                     {s.icon} {s.label}
                   </Menu.Item>
                 ))}
@@ -293,7 +287,10 @@ const NodeRow: FC<NodeRowProps> = ({
       {/* Eye toggle — span, not button, to avoid nested buttons */}
       <Box
         component="span"
-        onClick={e => { e.stopPropagation(); onToggle(); }}
+        onClick={e => {
+          e.stopPropagation();
+          onToggle();
+        }}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -311,7 +308,10 @@ const NodeRow: FC<NodeRowProps> = ({
       {/* Reset to defaults button — always visible */}
       <Box
         component="span"
-        onClick={e => { e.stopPropagation(); onReset(); }}
+        onClick={e => {
+          e.stopPropagation();
+          onReset();
+        }}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -349,7 +349,10 @@ const NodeRow: FC<NodeRowProps> = ({
             <Box
               component="span"
               style={{ cursor: 'pointer', fontSize: 12, padding: '0 2px' }}
-              onClick={e => { e.stopPropagation(); onMoveUp(); }}
+              onClick={e => {
+                e.stopPropagation();
+                onMoveUp();
+              }}
               title="Move up"
             >
               ↑
@@ -359,20 +362,30 @@ const NodeRow: FC<NodeRowProps> = ({
             <Box
               component="span"
               style={{ cursor: 'pointer', fontSize: 12, padding: '0 2px' }}
-              onClick={e => { e.stopPropagation(); onMoveDown(); }}
+              onClick={e => {
+                e.stopPropagation();
+                onMoveDown();
+              }}
               title="Move down"
             >
               ↓
             </Box>
           )}
+
+          {/* Remove button — hidden for locked nodes */}
+          {!node.locked && (
           <Box
             component="span"
             style={{ cursor: 'pointer', fontSize: 12, padding: '0 2px', color: 'red' }}
-            onClick={e => { e.stopPropagation(); onRemove(); }}
+            onClick={e => {
+              e.stopPropagation();
+              onRemove();
+            }}
             title="Remove"
           >
             🗑️
           </Box>
+          )}
         </Box>
       )}
     </Box>
@@ -406,7 +419,10 @@ const LayersSection: FC<LayersSectionProps> = ({ sceneNodes }) => {
   const geoJsonLayers = layers.filter(l => l instanceof GeoJsonLayer);
   const solidPolygonLayers = layers.filter(l => l instanceof SolidPolygonLayer);
   const otherLayers = layers.filter(
-    l => !(l instanceof GeoJsonLayer) && !(l instanceof SolidPolygonLayer) && !l.constructor.name.includes('Lighting'),
+    l =>
+      !(l instanceof GeoJsonLayer) &&
+      !(l instanceof SolidPolygonLayer) &&
+      !l.constructor.name.includes('Lighting'),
   );
 
   return (
@@ -475,11 +491,7 @@ const LayersSection: FC<LayersSectionProps> = ({ sceneNodes }) => {
 
         {/* Mapbox effects */}
         {mapboxCount > 0 && (
-          <LayerRow
-            label="Mapbox Effects"
-            type="native"
-            detail={`${mapboxCount} active`}
-          />
+          <LayerRow label="Mapbox Effects" type="native" detail={`${mapboxCount} active`} />
         )}
 
         {/* CSS effects */}
@@ -517,7 +529,11 @@ const LayerRow: FC<LayerRowProps> = ({ label, type, detail }) => (
       fontSize: 11,
     }}
   >
-    <Text size="xs" style={{ flex: 1, minWidth: 0, fontFamily: 'monospace', fontSize: 10 }} lineClamp={1}>
+    <Text
+      size="xs"
+      style={{ flex: 1, minWidth: 0, fontFamily: 'monospace', fontSize: 10 }}
+      lineClamp={1}
+    >
       {label}
     </Text>
     <Text size="xs" c="dimmed" style={{ flexShrink: 0, fontSize: 9 }}>
@@ -572,7 +588,6 @@ export const SceneOutliner: FC<SceneOutlinerProps> = ({
       <UnstyledButton
         onClick={() => {
           onSelectTool?.(selectedTool === 'settings' ? null : 'settings');
-          if (selectedTool !== 'settings') onSelectNode?.(null);
         }}
         style={{
           display: 'flex',
@@ -583,9 +598,7 @@ export const SceneOutliner: FC<SceneOutlinerProps> = ({
           borderRadius: 3,
           cursor: 'pointer',
           background:
-            selectedTool === 'settings'
-              ? 'var(--mantine-primary-color-light)'
-              : 'transparent',
+            selectedTool === 'settings' ? 'var(--mantine-primary-color-light)' : 'transparent',
           color:
             selectedTool === 'settings'
               ? 'var(--mantine-primary-color-filled)'
@@ -632,9 +645,7 @@ export const SceneOutliner: FC<SceneOutlinerProps> = ({
         )}
 
         {/* Active deck.gl Layers */}
-        {sceneNodes.length > 0 && (
-          <LayersSection sceneNodes={sceneNodes} />
-        )}
+        {sceneNodes.length > 0 && <LayersSection sceneNodes={sceneNodes} />}
       </Box>
     </Box>
   );

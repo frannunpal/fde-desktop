@@ -14,7 +14,7 @@ import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { ProgressOverlay } from '../ProgressOverlay/ProgressOverlay';
 import { DeckGLMap } from './DeckGLMap';
 
-export function DeckGLScene3D() {
+export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => void }) {
   // Activate day/night cycle — writes to flat store fields that DeckGLMap reads.
   // Theatre overrides write to the same fields so they take over when active.
   useDayNightCycle();
@@ -180,7 +180,7 @@ export function DeckGLScene3D() {
           </button>
         </Box>
       )}
-      <DeckGLMap />
+      <DeckGLMap onTheatreToggle={onTheatreToggle} />
     </Box>
   );
 }

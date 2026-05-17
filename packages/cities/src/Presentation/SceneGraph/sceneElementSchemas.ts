@@ -9,14 +9,20 @@
 //   - Default shader injection hooks
 // ============================================================================
 
-import { AmbientLight, DirectionalLight, PointLight } from '@deck.gl/core';
+import { AmbientLight, DirectionalLight, PointLight, _CameraLight, _SunLight } from '@deck.gl/core';
 import { GeoJsonLayer, SolidPolygonLayer } from '@deck.gl/layers';
 import type { Layer } from '@deck.gl/core';
 import type { SceneContext, SceneNode, CssEffect } from './types';
 import { hexToRgb } from './colorUtils';
+import { SunCalculationService } from '../../Application/UseCases/SunCalculationService';
 
 // Light type union for schema definitions
-type Light = AmbientLight | DirectionalLight | PointLight;
+type Light =
+  | AmbientLight
+  | DirectionalLight
+  | PointLight
+  | InstanceType<typeof _CameraLight>
+  | InstanceType<typeof _SunLight>;
 
 // ============================================================================
 // Types
@@ -76,17 +82,28 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       intensity: {
         kind: 'number',
         label: 'Intensity',
-        default: 0.5, // deck.gl built-in: paired with material.ambient=0.3 gives 0.15 base
+        default: 1.0, // paired with material.ambient=0.3 gives 0.3 base ambient
         min: 0,
         max: 3,
         step: 0.05,
       },
     },
-    toDeckGlLights(node, _ctx) {
+    toDeckGlLights(node, ctx) {
+      // Night dimming: ambient light reduces as sun sets, but never fully off
+      const nightFactor =
+        ctx.sunElevation !== undefined
+          ? Math.max(0.2, Math.min(1, (ctx.sunElevation + 5) / 10))
+          : 1;
+      const adjustedIntensity = (node.values.intensity as number) * nightFactor;
+      // Dynamic ambient color: blue at night, white at day
+      const color =
+        ctx.sunElevation !== undefined
+          ? hexToRgb(SunCalculationService.getAmbientColor(ctx.sunElevation))
+          : hexToRgb(node.values.color as string);
       return [
         new AmbientLight({
-          color: hexToRgb(node.values.color as string),
-          intensity: node.values.intensity as number,
+          color,
+          intensity: adjustedIntensity,
         }),
       ];
     },
@@ -165,10 +182,23 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
             node.values.directionZ as number,
           ];
 
+      // Use dynamic sun color from SunCalc when elevation is available,
+      // otherwise fall back to the scene node's static color.
+      const color =
+        ctx.sunElevation !== undefined
+          ? hexToRgb(SunCalculationService.getSunColor(ctx.sunElevation))
+          : hexToRgb(node.values.color as string);
+
+      // Night dimming: directional light fades out completely as sun sets.
+      // Full strength at elevation ≥ 5°, zero at elevation ≤ -5°, smooth linear ramp.
+      const nightFactor =
+        ctx.sunElevation !== undefined ? Math.max(0, Math.min(1, (ctx.sunElevation + 5) / 10)) : 1;
+      const adjustedIntensity = (node.values.intensity as number) * nightFactor;
+
       return [
         new DirectionalLight({
-          color: hexToRgb(node.values.color as string),
-          intensity: node.values.intensity as number,
+          color,
+          intensity: adjustedIntensity,
           direction,
         }),
       ];
@@ -253,6 +283,68 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
     },
   },
 
+  // ── Camera Light ──────────────────────────────────────────────────────────
+  'camera-light': {
+    type: 'camera-light',
+    label: 'Camera Light',
+    icon: '📷',
+    category: 'light',
+    properties: {
+      color: { kind: 'color', label: 'Color', default: '#ffffff' },
+      intensity: {
+        kind: 'number',
+        label: 'Intensity',
+        default: 1.0,
+        min: 0,
+        max: 10,
+        step: 0.1,
+      },
+    },
+    toDeckGlLights(node, _ctx) {
+      return [
+        new _CameraLight({
+          color: hexToRgb(node.values.color as string),
+          intensity: node.values.intensity as number,
+        }),
+      ];
+    },
+  },
+
+  // ── Sun Light ─────────────────────────────────────────────────────────────
+  'sun-light': {
+    type: 'sun-light',
+    label: 'Sun Light',
+    icon: '☀️',
+    category: 'light',
+    properties: {
+      color: { kind: 'color', label: 'Color', default: '#ffee88' },
+      intensity: {
+        kind: 'number',
+        label: 'Intensity',
+        default: 1.0,
+        min: 0,
+        max: 10,
+        step: 0.1,
+      },
+      castShadow: {
+        kind: 'boolean',
+        label: 'Cast Shadows',
+        default: false,
+      },
+    },
+    toDeckGlLights(node, ctx) {
+      const timestamp = ctx.sunElevation !== undefined ? new Date() : Date.now();
+      return [
+        new _SunLight({
+          color: hexToRgb(node.values.color as string),
+          intensity: node.values.intensity as number,
+          timestamp,
+          _shadow: node.values.castShadow as boolean,
+        }),
+      ];
+    },
+  },
+
   // ── Building Mesh ─────────────────────────────────────────────────────────
   'building-mesh': {
     type: 'building-mesh',
@@ -272,22 +364,49 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       wireframe: {
         kind: 'boolean',
         label: 'Wireframe',
-        default: false,
+        default: true,
       },
       wireframeColor: {
         kind: 'color',
         label: 'Wireframe Color',
         default: '#4a4a55',
       },
+      ambient: {
+        kind: 'number',
+        label: 'Ambient',
+        default: 0.3,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      diffuse: {
+        kind: 'number',
+        label: 'Diffuse',
+        default: 0.7,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      shininess: {
+        kind: 'number',
+        label: 'Shininess',
+        default: 0,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
     },
     toDeckGlLayers(node, ctx) {
       const geoJson = ctx.geoJsonData?.buildings;
       if (!geoJson) return [];
       const features = (geoJson as any).features ?? [];
-      const opacity = node.values.opacity as number ?? 1;
-      const tint = hexToRgb(node.values.color as string ?? '#888899');
-      const wireframe = node.values.wireframe as boolean ?? false;
-      const wfColor = hexToRgb(node.values.wireframeColor as string ?? '#4a4a55');
+      const opacity = (node.values.opacity as number) ?? 1;
+      const tint = hexToRgb((node.values.color as string) ?? '#888899');
+      const wireframe = (node.values.wireframe as boolean) ?? false;
+      const wfColor = hexToRgb((node.values.wireframeColor as string) ?? '#4a4a55');
+      const ambient = (node.values.ambient as number) ?? 0.3;
+      const diffuse = (node.values.diffuse as number) ?? 0.7;
+      const shininess = (node.values.shininess as number) ?? 0;
       return [
         new SolidPolygonLayer({
           id: `buildings-${node.id}`,
@@ -307,8 +426,11 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           },
           getLineWidth: 2,
           lineWidthUnits: 'pixels',
-          updateTriggers: { getFillColor: [opacity, tint], getLineColor: [wireframe, opacity, tint] },
-          material: { ambient: 1, diffuse: 0, shininess: 0 },
+          updateTriggers: {
+            getFillColor: [opacity, tint],
+            getLineColor: [wireframe, opacity, tint],
+          },
+          material: { ambient, diffuse, shininess },
         }),
       ];
     },
@@ -341,20 +463,37 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         max: 20,
         step: 0.5,
       },
+      sunBrightness: {
+        kind: 'boolean',
+        label: 'Sun Brightness',
+        default: true,
+      },
     },
     toDeckGlLayers(node, ctx) {
       const data = ctx.geoJsonData?.roads as any;
       if (!data) return [];
-      const opacity = node.values.opacity as number ?? 1;
-      const color = hexToRgb(node.values.color as string ?? '#aaaaaa');
+      const opacity = (node.values.opacity as number) ?? 1;
+      const color = hexToRgb((node.values.color as string) ?? '#aaaaaa');
+      const sunBrightness = (node.values.sunBrightness as boolean) ?? true;
+      // Modulate road brightness by sun elevation for day/night cycle.
+      // PathLayer doesn't support PBR material, so we simulate lighting via color.
+      const sunFactor =
+        sunBrightness && ctx.sunElevation !== undefined
+          ? Math.max(0.35, Math.min(1, (ctx.sunElevation + 15) / 25))
+          : 1;
       return [
         new GeoJsonLayer({
           id: `roads-${node.id}`,
           data,
           lineWidthUnits: 'pixels',
-          getLineColor: () => [color[0], color[1], color[2], Math.round(255 * opacity)],
-          getLineWidth: 2,
-          updateTriggers: { getLineColor: [opacity, color] },
+          getLineColor: () => [
+            Math.round(color[0] * sunFactor),
+            Math.round(color[1] * sunFactor),
+            Math.round(color[2] * sunFactor),
+            Math.round(255 * opacity),
+          ],
+          getLineWidth: (node.values.lineWidth as number) ?? 2,
+          updateTriggers: { getLineColor: [opacity, color, sunBrightness, ctx.sunElevation] },
         }),
       ];
     },
@@ -376,19 +515,84 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         step: 0.05,
       },
       color: { kind: 'color', label: 'Color', default: '#50a050' },
+      extruded: {
+        kind: 'boolean',
+        label: 'Extruded',
+        default: true,
+      },
+      elevation: {
+        kind: 'number',
+        label: 'Elevation',
+        default: 0.3,
+        min: 0,
+        max: 10,
+        step: 0.1,
+      },
+      ambient: {
+        kind: 'number',
+        label: 'Ambient',
+        default: 0.3,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      diffuse: {
+        kind: 'number',
+        label: 'Diffuse',
+        default: 0.7,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      shininess: {
+        kind: 'number',
+        label: 'Shininess',
+        default: 0,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      wireframe: {
+        kind: 'boolean',
+        label: 'Wireframe',
+        default: false,
+      },
     },
     toDeckGlLayers(node, ctx) {
       const data = ctx.geoJsonData?.parks as any;
       if (!data) return [];
-      const opacity = node.values.opacity as number ?? 1;
-      const color = hexToRgb(node.values.color as string ?? '#50a050');
+      const opacity = (node.values.opacity as number) ?? 1;
+      const color = hexToRgb((node.values.color as string) ?? '#50a050');
+      const extruded = (node.values.extruded as boolean) ?? true;
+      const elevation = (node.values.elevation as number) ?? 0.3;
+      const ambient = (node.values.ambient as number) ?? 0.3;
+      const diffuse = (node.values.diffuse as number) ?? 0.7;
+      const shininess = (node.values.shininess as number) ?? 0;
+      const wireframe = (node.values.wireframe as boolean) ?? false;
+      const fillColor: [number, number, number, number] = [
+        color[0],
+        color[1],
+        color[2],
+        Math.round(255 * opacity * 0.6),
+      ];
       return [
         new GeoJsonLayer({
           id: `parks-${node.id}`,
           data,
           filled: true,
-          getFillColor: [color[0], color[1], color[2], Math.round(255 * opacity * 0.6)],
-          updateTriggers: { getFillColor: [opacity] },
+          extruded,
+          getElevation: elevation,
+          getFillColor: fillColor,
+          wireframe,
+          getLineColor: () => fillColor,
+          getLineWidth: 1,
+          lineWidthUnits: 'pixels',
+          material: { ambient, diffuse, shininess },
+          updateTriggers: {
+            getFillColor: [opacity, color],
+            getLineColor: [wireframe, opacity, color],
+            getElevation: [elevation],
+          },
         }),
       ];
     },
@@ -410,19 +614,84 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         step: 0.05,
       },
       color: { kind: 'color', label: 'Color', default: '#1e78c8' },
+      extruded: {
+        kind: 'boolean',
+        label: 'Extruded',
+        default: true,
+      },
+      elevation: {
+        kind: 'number',
+        label: 'Elevation',
+        default: 0.3,
+        min: 0,
+        max: 10,
+        step: 0.1,
+      },
+      ambient: {
+        kind: 'number',
+        label: 'Ambient',
+        default: 0.3,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      diffuse: {
+        kind: 'number',
+        label: 'Diffuse',
+        default: 0.7,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      shininess: {
+        kind: 'number',
+        label: 'Shininess',
+        default: 0,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      wireframe: {
+        kind: 'boolean',
+        label: 'Wireframe',
+        default: false,
+      },
     },
     toDeckGlLayers(node, ctx) {
       const data = ctx.geoJsonData?.river as any;
       if (!data) return [];
-      const opacity = node.values.opacity as number ?? 1;
-      const color = hexToRgb(node.values.color as string ?? '#1e78c8');
+      const opacity = (node.values.opacity as number) ?? 1;
+      const color = hexToRgb((node.values.color as string) ?? '#1e78c8');
+      const extruded = (node.values.extruded as boolean) ?? true;
+      const elevation = (node.values.elevation as number) ?? 0.3;
+      const ambient = (node.values.ambient as number) ?? 0.3;
+      const diffuse = (node.values.diffuse as number) ?? 0.7;
+      const shininess = (node.values.shininess as number) ?? 0;
+      const wireframe = (node.values.wireframe as boolean) ?? false;
+      const fillColor: [number, number, number, number] = [
+        color[0],
+        color[1],
+        color[2],
+        Math.round(255 * opacity * 0.7),
+      ];
       return [
         new GeoJsonLayer({
           id: `river-${node.id}`,
           data,
           filled: true,
-          getFillColor: [color[0], color[1], color[2], Math.round(255 * opacity * 0.7)],
-          updateTriggers: { getFillColor: [opacity] },
+          extruded,
+          getElevation: elevation,
+          getFillColor: fillColor,
+          wireframe,
+          getLineColor: () => fillColor,
+          getLineWidth: 1,
+          lineWidthUnits: 'pixels',
+          material: { ambient, diffuse, shininess },
+          updateTriggers: {
+            getFillColor: [opacity, color],
+            getLineColor: [wireframe, opacity, color],
+            getElevation: [elevation],
+          },
         }),
       ];
     },
@@ -444,19 +713,84 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         step: 0.05,
       },
       color: { kind: 'color', label: 'Color', default: '#1a6ea0' },
+      extruded: {
+        kind: 'boolean',
+        label: 'Extruded',
+        default: true,
+      },
+      elevation: {
+        kind: 'number',
+        label: 'Elevation',
+        default: 0.3,
+        min: 0,
+        max: 10,
+        step: 0.1,
+      },
+      ambient: {
+        kind: 'number',
+        label: 'Ambient',
+        default: 0.3,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      diffuse: {
+        kind: 'number',
+        label: 'Diffuse',
+        default: 0.7,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      shininess: {
+        kind: 'number',
+        label: 'Shininess',
+        default: 0,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      wireframe: {
+        kind: 'boolean',
+        label: 'Wireframe',
+        default: false,
+      },
     },
     toDeckGlLayers(node, ctx) {
       const data = ctx.geoJsonData?.seaPolygon as any;
       if (!data) return [];
-      const opacity = node.values.opacity as number ?? 1;
-      const color = hexToRgb(node.values.color as string ?? '#1a6ea0');
+      const opacity = (node.values.opacity as number) ?? 1;
+      const color = hexToRgb((node.values.color as string) ?? '#1a6ea0');
+      const extruded = (node.values.extruded as boolean) ?? true;
+      const elevation = (node.values.elevation as number) ?? 0.3;
+      const ambient = (node.values.ambient as number) ?? 0.3;
+      const diffuse = (node.values.diffuse as number) ?? 0.7;
+      const shininess = (node.values.shininess as number) ?? 0;
+      const wireframe = (node.values.wireframe as boolean) ?? false;
+      const fillColor: [number, number, number, number] = [
+        color[0],
+        color[1],
+        color[2],
+        Math.round(255 * opacity * 0.7),
+      ];
       return [
         new GeoJsonLayer({
           id: `sea-${node.id}`,
           data,
           filled: true,
-          getFillColor: [color[0], color[1], color[2], Math.round(255 * opacity * 0.7)],
-          updateTriggers: { getFillColor: [opacity] },
+          extruded,
+          getElevation: elevation,
+          getFillColor: fillColor,
+          wireframe,
+          getLineColor: () => fillColor,
+          getLineWidth: 1,
+          lineWidthUnits: 'pixels',
+          material: { ambient, diffuse, shininess },
+          updateTriggers: {
+            getFillColor: [opacity, color],
+            getLineColor: [wireframe, opacity, color],
+            getElevation: [elevation],
+          },
         }),
       ];
     },
@@ -525,7 +859,13 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       },
     },
     toMapboxEffects(node, _ctx) {
-      const vals = node.values as { enabled: boolean; color: string; density: number; near: number; far: number };
+      const vals = node.values as {
+        enabled: boolean;
+        color: string;
+        density: number;
+        near: number;
+        far: number;
+      };
       return [
         {
           type: 'fog',

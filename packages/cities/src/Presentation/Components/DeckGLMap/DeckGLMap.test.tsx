@@ -28,6 +28,7 @@ const mockSetPaintProperty = vi.fn();
 const mockOn = vi.fn();
 const mockOff = vi.fn();
 const mockGetCanvas = vi.fn(() => ({ style: {} }));
+const mockAddControl = vi.fn();
 
 const mockMapInstance = {
   setFog: mockSetFog,
@@ -44,6 +45,8 @@ const mockMapInstance = {
   on: mockOn,
   off: mockOff,
   getCanvas: mockGetCanvas,
+  addControl: mockAddControl,
+  _setCacheLimits: vi.fn(),
   getStyle: () => ({ layers: [] }),
   loaded: () => true,
 };
@@ -64,6 +67,10 @@ vi.mock('react-map-gl/mapbox', () => ({
     }, 0);
     return <div data-testid="mock-map">{children}</div>;
   },
+  useControl: () => ({
+    setProps: vi.fn(),
+    getCanvas: mockGetCanvas,
+  }),
 }));
 
 // Mock GeoJsonAdapter

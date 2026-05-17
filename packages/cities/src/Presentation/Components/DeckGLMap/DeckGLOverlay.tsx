@@ -10,8 +10,10 @@
 import { useEffect } from 'react';
 import { useControl } from 'react-map-gl/mapbox';
 import { MapboxOverlay } from '@deck.gl/mapbox';
-import type { Effect, LayersList } from '@deck.gl/core';
+import type { Effect, LayersList, Widget } from '@deck.gl/core';
 import { Viewport, MapView } from '@deck.gl/core';
+import '@deck.gl/widgets/stylesheet.css';
+import './deckglWidgets.css';
 
 // PROJECTION_MODE constants (not exported from @deck.gl/core index)
 const WEB_MERCATOR = 1;
@@ -41,17 +43,19 @@ const stableMapView = new MapView({ id: MAPBOX_VIEW_ID });
 interface Props {
   layers?: LayersList;
   effects?: Effect[];
+  widgets?: Widget[];
 }
 
-export function DeckGLOverlay({ layers = [], effects = [] }: Props) {
+export function DeckGLOverlay({ layers = [], effects = [], widgets = [] }: Props) {
   const overlay = useControl<MapboxOverlay>(
     () =>
       new MapboxOverlay({
         interleaved: false,
         views: stableMapView as any,
+        widgets,
       }),
   );
-  overlay.setProps({ layers, effects });
+  overlay.setProps({ layers, effects, widgets });
 
   // Fix margin on the overlay container — Mapbox controls default to 10px margin
   useEffect(() => {

@@ -24,9 +24,7 @@ interface CitiesTheatreProps {
   fullScreen?: boolean;
 }
 
-export const CitiesTheatre: FC<CitiesTheatreProps> = ({
-  fullScreen = false,
-}) => {
+export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedTool, setSelectedTool] = useState<string | null>(null);
   const skin = useSkin();

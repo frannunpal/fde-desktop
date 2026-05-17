@@ -106,8 +106,8 @@ function makeNode(schemaType: string, overrides: Partial<SceneNode> = {}): Scene
 // ============================================================================
 
 describe('1. Schema Registry', () => {
-  it('has 17 schemas defined', () => {
-    expect(ALL_SCHEMA_TYPES).toHaveLength(17);
+  it('has 19 schemas defined', () => {
+     expect(ALL_SCHEMA_TYPES).toHaveLength(19);
   });
 
   it('every schema has all required fields', () => {

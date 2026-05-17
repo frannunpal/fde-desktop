@@ -344,6 +344,36 @@ export class SunCalculationService {
     }
   }
 
+  /**
+   * Get ambient sky color based on sun altitude.
+   * Night → dark blue, twilight → blue, day → white/light blue.
+   * Research values: night #334466, blue hour #4455aa, golden hour #7799dd, day #ffffff
+   * @param altitude - Sun altitude in degrees (-90 to 90)
+   * @returns Hex color string
+   */
+  static getAmbientColor(altitude: number): string {
+    if (altitude < -10) {
+      // Deep night: dark blue
+      return '#1a2244';
+    } else if (altitude < -0.5) {
+      // Night/twilight transition
+      const blend = (altitude + 10) / 9.5;
+      return this.lerpColor('#1a2244', '#4455aa', blend);
+    } else if (altitude < 6) {
+      // Golden hour / sunrise: blue in shadows
+      const blend = (altitude + 0.5) / 6.5;
+      return this.lerpColor('#4455aa', '#c0d0ff', blend);
+    } else if (altitude < 20) {
+      // Morning/evening: light blue to white
+      const blend = (altitude - 6) / 14;
+      return this.lerpColor('#c0d0ff', '#e8eeff', blend);
+    } else {
+      // Midday: white with slight warmth
+      const blend = Math.min(1, (altitude - 20) / 70);
+      return this.lerpColor('#e8eeff', '#f0f4ff', blend);
+    }
+  }
+
   static lerpColor(a: string, b: string, t: number): string {
     // Validate hex format — if invalid, return target color (t >= 0.5 ? b : a)
     if (!/^#[0-9a-fA-F]{6}$/.test(a) || !/^#[0-9a-fA-F]{6}$/.test(b)) {
