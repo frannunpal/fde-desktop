@@ -45,11 +45,23 @@ describe('CssEffectsOverlay', () => {
     const effects: CssEffect[] = [
       {
         key: 'vignette',
-        style: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 10, background: 'radial-gradient(...)' },
+        style: {
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 10,
+          background: 'radial-gradient(...)',
+        },
       },
       {
         key: 'tone-mapping',
-        style: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 11, filter: 'brightness(1.0)' },
+        style: {
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 11,
+          filter: 'brightness(1.0)',
+        },
       },
     ];
 

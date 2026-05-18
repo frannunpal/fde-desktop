@@ -243,9 +243,7 @@ const DateRow: FC<DateRowProps> = ({ propKey, config }) => {
           component="input"
           type="date"
           value={value ?? ''}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setter(e.target.value || null)
-          }
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setter(e.target.value || null)}
           style={{
             fontSize: 12,
             padding: '2px 4px',

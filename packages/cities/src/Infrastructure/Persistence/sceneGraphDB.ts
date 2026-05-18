@@ -24,19 +24,21 @@ function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-    request.onupgradeneeded = (event) => {
+    request.onupgradeneeded = event => {
       const db = (event.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME);
       }
     };
 
-    request.onsuccess = (event) => {
+    request.onsuccess = event => {
       resolve((event.target as IDBOpenDBRequest).result);
     };
 
-    request.onerror = (event) => {
-      reject(new Error(`IndexedDB open error: ${(event.target as IDBOpenDBRequest).error?.message}`));
+    request.onerror = event => {
+      reject(
+        new Error(`IndexedDB open error: ${(event.target as IDBOpenDBRequest).error?.message}`),
+      );
     };
   });
 }
@@ -48,13 +50,10 @@ function openDB(): Promise<IDBDatabase> {
  * Fire-and-forget safe — errors are silently caught.
  * Returns true if saved successfully, false if failed.
  */
-export async function saveSceneGraph<T = unknown>(
-  key: string,
-  data: T,
-): Promise<boolean> {
+export async function saveSceneGraph<T = unknown>(key: string, data: T): Promise<boolean> {
   try {
     const db = await openDB();
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean>(resolve => {
       const transaction = db.transaction(STORE_NAME, 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.put(data, key);
@@ -63,7 +62,7 @@ export async function saveSceneGraph<T = unknown>(
         resolve(true);
       };
 
-      request.onerror = (event) => {
+      request.onerror = event => {
         console.error('[sceneGraphDB] save error:', (event.target as IDBRequest).error);
         resolve(false);
       };
@@ -82,21 +81,19 @@ export async function saveSceneGraph<T = unknown>(
  * Load a scene graph from IndexedDB.
  * Returns the data or null if not found / error.
  */
-export async function loadSceneGraph<T = unknown>(
-  key: string,
-): Promise<T | null> {
+export async function loadSceneGraph<T = unknown>(key: string): Promise<T | null> {
   try {
     const db = await openDB();
-    return new Promise<T | null>((resolve) => {
+    return new Promise<T | null>(resolve => {
       const transaction = db.transaction(STORE_NAME, 'readonly');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.get(key);
 
-      request.onsuccess = (event) => {
+      request.onsuccess = event => {
         resolve((event.target as IDBRequest).result ?? null);
       };
 
-      request.onerror = (event) => {
+      request.onerror = event => {
         console.error('[sceneGraphDB] load error:', (event.target as IDBRequest).error);
         resolve(null);
       };
@@ -117,7 +114,7 @@ export async function loadSceneGraph<T = unknown>(
 export async function deleteSceneGraph(key: string): Promise<boolean> {
   try {
     const db = await openDB();
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean>(resolve => {
       const transaction = db.transaction(STORE_NAME, 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.delete(key);
@@ -139,12 +136,12 @@ export async function deleteSceneGraph(key: string): Promise<boolean> {
 export async function listSceneGraphKeys(): Promise<string[]> {
   try {
     const db = await openDB();
-    return new Promise<string[]>((resolve) => {
+    return new Promise<string[]>(resolve => {
       const transaction = db.transaction(STORE_NAME, 'readonly');
       const store = transaction.objectStore(STORE_NAME);
       const request = store.getAllKeys();
 
-      request.onsuccess = (event) => {
+      request.onsuccess = event => {
         resolve((event.target as IDBRequest).result as string[]);
       };
 

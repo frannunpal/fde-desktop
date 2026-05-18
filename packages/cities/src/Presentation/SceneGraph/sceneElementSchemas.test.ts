@@ -108,7 +108,7 @@ describe('getSchemasByCategory', () => {
   it('finds effect schemas', () => {
     const effects = getSchemasByCategory('effect');
     const types = effects.map(s => s.type);
-    expect(types).toContain('shadow-settings');
+    expect(types).not.toContain('shadow-settings');
     expect(types).toContain('vignette');
     expect(types).toContain('tone-mapping');
   });
@@ -192,7 +192,14 @@ describe('point-light toDeckGlLights', () => {
   it('produces a PointLight with position', () => {
     const schema = getSchema('point-light')!;
     const node = makeNode('point-light', {
-      values: { color: '#ffffff', intensity: 1, positionX: 10, positionY: 20, positionZ: 30, attenuation: 0 },
+      values: {
+        color: '#ffffff',
+        intensity: 1,
+        positionX: 10,
+        positionY: 20,
+        positionZ: 30,
+        attenuation: 0,
+      },
     });
     const lights = schema.toDeckGlLights!(node, mockCtx);
     expect(lights).toHaveLength(1);
@@ -241,11 +248,106 @@ describe('mesh toDeckGlLayers', () => {
   const mockCtxWithData: SceneContext = {
     ...mockCtx,
     geoJsonData: {
-      buildings: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0,0],[1,0],[1,1],[0,1],[0,0]]] }, properties: { height: 10, color: '#cccccc' } }] },
-      roads: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0,0],[1,1]] }, properties: { type: 'main-road' } }] },
-      parks: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0,0],[1,0],[1,1],[0,1],[0,0]]] }, properties: {} }] },
-      river: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0,0],[1,0],[1,1],[0,1],[0,0]]] }, properties: {} }] },
-      seaPolygon: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0,0],[1,0],[1,1],[0,1],[0,0]]] }, properties: {} }] },
+      buildings: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [0, 0],
+                  [1, 0],
+                  [1, 1],
+                  [0, 1],
+                  [0, 0],
+                ],
+              ],
+            },
+            properties: { height: 10, color: '#cccccc' },
+          },
+        ],
+      },
+      roads: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: [
+                [0, 0],
+                [1, 1],
+              ],
+            },
+            properties: { type: 'main-road' },
+          },
+        ],
+      },
+      parks: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [0, 0],
+                  [1, 0],
+                  [1, 1],
+                  [0, 1],
+                  [0, 0],
+                ],
+              ],
+            },
+            properties: {},
+          },
+        ],
+      },
+      river: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [0, 0],
+                  [1, 0],
+                  [1, 1],
+                  [0, 1],
+                  [0, 0],
+                ],
+              ],
+            },
+            properties: {},
+          },
+        ],
+      },
+      seaPolygon: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [0, 0],
+                  [1, 0],
+                  [1, 1],
+                  [0, 1],
+                  [0, 0],
+                ],
+              ],
+            },
+            properties: {},
+          },
+        ],
+      },
     },
   };
 
@@ -304,7 +406,15 @@ describe('custom-geojson toDeckGlLayers', () => {
   it('returns empty array when url is empty', () => {
     const schema = getSchema('custom-geojson')!;
     const node = makeNode('custom-geojson', {
-      values: { url: '', fillColor: '#ff6600', fillOpacity: 0.5, lineColor: '#ff6600', lineWidth: 2, extruded: false, height: 10 },
+      values: {
+        url: '',
+        fillColor: '#ff6600',
+        fillOpacity: 0.5,
+        lineColor: '#ff6600',
+        lineWidth: 2,
+        extruded: false,
+        height: 10,
+      },
     });
     expect(schema.toDeckGlLayers!(node, mockCtx)).toHaveLength(0);
   });
@@ -312,7 +422,15 @@ describe('custom-geojson toDeckGlLayers', () => {
   it('creates a GeoJsonLayer when url is set', () => {
     const schema = getSchema('custom-geojson')!;
     const node = makeNode('custom-geojson', {
-      values: { url: 'https://example.com/data.geojson', fillColor: '#ff6600', fillOpacity: 0.5, lineColor: '#ff6600', lineWidth: 2, extruded: true, height: 20 },
+      values: {
+        url: 'https://example.com/data.geojson',
+        fillColor: '#ff6600',
+        fillOpacity: 0.5,
+        lineColor: '#ff6600',
+        lineWidth: 2,
+        extruded: true,
+        height: 20,
+      },
     });
     const layers = schema.toDeckGlLayers!(node, mockCtx);
     expect(layers).toHaveLength(1);

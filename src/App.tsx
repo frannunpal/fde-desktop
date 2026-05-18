@@ -12,6 +12,7 @@ registerDesktopApps([
   'github',
   'doom',
   'cities',
+  'sun-study',
 ]);
 
 function App() {

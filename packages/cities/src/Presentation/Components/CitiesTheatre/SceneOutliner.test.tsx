@@ -94,17 +94,17 @@ describe('SceneOutliner', () => {
       expect(screen.getByText('Sea')).toBeTruthy();
     });
 
-    it('displays Lighting > Ambient Light, Sun', () => {
+    it('displays Lighting > Ambient Light, Sun, Shadows', () => {
       renderOutliner();
       expect(screen.getByText('Ambient Light')).toBeTruthy();
       expect(screen.getByText('Sun')).toBeTruthy();
+      expect(screen.getByText('Shadows')).toBeTruthy();
     });
 
-    it('displays Effects > Vignette, Tone Mapping, Shadow Settings', () => {
+    it('displays Effects > Vignette, Tone Mapping', () => {
       renderOutliner();
       expect(screen.getByText('Vignette')).toBeTruthy();
       expect(screen.getByText('Tone Mapping')).toBeTruthy();
-      expect(screen.getByText('Shadow Settings')).toBeTruthy();
     });
 
     it('displays Camera, Time Controls and Map Style nodes', () => {
@@ -151,10 +151,14 @@ describe('SceneOutliner', () => {
 
       // Toggle via store directly (the eye icon is a <span>, hard to target in jsdom)
       useCitiesStore.getState().toggleNode(terrainNode.id);
-      expect(useCitiesStore.getState().sceneNodes.find(n => n.id === terrainNode.id)!.enabled).toBe(false);
+      expect(useCitiesStore.getState().sceneNodes.find(n => n.id === terrainNode.id)!.enabled).toBe(
+        false,
+      );
 
       useCitiesStore.getState().toggleNode(terrainNode.id);
-      expect(useCitiesStore.getState().sceneNodes.find(n => n.id === terrainNode.id)!.enabled).toBe(true);
+      expect(useCitiesStore.getState().sceneNodes.find(n => n.id === terrainNode.id)!.enabled).toBe(
+        true,
+      );
     });
   });
 
@@ -181,7 +185,9 @@ describe('SceneOutliner', () => {
       fireEvent.click(buildingsText);
 
       // Find the buildings node id
-      const buildingsNode = useCitiesStore.getState().sceneNodes.find(n => n.label === 'Buildings')!;
+      const buildingsNode = useCitiesStore
+        .getState()
+        .sceneNodes.find(n => n.label === 'Buildings')!;
       expect(onSelect).toHaveBeenCalledWith(buildingsNode.id);
     });
   });
@@ -232,7 +238,9 @@ describe('SceneOutliner', () => {
 
       useCitiesStore.getState().removeSceneNode(terrainNode.id);
 
-      expect(useCitiesStore.getState().sceneNodes.find(n => n.id === terrainNode.id)).toBeUndefined();
+      expect(
+        useCitiesStore.getState().sceneNodes.find(n => n.id === terrainNode.id),
+      ).toBeUndefined();
       expect(useCitiesStore.getState().sceneNodes.length).toBe(initialCount - 1);
     });
   });
@@ -256,10 +264,7 @@ describe('SceneOutliner', () => {
       const onSelectTool = vi.fn();
       render(
         <Wrapper>
-          <SceneOutliner
-            onSelectTool={onSelectTool}
-            selectedTool={null}
-          />
+          <SceneOutliner onSelectTool={onSelectTool} selectedTool={null} />
         </Wrapper>,
       );
 
@@ -271,10 +276,7 @@ describe('SceneOutliner', () => {
       const onSelectTool = vi.fn();
       render(
         <Wrapper>
-          <SceneOutliner
-            selectedTool="settings"
-            onSelectTool={onSelectTool}
-          />
+          <SceneOutliner selectedTool="settings" onSelectTool={onSelectTool} />
         </Wrapper>,
       );
 

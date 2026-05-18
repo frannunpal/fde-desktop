@@ -240,9 +240,10 @@ function BuildingFilterPanel({
         <ActionIcon
           variant={activeCount > 0 ? 'filled' : 'subtle'}
           color={activeCount > 0 ? 'blue' : 'gray'}
-          size="md"
+          size="sm"
           onClick={onToggle}
           title="Toggle building filters"
+          style={{ width: 28, height: 28 }}
         >
           <svg
             width="16"

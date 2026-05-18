@@ -8,18 +8,20 @@
  * Uses Zustand store directly.
  */
 
-import { useEffect, useMemo, useCallback } from 'react';
+import { useEffect, useMemo, useCallback, useRef } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 import type { ViewStateChangeEvent } from 'react-map-gl/mapbox';
-import { GeoJsonLayer, SolidPolygonLayer } from '@deck.gl/layers';
 import type { LayersList, Effect } from '@deck.gl/core';
-import { _StatsWidget as StatsWidget } from '@deck.gl/widgets';
 import { mapboxFog, mapboxSetLights } from '../../Utils/mapboxLighting';
 import { SunCalculationService } from '../../../Application/UseCases/SunCalculationService';
+import { DeckGlControls, useDeckGlWidgets, MapControls } from './DeckGlControls';
 
-import { buildSceneGraphPipeline } from '../../../Presentation/SceneGraph/buildSceneGraphPipeline';
+import {
+  buildSceneGraphPipeline,
+  ShadowMapEffect,
+} from '../../../Presentation/SceneGraph/buildSceneGraphPipeline';
 import type { SceneContext } from '../../../Presentation/SceneGraph/types';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
@@ -34,10 +36,10 @@ import {
 
 import { MAP_STYLES } from '../../../Shared/Constants/mapStyles';
 import { DeckGLOverlay } from './DeckGLOverlay';
+import { GeocoderControl } from './GeocoderControl';
 import { BuildingFilterControl } from './BuildingFilterControl';
 import { BuildingTooltipControl } from './BuildingTooltipControl';
 import { CssEffectsOverlay } from './CssEffectsOverlay';
-import { DeckGlControls } from './DeckGlControls';
 import { applyBuildingFilters } from '../../../Infrastructure/Adapters/applyBuildingFilters';
 import './buildingFilterControl.css';
 import MapOverlay from './MapOverlay';
@@ -49,23 +51,17 @@ type MapStyleKey = keyof typeof MAP_STYLES;
 const DEFAULT_COORDS = { lat: 39.17, lon: -3.02 };
 
 // ============================================================================
-// Helpers
-// ============================================================================
-
-/** Convert hex color string (#rrggbb) to [r, g, b] tuple */
-function hexToRgb(hex: string): [number, number, number] {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  if (!result) return [128, 128, 128];
-  return [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)];
-}
-
-// ============================================================================
 // Main Component
 // ============================================================================
 
 export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void }) {
-  // Stats deck.gl widget for FPS monitoring
-  const widgets = [new StatsWidget({ placement: 'top-left' })];
+  // deck.gl widgets from centralized hook (ZoomWidget, CompassWidget, StatsWidget)
+  const widgets = useDeckGlWidgets();
+  // Stable ShadowMapEffect — lives for the lifetime of this component.
+  // Pipeline calls setProps() on it each render; never recreated so the FBO persists.
+  const shadowEffectRef = useRef<ShadowMapEffect>(
+    new ShadowMapEffect({ lightDirection: [0, 1, 0] }),
+  );
   // === Zustand store ===
   const buildings = useCitiesStore(s => s.buildings);
   const mapData = useCitiesStore(s => s.mapData);
@@ -86,7 +82,6 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
 
   const sunAngle = useCitiesStore(s => s.sunAngle);
   const sunElevation = useCitiesStore(s => s.sunElevation);
-  const enableShadows = useCitiesStore(s => s.enableShadows);
   const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
   const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
 
@@ -102,7 +97,7 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
     [sceneNodes],
   );
 
-  // === Shared map controls (camera sync + lifecycle, no Mapbox controls) ===
+  // === Shared map controls (camera sync + lifecycle) ===
   const { viewState, setViewState, mapLoaded, mapInstance, mapContainerRef, onLoad } =
     useMapControls({
       defaultCoords: DEFAULT_COORDS,
@@ -157,7 +152,7 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
   );
 
   const pipeline = useMemo(
-    () => buildSceneGraphPipeline(sceneNodes, sceneCtx),
+    () => buildSceneGraphPipeline(sceneNodes, sceneCtx, shadowEffectRef.current),
     [sceneNodes, sceneCtx],
   );
 
@@ -212,6 +207,7 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
   useEffect(() => {
     if (!mapInstance || !mapLoaded) return;
     try {
+      const enableShadows = getNodeValue('shadow-settings', 'enabled', true) as boolean;
       mapboxSetLights(mapInstance, {
         sunAngle,
         sunElevation,
@@ -227,9 +223,10 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
     mapLoaded,
     sunAngle,
     sunElevation,
-    enableShadows,
+    sceneNodes,
     ambientIntensity,
     directionalIntensity,
+    getNodeValue,
   ]);
 
   // ==========================================================================
@@ -270,6 +267,8 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
         <BuildingTooltipControl />
       </Map>
 
+      <GeocoderControl mapInstance={mapInstance} mapLoaded={mapLoaded} />
+      <MapControls mapInstance={mapInstance} />
       <DeckGlControls onTheatreToggle={onTheatreToggle} />
 
       <MapOverlay

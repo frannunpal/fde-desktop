@@ -193,7 +193,6 @@ describe('DeckGLMap', () => {
 
     act(() => {
       useCitiesStore.getState().setSunElevation(2);
-      useCitiesStore.getState().setEnableShadows(true);
     });
   });
 
@@ -205,7 +204,6 @@ describe('DeckGLMap', () => {
 
     act(() => {
       useCitiesStore.getState().setSunElevation(45);
-      useCitiesStore.getState().setEnableShadows(true);
     });
   });
 

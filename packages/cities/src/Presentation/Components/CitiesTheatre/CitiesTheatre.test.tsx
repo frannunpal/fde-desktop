@@ -37,47 +37,85 @@ describe('CitiesTheatre', () => {
   });
 
   it('renders without crashing', () => {
-    const { container } = render(<Wrapper><CitiesTheatre /></Wrapper>);
+    const { container } = render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
     expect(container).toBeTruthy();
   });
 
   it('renders toolbar', () => {
-    render(<Wrapper><CitiesTheatre /></Wrapper>);
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
     expect(screen.getByText('06:00')).toBeTruthy();
   });
 
   it('renders Scene Outliner', () => {
-    render(<Wrapper><CitiesTheatre /></Wrapper>);
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
     expect(screen.getByText('Scene Outliner')).toBeTruthy();
   });
 
   it('shows empty state initially', () => {
-    render(<Wrapper><CitiesTheatre /></Wrapper>);
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
     expect(screen.getByText(/Select a node/)).toBeTruthy();
   });
 
   it('clicking a node shows properties', () => {
-    render(<Wrapper><CitiesTheatre /></Wrapper>);
-    act(() => { fireEvent.click(screen.getByText('Terrain')); });
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    act(() => {
+      fireEvent.click(screen.getByText('Terrain'));
+    });
     expect(screen.getByText('Exaggeration')).toBeTruthy();
     expect(screen.queryByText(/Select a node/)).toBeNull();
   });
 
   it('play toggle works', () => {
-    render(<Wrapper><CitiesTheatre /></Wrapper>);
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
     fireEvent.click(screen.getByTitle('Play'));
     expect(screen.getByTitle('Pause')).toBeTruthy();
   });
 
   it('reset works', () => {
-    render(<Wrapper><CitiesTheatre /></Wrapper>);
-    act(() => { fireEvent.click(screen.getByTitle('Play')); });
-    act(() => { fireEvent.click(screen.getByTitle('cities:theatre.resetDefaults')); });
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    act(() => {
+      fireEvent.click(screen.getByTitle('Play'));
+    });
+    act(() => {
+      fireEvent.click(screen.getByTitle('cities:theatre.resetDefaults'));
+    });
     expect(screen.getByTitle('Play')).toBeTruthy();
   });
 
   it('fullScreen renders', () => {
-    const { container } = render(<Wrapper><CitiesTheatre fullScreen /></Wrapper>);
+    const { container } = render(
+      <Wrapper>
+        <CitiesTheatre fullScreen />
+      </Wrapper>,
+    );
     expect(container).toBeTruthy();
   });
 });
@@ -90,7 +128,11 @@ describe('SettingsPanel integration', () => {
   });
 
   it('renders Debug and Calendar sections', () => {
-    render(<Wrapper><SettingsPanel /></Wrapper>);
+    render(
+      <Wrapper>
+        <SettingsPanel />
+      </Wrapper>,
+    );
     expect(screen.getByText('Settings')).toBeTruthy();
     expect(screen.getByText('About Cities')).toBeTruthy();
     expect(screen.getByText('Save Configuration')).toBeTruthy();

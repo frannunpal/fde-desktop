@@ -117,8 +117,7 @@ export class SunLightingExtension extends LayerExtension<SunLightingExtensionOpt
       this.props.ambientIntensity ?? defaultProps.ambientIntensity.value;
     const directionalIntensity: number =
       this.props.directionalIntensity ?? defaultProps.directionalIntensity.value;
-    const shadowStrength: number =
-      this.props.shadowStrength ?? defaultProps.shadowStrength.value;
+    const shadowStrength: number = this.props.shadowStrength ?? defaultProps.shadowStrength.value;
 
     const sunProps = {
       sunLighting: { lightDirection, ambientIntensity, directionalIntensity, shadowStrength },

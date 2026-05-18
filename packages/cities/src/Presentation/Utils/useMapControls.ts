@@ -10,7 +10,7 @@
  *  - onLoad handler that sets map instance + calls onMapReady
  *
  * This base hook does NOT add any map controls.
- * Use useMapboxControls (Mapbox IControls) or useDeckGlMapControls (deck.gl widgets).
+ * Use useMapboxControls (Mapbox IControls) for Mapbox-native controls.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';

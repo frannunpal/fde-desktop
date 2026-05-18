@@ -35,10 +35,7 @@ export const getCloseHandler = (windowId: string): (() => void) | undefined => {
   return closeHandlers.get(windowId);
 };
 
-export function useWindowClose(
-  windowId: string | undefined,
-  callback: () => void,
-): void {
+export function useWindowClose(windowId: string | undefined, callback: () => void): void {
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
 
@@ -56,6 +53,5 @@ export function useWindowClose(
         unregisterCloseHandler(windowId);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [windowId]);
 }

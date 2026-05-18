@@ -36,7 +36,18 @@ const mockCtx: SceneContext = {
       features: [
         {
           type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 1],
+                [0, 0],
+              ],
+            ],
+          },
           properties: { height: 10, color: '#cccccc' },
         },
       ],
@@ -46,7 +57,13 @@ const mockCtx: SceneContext = {
       features: [
         {
           type: 'Feature',
-          geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [0, 0],
+              [1, 1],
+            ],
+          },
           properties: { type: 'main-road' },
         },
       ],
@@ -56,7 +73,18 @@ const mockCtx: SceneContext = {
       features: [
         {
           type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 1],
+                [0, 0],
+              ],
+            ],
+          },
           properties: {},
         },
       ],
@@ -66,7 +94,18 @@ const mockCtx: SceneContext = {
       features: [
         {
           type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 1],
+                [0, 0],
+              ],
+            ],
+          },
           properties: {},
         },
       ],
@@ -76,7 +115,18 @@ const mockCtx: SceneContext = {
       features: [
         {
           type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 1],
+                [0, 0],
+              ],
+            ],
+          },
           properties: {},
         },
       ],
@@ -107,7 +157,7 @@ function makeNode(schemaType: string, overrides: Partial<SceneNode> = {}): Scene
 
 describe('1. Schema Registry', () => {
   it('has 19 schemas defined', () => {
-     expect(ALL_SCHEMA_TYPES).toHaveLength(19);
+    expect(ALL_SCHEMA_TYPES).toHaveLength(19);
   });
 
   it('every schema has all required fields', () => {
@@ -123,12 +173,23 @@ describe('1. Schema Registry', () => {
 
   it('covers all expected schema types', () => {
     const expected = [
-      'ambient-light', 'directional-light', 'point-light',
-      'building-mesh', 'road-mesh', 'park-mesh', 'river-mesh', 'sea-mesh',
-      'terrain', 'fog',
-      'shadow-settings', 'vignette', 'tone-mapping',
+      'ambient-light',
+      'directional-light',
+      'point-light',
+      'building-mesh',
+      'road-mesh',
+      'park-mesh',
+      'river-mesh',
+      'sea-mesh',
+      'terrain',
+      'fog',
+      'shadow-settings',
+      'vignette',
+      'tone-mapping',
       'custom-geojson',
-      'camera', 'time-controls', 'map-style',
+      'camera',
+      'time-controls',
+      'map-style',
     ];
     for (const e of expected) {
       expect(ALL_SCHEMA_TYPES).toContain(e);
@@ -169,11 +230,12 @@ describe('2. Schema Categories', () => {
     expect(types).toContain('fog');
   });
 
-  it('has 3 light schemas', () => {
+  it('has 4 light schemas', () => {
     const types = getSchemasByCategory('light').map(s => s.type);
     expect(types).toContain('ambient-light');
     expect(types).toContain('directional-light');
     expect(types).toContain('point-light');
+    expect(types).toContain('shadow-settings');
   });
 
   it('has 5 mesh schemas', () => {
@@ -181,9 +243,9 @@ describe('2. Schema Categories', () => {
     expect(types).toEqual(['building-mesh', 'road-mesh', 'park-mesh', 'river-mesh', 'sea-mesh']);
   });
 
-  it('has 4 effect schemas', () => {
+  it('has 4 effect schemas (vignette, tone-mapping, time-controls, map-style)', () => {
     const types = getSchemasByCategory('effect').map(s => s.type);
-    expect(types).toContain('shadow-settings');
+    expect(types).not.toContain('shadow-settings');
     expect(types).toContain('vignette');
     expect(types).toContain('tone-mapping');
     expect(types).toContain('time-controls');
@@ -383,9 +445,13 @@ describe('6. Light Render Functions', () => {
     const schema = getSchema('directional-light')!;
     const node = makeNode('directional-light', {
       values: {
-        color: '#ffffff', intensity: 1.0,
-        directionX: 1, directionY: 0, directionZ: 0,
-        castShadow: false, shadowBias: -0.001,
+        color: '#ffffff',
+        intensity: 1.0,
+        directionX: 1,
+        directionY: 0,
+        directionZ: 0,
+        castShadow: false,
+        shadowBias: -0.001,
       },
     });
     const lights = schema.toDeckGlLights!(node, mockCtx);
@@ -396,7 +462,14 @@ describe('6. Light Render Functions', () => {
   it('point-light produces PointLight with position vector', () => {
     const schema = getSchema('point-light')!;
     const node = makeNode('point-light', {
-      values: { color: '#ffffff', intensity: 1, positionX: 10, positionY: 20, positionZ: 30, attenuation: 0 },
+      values: {
+        color: '#ffffff',
+        intensity: 1,
+        positionX: 10,
+        positionY: 20,
+        positionZ: 30,
+        attenuation: 0,
+      },
     });
     const lights = schema.toDeckGlLights!(node, mockCtx);
     expect(lights[0]).toBeInstanceOf(PointLight);
@@ -587,7 +660,13 @@ describe('10. Shadow Config', () => {
   it('returns config when castShadow is true', () => {
     const config = getSchema('directional-light')!.toShadowConfig!(
       makeNode('directional-light', {
-        values: { castShadow: true, directionX: 0.5, directionY: -1, directionZ: 0.3, shadowBias: -0.002 },
+        values: {
+          castShadow: true,
+          directionX: 0.5,
+          directionY: -1,
+          directionZ: 0.3,
+          shadowBias: -0.002,
+        },
       }),
     );
     expect(config).not.toBeNull();
@@ -605,7 +684,15 @@ describe('11. Custom GeoJSON Layer', () => {
   it('returns empty when url is empty', () => {
     const layers = getSchema('custom-geojson')!.toDeckGlLayers!(
       makeNode('custom-geojson', {
-        values: { url: '', fillColor: '#ff6600', fillOpacity: 0.5, lineColor: '#ff6600', lineWidth: 2, extruded: false, height: 10 },
+        values: {
+          url: '',
+          fillColor: '#ff6600',
+          fillOpacity: 0.5,
+          lineColor: '#ff6600',
+          lineWidth: 2,
+          extruded: false,
+          height: 10,
+        },
       }),
       mockCtx,
     );
@@ -615,7 +702,15 @@ describe('11. Custom GeoJSON Layer', () => {
   it('creates GeoJsonLayer when url is set', () => {
     const layers = getSchema('custom-geojson')!.toDeckGlLayers!(
       makeNode('custom-geojson', {
-        values: { url: 'https://example.com/data.geojson', fillColor: '#ff6600', fillOpacity: 0.5, lineColor: '#ff6600', lineWidth: 2, extruded: true, height: 20 },
+        values: {
+          url: 'https://example.com/data.geojson',
+          fillColor: '#ff6600',
+          fillOpacity: 0.5,
+          lineColor: '#ff6600',
+          lineWidth: 2,
+          extruded: true,
+          height: 20,
+        },
       }),
       mockCtx,
     );
@@ -716,10 +811,6 @@ describe('15. Legacy Store Fields', () => {
     useCitiesStore.getState().reset();
   });
 
-  it('DEFAULT_STATE has enableShadows', () => {
-    expect(useCitiesStore.getState().enableShadows).toBe(true);
-  });
-
   it('DEFAULT_STATE has mapStyle', () => {
     expect(useCitiesStore.getState().mapStyle).toBe('game');
   });
@@ -748,11 +839,6 @@ describe('15. Legacy Store Fields', () => {
     expect(state.camZoom).toBe(14);
     expect(state.camPitch).toBe(45);
     expect(state.camBearing).toBe(0);
-  });
-
-  it('setEnableShadows updates the field', () => {
-    useCitiesStore.getState().setEnableShadows(false);
-    expect(useCitiesStore.getState().enableShadows).toBe(false);
   });
 
   it('setMapStyle updates the field', () => {

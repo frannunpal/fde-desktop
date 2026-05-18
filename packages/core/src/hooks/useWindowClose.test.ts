@@ -101,10 +101,9 @@ describe('useWindowClose', () => {
     const callback1 = vi.fn();
     const callback2 = vi.fn();
 
-    const { rerender, unmount } = renderHook(
-      ({ cb }) => useWindowClose('win-ref', cb),
-      { initialProps: { cb: callback1 } },
-    );
+    const { rerender, unmount } = renderHook(({ cb }) => useWindowClose('win-ref', cb), {
+      initialProps: { cb: callback1 },
+    });
 
     // Get the registered handler
     const handler = getCloseHandler('win-ref')!;

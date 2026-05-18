@@ -97,7 +97,6 @@ export const THEATRE_GROUPS = {
     simulationDate: dateConfig('setSimulationDate'),
   },
   Debug: {
-    enableShadows: boolConfig(false, 'setEnableShadows'),
     mapStyle: selectConfig(
       'game',
       [
@@ -227,14 +226,6 @@ export const SCENE_TREE: SceneTreeNode[] = [
         properties: ['sunAngle', 'sunElevation', 'sunColor', 'directionalIntensity'],
         status: 'wip',
       },
-      {
-        id: 'shadows',
-        label: 'Shadows',
-        type: 'effect',
-        icon: '🔲',
-        properties: ['enableShadows'],
-        status: 'wip',
-      },
     ],
   },
   {
@@ -323,7 +314,6 @@ export interface TheatreValues {
   toneMappingExposure: number;
   // Camera
   // Debug
-  enableShadows: boolean;
   mapStyle: string;
 
   // Calendar

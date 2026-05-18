@@ -8,54 +8,29 @@ import { type FC, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
-import { useOpenApp, useSkin } from '@fde-desktop/fde-core';
+import { useOpenApp } from '@fde-desktop/fde-core';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
 import { InfoSidebar } from '../Presentation/Components/InfoSidebar/InfoSidebar';
-import { DeckGLScene3D, SunStudyMap } from '../Presentation/Components/DeckGLMap';
-import { TheatreToolbar } from '../Presentation/Components/CitiesTheatre/TheatreToolbar';
+import { DeckGLScene3D } from '../Presentation/Components/DeckGLMap';
 
 // ============================================================================
 // Component — 3D via Deck.gl + Zustand (self-contained)
 // ============================================================================
 
-const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
-  parentWindowId,
-  isSunStudy,
-}) => {
+const Deck3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
   const openApp = useOpenApp();
-  const skin = useSkin();
 
   const handleTheatreToggle = useCallback(() => {
     openApp('cities-theatre', { parentId: parentWindowId });
   }, [openApp, parentWindowId]);
 
-  const toolbarBg = (skin?.colors?.window ?? '#2a2a32') + 'bf';
-
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
-      {isSunStudy ? <SunStudyMap /> : <DeckGLScene3D onTheatreToggle={handleTheatreToggle} />}
-      {isSunStudy ? (
-        /* Sun Study: inline time-of-day toolbar */
-        <Box
-          style={{
-            position: 'absolute',
-            bottom: 32,
-            left: 8,
-            right: 8,
-            zIndex: 10,
-            backgroundColor: toolbarBg,
-            backdropFilter: 'blur(12px) opacity(20%)',
-            borderRadius: 8,
-            padding: 4,
-          }}
-        >
-          <TheatreToolbar />
-        </Box>
-      ) : null}
+      <DeckGLScene3D onTheatreToggle={handleTheatreToggle} />
     </Box>
   );
 };
@@ -107,9 +82,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
     });
   }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, generationParams]);
   // Mount-effect: auto-generate on idle/error without mapData
-  // (skip in SunStudy view — it doesn't need procedural city data)
   useEffect(() => {
-    if (viewMode === '3d-sun') return;
     if ((status === 'idle' || status === 'error') && !mapData) generate(generationParams());
     // Only auto-generate on mount when idle/error with no map data.
     // Skipping deps ensures we don't re-trigger on every state transition.
@@ -123,7 +96,6 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   );
 
   if (viewMode === '3d') return <Deck3DWrapper parentWindowId={win?.id} />;
-  if (viewMode === '3d-sun') return <Deck3DWrapper parentWindowId={win?.id} isSunStudy />;
 
   return (
     <Box

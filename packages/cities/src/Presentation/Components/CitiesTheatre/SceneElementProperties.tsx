@@ -64,14 +64,8 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
   const removeSceneNode = useCitiesStore(s => s.removeSceneNode);
   const resetNodeValues = useCitiesStore(s => s.resetNodeValues);
 
-  const node = useMemo(
-    () => sceneNodes.find(n => n.id === nodeId) ?? null,
-    [sceneNodes, nodeId],
-  );
-  const schema = useMemo(
-    () => (node ? SCENE_ELEMENT_SCHEMAS[node.schemaType] : null),
-    [node],
-  );
+  const node = useMemo(() => sceneNodes.find(n => n.id === nodeId) ?? null, [sceneNodes, nodeId]);
+  const schema = useMemo(() => (node ? SCENE_ELEMENT_SCHEMAS[node.schemaType] : null), [node]);
 
   // Bridge: sync special node values to actual store fields
   const handlePropertyChange = useCallback(
@@ -81,10 +75,7 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
       updateNodeProperty(node.id, key, value);
 
       // Bridge to store setters for nodes that affect legacy consumers
-      const store = useCitiesStore.getState() as unknown as Record<
-        string,
-        (v: unknown) => void
-      >;
+      const store = useCitiesStore.getState() as unknown as Record<string, (v: unknown) => void>;
 
       if (node.schemaType === 'camera') {
         const camSetter = `setCam${key.charAt(0).toUpperCase() + key.slice(1)}`;
@@ -100,11 +91,6 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
       } else if (node.schemaType === 'fog') {
         const fogSetter = `setFog${key.charAt(0).toUpperCase() + key.slice(1)}`;
         if (typeof store[fogSetter] === 'function') store[fogSetter](value);
-      } else if (node.schemaType === 'shadow-settings') {
-        const shadowSetter = `setShadow${key.charAt(0).toUpperCase() + key.slice(1)}`;
-        if (typeof store[shadowSetter] === 'function') store[shadowSetter](value);
-        if (key === 'enabled' && typeof store.setEnableShadows === 'function')
-          store.setEnableShadows(value);
       } else if (node.schemaType === 'vignette') {
         const setterName = `setVignette${key.charAt(0).toUpperCase() + key.slice(1)}`;
         if (typeof store[setterName] === 'function') store[setterName](value);
@@ -151,7 +137,16 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
               color="gray"
               onClick={() => resetNodeValues(node.id)}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <polyline points="1 4 1 10 7 10" />
                 <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
               </svg>
@@ -168,11 +163,11 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
             </ActionIcon>
           </Tooltip>
           {!node.locked && (
-          <Tooltip label="Remove element" withArrow>
-            <ActionIcon size="sm" variant="subtle" color="red" onClick={handleRemove}>
-              🗑️
-            </ActionIcon>
-          </Tooltip>
+            <Tooltip label="Remove element" withArrow>
+              <ActionIcon size="sm" variant="subtle" color="red" onClick={handleRemove}>
+                🗑️
+              </ActionIcon>
+            </Tooltip>
           )}
         </Group>
       </Group>
@@ -253,7 +248,14 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
 
 interface PropertyRowProps {
   propKey: string;
-  propSchema: { kind: PropKind; label?: string; min?: number; max?: number; step?: number; options?: readonly string[] };
+  propSchema: {
+    kind: PropKind;
+    label?: string;
+    min?: number;
+    max?: number;
+    step?: number;
+    options?: readonly string[];
+  };
   value: unknown;
   onChange: (value: unknown) => void;
 }
@@ -327,8 +329,14 @@ const PropertyRow: FC<PropertyRowProps> = ({ propKey, propSchema, value, onChang
             value={value as string}
             onChange={v => onChange(v)}
             swatches={[
-              '#ffee88', '#ffdd44', '#ffaa00', '#ffffff',
-              '#ff8844', '#ff6666', '#66ccff', '#88dd88',
+              '#ffee88',
+              '#ffdd44',
+              '#ffaa00',
+              '#ffffff',
+              '#ff8844',
+              '#ff6666',
+              '#66ccff',
+              '#88dd88',
             ]}
             swatchesPerRow={4}
             w={130}

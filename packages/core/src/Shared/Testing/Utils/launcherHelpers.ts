@@ -11,6 +11,7 @@ const APP_DISPLAY_NAMES: Record<string, string> = {
   menuedit: 'Edit Launcher|Editar lanzador',
   cities: 'Cities|Ciudades',
   'ink-chat': 'ink-chat|Chat|Narrative',
+  'sun-study': 'Sun Study',
 };
 
 /**

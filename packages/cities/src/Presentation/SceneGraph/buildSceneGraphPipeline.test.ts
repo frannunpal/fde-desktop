@@ -11,10 +11,7 @@ const mockCtx: SceneContext = {
   zoom: 14,
 };
 
-function makeNode(
-  schemaType: string,
-  overrides: Partial<SceneNode> = {},
-): SceneNode {
+function makeNode(schemaType: string, overrides: Partial<SceneNode> = {}): SceneNode {
   return {
     id: `node-${Math.random().toString(36).slice(2, 7)}`,
     schemaType,
@@ -39,19 +36,14 @@ describe('buildSceneGraphPipeline', () => {
 
   describe('with light nodes', () => {
     it('creates a LightingEffect from ambient and directional lights', () => {
-      const nodes = [
-        makeNode('ambient-light'),
-        makeNode('directional-light'),
-      ];
+      const nodes = [makeNode('ambient-light'), makeNode('directional-light')];
       const result = buildSceneGraphPipeline(nodes, mockCtx);
       expect(result.lightingEffect).not.toBeNull();
       expect(result.effects).toHaveLength(1);
     });
 
     it('returns null when all lights are disabled', () => {
-      const nodes = [
-        makeNode('ambient-light', { enabled: false }),
-      ];
+      const nodes = [makeNode('ambient-light', { enabled: false })];
       const result = buildSceneGraphPipeline(nodes, mockCtx);
       expect(result.lightingEffect).toBeNull();
     });

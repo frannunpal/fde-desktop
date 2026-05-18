@@ -242,7 +242,7 @@ describe('useTheatreAnimation()', () => {
     });
 
     const hoursPerMs = 24 / 240_000;
-    // After 1 frame at 16ms: elapsed = (1000+16) - (1000-16) = 32ms... 
+    // After 1 frame at 16ms: elapsed = (1000+16) - (1000-16) = 32ms...
     // Actually with the mock: play() sets lastFrameRef = performance.now() - 16 = now - 16 = 984
     // First RAF fires at now=1016. elapsed = 1016 - 984 = 32.
     // So it advances by (32/240000)*24 = 0.0032 hours

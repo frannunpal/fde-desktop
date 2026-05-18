@@ -374,17 +374,17 @@ const NodeRow: FC<NodeRowProps> = ({
 
           {/* Remove button — hidden for locked nodes */}
           {!node.locked && (
-          <Box
-            component="span"
-            style={{ cursor: 'pointer', fontSize: 12, padding: '0 2px', color: 'red' }}
-            onClick={e => {
-              e.stopPropagation();
-              onRemove();
-            }}
-            title="Remove"
-          >
-            🗑️
-          </Box>
+            <Box
+              component="span"
+              style={{ cursor: 'pointer', fontSize: 12, padding: '0 2px', color: 'red' }}
+              onClick={e => {
+                e.stopPropagation();
+                onRemove();
+              }}
+              title="Remove"
+            >
+              🗑️
+            </Box>
           )}
         </Box>
       )}

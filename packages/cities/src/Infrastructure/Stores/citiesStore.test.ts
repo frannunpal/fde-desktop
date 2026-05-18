@@ -16,7 +16,7 @@ describe('citiesStore', () => {
       const state = useCitiesStore.getState();
 
       expect(state.seed).toBe('default-city');
-      expect(state.viewMode).toBe('3d-sun');
+      expect(state.viewMode).toBe('2d');
       expect(state.colorSchemeId).toBe('default');
       expect(state.generation.status).toBe('idle');
       expect(state.mapData).toBeNull();
@@ -117,7 +117,7 @@ describe('citiesStore', () => {
 
       const state = useCitiesStore.getState();
       expect(state.seed).toBe('default-city');
-      expect(state.viewMode).toBe('3d-sun');
+      expect(state.viewMode).toBe('2d');
       expect(state.generation.status).toBe('idle');
       expect(state.selectedBuildingId).toBeNull();
       expect(state.sceneNodes).toEqual([]);
@@ -261,7 +261,9 @@ describe('citiesStore', () => {
 
       it('should set default values for directional-light', () => {
         useCitiesStore.getState().createDefaultScene();
-        const sun = useCitiesStore.getState().sceneNodes.find(n => n.schemaType === 'directional-light');
+        const sun = useCitiesStore
+          .getState()
+          .sceneNodes.find(n => n.schemaType === 'directional-light');
         expect(sun).toBeDefined();
         expect(sun!.values.color).toBe('#ffee88');
         expect(sun!.values.intensity).toBe(1.5); // Research: 0.5-2.0
@@ -307,14 +309,6 @@ describe('citiesStore', () => {
 
     it('default toneMappingExposure is 1.2 (antes era 1.0)', () => {
       expect(useCitiesStore.getState().toneMappingExposure).toBe(1.2);
-    });
-
-    it('default shadowMapSize is 4096 (research recommends 4096)', () => {
-      expect(useCitiesStore.getState().shadowMapSize).toBe(4096);
-    });
-
-    it('default shadowIntensity is 0.5 (antes era 0.6)', () => {
-      expect(useCitiesStore.getState().shadowIntensity).toBe(0.5);
     });
 
     it('sunColor is a valid warm-white hex for mid-morning', () => {

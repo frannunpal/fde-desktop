@@ -10,7 +10,6 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { isDev } from '@fde-desktop/fde-core';
 import type { Building } from '../../Domain/Entities';
 import type {
   BuildingFiltersState,
@@ -120,7 +119,7 @@ export interface GenerationHistoryEntry {
 export interface CitiesState {
   // Persisted state
   seed: string;
-  viewMode: '2d' | '3d' | '3d-sun';
+  viewMode: '2d' | '3d';
   colorSchemeId: string;
   useRandomSeed: boolean;
 
@@ -157,19 +156,6 @@ export interface CitiesState {
   directionalIntensity: number;
   /** Base ambient light intensity for <ambientLight> (0-1) */
   baseAmbientIntensity: number;
-  /** Enable shadow casting on directional light (Theatre Debug group) */
-  enableShadows: boolean;
-
-  // --- Shadow quality ---
-  /** Shadow map resolution (square pixels) */
-  shadowMapSize: number;
-  /** Depth bias to prevent shadow acne */
-  shadowBias: number;
-  /** Normal bias to prevent shadow acne */
-  shadowNormalBias: number;
-  /** Shadow darkness (0-1) */
-  shadowIntensity: number;
-
   /** Base map style */
   mapStyle:
     | 'openfree'
@@ -198,7 +184,13 @@ export interface CitiesState {
   camBearing: number;
 
   /** When set, the map should fly to these coords and then clear */
-  flyToTarget: { longitude: number; latitude: number; zoom: number; pitch: number; bearing: number } | null;
+  flyToTarget: {
+    longitude: number;
+    latitude: number;
+    zoom: number;
+    pitch: number;
+    bearing: number;
+  } | null;
 
   // --- Fog (Theatre.js overrides) ---
   fogDensity: number;
@@ -262,7 +254,7 @@ export interface CitiesActions {
   // Persisted state setters
   /** Set seed manually (marks seedDerivedFromParams = false) */
   setSeed: (seed: string) => void;
-  setViewMode: (viewMode: '2d' | '3d' | '3d-sun') => void;
+  setViewMode: (viewMode: '2d' | '3d') => void;
   setColorSchemeId: (colorSchemeId: string) => void;
   setUseRandomSeed: (useRandomSeed: boolean) => void;
 
@@ -307,14 +299,6 @@ export interface CitiesActions {
   setAmbientIntensity: (intensity: number) => void;
   setDirectionalIntensity: (intensity: number) => void;
 
-  // --- Debug ---
-  setEnableShadows: (v: boolean) => void;
-  // --- Shadow quality ---
-  setShadowMapSize: (v: number) => void;
-  setShadowBias: (v: number) => void;
-  setShadowNormalBias: (v: number) => void;
-  setShadowIntensity: (v: number) => void;
-
   // --- Lighting ---
   setBaseAmbientIntensity: (v: number) => void;
   setUseRealTime: (v: boolean) => void;
@@ -329,7 +313,15 @@ export interface CitiesActions {
   setCamPitch: (v: number) => void;
   setCamBearing: (v: number) => void;
   /** Set flyToTarget to trigger a camera flyTo animation in the map */
-  setFlyToTarget: (target: { longitude: number; latitude: number; zoom: number; pitch: number; bearing: number } | null) => void;
+  setFlyToTarget: (
+    target: {
+      longitude: number;
+      latitude: number;
+      zoom: number;
+      pitch: number;
+      bearing: number;
+    } | null,
+  ) => void;
 
   // Z Layers
 
@@ -345,7 +337,7 @@ export interface CitiesActions {
   setFogNear: (v: number) => void;
   setFogFar: (v: number) => void;
   setFogColor: (v: string) => void;
-
+  setMapStyle: (v: CitiesState['mapStyle']) => void;
   setVignetteIntensity: (v: number) => void;
   setVignetteOffset: (v: number) => void;
   setToneMappingExposure: (v: number) => void;
@@ -408,7 +400,7 @@ const DEFAULT_GENERATION: GenerationState = {
 const DEFAULT_STATE: CitiesState = {
   // Persisted
   seed: 'default-city',
-  viewMode: isDev() ? '3d-sun' : '2d',
+  viewMode: '2d',
   colorSchemeId: 'default',
   useRandomSeed: false,
   seedDerivedFromParams: false,
@@ -421,11 +413,6 @@ const DEFAULT_STATE: CitiesState = {
   ambientIntensity: 0.2, // Baja para no aplanar (research: 0.05-0.2)
   directionalIntensity: 1.5, // Más contraste = más drama (research: 0.5-2.0)
   baseAmbientIntensity: 0.05,
-  enableShadows: true,
-  shadowMapSize: 4096, // Alta calidad (research: 4096 recomendado)
-  shadowBias: -0.001,
-  shadowNormalBias: 0.02,
-  shadowIntensity: 0.5,
   mapStyle: 'game',
 
   // Day/Night Cycle
@@ -513,7 +500,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       // Persisted state setters
       setSeed: (seed: string) => set({ seed, seedDerivedFromParams: false }),
-      setViewMode: (viewMode: '2d' | '3d' | '3d-sun') => set({ viewMode }),
+      setViewMode: (viewMode: '2d' | '3d') => set({ viewMode }),
       setColorSchemeId: (colorSchemeId: string) => set({ colorSchemeId }),
       setUseRandomSeed: (useRandomSeed: boolean) => set({ useRandomSeed }),
 
@@ -708,12 +695,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setDirectionalIntensity: (directionalIntensity: number) => set({ directionalIntensity }),
       setBaseAmbientIntensity: (baseAmbientIntensity: number) => set({ baseAmbientIntensity }),
 
-      // Debug
-      setEnableShadows: (enableShadows: boolean) => set({ enableShadows }),
-      setShadowMapSize: (shadowMapSize: number) => set({ shadowMapSize }),
-      setShadowBias: (shadowBias: number) => set({ shadowBias }),
-      setShadowNormalBias: (shadowNormalBias: number) => set({ shadowNormalBias }),
-      setShadowIntensity: (shadowIntensity: number) => set({ shadowIntensity }),
       setMapStyle: (mapStyle: CitiesState['mapStyle']) => set({ mapStyle }),
 
       // --- Lighting ---
@@ -727,7 +708,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       setCamZoom: (camZoom: number) => set({ camZoom }),
       setCamPitch: (camPitch: number) => set({ camPitch }),
       setCamBearing: (camBearing: number) => set({ camBearing }),
-      setFlyToTarget: (target) => set({ flyToTarget: target }),
+      setFlyToTarget: target => set({ flyToTarget: target }),
 
       // Z Layers
 
@@ -793,9 +774,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           // Reparent: add to parent's children array
           if (parentId) {
             const updatedNodes = state.sceneNodes.map(n =>
-              n.id === parentId
-                ? { ...n, children: [...(n.children ?? []), id] }
-                : n,
+              n.id === parentId ? { ...n, children: [...(n.children ?? []), id] } : n,
             );
             return { sceneNodes: [...updatedNodes, newNode] };
           }
@@ -804,10 +783,12 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       removeSceneNode: (id: string) =>
         set(state => ({
-          sceneNodes: state.sceneNodes.filter(n => n.id !== id).map(n => ({
-            ...n,
-            children: n.children?.filter(c => c !== id),
-          })),
+          sceneNodes: state.sceneNodes
+            .filter(n => n.id !== id)
+            .map(n => ({
+              ...n,
+              children: n.children?.filter(c => c !== id),
+            })),
         })),
 
       updateNodeProperty: (id: string, key: string, value: unknown) =>
@@ -819,9 +800,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
       toggleNode: (id: string) =>
         set(state => ({
-          sceneNodes: state.sceneNodes.map(n =>
-            n.id === id ? { ...n, enabled: !n.enabled } : n,
-          ),
+          sceneNodes: state.sceneNodes.map(n => (n.id === id ? { ...n, enabled: !n.enabled } : n)),
         })),
 
       moveNode: (id: string, toIndex: number) =>
@@ -838,21 +817,134 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         set(state => {
           if (state.sceneNodes.length > 0) return state;
           const defaults: SceneNode[] = [
-            { id: 'env-terrain', schemaType: 'terrain', label: 'Terrain', enabled: true, visible: true, values: getDefaultValues('terrain') },
-            { id: 'env-fog', schemaType: 'fog', label: 'Fog', enabled: true, visible: true, values: getDefaultValues('fog') },
-            { id: 'mesh-buildings', schemaType: 'building-mesh', label: 'Buildings', enabled: true, visible: true, locked: true, values: getDefaultValues('building-mesh') },
-            { id: 'mesh-roads', schemaType: 'road-mesh', label: 'Roads', enabled: true, visible: true, locked: true, values: getDefaultValues('road-mesh') },
-            { id: 'mesh-parks', schemaType: 'park-mesh', label: 'Parks', enabled: true, visible: true, locked: true, values: getDefaultValues('park-mesh') },
-            { id: 'mesh-river', schemaType: 'river-mesh', label: 'River', enabled: true, visible: true, locked: true, values: getDefaultValues('river-mesh') },
-            { id: 'mesh-sea', schemaType: 'sea-mesh', label: 'Sea', enabled: true, visible: true, locked: true, values: getDefaultValues('sea-mesh') },
-            { id: 'light-ambient', schemaType: 'ambient-light', label: 'Ambient Light', enabled: true, visible: true, locked: true, values: getDefaultValues('ambient-light') },
-            { id: 'light-sun', schemaType: 'directional-light', label: 'Sun', enabled: true, visible: true, locked: true, values: getDefaultValues('directional-light') },
-            { id: 'effect-vignette', schemaType: 'vignette', label: 'Vignette', enabled: true, visible: true, values: getDefaultValues('vignette') },
-            { id: 'effect-tone-mapping', schemaType: 'tone-mapping', label: 'Tone Mapping', enabled: true, visible: true, values: getDefaultValues('tone-mapping') },
-            { id: 'effect-shadow', schemaType: 'shadow-settings', label: 'Shadow Settings', enabled: true, visible: true, values: getDefaultValues('shadow-settings') },
-            { id: 'cam-main', schemaType: 'camera', label: 'Camera', enabled: true, visible: true, values: getDefaultValues('camera') },
-            { id: 'time-main', schemaType: 'time-controls', label: 'Time Controls', enabled: true, visible: true, values: getDefaultValues('time-controls') },
-            { id: 'style-main', schemaType: 'map-style', label: 'Map Style', enabled: true, visible: true, values: getDefaultValues('map-style') },
+            {
+              id: 'env-terrain',
+              schemaType: 'terrain',
+              label: 'Terrain',
+              enabled: true,
+              visible: true,
+              values: getDefaultValues('terrain'),
+            },
+            {
+              id: 'env-fog',
+              schemaType: 'fog',
+              label: 'Fog',
+              enabled: true,
+              visible: true,
+              values: getDefaultValues('fog'),
+            },
+            {
+              id: 'mesh-buildings',
+              schemaType: 'building-mesh',
+              label: 'Buildings',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('building-mesh'),
+            },
+            {
+              id: 'mesh-roads',
+              schemaType: 'road-mesh',
+              label: 'Roads',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('road-mesh'),
+            },
+            {
+              id: 'mesh-parks',
+              schemaType: 'park-mesh',
+              label: 'Parks',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('park-mesh'),
+            },
+            {
+              id: 'mesh-river',
+              schemaType: 'river-mesh',
+              label: 'River',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('river-mesh'),
+            },
+            {
+              id: 'mesh-sea',
+              schemaType: 'sea-mesh',
+              label: 'Sea',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('sea-mesh'),
+            },
+            {
+              id: 'light-ambient',
+              schemaType: 'ambient-light',
+              label: 'Ambient Light',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('ambient-light'),
+            },
+            {
+              id: 'light-sun',
+              schemaType: 'directional-light',
+              label: 'Sun',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('directional-light'),
+            },
+            {
+              id: 'effect-vignette',
+              schemaType: 'vignette',
+              label: 'Vignette',
+              enabled: true,
+              visible: true,
+              values: getDefaultValues('vignette'),
+            },
+            {
+              id: 'effect-tone-mapping',
+              schemaType: 'tone-mapping',
+              label: 'Tone Mapping',
+              enabled: true,
+              visible: true,
+              values: getDefaultValues('tone-mapping'),
+            },
+            {
+              id: 'light-shadow',
+              schemaType: 'shadow-settings',
+              label: 'Shadows',
+              enabled: true,
+              visible: true,
+              locked: true,
+              values: getDefaultValues('shadow-settings'),
+            },
+            {
+              id: 'cam-main',
+              schemaType: 'camera',
+              label: 'Camera',
+              enabled: true,
+              visible: true,
+              values: getDefaultValues('camera'),
+            },
+            {
+              id: 'time-main',
+              schemaType: 'time-controls',
+              label: 'Time Controls',
+              enabled: true,
+              visible: true,
+              values: getDefaultValues('time-controls'),
+            },
+            {
+              id: 'style-main',
+              schemaType: 'map-style',
+              label: 'Map Style',
+              enabled: true,
+              visible: true,
+              values: getDefaultValues('map-style'),
+            },
           ];
           return { sceneNodes: defaults };
         }),
@@ -860,9 +952,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
       resetNodeValues: (id: string) =>
         set(state => ({
           sceneNodes: state.sceneNodes.map(n =>
-            n.id === id
-              ? { ...n, values: { ...getDefaultValues(n.schemaType) } }
-              : n,
+            n.id === id ? { ...n, values: { ...getDefaultValues(n.schemaType) } } : n,
           ),
         })),
 
@@ -920,8 +1010,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             fogColor: '#f0ece0',
             vignetteIntensity: 0.2,
             toneMappingExposure: 1.2,
-            shadowMapSize: 4096,
-            shadowIntensity: 0.5,
           } as unknown as CitiesState & CitiesActions;
         }
         return persistedState as CitiesState & CitiesActions;
@@ -959,11 +1047,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         ambientIntensity: state.ambientIntensity,
         directionalIntensity: state.directionalIntensity,
         baseAmbientIntensity: state.baseAmbientIntensity,
-        enableShadows: state.enableShadows,
-        shadowMapSize: state.shadowMapSize,
-        shadowBias: state.shadowBias,
-        shadowNormalBias: state.shadowNormalBias,
-        shadowIntensity: state.shadowIntensity,
         mapStyle: state.mapStyle,
         // Z Layers
         // Road Widths

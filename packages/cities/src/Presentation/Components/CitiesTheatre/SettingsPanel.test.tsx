@@ -121,7 +121,10 @@ describe('SettingsPanel', () => {
 
     const dropZone = getDropZone();
     fireEvent.dragOver(dropZone);
-    fireEvent.drop(dropZone, createDropEvent(new File(['test'], 'test.txt', { type: 'text/plain' })));
+    fireEvent.drop(
+      dropZone,
+      createDropEvent(new File(['test'], 'test.txt', { type: 'text/plain' })),
+    );
 
     expect(screen.getByText(/Only \.json files are supported/)).toBeTruthy();
   });

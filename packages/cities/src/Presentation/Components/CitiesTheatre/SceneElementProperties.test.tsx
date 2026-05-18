@@ -83,7 +83,9 @@ describe('SceneElementProperties', () => {
     });
 
     it('displays custom shader editor for mesh nodes', () => {
-      const buildings = useCitiesStore.getState().sceneNodes.find(n => n.schemaType === 'building-mesh')!;
+      const buildings = useCitiesStore
+        .getState()
+        .sceneNodes.find(n => n.schemaType === 'building-mesh')!;
       renderProperties(buildings.id);
       expect(screen.getByText('Insert Custom Code (GLSL)')).toBeTruthy();
       expect(screen.getByText(/fs:DECKGL_FILTER_COLOR/)).toBeTruthy();
@@ -126,10 +128,10 @@ describe('SceneElementProperties', () => {
       useCitiesStore.getState().addSceneNode('shadow-settings', 'Shadows');
     });
 
-    it('shows select for shadow type', () => {
+    it('shows bias slider', () => {
       const shadows = useCitiesStore.getState().sceneNodes[0];
       renderProperties(shadows.id);
-      expect(screen.getByText('Shadow Type')).toBeTruthy();
+      expect(screen.getByText('Depth Bias')).toBeTruthy();
     });
   });
 

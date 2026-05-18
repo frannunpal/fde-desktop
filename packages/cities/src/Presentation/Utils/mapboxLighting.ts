@@ -8,6 +8,7 @@ export interface FogParams {
 export interface LightParams {
   sunAngle: number;
   sunElevation: number;
+  /** Whether Mapbox native shadows are enabled (read from shadow-settings node) */
   enableShadows: boolean;
   ambientIntensity: number;
   directionalIntensity: number;

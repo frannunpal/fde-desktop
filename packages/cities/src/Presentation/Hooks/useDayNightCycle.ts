@@ -171,11 +171,12 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     );
     const thisSunColor = SunCalculationService.getSunColor(elevation);
 
-    // Lighting intensity derived from sun elevation — gradient from night to midday
+    // Lighting intensity derived from sun elevation — gradient from night to midday.
+    // Keep ambient LOW during the day so shadows remain visible (high ambient washes them out).
     const ambientFactor = Math.min(1, Math.max(0, (elevation - 2) / 15)); // 0 at night, 1 by ~17°
-    const thisAmbientIntensity = Math.min(1, 0.05 + ambientFactor * 0.95); // 0.05 night → 1.0 midday
+    const thisAmbientIntensity = 0.05 + ambientFactor * 0.1; // 0.05 night → 0.15 midday
     const isNight = elevation < 5;
-    const thisDirectionalIntensity = isNight ? 0.15 : 0.8;
+    const thisDirectionalIntensity = isNight ? 0.15 : 0.6 + ambientFactor * 0.6; // 0.6 dawn → 1.2 midday
 
     // --- Target values ---
     const target: Record<string, number | string> = {
@@ -195,7 +196,8 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     const start: Record<string, number | string> = {};
     for (const key of ANIMATED_FIELDS) {
       const v = store[key];
-      start[key] = v !== undefined ? (v as number | string) : (typeof target[key] === 'number' ? 0 : '#000000');
+      start[key] =
+        v !== undefined ? (v as number | string) : typeof target[key] === 'number' ? 0 : '#000000';
     }
 
     // --- rAF animation loop ---
@@ -216,8 +218,12 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
         const fromVal = start[key];
         const toVal = target[key];
         if (typeof fromVal === 'number' && typeof toVal === 'number') {
-          // Clamp to [0, 1] for Mapbox-compatible values (ambientIntensity, directionalIntensity, etc.)
-          const raw = fromVal + (toVal - fromVal) * eased;
+          let diff = toVal - fromVal;
+          // Circular lerp for azimuth angles — always take the shortest arc.
+          if (key === 'sunAngle') {
+            diff = (((diff % 360) + 540) % 360) - 180;
+          }
+          const raw = fromVal + diff * eased;
           updates[key] = toVal <= 1 && toVal >= 0 ? Math.min(1, Math.max(0, raw)) : raw;
         } else if (
           typeof fromVal === 'string' &&
@@ -230,6 +236,31 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
       }
 
       useCitiesStore.setState(updates);
+
+      // Sync animated store fields back to scene node values so the SceneOutliner
+      // reflects the current state (e.g. fogColor → env-fog.values.color).
+      const storeState = useCitiesStore.getState();
+      const sceneNodes = storeState.sceneNodes;
+      const newSceneNodes = [...sceneNodes];
+      let changed = false;
+      // Map: store field → [schemaType, nodePropertyKey]
+      const FIELD_TO_NODE: Record<string, [string, string]> = {
+        fogColor: ['fog', 'color'],
+        vignetteIntensity: ['vignette', 'intensity'],
+      };
+      for (const [field, [schemaType, propKey]] of Object.entries(FIELD_TO_NODE)) {
+        if (!(field in updates)) continue;
+        const idx = newSceneNodes.findIndex(n => n.schemaType === schemaType);
+        if (idx === -1) continue;
+        const node = newSceneNodes[idx];
+        if (node.values[propKey] !== updates[field]) {
+          newSceneNodes[idx] = { ...node, values: { ...node.values, [propKey]: updates[field] } };
+          changed = true;
+        }
+      }
+      if (changed) {
+        useCitiesStore.setState({ sceneNodes: newSceneNodes });
+      }
 
       if (progress < 1) {
         rafId = requestAnimationFrame(animate);

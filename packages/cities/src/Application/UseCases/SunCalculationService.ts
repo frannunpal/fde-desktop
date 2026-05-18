@@ -267,6 +267,8 @@ export class SunCalculationService {
       ),
     );
 
+    // getPosition() already returns azimuth in navigational degrees (0=North, clockwise)
+    // and altitude in degrees. No further conversion needed.
     const sunPos = sunCalculationService.getPosition(coords, d);
     return {
       azimuth: sunPos.azimuth,
@@ -304,8 +306,10 @@ export class SunCalculationService {
    */
   static getSunDirection(azimuth: number, elevation: number): [number, number, number] {
     const azRad = (azimuth * Math.PI) / 180;
-    const elClamped = Math.max(0, Math.min(90, elevation));
-    const polRad = ((90 - elClamped) * Math.PI) / 180;
+    // Do NOT clamp elevation — clamping to [0,90] collapses all daytime elevations
+    // toward the horizon, which rotates the shadow frustum away from the scene and
+    // makes shadows disappear except at sunrise/sunset when elevation ≈ 0.
+    const polRad = ((90 - elevation) * Math.PI) / 180;
     return [
       Math.sin(polRad) * Math.sin(azRad),
       Math.cos(polRad),

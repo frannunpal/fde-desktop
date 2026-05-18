@@ -161,7 +161,7 @@ describe('SunLightingExtension', () => {
       const ambient = 0.15;
       const strength = 0.5;
       for (let ndotl = 0; ndotl <= 1.0; ndotl += 0.1) {
-        const shadow = (1 - strength) + (strength) * ndotl; // simplified mix
+        const shadow = 1 - strength + strength * ndotl; // simplified mix
         const lighting = ambient + (1 - ambient) * shadow;
         expect(lighting).toBeGreaterThanOrEqual(ambient);
         expect(lighting).toBeLessThanOrEqual(1.0 + 1e-10);

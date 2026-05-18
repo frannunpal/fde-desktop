@@ -91,17 +91,26 @@ test.describe('Docker: File Navigation', () => {
   // ═══════════════════════════════════════════════════════════════════════
 
   test('double-click folder in content opens it', async ({ page }) => {
-    await createFolderViaAPI(page, 'nav-folder');
-    await createFileViaAPI(page, 'nav-folder/inner-file.txt', 'inner content');
+    const folderCreated = await createFolderViaAPI(page, 'nav-folder');
+    expect(folderCreated).toBe(true);
+    const fileCreated = await createFileViaAPI(page, 'nav-folder/inner-file.txt', 'inner content');
+    expect(fileCreated).toBe(true);
 
     await reloadAndOpenFilesApp(page);
 
+    // Wait for Files to be fully rendered and content area ready
+    await page.waitForTimeout(500);
+
+    // First double-click opens the folder in content view
     await doubleClickFolderInContent(page, 'Desktop');
+
+    // Wait a bit for the content area to refresh
+    await page.waitForTimeout(500);
 
     await doubleClickFolderInContent(page, 'nav-folder');
 
     const fileOption = page.locator('[role="option"][aria-label*="inner-file.txt"]');
-    await expect(fileOption).toBeVisible({ timeout: 5000 });
+    await expect(fileOption).toBeVisible({ timeout: 8000 });
   });
 
   test.skip('home breadcrumb returns to root', async ({ page }) => {

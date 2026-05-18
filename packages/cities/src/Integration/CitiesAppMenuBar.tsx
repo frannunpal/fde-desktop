@@ -61,14 +61,13 @@ export const CitiesAppMenuBar: FC = () => {
 
   const isGenerating = status === 'generating';
   const isDone = status === 'done';
-  const isSunStudy = viewMode === '3d-sun';
   const canExport = isDone && viewMode === '2d';
 
   const handleGenerate = useCallback(() => {
-    if (isGenerating || isSunStudy) return;
+    if (isGenerating) return;
     setSeed(inputSeed); // Sync with store so sidebar shows correct seed
     generate({ seed: inputSeed, width: 800, height: 600 });
-  }, [inputSeed, isGenerating, isSunStudy, generate, setSeed]);
+  }, [inputSeed, isGenerating, generate, setSeed]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -81,13 +80,13 @@ export const CitiesAppMenuBar: FC = () => {
 
   const handleSelectHistorySeed = useCallback(
     async (picked: string) => {
-      if (isGenerating || isSunStudy) return;
+      if (isGenerating) return;
       setInputSeed(picked);
       setSeed(picked);
       const hit = await loadFromCache(picked);
       if (!hit) generate({ seed: picked, width: 800, height: 600 });
     },
-    [isGenerating, isSunStudy, setSeed, loadFromCache, generate],
+    [isGenerating, setSeed, loadFromCache, generate],
   );
 
   const handleExportPng = useCallback(() => {
@@ -114,7 +113,7 @@ export const CitiesAppMenuBar: FC = () => {
         onKeyDown={handleKeyDown}
         onOptionSubmit={handleSelectHistorySeed}
         data={seedData}
-        disabled={isGenerating || isSunStudy}
+        disabled={isGenerating}
         size="xs"
         style={{ width: 220 }}
         comboboxProps={{ withinPortal: false }}
@@ -140,14 +139,8 @@ export const CitiesAppMenuBar: FC = () => {
         }}
       />
 
-      {/* Generate/Stop button — hidden in SunStudy, no generation needed */}
-      {isSunStudy ? (
-        <Tooltip label={t('cities:menuBar.generationNotAvailable')}>
-          <ActionIcon variant="light" color="gray" disabled size="lg">
-            {refreshIcon}
-          </ActionIcon>
-        </Tooltip>
-      ) : isGenerating ? (
+      {/* Generate button */}
+      {isGenerating ? (
         <Tooltip label={t('cities:menuBar.cancelGeneration')}>
           <ActionIcon variant="light" color="red" onClick={cancel} size="lg">
             {cancelIcon}
@@ -188,11 +181,10 @@ export const CitiesAppMenuBar: FC = () => {
       {/* View mode switcher */}
       <SegmentedControl
         value={viewMode}
-        onChange={value => setViewMode(value as '2d' | '3d' | '3d-sun')}
+        onChange={value => setViewMode(value as '2d' | '3d')}
         data={[
-          { label: '2D', value: '2d' },
-          { label: '3D', value: '3d' },
-          { label: '☀️ Sun', value: '3d-sun' },
+          { label: '🏙️ 3D', value: '3d' },
+          { label: '🗺️ 2D', value: '2d' },
         ]}
         size="xs"
       />

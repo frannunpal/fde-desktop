@@ -44,10 +44,7 @@ export interface UseMapboxControlsOptions extends UseMapControlsOptions {
 // ============================================================================
 
 export function useMapboxControls(options: UseMapboxControlsOptions) {
-  const {
-    mapStyleKey = 'cool_custom',
-    ...baseOptions
-  } = options;
+  const { mapStyleKey = 'cool_custom', ...baseOptions } = options;
 
   const base = useMapControls(baseOptions);
 

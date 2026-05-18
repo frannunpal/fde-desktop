@@ -200,7 +200,8 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           color,
           intensity: adjustedIntensity,
           direction,
-        }),
+          _shadow: true,
+        } as any),
       ];
     },
     toShadowConfig(node) {
@@ -413,6 +414,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           data: features,
           extruded: true,
           wireframe,
+          shadowEnabled: true,
           getPolygon: (f: any) => f.geometry.coordinates[0] as [number, number][],
           getElevation: (f: any) => f.properties.height,
           getFillColor: () => [tint[0], tint[1], tint[2], Math.round(255 * opacity)],
@@ -581,6 +583,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           data,
           filled: true,
           extruded,
+          shadowEnabled: true,
           getElevation: elevation,
           getFillColor: fillColor,
           wireframe,
@@ -680,6 +683,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           data,
           filled: true,
           extruded,
+          shadowEnabled: false,
           getElevation: elevation,
           getFillColor: fillColor,
           wireframe,
@@ -779,6 +783,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           data,
           filled: true,
           extruded,
+          shadowEnabled: false,
           getElevation: elevation,
           getFillColor: fillColor,
           wireframe,
@@ -881,48 +886,71 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
   // ── Shadow Settings ───────────────────────────────────────────────────────
   'shadow-settings': {
     type: 'shadow-settings',
-    label: 'Shadow Settings',
+    label: 'Shadows',
     icon: '🔲',
-    category: 'effect',
+    category: 'light',
     properties: {
-      enabled: { kind: 'boolean', label: 'Enable Shadows', default: false },
-      mapSize: {
-        kind: 'number',
-        label: 'Map Size',
-        default: 2048,
-        min: 256,
-        max: 4096,
-        step: 256,
+      // ── General ────────────────────────────────────────────────────────────
+      enabled: {
+        kind: 'boolean',
+        label: 'Enable Shadows',
+        default: true,
       },
-      intensity: {
+      color: {
+        kind: 'color',
+        label: 'Shadow Color',
+        default: '#000000',
+      },
+      opacity: {
         kind: 'number',
-        label: 'Intensity',
-        default: 0.6,
+        label: 'Opacity',
+        default: 0.5,
         min: 0,
         max: 1,
         step: 0.05,
       },
+      // ── Frustum / Render Distance ──────────────────────────────────────────
+      maxBuildingHeight: {
+        kind: 'number',
+        label: 'Max Building Height (m)',
+        default: 500,
+        min: 50,
+        max: 2000,
+        step: 50,
+      },
+      // ── Shadow Map ────────────────────────────────────────────────────────
+      mapSize: {
+        kind: 'select',
+        label: 'Shadow Map Resolution',
+        default: '2048',
+        options: ['512', '1024', '2048', '4096', '8192'] as const,
+      },
+      // ── Depth Bias ────────────────────────────────────────────────────────
       bias: {
         kind: 'number',
-        label: 'Bias',
-        default: -0.001,
-        min: -1,
-        max: 1,
-        step: 0.001,
+        label: 'Depth Bias',
+        default: 0.005,
+        min: 0.0001,
+        max: 0.05,
+        step: 0.0005,
       },
-      normalBias: {
+      // ── Softness (PCF radius) ──────────────────────────────────────────────
+      pcfRadius: {
         kind: 'number',
-        label: 'Normal Bias',
-        default: 0.02,
-        min: 0,
-        max: 1,
-        step: 0.01,
+        label: 'PCF Radius (softness)',
+        default: 1,
+        min: 1,
+        max: 3,
+        step: 1,
       },
-      shadowType: {
-        kind: 'select',
-        label: 'Shadow Type',
-        default: 'PCF',
-        options: ['PCF', 'PCSS', 'VSM', 'Custom'] as const,
+      // ── Sun angle cutoff ──────────────────────────────────────────────────
+      minSunElevation: {
+        kind: 'number',
+        label: 'Min Sun Elevation (°)',
+        default: 3,
+        min: 0,
+        max: 30,
+        step: 1,
       },
     },
   },

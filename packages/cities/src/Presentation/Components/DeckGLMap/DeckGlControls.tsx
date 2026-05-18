@@ -1,71 +1,111 @@
 /**
- * DeckGlControls — React component overlay for deck.gl map controls
+ * DeckGlControls — Central hub for deck.gl widgets + map controls
  *
- * Renders essential map controls (zoom, compass, theatre toggle) as plain
- * React components positioned in the map container. These work alongside
- * deck.gl's StatsWidget which is passed via MapboxOverlay widgets prop.
- *
- * Eliminates the need for the deck.gl Widget system for non-essential widgets
- * which have compatibility issues with MapboxOverlay.
+ * Exports:
+ * - useDeckGlWidgets() hook → stable StatsWidget (only deck.gl widget that works with MapboxOverlay)
+ * - MapControls component → React buttons for Zoom +/−, Reset North
+ * - DeckGlControls component → Theatre toggle button
  */
 
-import { type FC } from 'react';
+import { useMemo, type FC, useCallback, useState, useEffect, useRef } from 'react';
 import { ActionIcon, Tooltip } from '@mantine/core';
-import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import type { Widget } from '@deck.gl/core';
 
-interface DeckGlControlsProps {
-  /** Callback when the 🎭 Theatre toggle button is clicked */
-  onTheatreToggle?: () => void;
+// ============================================================================
+// Hook: creates stable deck.gl widget instances
+// Now empty — all controls are React-based.
+// ============================================================================
+
+export function useDeckGlWidgets(): Widget[] {
+  return useMemo<Widget[]>(() => [], []);
 }
 
-export const DeckGlControls: FC<DeckGlControlsProps> = ({ onTheatreToggle }) => {
-  const camZoom = useCitiesStore(s => s.camZoom);
-  const camBearing = useCitiesStore(s => s.camBearing);
-  const setFlyToTarget = useCitiesStore(s => s.setFlyToTarget);
-  const geoCoordinates = useCitiesStore(s => s.geoCoordinates);
+// ============================================================================
+// Constants
+// ============================================================================
 
-  const handleZoomIn = () => {
-    // Zoom in by 1 level, clamped
-    const next = Math.min(camZoom + 1, 22);
-    flyTo(next);
-  };
+const BTN_STYLE: React.CSSProperties = {
+  width: 28,
+  height: 28,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontSize: 13,
+  borderRadius: 4,
+};
 
-  const handleZoomOut = () => {
-    const next = Math.max(camZoom - 1, 0);
-    flyTo(next);
-  };
+// ============================================================================
+// Component: Inline FPS counter
+// ============================================================================
 
-  const handleResetNorth = () => {
-    const coords = geoCoordinates ?? { lat: 39.17, lon: -3.02 };
-    setFlyToTarget({
-      longitude: coords.lon,
-      latitude: coords.lat,
-      zoom: camZoom,
-      pitch: 45,
-      bearing: 0,
-    });
-  };
+const FpsCounter: FC = () => {
+  const [fps, setFps] = useState(0);
+  const lastTime = useRef(0);
+  const frameCount = useRef(0);
 
-  const flyTo = (zoom: number) => {
-    const coords = geoCoordinates ?? { lat: 39.17, lon: -3.02 };
-    setFlyToTarget({
-      longitude: coords.lon,
-      latitude: coords.lat,
-      zoom,
-      pitch: 45,
-      bearing: camBearing,
-    });
-  };
+  useEffect(() => {
+    let rafId: number;
+    lastTime.current = performance.now();
+    const loop = () => {
+      frameCount.current++;
+      const now = performance.now();
+      const elapsed = now - lastTime.current;
+      if (elapsed >= 500) {
+        setFps(Math.round((frameCount.current * 1000) / elapsed));
+        frameCount.current = 0;
+        lastTime.current = now;
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
 
-  const btnStyle: React.CSSProperties = {
-    width: 28,
-    height: 28,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: 13,
-    borderRadius: 4,
-  };
+  return (
+    <div
+      style={{
+        width: 28,
+        height: 24,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 10,
+        fontWeight: 700,
+        fontFamily: 'monospace',
+        color: 'var(--mantine-color-dimmed)',
+        background: 'var(--mantine-color-default)',
+        border: '1px solid var(--mantine-color-default-border)',
+        borderRadius: 'var(--mantine-radius-sm)',
+        lineHeight: 1,
+      }}
+    >
+      {fps}
+    </div>
+  );
+};
+
+// ============================================================================
+// Component: Map controls (Zoom +/−, Reset North)
+// Uses Mapbox map instance directly — works with both Mapbox and SunStudy maps.
+// ============================================================================
+
+interface MapControlsProps {
+  /** Mapbox GL map instance */
+  mapInstance: any;
+}
+
+export const MapControls: FC<MapControlsProps> = ({ mapInstance }) => {
+  const handleZoomIn = useCallback(() => {
+    mapInstance?.zoomIn?.({ duration: 300 });
+  }, [mapInstance]);
+
+  const handleZoomOut = useCallback(() => {
+    mapInstance?.zoomOut?.({ duration: 300 });
+  }, [mapInstance]);
+
+  const handleResetNorth = useCallback(() => {
+    mapInstance?.resetNorth?.({ duration: 300 });
+  }, [mapInstance]);
 
   return (
     <div
@@ -80,57 +120,51 @@ export const DeckGlControls: FC<DeckGlControlsProps> = ({ onTheatreToggle }) => 
         pointerEvents: 'auto',
       }}
     >
-      {/* Theatre toggle */}
-      {onTheatreToggle && (
-        <Tooltip label="Open Theatre" withArrow position="right">
-          <ActionIcon
-            variant="filled"
-            color="dark"
-            size="sm"
-            style={btnStyle}
-            onClick={onTheatreToggle}
-          >
-            🎭
-          </ActionIcon>
-        </Tooltip>
-      )}
-
-      {/* Zoom in */}
       <Tooltip label="Zoom in" withArrow position="right">
-        <ActionIcon
-          variant="filled"
-          color="dark"
-          size="sm"
-          style={btnStyle}
-          onClick={handleZoomIn}
-        >
+        <ActionIcon variant="default" size="sm" style={BTN_STYLE} onClick={handleZoomIn}>
           +
         </ActionIcon>
       </Tooltip>
-
-      {/* Zoom out */}
       <Tooltip label="Zoom out" withArrow position="right">
-        <ActionIcon
-          variant="filled"
-          color="dark"
-          size="sm"
-          style={btnStyle}
-          onClick={handleZoomOut}
-        >
+        <ActionIcon variant="default" size="sm" style={BTN_STYLE} onClick={handleZoomOut}>
           −
         </ActionIcon>
       </Tooltip>
-
-      {/* Reset north */}
       <Tooltip label="Reset North" withArrow position="right">
-        <ActionIcon
-          variant="filled"
-          color="dark"
-          size="sm"
-          style={btnStyle}
-          onClick={handleResetNorth}
-        >
+        <ActionIcon variant="default" size="sm" style={BTN_STYLE} onClick={handleResetNorth}>
           🧭
+        </ActionIcon>
+      </Tooltip>
+      <FpsCounter />
+    </div>
+  );
+};
+
+// ============================================================================
+// Component: Theatre toggle button
+// ============================================================================
+
+interface DeckGlControlsProps {
+  /** Callback when the 🎭 Theatre toggle button is clicked */
+  onTheatreToggle?: () => void;
+}
+
+export const DeckGlControls: FC<DeckGlControlsProps> = ({ onTheatreToggle }) => {
+  if (!onTheatreToggle) return null;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 8,
+        left: 8,
+        zIndex: 10,
+        pointerEvents: 'auto',
+      }}
+    >
+      <Tooltip label="Open Theatre" withArrow position="right">
+        <ActionIcon variant="default" size="sm" onClick={onTheatreToggle} style={BTN_STYLE}>
+          🎭
         </ActionIcon>
       </Tooltip>
     </div>
