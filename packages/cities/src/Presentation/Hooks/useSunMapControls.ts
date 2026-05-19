@@ -7,18 +7,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSunStudyStore } from '../../Infrastructure/Stores/sunStudyStore';
+import type { ViewState } from '../../Shared/Types';
 
 // ============================================================================
 // Types
 // ============================================================================
-
-export interface ViewState {
-  longitude: number;
-  latitude: number;
-  zoom: number;
-  pitch: number;
-  bearing: number;
-}
 
 export interface UseSunMapControlsOptions {
   defaultCoords: { lat: number; lon: number };

@@ -16,18 +16,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
+import type { ViewState } from '../../Shared/Types';
 
 // ============================================================================
 // Types
 // ============================================================================
-
-export interface ViewState {
-  longitude: number;
-  latitude: number;
-  zoom: number;
-  pitch: number;
-  bearing: number;
-}
 
 export interface UseMapControlsOptions {
   /** Default coordinates when geoCoordinates are null */

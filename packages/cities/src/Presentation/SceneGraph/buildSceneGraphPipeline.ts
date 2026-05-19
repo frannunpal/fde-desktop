@@ -33,25 +33,43 @@ export interface RenderPipeline {
   cssEffects: CssEffect[];
 }
 
+// ============================================================================
+// Generic collector — reduces 4 nearly-identical iteration patterns
+// ============================================================================
+
+type SchemaMethodName = 'toDeckGlLayers' | 'toMapboxEffects' | 'toCssEffects';
+
 /**
- * Build deck.gl layers from scene nodes that have toDeckGlLayers.
+ * Iterate enabled nodes, call the named schema method with context, and accumulate results.
+ * Shared by layers, mapbox effects, and CSS effects iterations.
  */
-function collectLayers(nodes: SceneNode[], ctx: SceneContext): Layer[] {
-  const layers: Layer[] = [];
+function collectFromNodes<T>(
+  nodes: SceneNode[],
+  methodName: SchemaMethodName,
+  ctx?: SceneContext,
+): T[] {
+  const results: T[] = [];
   for (const node of nodes) {
     if (!node.enabled) continue;
     const schema = SCENE_ELEMENT_SCHEMAS[node.schemaType];
-    if (!schema?.toDeckGlLayers) continue;
-    const nodeLayers = schema.toDeckGlLayers(node, ctx);
-    for (const l of nodeLayers) {
-      layers.push(l);
+    if (!schema?.[methodName]) continue;
+    const items = ctx
+      ? (schema[methodName] as Function)(node, ctx)
+      : (schema[methodName] as Function)(node);
+    for (const item of items as T[]) {
+      results.push(item);
     }
   }
-  return layers;
+  return results;
 }
+
+// ============================================================================
+// Pipeline builders
+// ============================================================================
 
 /**
  * Build a LightingEffect from scene nodes that have toDeckGlLights.
+ * (Separate from collectFromNodes because lights need node-id prefixing for uniqueness.)
  */
 function buildLightingEffect(nodes: SceneNode[], ctx: SceneContext): LightingEffect | null {
   const lights: Record<string, Light> = {};
@@ -59,8 +77,7 @@ function buildLightingEffect(nodes: SceneNode[], ctx: SceneContext): LightingEff
     if (!node.enabled) continue;
     const schema = SCENE_ELEMENT_SCHEMAS[node.schemaType];
     if (!schema?.toDeckGlLights) continue;
-    const nodeLights = schema.toDeckGlLights(node, ctx);
-    for (const light of nodeLights) {
+    for (const light of schema.toDeckGlLights(node, ctx)) {
       lights[`${node.id}-${light.id}`] = light;
     }
   }
@@ -69,39 +86,15 @@ function buildLightingEffect(nodes: SceneNode[], ctx: SceneContext): LightingEff
 }
 
 /**
- * Collect Mapbox native effects (terrain, fog) from nodes.
+ * Extract a single node's value by key with a fallback.
  */
-function collectMapboxEffects(nodes: SceneNode[], ctx: SceneContext): Map<string, unknown> {
-  const effects = new Map<string, unknown>();
-  for (const node of nodes) {
-    if (!node.enabled) continue;
-    const schema = SCENE_ELEMENT_SCHEMAS[node.schemaType];
-    if (!schema?.toMapboxEffects) continue;
-    const nodeEffects = schema.toMapboxEffects(node, ctx);
-    for (const fx of nodeEffects) {
-      effects.set(fx.type as string, fx);
-    }
-  }
-  return effects;
+function getNodeValue<T>(node: SceneNode, key: string, fallback: T): T {
+  return (node.values[key] as T) ?? fallback;
 }
 
-/**
- * Collect CSS-based post-processing effects (vignette, tone-mapping)
- * from scene nodes that have toCssEffects.
- */
-function collectCssEffects(nodes: SceneNode[]): CssEffect[] {
-  const effects: CssEffect[] = [];
-  for (const node of nodes) {
-    if (!node.enabled) continue;
-    const schema = SCENE_ELEMENT_SCHEMAS[node.schemaType];
-    if (!schema?.toCssEffects) continue;
-    const nodeEffects = schema.toCssEffects(node);
-    for (const fx of nodeEffects) {
-      effects.push(fx);
-    }
-  }
-  return effects;
-}
+// ============================================================================
+// Main pipeline function
+// ============================================================================
 
 /**
  * Build the complete render pipeline from scene graph nodes.
@@ -119,35 +112,30 @@ export function buildSceneGraphPipeline(
   ctx: SceneContext,
   shadowEffect: ShadowMapEffect | null = null,
 ): RenderPipeline {
-  const layers = collectLayers(nodes, ctx);
+  const layers = collectFromNodes<Layer>(nodes, 'toDeckGlLayers', ctx);
   const lightingEffect = buildLightingEffect(nodes, ctx);
   const effects: Effect[] = lightingEffect ? [lightingEffect] : [];
-  const mapboxEffects = collectMapboxEffects(nodes, ctx);
-  const cssEffects = collectCssEffects(nodes);
+  const mapboxFx = collectFromNodes<{ type: string }>(nodes, 'toMapboxEffects', ctx);
+  const mapboxEffects = new Map<string, unknown>(mapboxFx.map(fx => [fx.type as string, fx]));
+  const cssEffects = collectFromNodes<CssEffect>(nodes, 'toCssEffects');
 
+  // Shadow effect
   const shadowNode = nodes.find(
     n => n.schemaType === 'shadow-settings' && n.enabled && n.values.enabled,
   );
 
   if (shadowNode && shadowEffect) {
     const sunElevation = ctx.sunElevation ?? 90;
-    const minSunElevation = (shadowNode.values.minSunElevation as number) ?? 3;
+    const minSunElevation = getNodeValue<number>(shadowNode, 'minSunElevation', 3);
 
     if (sunElevation >= minSunElevation) {
-      const lightDirection = ctx.getSunDirection?.() ?? [0, 1, 0];
-      const mapSize = parseInt(String(shadowNode.values.mapSize ?? '2048'), 10);
-      const opacity = (shadowNode.values.opacity as number) ?? 0.5;
-      const bias = Math.max((shadowNode.values.bias as number) ?? 0.005, 0.0001);
-      const pcfRadius = (shadowNode.values.pcfRadius as number) ?? 1;
-      const maxBuildingHeight = (shadowNode.values.maxBuildingHeight as number) ?? 500;
-
       shadowEffect.setProps({
-        lightDirection,
-        shadowMapSize: mapSize,
-        shadowColor: [0, 0, 0, opacity],
-        shadowBias: bias,
-        pcfRadius,
-        maxBuildingHeight,
+        lightDirection: ctx.getSunDirection?.() ?? [0, 1, 0],
+        shadowMapSize: parseInt(String(getNodeValue<unknown>(shadowNode, 'mapSize', '2048')), 10),
+        shadowColor: [0, 0, 0, getNodeValue<number>(shadowNode, 'opacity', 0.5)],
+        shadowBias: Math.max(getNodeValue<number>(shadowNode, 'bias', 0.005), 0.0001),
+        pcfRadius: getNodeValue<number>(shadowNode, 'pcfRadius', 1),
+        maxBuildingHeight: getNodeValue<number>(shadowNode, 'maxBuildingHeight', 500),
       });
       effects.push(shadowEffect);
     }

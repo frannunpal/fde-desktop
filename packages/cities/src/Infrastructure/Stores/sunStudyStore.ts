@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { ViewState } from '../../Shared/Types';
 
 // ============================================================================
 // Types
@@ -24,13 +25,7 @@ export interface SunStudyState {
   camZoom: number;
   camPitch: number;
   camBearing: number;
-  flyToTarget: {
-    longitude: number;
-    latitude: number;
-    zoom: number;
-    pitch: number;
-    bearing: number;
-  } | null;
+  flyToTarget: ViewState | null;
 }
 
 export interface SunStudyActions {
@@ -48,7 +43,7 @@ export interface SunStudyActions {
   setCamZoom: (zoom: number) => void;
   setCamPitch: (pitch: number) => void;
   setCamBearing: (bearing: number) => void;
-  setFlyToTarget: (target: SunStudyState['flyToTarget']) => void;
+  setFlyToTarget: (target: ViewState | null) => void;
 }
 
 export type SunStudyStore = SunStudyState & SunStudyActions;
@@ -77,6 +72,17 @@ export const DEFAULT_SUN_STUDY_STATE: SunStudyState = {
   flyToTarget: null,
 };
 
+// Keys for factory-generated setters
+const NUMERIC_SETTER_KEYS = [
+  'sunAngle', 'sunElevation', 'ambientIntensity', 'directionalIntensity',
+  'timeOfDay', 'timeSpeed',
+  'camLat', 'camLon', 'camZoom', 'camPitch', 'camBearing',
+] as const;
+
+const BOOLEAN_SETTER_KEYS = [
+  'shadowsEnabled', 'useRealTime',
+] as const;
+
 // ============================================================================
 // Store
 // ============================================================================
@@ -84,19 +90,21 @@ export const DEFAULT_SUN_STUDY_STATE: SunStudyState = {
 export const useSunStudyStore = create<SunStudyStore>(set => ({
   ...DEFAULT_SUN_STUDY_STATE,
 
-  setSunAngle: sunAngle => set({ sunAngle }),
-  setSunElevation: sunElevation => set({ sunElevation }),
-  setAmbientIntensity: intensity => set({ ambientIntensity: intensity }),
-  setDirectionalIntensity: intensity => set({ directionalIntensity: intensity }),
-  setShadowsEnabled: enabled => set({ shadowsEnabled: enabled }),
-  setTimeOfDay: timeOfDay => set({ timeOfDay }),
-  setTimeSpeed: timeSpeed => set({ timeSpeed }),
-  setUseRealTime: useRealTime => set({ useRealTime }),
+  // Special setters (non-factory — different param name or complex types)
   setSimulationDate: simulationDate => set({ simulationDate }),
-  setCamLat: camLat => set({ camLat }),
-  setCamLon: camLon => set({ camLon }),
-  setCamZoom: camZoom => set({ camZoom }),
-  setCamPitch: camPitch => set({ camPitch }),
-  setCamBearing: camBearing => set({ camBearing }),
   setFlyToTarget: flyToTarget => set({ flyToTarget }),
+
+  // Factory-generated simple setters
+  ...Object.fromEntries(
+    NUMERIC_SETTER_KEYS.map(key => [
+      `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+      (v: number) => set({ [key]: v }),
+    ]),
+  ),
+  ...Object.fromEntries(
+    BOOLEAN_SETTER_KEYS.map(key => [
+      `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+      (v: boolean) => set({ [key]: v }),
+    ]),
+  ),
 }));

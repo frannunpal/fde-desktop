@@ -6,6 +6,8 @@
  */
 
 import type { AtmosphereParams, AtmospherePreset, DayPhase } from '../../Shared/Types/scene3d';
+import { easeInOutCubic, lerp } from '../../Shared/Utils/mathUtils';
+import { hexToRgb, rgbToHex, lerpColor } from '../../Shared/Utils/colorUtils';
 
 // ============================================================================
 // Keyframe Presets
@@ -208,30 +210,6 @@ export const PHASE_INFO: Record<DayPhase, { label: string; isDay: boolean }> = {
 // ============================================================================
 // Interpolation helpers
 // ============================================================================
-
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-  return `#${clamp(r).toString(16).padStart(2, '0')}${clamp(g).toString(16).padStart(2, '0')}${clamp(b).toString(16).padStart(2, '0')}`;
-}
-
-function lerpColor(a: string, b: string, t: number): string {
-  const [ar, ag, ab] = hexToRgb(a);
-  const [br, bg, bb] = hexToRgb(b);
-  return rgbToHex(lerp(ar, br, t), lerp(ag, bg, t), lerp(ab, bb, t));
-}
 
 // ============================================================================
 // Service

@@ -19,6 +19,7 @@
  */
 
 import type { Building } from '../../Domain/Entities';
+import { camelToTitle } from '../../Shared/Utils';
 
 // ============================================================================
 // Types
@@ -86,13 +87,6 @@ const THEME_HINTS: Record<string, { label: string; themeColorKey: string }> = {
 // ============================================================================
 // Scanner Helpers
 // ============================================================================
-
-function camelToTitle(s: string): string {
-  return s
-    .replace(/([A-Z])/g, ' $1')
-    .replace(/^./, c => c.toUpperCase())
-    .trim();
-}
 
 // ============================================================================
 // Runtime Field Scanner

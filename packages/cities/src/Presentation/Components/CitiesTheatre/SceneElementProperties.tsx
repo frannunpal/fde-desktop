@@ -31,18 +31,7 @@ import {
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { SCENE_ELEMENT_SCHEMAS } from '../../SceneGraph/sceneElementSchemas';
 import type { PropKind } from '../../SceneGraph/sceneElementSchemas';
-
-// ============================================================================
-// Helpers
-// ============================================================================
-
-/** Convert camelCase to Title Case for labels */
-function camelToTitle(s: string): string {
-  return s
-    .replace(/([A-Z])/g, ' $1')
-    .replace(/^./, c => c.toUpperCase())
-    .trim();
-}
+import { camelToTitle } from '../../../Shared/Utils';
 
 // ============================================================================
 // SceneElementProperties Props
