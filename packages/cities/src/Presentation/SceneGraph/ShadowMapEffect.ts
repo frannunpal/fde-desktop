@@ -36,6 +36,8 @@ export interface ShadowMapEffectOptions {
   shadowColor?: [number, number, number, number];
   /** Depth bias to avoid self-shadowing. Default 0.005. */
   shadowBias?: number;
+  /** Apparent size of the light source (controls global shadow softness). Default 2.0. */
+  lightSize?: number;
   /** Max building height in metres used to size the shadow frustum. Default 500. */
   maxBuildingHeight?: number;
   /** PCF kernel radius: 1=3×3, 2=5×5, 3=7×7. Default 1. */
@@ -190,6 +192,7 @@ export class ShadowMapEffect implements Effect {
 
     const shadowBias = this.props.shadowBias ?? 0.005;
     const pcfRadius = this.props.pcfRadius ?? 1;
+    const lightSize = this.props.lightSize ?? 2.0;
     const shadowColor = this.props.shadowColor ?? [0, 0, 0, 0.5];
 
     if (!this._vpMatrix) {
@@ -201,6 +204,7 @@ export class ShadowMapEffect implements Effect {
           shadowMapSize: [mapSize, mapSize],
           shadowBias,
           pcfRadius,
+          lightSize,
           viewProjectionMatrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
           projectCenter: [0, 0, 0, 0],
           shadowColor,
@@ -216,6 +220,7 @@ export class ShadowMapEffect implements Effect {
         shadowMapSize: [mapSize, mapSize] as [number, number],
         shadowBias,
         pcfRadius,
+        lightSize,
         viewProjectionMatrix: [...this._vpMatrix],
         projectCenter: [0, 0, 0, 0],
         shadowColor,

@@ -247,6 +247,8 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
       const FIELD_TO_NODE: Record<string, [string, string]> = {
         fogColor: ['fog', 'color'],
         vignetteIntensity: ['vignette', 'intensity'],
+        ambientIntensity: ['ambient-light', 'intensity'],
+        directionalIntensity: ['directional-light', 'intensity'],
       };
       for (const [field, [schemaType, propKey]] of Object.entries(FIELD_TO_NODE)) {
         if (!(field in updates)) continue;

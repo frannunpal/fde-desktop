@@ -74,37 +74,46 @@ export const DEFAULT_SUN_STUDY_STATE: SunStudyState = {
 
 // Keys for factory-generated setters
 const NUMERIC_SETTER_KEYS = [
-  'sunAngle', 'sunElevation', 'ambientIntensity', 'directionalIntensity',
-  'timeOfDay', 'timeSpeed',
-  'camLat', 'camLon', 'camZoom', 'camPitch', 'camBearing',
+  'sunAngle',
+  'sunElevation',
+  'ambientIntensity',
+  'directionalIntensity',
+  'timeOfDay',
+  'timeSpeed',
+  'camLat',
+  'camLon',
+  'camZoom',
+  'camPitch',
+  'camBearing',
 ] as const;
 
-const BOOLEAN_SETTER_KEYS = [
-  'shadowsEnabled', 'useRealTime',
-] as const;
+const BOOLEAN_SETTER_KEYS = ['shadowsEnabled', 'useRealTime'] as const;
 
 // ============================================================================
 // Store
 // ============================================================================
 
-export const useSunStudyStore = create<SunStudyStore>(set => ({
-  ...DEFAULT_SUN_STUDY_STATE,
+export const useSunStudyStore = create<SunStudyStore>(
+  set =>
+    ({
+      ...DEFAULT_SUN_STUDY_STATE,
 
-  // Special setters (non-factory — different param name or complex types)
-  setSimulationDate: simulationDate => set({ simulationDate }),
-  setFlyToTarget: flyToTarget => set({ flyToTarget }),
+      // Special setters (non-factory — different param name or complex types)
+      setSimulationDate: simulationDate => set({ simulationDate }),
+      setFlyToTarget: flyToTarget => set({ flyToTarget }),
 
-  // Factory-generated simple setters
-  ...Object.fromEntries(
-    NUMERIC_SETTER_KEYS.map(key => [
-      `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
-      (v: number) => set({ [key]: v }),
-    ]),
-  ),
-  ...Object.fromEntries(
-    BOOLEAN_SETTER_KEYS.map(key => [
-      `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
-      (v: boolean) => set({ [key]: v }),
-    ]),
-  ),
-}));
+      // Factory-generated simple setters
+      ...(Object.fromEntries(
+        NUMERIC_SETTER_KEYS.map(key => [
+          `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+          (v: number) => set({ [key]: v }),
+        ]),
+      ) as Record<string, (v: number) => void>),
+      ...(Object.fromEntries(
+        BOOLEAN_SETTER_KEYS.map(key => [
+          `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+          (v: boolean) => set({ [key]: v }),
+        ]),
+      ) as Record<string, (v: boolean) => void>),
+    }) as SunStudyStore,
+);

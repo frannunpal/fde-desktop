@@ -19,7 +19,6 @@ import { StatsControl } from './StatsControl';
 
 import { useMapControls, type UseMapControlsOptions } from './useMapControls';
 import { MAP_STYLES } from '../../Shared/Constants/mapStyles';
-import type { ViewState } from '../../Shared/Types';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
 

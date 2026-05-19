@@ -1,9 +1,9 @@
 ---
 title: Cities — Lighting & Shadow System
 created: 2026-05-17
-updated: 2026-05-17
+updated: 2026-06-17
 type: concept
-tags: [cities, lighting, suncalc, deckgl, shadows, settings]
+tags: [cities, lighting, suncalc, deckgl, shadows, settings, coordinates]
 sources:
   [
     packages/cities/src/Presentation/Components/DeckGLMap/DeckGLMap.tsx,
@@ -13,16 +13,51 @@ sources:
     packages/cities/src/Application/UseCases/SunCalculationService.ts,
     packages/cities/src/Presentation/Utils/mapboxLighting.ts,
     packages/cities/src/Infrastructure/Stores/citiesStore.ts,
+    packages/cities/src/Presentation/SceneGraph/shadowModule.ts,
+    packages/cities/src/Presentation/SceneGraph/ShadowMapEffect.ts,
+    packages/cities/src/Presentation/SceneGraph/buildSceneGraphPipeline.ts,
   ]
 ---
 
 # Cities — Lighting & Shadow System
 
-Rendering pipeline for 3D city lighting using **deck.gl built-in materials**, **SunCalc** astronomical calculations, and a **Scene Graph pipeline** for dynamic directional lighting.
+Rendering pipeline for 3D city lighting using **deck.gl built-in materials**, **SunCalc** astronomical calculations, and a **Scene Graph pipeline** for dynamic directional lighting + **custom ShadowMapEffect** with PCSS.
 
 ![[cities-lighting-architecture.svg|697]]
 
 > **Note**: The previous system used `SunLightingExtension` (custom GLSL vertex shader injection) for face-based directional shading. This was replaced with deck.gl's native `material` system + `LightingEffect` for stability and correctness. The extension is preserved in the codebase (`sunLightingExtension.ts`) but is no longer wired to any layer.
+
+---
+
+## Coordinate System — CRITICAL (2026-06-17)
+
+Deck.gl uses **Z-up** common space: `[East=X, South=Y, Up=Z]`.
+`SunCalculationService.getSunDirection()` returns **Y-up** (astronomical convention): `[East=X, Up=Y, North=Z]`.
+
+**Without Y↔Z swap, the sun at noon appears below ground** — the shadow camera's Up component ends up in the South axis (Z≈-0.259 instead of Z≈+0.966).
+
+**All consumers of `getSunDirection()` must swap Y↔Z:**
+
+| Consumer | Where | Transform |
+|---|---|---|
+| `DirectionalLight.direction` | `sceneElementSchemas.ts:toDeckGlLights()` | `[-rawDir[0], -rawDir[2], -rawDir[1]]` |
+| `ShadowMapEffect.lightDirection` | `buildSceneGraphPipeline.ts` | `[rawDir[0], rawDir[2], rawDir[1]]` (Z-up, scene→sun) |
+| `ShadowMapEffect` initial fallback | `DeckGLMap.tsx:useRef` | `[0, 0, 1]` (Z-up "up") |
+
+**Static** DirectionalLight values (schema defaults like `directionX: 0.5, directionY: -1`) are ALREADY in Z-up — no swap needed. Only the dynamic `getSunDirection()` path is affected.
+
+**Verification (noon, az=180°, el=75°):**
+```
+getSunDirection(180°, 75°) = [0, 0.966, -0.259]      Y-up, scene→sun
+↓ Y↔Z swap
+DirectionalLight: [0, 0.259, -0.966]                  Z-up, light→scene
+Shader negates: [0, -0.259, 0.966]                     Z-up, scene→light
+dot(roof=[0,0,1], [0,-0.259,0.966]) = 0.966 > 0 → ROOF LIT ✅
+```
+
+See wiki: [[coordinate-system-audit-2026-06-17]] for full grimorio.
+
+**Fixed in commit `d1bdbd9`** (2026-06-17) — 6 files, 70 insertions, 24 deletions.
 
 ---
 
@@ -45,11 +80,62 @@ SettingsPanel                    SunCalc
                     ▼              ▼              ▼
              DeckGLMap.tsx   sceneCtx        mapboxSetLights()
                     │         (getSunDirection)    │
-                    │              │               ▼
-                    ▼              ▼         Mapbox terrain
+                    │         (Y-up → Z-up         │
+                    │          at consumption)      ▼
+                    ▼              ▼          Mapbox terrain
              LightingEffect   DirectionalLight  (setLights)
              (AmbientLight)   (→ deck.gl)
+                    │              │
+                    ▼              ▼
+           ShadowMapEffect   SunLightingExtension
+           (custom Effect,   (NOT wired — preserved)
+            FBO + PCSS)
 ```
+
+---
+
+## Shadow System (Custom ShadowMapEffect)
+
+Replaces deck.gl's buggy built-in `_shadow: true` (incompatible with GeoJsonLayer/SolidPolygonLayer, issue #6924/#1937). Uses a custom `Effect` + `LayersPass` subclass:
+
+### Pipeline
+
+1. **ShadowMapEffect.preRender()** — computes light-space VP matrix from viewport + sun direction (Z-up), renders all shadow-casting layers to offscreen depth32float FBO
+2. **shadowModule.ts** — custom GLSL shader module registered via `_addDefaultShaderModule()`:
+   - Out-of-frustum UV guard (no black wedges on camera rotation)
+   - RGBA depth packing/unpacking (8-bit per channel, 32-bit total)
+   - Poisson disk PCF 16 samples with rotated kernel (anti-banding)
+   - Slope-scaled bias (shadow acne prevention)
+   - PCSS blocker search + penumbra estimation (variable-radius filtering)
+
+### Architecture
+
+```
+ShadowMapEffect (Effect)
+├── preRender()
+│   ├── _buildLightVP()    ← light-space VP from viewport + Z-up sun direction
+│   └── ShadowPass.render()
+│       └── LayersPass subclass → offscreen FBO (depth32float)
+├── getShaderModuleProps() ← passes FBO texture + matrices to cityshadow module
+└── cleanup()
+
+shadowModule (shader module)
+├── VS: DECKGL_FILTER_GL_POSITION
+│   └── gl_Position = lightVP × position_commonspace
+├── FS: DECKGL_FILTER_COLOR
+│   ├── drawShadowMap=true → pack gl_FragCoord.z → RGBA
+│   └── useShadowMap=true  → PCSS (blocker search → penumbra → variable PCF)
+```
+
+### PCSS (Percentage-Closer Soft Shadows) — IN PROGRESS
+
+Replaces fixed-radius PCF with geometry-aware variable filtering:
+
+| Step | GLSL function | Description |
+|---|---|---|
+| 1. Blocker search | `cityshadow_findBlockerAvg()` | Average depth of occluders within search radius |
+| 2. Penumbra estimate | `cityshadow_estimatePenumbra()` | `(z_recv - z_blocker) / z_blocker × lightSize` |
+| 3. Variable PCF | `cityshadow_pcf(position, radius)` | Poisson disk 16 samples with dynamic radius |
 
 ---
 
@@ -70,7 +156,10 @@ finalColor = surfaceColor × (material.ambient × ambientIntensity
 | `material.diffuse`     | `0.7`           | Hardcoded in `DeckGLMap.tsx`                 | Directional face variation          |
 | `ambientIntensity`     | `0.5`           | `sceneElementSchemas.ts` → ambient-light     | Light intensity from scene node     |
 | `directionalIntensity` | `1.5`           | `sceneElementSchemas.ts` → directional-light | Sun light intensity from scene node |
-| `lightDirection`       | SunCalc-derived | `ctx.getSunDirection()` negated              | Dynamic, follows time/location/date |
+| `lightDirection`       | SunCalc-derived | `ctx.getSunDirection()` → Y↔Z swapped        | Dynamic, follows time/location/date |
+| `shadowBias`           | `0.005`         | `shadow-settings` → bias                     | Depth bias for shadow acne          |
+| `shadowMapSize`        | `2048`          | `shadow-settings` → mapSize                  | Shadow map resolution               |
+| `pcfRadius`            | `1`             | `shadow-settings` → pcfRadius                | PCF kernel base radius              |
 | `getLineWidth`         | `2`             | Hardcoded                                    | Wireframe line thickness (pixels)   |
 | `lineWidthUnits`       | `'pixels'`      | Hardcoded                                    | Wireframe unit mode                 |
 
@@ -104,17 +193,21 @@ SunCalculationService.getSunAnglesFromTimeOfDayAndCoords(timeOfDay, coords, date
 
 ### Direction Convention
 
-`getSunDirection(azimuth, elevation)` returns **FROM-scene-TO-sun** (points toward the sky, Y+).  
-Deck.gl's `DirectionalLight` expects **FROM-light-TO-scene** (points toward the ground, Y−) and **negates it internally** in the shader.
+`getSunDirection(azimuth, elevation)` returns **FROM-scene-TO-sun** (points toward the sky) in **Y-up**: `[East, Up, North]`.  
+Deck.gl common space is **Z-up**: `[East, South, Up]`.  
+`DirectionalLight` expects **FROM-light-TO-scene** (negated again internally by the Phong shader).
 
-Therefore the direction is **negated** in `directional-light.toDeckGlLights`:
-
+**Conversion at consumption point (sceneElementSchemas.ts):**
 ```ts
-const rawDir = ctx.getSunDirection?.();
+const rawDir = ctx.getSunDirection?.();         // Y-up [0, 0.966, -0.259]
 const direction = rawDir
-  ? [-rawDir[0], -rawDir[1], -rawDir[2]]
-  : [node.values.directionX, node.values.directionY, node.values.directionZ];
+  ? [-rawDir[0], -rawDir[2], -rawDir[1]]        // swap Y↔Z + negate → Z-up light→scene
+  : [node.values.directionX,                    // static values already Z-up
+     node.values.directionY,
+     node.values.directionZ];
 ```
+
+**See** [[#Coordinate System — CRITICAL (2026-06-17)]] for full audit.
 
 ---
 
@@ -240,14 +333,17 @@ The `applySnapshot()` function maps known keys to store setters (35+ fields).
 
 | File                       | Lines | Purpose                                                              |
 | -------------------------- | ----- | -------------------------------------------------------------------- |
-| `DeckGLMap.tsx`            | 424   | Main 3D rendering, timeOfDay sync, material config                   |
-| `SunCalculationService.ts` | 367   | SunCalc wrapper, position/direction/color helpers                    |
-| `sceneElementSchemas.ts`   | 830   | Scene node schemas (ambient-light, directional-light, building-mesh) |
+| `DeckGLMap.tsx`            | 285   | Main 3D rendering, timeOfDay sync, material config, ShadowMapEffect creation |
+| `SunCalculationService.ts` | 401   | SunCalc wrapper, position/direction/color helpers (Y-up convention)  |
+| `sceneElementSchemas.ts`   | 1207  | Scene node schemas with Y-up→Z-up swap + dynamic lighting            |
+| `shadowModule.ts`          | 198   | Custom GLSL shadow shader: PCSS, Poisson disk, out-of-frustum guard  |
+| `ShadowMapEffect.ts`       | 325   | Custom Effect: FBO, light VP, per-frame uniforms                     |
+| `shadowLayerExtension.ts`  | 56    | LayerExtension enabling shadow participation                         |
+| `buildSceneGraphPipeline.ts` | 147  | Pure pipeline: wires shadow-settings → ShadowMapEffect               |
 | `SettingsPanel.tsx`        | 400+  | About, Date/Time, Save/Load JSON                                     |
-| `mapboxLighting.ts`        | 75    | Mapbox native light transitions                                      |
+| `mapboxLighting.ts`        | 88    | Mapbox native light transitions                                      |
 | `citiesStore.ts`           | 1017  | Zustand store with persist v5                                        |
 | `sunLightingExtension.ts`  | 136   | Legacy GLSL extension (unused, preserved)                            |
-| `shadowMapEffect.ts`       | 478   | Shadow mapping via FBO (separate pipeline)                           |
 
 ---
 
@@ -256,3 +352,4 @@ The `applySnapshot()` function maps known keys to store setters (35+ fields).
 - [[cities-deckgl-theatre]] — Overall architecture
 - [[cities-react-architecture]] — React integration
 - [[state-management]] — Zustand patterns
+- [[coordinate-system-audit-2026-06-17]] — Full grimorio in Obsidian

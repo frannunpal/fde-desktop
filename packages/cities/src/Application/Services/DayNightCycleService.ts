@@ -7,7 +7,7 @@
 
 import type { AtmosphereParams, AtmospherePreset, DayPhase } from '../../Shared/Types/scene3d';
 import { easeInOutCubic, lerp } from '../../Shared/Utils/mathUtils';
-import { hexToRgb, rgbToHex, lerpColor } from '../../Shared/Utils/colorUtils';
+import { lerpColor } from '../../Shared/Utils/colorUtils';
 
 // ============================================================================
 // Keyframe Presets

@@ -1,7 +1,20 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-05-09 | Total pages: 84
+> Last updated: 2026-06-17 | Total pages: 84
+
+## 2026-06-17
+
+### Updated
+- [[cities-lighting-system]] — Coordinate system audit documented (Y-up→Z-up conversion). Direction Convention section corrected with swap table. Shadow system section rewritten with PCSS architecture. New sections: Coordinate System (CRITICAL), Shadow System (ShadowMapEffect + PCSS). Key files updated with current line counts and new files (shadowModule.ts, ShadowMapEffect.ts, buildSceneGraphPipeline.ts).
+
+### Code Changes (commit `d1bdbd9`)
+- Fixed Y-up→Z-up conversion in 3 code locations:
+  1. `sceneElementSchemas.ts:toDeckGlLights()` — DirectionalLight direction swap
+  2. `buildSceneGraphPipeline.ts` — ShadowMapEffect lightDirection swap
+  3. `DeckGLMap.tsx` — initial fallback direction
+- Fixed contradictory JSDoc in SunCalculationService.ts, types.ts, sceneElementSchemas.ts
+- Added test verifying conversion at noon (az=180°, el=75°)
 
 ## 2026-05-09
 

@@ -20,7 +20,10 @@ function localToLatLng(
 ): [number, number] {
   const metersPerDegreeLat = 111320;
   const metersPerDegreeLon = 111320 * Math.cos((center.lat * Math.PI) / 180);
-  return [center.lon + x / metersPerDegreeLon, center.lat + y / metersPerDegreeLat];
+  // Y is negated: in domain space Y+ points down (canvas convention),
+  // but in geographic space lat+ points north. Negating Y maps the
+  // south side of the local map to a lower latitude correctly.
+  return [center.lon + x / metersPerDegreeLon, center.lat - y / metersPerDegreeLat];
 }
 
 function vectorToLatLng(v: Vector2, center: { lat: number; lon: number }): [number, number] {

@@ -505,7 +505,11 @@ function deriveSeedFromParams(configs: {
 /**
  * Add an entry to generation history (max 20 entries, FIFO, deduplicated by seed).
  */
-function addGenerationHistory(history: GenerationHistoryEntry[], seed: string, derivedFromParams: boolean): GenerationHistoryEntry[] {
+function addGenerationHistory(
+  history: GenerationHistoryEntry[],
+  seed: string,
+  derivedFromParams: boolean,
+): GenerationHistoryEntry[] {
   const newEntry: GenerationHistoryEntry = { seed, timestamp: Date.now(), derivedFromParams };
   const filtered = history.filter(h => h.seed !== seed);
   return [newEntry, ...filtered].slice(0, 20);
@@ -513,305 +517,351 @@ function addGenerationHistory(history: GenerationHistoryEntry[], seed: string, d
 
 /** Keys for simple number setters generated via factory */
 const NUMERIC_SETTER_KEYS = [
-  'sunAngle', 'sunElevation', 'ambientIntensity', 'directionalIntensity',
-  'baseAmbientIntensity', 'timeOfDay', 'timeSpeed',
-  'camLat', 'camLon', 'camZoom', 'camPitch', 'camBearing',
-  'fogDensity', 'fogNear', 'fogFar',
-  'vignetteIntensity', 'vignetteOffset',
-  'toneMappingExposure', 'terrainExaggeration',
-  'roadWidthMain', 'roadWidthMajor', 'roadWidthMinor',
-  'riverOpacity', 'parksOpacity', 'roadsOpacity', 'seaOpacity', 'buildingsOpacity',
+  'sunAngle',
+  'sunElevation',
+  'ambientIntensity',
+  'directionalIntensity',
+  'baseAmbientIntensity',
+  'timeOfDay',
+  'timeSpeed',
+  'camLat',
+  'camLon',
+  'camZoom',
+  'camPitch',
+  'camBearing',
+  'fogDensity',
+  'fogNear',
+  'fogFar',
+  'vignetteIntensity',
+  'vignetteOffset',
+  'toneMappingExposure',
+  'terrainExaggeration',
+  'roadWidthMain',
+  'roadWidthMajor',
+  'roadWidthMinor',
+  'riverOpacity',
+  'parksOpacity',
+  'roadsOpacity',
+  'seaOpacity',
+  'buildingsOpacity',
 ] as const;
 
 /** Keys for simple boolean setters generated via factory */
 const BOOLEAN_SETTER_KEYS = [
-  'useRealTime', 'terrainEnabled', 'buildingsEnabled', 'roadsEnabled',
-  'parksEnabled', 'riverEnabled', 'seaEnabled',
+  'useRealTime',
+  'terrainEnabled',
+  'buildingsEnabled',
+  'roadsEnabled',
+  'parksEnabled',
+  'riverEnabled',
+  'seaEnabled',
 ] as const;
 
 /** Keys for simple string setters generated via factory */
-const STRING_SETTER_KEYS = [
-  'sunColor', 'fogColor', 'wireframeColor',
-] as const;
+const STRING_SETTER_KEYS = ['sunColor', 'fogColor', 'wireframeColor'] as const;
 
 export const useCitiesStore = create<CitiesState & CitiesActions>()(
   persist(
-    set => ({
-      ...DEFAULT_STATE,
+    set =>
+      ({
+        ...DEFAULT_STATE,
 
-      // Persisted state setters
-      setSeed: (seed: string) => set({ seed, seedDerivedFromParams: false }),
-      setViewMode: (viewMode: '2d' | '3d') => set({ viewMode }),
-      setColorSchemeId: (colorSchemeId: string) => set({ colorSchemeId }),
-      setUseRandomSeed: (useRandomSeed: boolean) => set({ useRandomSeed }),
+        // Persisted state setters
+        setSeed: (seed: string) => set({ seed, seedDerivedFromParams: false }),
+        setViewMode: (viewMode: '2d' | '3d') => set({ viewMode }),
+        setColorSchemeId: (colorSchemeId: string) => set({ colorSchemeId }),
+        setUseRandomSeed: (useRandomSeed: boolean) => set({ useRandomSeed }),
 
-      // Generation params — each setter derives a new seed from the full params snapshot
-      setRoadsConfig: (roadsConfig: RoadsConfig) =>
-        set(state => ({
-          roadsConfig,
-          ...deriveSeedFromParams({ ...state, roadsConfig }),
-        })),
+        // Generation params — each setter derives a new seed from the full params snapshot
+        setRoadsConfig: (roadsConfig: RoadsConfig) =>
+          set(state => ({
+            roadsConfig,
+            ...deriveSeedFromParams({ ...state, roadsConfig }),
+          })),
 
-      setCoastlineConfig: (coastlineConfig: CoastlineConfig) =>
-        set(state => ({
-          coastlineConfig,
-          ...deriveSeedFromParams({ ...state, coastlineConfig }),
-        })),
+        setCoastlineConfig: (coastlineConfig: CoastlineConfig) =>
+          set(state => ({
+            coastlineConfig,
+            ...deriveSeedFromParams({ ...state, coastlineConfig }),
+          })),
 
-      setRiverConfig: (riverConfig: RiverConfig) =>
-        set(state => ({
-          riverConfig,
-          ...deriveSeedFromParams({ ...state, riverConfig }),
-        })),
+        setRiverConfig: (riverConfig: RiverConfig) =>
+          set(state => ({
+            riverConfig,
+            ...deriveSeedFromParams({ ...state, riverConfig }),
+          })),
 
-      setParksConfig: (parksConfig: ParksConfig) =>
-        set(state => ({
-          parksConfig,
-          ...deriveSeedFromParams({ ...state, parksConfig }),
-        })),
+        setParksConfig: (parksConfig: ParksConfig) =>
+          set(state => ({
+            parksConfig,
+            ...deriveSeedFromParams({ ...state, parksConfig }),
+          })),
 
-      setBuildingsConfig: (buildingsConfig: BuildingsConfig) =>
-        set(state => ({
-          buildingsConfig,
-          ...deriveSeedFromParams({ ...state, buildingsConfig }),
-        })),
+        setBuildingsConfig: (buildingsConfig: BuildingsConfig) =>
+          set(state => ({
+            buildingsConfig,
+            ...deriveSeedFromParams({ ...state, buildingsConfig }),
+          })),
 
-      resetGenerationParams: () =>
-        set({
-          roadsConfig: DEFAULT_ROADS_CONFIG,
-          coastlineConfig: DEFAULT_COASTLINE_CONFIG,
-          riverConfig: DEFAULT_RIVER_CONFIG,
-          parksConfig: DEFAULT_PARKS_CONFIG,
-          buildingsConfig: DEFAULT_BUILDINGS_CONFIG,
-          seedDerivedFromParams: false,
-          seed: DEFAULT_STATE.seed,
-        }),
-
-      // Generation state setters
-      setGenerationStatus: status =>
-        set(state => ({
-          generation: { ...state.generation, status },
-        })),
-
-      setGenerationPhase: (phase, progress) =>
-        set(state => ({
-          generation: { ...state.generation, phase, progress },
-        })),
-
-      setGenerationError: error =>
-        set(state => ({
-          generation: { ...state.generation, status: 'error', error },
-        })),
-
-      setGenerationDone: (mapData, buildings, tensorField) =>
-        set(state => {
-          const updatedHistory = addGenerationHistory(state.generationHistory, state.seed, state.seedDerivedFromParams);
-          const geoCoordinates = state.geoCoordinatesOverride
-            ? state.geoCoordinates
-            : seedToCoordinates(state.seed);
-
-          return {
-            generation: { status: 'done', phase: 'complete', progress: 1, error: null },
-            mapData,
-            buildings,
-            tensorField,
-            selectedBuildingId: null,
-            hoveredBuildingId: null,
-            highlightedNeighborhoodId: null,
-            generationHistory: updatedHistory,
-            geoCoordinates,
-            // Sync camera position to city coordinates so SunCalc lighting uses the new location
-            camLat: geoCoordinates?.lat ?? state.camLat,
-            camLon: geoCoordinates?.lon ?? state.camLon,
-          };
-        }),
-
-      setTensorField: (tensorField: TensorField | null) => set({ tensorField }),
-
-      resetGeneration: () =>
-        set({
-          generation: DEFAULT_GENERATION,
-          mapData: null,
-          buildings: [],
-          tensorField: null,
-          selectedBuildingId: null,
-          hoveredBuildingId: null,
-        }),
-
-      loadFromCache: (entry: CityCacheEntry) =>
-        set(state => {
-          const updatedHistory = addGenerationHistory(state.generationHistory, entry.seed, false);
-          const geoCoordinates = state.geoCoordinatesOverride
-            ? state.geoCoordinates
-            : seedToCoordinates(entry.seed);
-          return {
-            seed: entry.seed,
+        resetGenerationParams: () =>
+          set({
+            roadsConfig: DEFAULT_ROADS_CONFIG,
+            coastlineConfig: DEFAULT_COASTLINE_CONFIG,
+            riverConfig: DEFAULT_RIVER_CONFIG,
+            parksConfig: DEFAULT_PARKS_CONFIG,
+            buildingsConfig: DEFAULT_BUILDINGS_CONFIG,
             seedDerivedFromParams: false,
-            mapData: entry.mapData,
-            buildings: entry.buildings,
-            tensorField: entry.tensorFieldRecipe
-              ? recipeToTensorField(entry.tensorFieldRecipe)
-              : null,
-            generation: { status: 'done', phase: 'complete', progress: 1, error: null },
+            seed: DEFAULT_STATE.seed,
+          }),
+
+        // Generation state setters
+        setGenerationStatus: status =>
+          set(state => ({
+            generation: { ...state.generation, status },
+          })),
+
+        setGenerationPhase: (phase, progress) =>
+          set(state => ({
+            generation: { ...state.generation, phase, progress },
+          })),
+
+        setGenerationError: error =>
+          set(state => ({
+            generation: { ...state.generation, status: 'error', error },
+          })),
+
+        setGenerationDone: (mapData, buildings, tensorField) =>
+          set(state => {
+            const updatedHistory = addGenerationHistory(
+              state.generationHistory,
+              state.seed,
+              state.seedDerivedFromParams,
+            );
+            const geoCoordinates = state.geoCoordinatesOverride
+              ? state.geoCoordinates
+              : seedToCoordinates(state.seed);
+
+            return {
+              generation: { status: 'done', phase: 'complete', progress: 1, error: null },
+              mapData,
+              buildings,
+              tensorField,
+              selectedBuildingId: null,
+              hoveredBuildingId: null,
+              highlightedNeighborhoodId: null,
+              generationHistory: updatedHistory,
+              geoCoordinates,
+              // Sync camera position to city coordinates so SunCalc lighting uses the new location
+              camLat: geoCoordinates?.lat ?? state.camLat,
+              camLon: geoCoordinates?.lon ?? state.camLon,
+            };
+          }),
+
+        setTensorField: (tensorField: TensorField | null) => set({ tensorField }),
+
+        resetGeneration: () =>
+          set({
+            generation: DEFAULT_GENERATION,
+            mapData: null,
+            buildings: [],
+            tensorField: null,
             selectedBuildingId: null,
             hoveredBuildingId: null,
-            highlightedNeighborhoodId: null,
-            generationHistory: updatedHistory,
-            geoCoordinates,
-            // Sync camera position to city coordinates so SunCalc lighting uses the new location
-            camLat: geoCoordinates?.lat ?? state.camLat,
-            camLon: geoCoordinates?.lon ?? state.camLon,
-          };
-        }),
+          }),
 
-      // Building selection
-      selectBuilding: (selectedBuildingId: string | null) => set({ selectedBuildingId }),
-      hoverBuilding: (hoveredBuildingId: string | null) => set({ hoveredBuildingId }),
+        loadFromCache: (entry: CityCacheEntry) =>
+          set(state => {
+            const updatedHistory = addGenerationHistory(state.generationHistory, entry.seed, false);
+            const geoCoordinates = state.geoCoordinatesOverride
+              ? state.geoCoordinates
+              : seedToCoordinates(entry.seed);
+            return {
+              seed: entry.seed,
+              seedDerivedFromParams: false,
+              mapData: entry.mapData,
+              buildings: entry.buildings,
+              tensorField: entry.tensorFieldRecipe
+                ? recipeToTensorField(entry.tensorFieldRecipe)
+                : null,
+              generation: { status: 'done', phase: 'complete', progress: 1, error: null },
+              selectedBuildingId: null,
+              hoveredBuildingId: null,
+              highlightedNeighborhoodId: null,
+              generationHistory: updatedHistory,
+              geoCoordinates,
+              // Sync camera position to city coordinates so SunCalc lighting uses the new location
+              camLat: geoCoordinates?.lat ?? state.camLat,
+              camLon: geoCoordinates?.lon ?? state.camLon,
+            };
+          }),
 
-      // Neighborhood highlight
-      highlightNeighborhood: (highlightedNeighborhoodId: string | null) =>
-        set({ highlightedNeighborhoodId }),
+        // Building selection
+        selectBuilding: (selectedBuildingId: string | null) => set({ selectedBuildingId }),
+        hoverBuilding: (hoveredBuildingId: string | null) => set({ hoveredBuildingId }),
 
-      // Geographic coordinates
-      setGeoCoordinates: (geoCoordinates: { lat: number; lon: number }) =>
-        set({ geoCoordinates, geoCoordinatesOverride: true }),
+        // Neighborhood highlight
+        highlightNeighborhood: (highlightedNeighborhoodId: string | null) =>
+          set({ highlightedNeighborhoodId }),
 
-      resetGeoCoordinates: () => set({ geoCoordinates: null, geoCoordinatesOverride: false }),
+        // Geographic coordinates
+        setGeoCoordinates: (geoCoordinates: { lat: number; lon: number }) =>
+          set({ geoCoordinates, geoCoordinatesOverride: true }),
 
-      setMapStyle: (mapStyle: CitiesState['mapStyle']) => set({ mapStyle }),
+        resetGeoCoordinates: () => set({ geoCoordinates: null, geoCoordinatesOverride: false }),
 
-      // Special setters (non-factory)
-      setSimulationDate: (simulationDate: string | null) => set({ simulationDate }),
-      setFlyToTarget: (target: ViewState | null) => set({ flyToTarget: target }),
+        setMapStyle: (mapStyle: CitiesState['mapStyle']) => set({ mapStyle }),
 
-      // Factory-generated simple setters
-      ...Object.fromEntries(
-        NUMERIC_SETTER_KEYS.map(key => [
-          `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
-          (v: number) => set({ [key]: v }),
-        ]),
-      ),
-      ...Object.fromEntries(
-        BOOLEAN_SETTER_KEYS.map(key => [
-          `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
-          (v: boolean) => set({ [key]: v }),
-        ]),
-      ),
-      ...Object.fromEntries(
-        STRING_SETTER_KEYS.map(key => [
-          `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
-          (v: string) => set({ [key]: v }),
-        ]),
-      ),
+        // Special setters (non-factory)
+        setSimulationDate: (simulationDate: string | null) => set({ simulationDate }),
+        setFlyToTarget: (target: ViewState | null) => set({ flyToTarget: target }),
 
-      // Reset
-      reset: () => set(DEFAULT_STATE),
+        // Factory-generated simple setters
+        ...Object.fromEntries(
+          NUMERIC_SETTER_KEYS.map(key => [
+            `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+            (v: number) => set({ [key]: v }),
+          ]),
+        ),
+        ...Object.fromEntries(
+          BOOLEAN_SETTER_KEYS.map(key => [
+            `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+            (v: boolean) => set({ [key]: v }),
+          ]),
+        ),
+        ...Object.fromEntries(
+          STRING_SETTER_KEYS.map(key => [
+            `set${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+            (v: string) => set({ [key]: v }),
+          ]),
+        ),
 
-      // ── Scene Graph Actions ──────────────────────────────────────
-      addSceneNode: (schemaType: string, label?: string, parentId?: string) =>
-        set(state => {
-          const id = `node-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-          const defaults = getDefaultValues(schemaType);
-          const newNode: SceneNode = {
-            id,
-            schemaType,
-            label: label ?? schemaType,
-            enabled: true,
-            visible: true,
-            values: { ...defaults },
-            children: parentId ? undefined : [],
-          };
-          // Reparent: add to parent's children array
-          if (parentId) {
-            const updatedNodes = state.sceneNodes.map(n =>
-              n.id === parentId ? { ...n, children: [...(n.children ?? []), id] } : n,
-            );
-            return { sceneNodes: [...updatedNodes, newNode] };
-          }
-          return { sceneNodes: [...state.sceneNodes, newNode] };
-        }),
+        // Reset
+        reset: () => set(DEFAULT_STATE),
 
-      removeSceneNode: (id: string) =>
-        set(state => ({
-          sceneNodes: state.sceneNodes
-            .filter(n => n.id !== id)
-            .map(n => ({
-              ...n,
-              children: n.children?.filter(c => c !== id),
-            })),
-        })),
+        // ── Scene Graph Actions ──────────────────────────────────────
+        addSceneNode: (schemaType: string, label?: string, parentId?: string) =>
+          set(state => {
+            const id = `node-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            const defaults = getDefaultValues(schemaType);
+            const newNode: SceneNode = {
+              id,
+              schemaType,
+              label: label ?? schemaType,
+              enabled: true,
+              visible: true,
+              values: { ...defaults },
+              children: parentId ? undefined : [],
+            };
+            // Reparent: add to parent's children array
+            if (parentId) {
+              const updatedNodes = state.sceneNodes.map(n =>
+                n.id === parentId ? { ...n, children: [...(n.children ?? []), id] } : n,
+              );
+              return { sceneNodes: [...updatedNodes, newNode] };
+            }
+            return { sceneNodes: [...state.sceneNodes, newNode] };
+          }),
 
-      updateNodeProperty: (id: string, key: string, value: unknown) =>
-        set(state => ({
-          sceneNodes: state.sceneNodes.map(n =>
-            n.id === id ? { ...n, values: { ...n.values, [key]: value } } : n,
-          ),
-        })),
+        removeSceneNode: (id: string) =>
+          set(state => ({
+            sceneNodes: state.sceneNodes
+              .filter(n => n.id !== id)
+              .map(n => ({
+                ...n,
+                children: n.children?.filter(c => c !== id),
+              })),
+          })),
 
-      toggleNode: (id: string) =>
-        set(state => ({
-          sceneNodes: state.sceneNodes.map(n => (n.id === id ? { ...n, enabled: !n.enabled } : n)),
-        })),
+        updateNodeProperty: (id: string, key: string, value: unknown) =>
+          set(state => ({
+            sceneNodes: state.sceneNodes.map(n =>
+              n.id === id ? { ...n, values: { ...n.values, [key]: value } } : n,
+            ),
+          })),
 
-      moveNode: (id: string, toIndex: number) =>
-        set(state => {
-          const nodes = [...state.sceneNodes];
-          const fromIndex = nodes.findIndex(n => n.id === id);
-          if (fromIndex === -1) return state;
-          const [moved] = nodes.splice(fromIndex, 1);
-          nodes.splice(toIndex, 0, moved);
-          return { sceneNodes: nodes };
-        }),
+        toggleNode: (id: string) =>
+          set(state => ({
+            sceneNodes: state.sceneNodes.map(n =>
+              n.id === id ? { ...n, enabled: !n.enabled } : n,
+            ),
+          })),
 
-      createDefaultScene: () =>
-        set(state => {
-          if (state.sceneNodes.length > 0) return state;
+        moveNode: (id: string, toIndex: number) =>
+          set(state => {
+            const nodes = [...state.sceneNodes];
+            const fromIndex = nodes.findIndex(n => n.id === id);
+            if (fromIndex === -1) return state;
+            const [moved] = nodes.splice(fromIndex, 1);
+            nodes.splice(toIndex, 0, moved);
+            return { sceneNodes: nodes };
+          }),
 
-          const SCENE_NODE_DEFS = [
-            { id: 'env-terrain', schemaType: 'terrain', label: 'Terrain' },
-            { id: 'env-fog', schemaType: 'fog', label: 'Fog' },
-            { id: 'mesh-buildings', schemaType: 'building-mesh', label: 'Buildings', locked: true },
-            { id: 'mesh-roads', schemaType: 'road-mesh', label: 'Roads', locked: true },
-            { id: 'mesh-parks', schemaType: 'park-mesh', label: 'Parks', locked: true },
-            { id: 'mesh-river', schemaType: 'river-mesh', label: 'River', locked: true },
-            { id: 'mesh-sea', schemaType: 'sea-mesh', label: 'Sea', locked: true },
-            { id: 'light-ambient', schemaType: 'ambient-light', label: 'Ambient Light', locked: true },
-            { id: 'light-sun', schemaType: 'directional-light', label: 'Sun', locked: true },
-            { id: 'effect-vignette', schemaType: 'vignette', label: 'Vignette' },
-            { id: 'effect-tone-mapping', schemaType: 'tone-mapping', label: 'Tone Mapping' },
-            { id: 'light-shadow', schemaType: 'shadow-settings', label: 'Shadows', locked: true },
-            { id: 'cam-main', schemaType: 'camera', label: 'Camera' },
-            { id: 'time-main', schemaType: 'time-controls', label: 'Time Controls' },
-            { id: 'style-main', schemaType: 'map-style', label: 'Map Style' },
-          ] as const;
+        createDefaultScene: () =>
+          set(state => {
+            if (state.sceneNodes.length > 0) return state;
 
-          const defaults: SceneNode[] = SCENE_NODE_DEFS.map(def => ({
-            id: def.id,
-            schemaType: def.schemaType,
-            label: def.label,
-            enabled: true,
-            visible: true,
-            ...(def.locked ? { locked: true } : {}),
-            values: getDefaultValues(def.schemaType),
-          }));
+            interface SceneNodeDef {
+              readonly id: string;
+              readonly schemaType: string;
+              readonly label: string;
+              readonly locked?: true;
+            }
 
-          return { sceneNodes: defaults };
-        }),
+            const SCENE_NODE_DEFS: SceneNodeDef[] = [
+              { id: 'env-terrain', schemaType: 'terrain', label: 'Terrain' },
+              { id: 'env-fog', schemaType: 'fog', label: 'Fog' },
+              {
+                id: 'mesh-buildings',
+                schemaType: 'building-mesh',
+                label: 'Buildings',
+                locked: true,
+              },
+              { id: 'mesh-roads', schemaType: 'road-mesh', label: 'Roads', locked: true },
+              { id: 'mesh-parks', schemaType: 'park-mesh', label: 'Parks', locked: true },
+              { id: 'mesh-river', schemaType: 'river-mesh', label: 'River', locked: true },
+              { id: 'mesh-sea', schemaType: 'sea-mesh', label: 'Sea', locked: true },
+              {
+                id: 'light-ambient',
+                schemaType: 'ambient-light',
+                label: 'Ambient Light',
+                locked: true,
+              },
+              { id: 'light-sun', schemaType: 'directional-light', label: 'Sun', locked: true },
+              { id: 'effect-vignette', schemaType: 'vignette', label: 'Vignette' },
+              { id: 'effect-tone-mapping', schemaType: 'tone-mapping', label: 'Tone Mapping' },
+              { id: 'light-shadow', schemaType: 'shadow-settings', label: 'Shadows', locked: true },
+              { id: 'cam-main', schemaType: 'camera', label: 'Camera' },
+              { id: 'time-main', schemaType: 'time-controls', label: 'Time Controls' },
+              { id: 'style-main', schemaType: 'map-style', label: 'Map Style' },
+            ] as const;
 
-      resetNodeValues: (id: string) =>
-        set(state => ({
-          sceneNodes: state.sceneNodes.map(n =>
-            n.id === id ? { ...n, values: { ...getDefaultValues(n.schemaType) } } : n,
-          ),
-        })),
+            const defaults: SceneNode[] = SCENE_NODE_DEFS.map(def => ({
+              id: def.id,
+              schemaType: def.schemaType,
+              label: def.label,
+              enabled: true,
+              visible: true,
+              ...(def.locked ? { locked: true } : {}),
+              values: getDefaultValues(def.schemaType),
+            }));
 
-      // Building filters
-      setBuildingFilter: (key: string, value: BuildingFilterValue) =>
-        set(state => ({
-          buildingFilters: { ...state.buildingFilters, [key]: value },
-        })),
-      resetBuildingFilters: () => set({ buildingFilters: {} }),
-    }),
+            return { sceneNodes: defaults };
+          }),
+
+        resetNodeValues: (id: string) =>
+          set(state => ({
+            sceneNodes: state.sceneNodes.map(n =>
+              n.id === id ? { ...n, values: { ...getDefaultValues(n.schemaType) } } : n,
+            ),
+          })),
+
+        // Building filters
+        setBuildingFilter: (key: string, value: BuildingFilterValue) =>
+          set(state => ({
+            buildingFilters: { ...state.buildingFilters, [key]: value },
+          })),
+        resetBuildingFilters: () => set({ buildingFilters: {} }),
+      }) as CitiesState & CitiesActions,
     {
       name: 'cities-store',
       version: 5,
