@@ -297,12 +297,17 @@ export class SunCalculationService {
   }
 
   /**
-   * Get unit direction vector FROM the sun TOWARDS the scene.
-   * DirectionalLight expects direction from light to scene (negated in phong shader).
+   * Get unit direction vector FROM the scene TOWARDS the sun.
+   * Returns in Y-up convention: [East=X, Up=Y, North=Z].
+   * Consumers (DirectionalLight, ShadowMapEffect) work in Z-up common space
+   * ([East=X, South=Y, Up=Z]) and must swap Y↔Z at the point of use.
+   *
+   * DirectionalLight expects direction FROM light TO scene (negated in phong shader).
    * Azimuth convention: 0=North, 90=East, 180=South.
+   *
    * @param azimuth - Sun azimuth in degrees (0-360)
-   * @param elevation - Sun elevation in degrees (0-90)
-   * @returns Unit-length [x, y, z] direction vector
+   * @param elevation - Sun elevation in degrees (-90 to 90)
+   * @returns Unit-length [x, y, z] direction vector in Y-up convention (East, Up, North)
    */
   static getSunDirection(azimuth: number, elevation: number): [number, number, number] {
     const azRad = (azimuth * Math.PI) / 180;

@@ -459,6 +459,35 @@ describe('6. Light Render Functions', () => {
     expect((lights[0] as DirectionalLight).direction).toEqual([1, 0, 0]);
   });
 
+  it('directional-light converts getSunDirection from Y-up to Z-up', () => {
+    const schema = getSchema('directional-light')!;
+    const node = makeNode('directional-light', {
+      values: {
+        color: '#ffffff',
+        intensity: 1.0,
+        directionX: 1,
+        directionY: 0,
+        directionZ: 0,
+        castShadow: false,
+        shadowBias: -0.001,
+      },
+    });
+    // Mock sun at noon (az=180°, el=75°): getSunDirection returns Y-up [0, 0.966, -0.259]
+    const ctxWithSun: SceneContext = {
+      ...mockCtx,
+      getSunDirection: () => [0, 0.966, -0.259] as [number, number, number],
+      sunElevation: 75,
+    };
+    const lights = schema.toDeckGlLights!(node, ctxWithSun);
+    expect(lights[0]).toBeInstanceOf(DirectionalLight);
+    const dir = (lights[0] as DirectionalLight).direction;
+    // Y-up [East, Up, North] → swap Y↔Z and negate → Z-up light→scene
+    // [0, 0.966, -0.259] → [-0, 0.259, -0.966] = [0, 0.259, -0.966]
+    expect(dir[0]).toBeCloseTo(0, 5);        // East component ≈ 0
+    expect(dir[1]).toBeCloseTo(0.259, 2);    // South (positive) ≈ 0.259
+    expect(dir[2]).toBeCloseTo(-0.966, 2);   // Down ≈ -0.966
+  });
+
   it('point-light produces PointLight with position vector', () => {
     const schema = getSchema('point-light')!;
     const node = makeNode('point-light', {
@@ -670,7 +699,8 @@ describe('10. Shadow Config', () => {
       }),
     );
     expect(config).not.toBeNull();
-    expect(config!.lightDirection).toEqual([0.5, -1, 0.3]);
+    // toShadowConfig negates direction: DirectionalLight static values already in Z-up
+    expect(config!.lightDirection).toEqual([-0.5, 1, -0.3]);
     expect(config!.bias).toBe(-0.002);
     expect(config!.mapSize).toBe(2048);
   });

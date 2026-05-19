@@ -129,8 +129,10 @@ export function buildSceneGraphPipeline(
     const minSunElevation = getNodeValue<number>(shadowNode, 'minSunElevation', 3);
 
     if (sunElevation >= minSunElevation) {
+      const rawDir = ctx.getSunDirection?.() ?? [0, 0, 1]; // Z-up fallback "up"
       shadowEffect.setProps({
-        lightDirection: ctx.getSunDirection?.() ?? [0, 1, 0],
+        // Y-up→Z-up: getSunDirection returns [East, Up, North], swap Y↔Z for Z-up common space
+        lightDirection: [rawDir[0], rawDir[2], rawDir[1]],
         shadowMapSize: parseInt(String(getNodeValue<unknown>(shadowNode, 'mapSize', '2048')), 10),
         shadowColor: [0, 0, 0, getNodeValue<number>(shadowNode, 'opacity', 0.5)],
         shadowBias: Math.max(getNodeValue<number>(shadowNode, 'bias', 0.005), 0.0001),

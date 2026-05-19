@@ -89,11 +89,14 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       },
     },
     toDeckGlLights(node, ctx) {
-      // Night dimming: ambient light reduces as sun sets, but never fully off
+      // Night dimming: ambient light reduces as sun sets, but never fully off.
+      // When DayNightCycle is active (sunElevation provided), the intensity
+      // is already animated with night attenuation baked in — apply directly.
+      // Fall back to nightFactor only for static/manual setups without sun context.
       const nightFactor =
         ctx.sunElevation !== undefined
-          ? Math.max(0.2, Math.min(1, (ctx.sunElevation + 5) / 10))
-          : 1;
+          ? 1
+          : Math.max(0.2, Math.min(1, (0 + 5) / 10)); // static fallback
       const adjustedIntensity = (node.values.intensity as number) * nightFactor;
       // Dynamic ambient color: blue at night, white at day
       const color =
@@ -169,13 +172,13 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       // Shadow mapping will be handled by a custom ShadowMapEffect pipeline.
 
       // Use dynamic sun direction from scene context when available.
-      // NOTE: getSunDirection returns FROM-scene-TO-sun (pointing at sky, Y+).
-      // Deck.gl's DirectionalLight convention is FROM-light-TO-scene (pointing
-      // at ground, Y-), and the shader NEGATES it again internally.
-      // So we negate to convert: scene→sun  →  light→scene (pointing at ground).
+      // NOTE: getSunDirection returns FROM-scene-TO-sun in Y-up [East, Up, North].
+      // Deck.gl common space is Z-up [East, South, Up]. We swap Y↔Z and negate
+      // to convert: scene→sun (Y-up) → light→scene (Z-up) for DirectionalLight.
+      // The phong shader negates it again internally: -direction = scene→sun (Z-up).
       const rawDir = ctx.getSunDirection?.();
       const direction: [number, number, number] = rawDir
-        ? ([-rawDir[0], -rawDir[1], -rawDir[2]] as [number, number, number])
+        ? ([-rawDir[0], -rawDir[2], -rawDir[1]] as [number, number, number]) // Y-up→Z-up: swap Y↔Z, negate for light→scene
         : [
             node.values.directionX as number,
             node.values.directionY as number,
@@ -189,10 +192,14 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           ? hexToRgb(SunCalculationService.getSunColor(ctx.sunElevation))
           : hexToRgb(node.values.color as string);
 
-      // Night dimming: directional light fades out completely as sun sets.
-      // Full strength at elevation ≥ 5°, zero at elevation ≤ -5°, smooth linear ramp.
+      // Night dimming: directional light fades out as sun sets.
+      // When DayNightCycle is active (sunElevation provided), the intensity
+      // is already animated with night attenuation baked in — apply directly.
+      // Fall back to nightFactor only for static/manual setups without sun context.
       const nightFactor =
-        ctx.sunElevation !== undefined ? Math.max(0, Math.min(1, (ctx.sunElevation + 5) / 10)) : 1;
+        ctx.sunElevation !== undefined
+          ? 1
+          : Math.max(0, Math.min(1, (0 + 5) / 10)); // static fallback
       const adjustedIntensity = (node.values.intensity as number) * nightFactor;
 
       return [
@@ -206,12 +213,13 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
     },
     toShadowConfig(node) {
       if (!node.values.castShadow) return null;
+      // Static direction values are already in Z-up (DirectionalLight convention).
+      // ShadowMapEffect expects scene→sun direction, so we negate.
+      const dx = -(node.values.directionX as number);
+      const dy = -(node.values.directionY as number);
+      const dz = -(node.values.directionZ as number);
       return {
-        lightDirection: [
-          node.values.directionX as number,
-          node.values.directionY as number,
-          node.values.directionZ as number,
-        ],
+        lightDirection: [dx, dy, dz] as [number, number, number],
         bias: node.values.shadowBias as number,
         mapSize: 2048,
         intensity: 0.6,

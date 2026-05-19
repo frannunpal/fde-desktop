@@ -33,7 +33,8 @@ export interface SceneContext {
   mapData?: unknown;
   /** Geographic center of the scene [lng, lat] */
   center?: [number, number];
-  /** Current sun direction in common space (for lighting) */
+  /** Current sun direction in Y-up convention [East, Up, North] from SunCalculationService.
+   *  Consumers must swap Y↔Z for Z-up deck.gl common space. */
   getSunDirection?: () => [number, number, number];
   /** Current sun elevation in degrees (for light color computation) */
   sunElevation?: number;

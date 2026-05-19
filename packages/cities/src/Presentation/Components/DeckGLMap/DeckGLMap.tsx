@@ -60,7 +60,7 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
   // Stable ShadowMapEffect — lives for the lifetime of this component.
   // Pipeline calls setProps() on it each render; never recreated so the FBO persists.
   const shadowEffectRef = useRef<ShadowMapEffect>(
-    new ShadowMapEffect({ lightDirection: [0, 1, 0] }),
+    new ShadowMapEffect({ lightDirection: [0, 0, 1] }), // Z-up "up"
   );
   // === Zustand store ===
   const buildings = useCitiesStore(s => s.buildings);
