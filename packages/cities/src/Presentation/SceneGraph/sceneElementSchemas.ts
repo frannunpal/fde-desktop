@@ -946,10 +946,19 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       pcfRadius: {
         kind: 'number',
         label: 'PCF Radius (softness)',
-        default: 1,
+        default: 3,
         min: 1,
-        max: 3,
+        max: 16,
         step: 1,
+      },
+      // ── Light size (PCSS penumbra) ─────────────────────────────────────────
+      lightSize: {
+        kind: 'number',
+        label: 'Light Size (penumbra)',
+        default: 8.0,
+        min: 0.5,
+        max: 40,
+        step: 0.5,
       },
       // ── Sun angle cutoff ──────────────────────────────────────────────────
       minSunElevation: {

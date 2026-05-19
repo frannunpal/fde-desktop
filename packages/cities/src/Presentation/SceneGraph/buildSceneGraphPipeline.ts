@@ -137,6 +137,7 @@ export function buildSceneGraphPipeline(
         shadowColor: [0, 0, 0, getNodeValue<number>(shadowNode, 'opacity', 0.5)],
         shadowBias: Math.max(getNodeValue<number>(shadowNode, 'bias', 0.005), 0.0001),
         pcfRadius: getNodeValue<number>(shadowNode, 'pcfRadius', 1),
+        lightSize: getNodeValue<number>(shadowNode, 'lightSize', 8.0),
         maxBuildingHeight: getNodeValue<number>(shadowNode, 'maxBuildingHeight', 500),
       });
       effects.push(shadowEffect);

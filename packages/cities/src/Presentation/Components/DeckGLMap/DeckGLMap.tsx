@@ -8,7 +8,7 @@
  * Uses Zustand store directly.
  */
 
-import { useEffect, useMemo, useCallback, useRef } from 'react';
+import { useEffect, useMemo, useCallback } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
@@ -59,9 +59,9 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
   const widgets = useDeckGlWidgets();
   // Stable ShadowMapEffect — lives for the lifetime of this component.
   // Pipeline calls setProps() on it each render; never recreated so the FBO persists.
-  const shadowEffectRef = useRef<ShadowMapEffect>(
-    new ShadowMapEffect({ lightDirection: [0, 0, 1] }), // Z-up "up"
-  );
+  // NOTE: stored as a plain const (not useRef) so it's available on first render
+  // and can be used inside useMemo without the "refs during render" warning.
+  const shadowEffect = useMemo(() => new ShadowMapEffect({ lightDirection: [0, 0, 1] }), []);
   // === Zustand store ===
   const buildings = useCitiesStore(s => s.buildings);
   const mapData = useCitiesStore(s => s.mapData);
@@ -152,8 +152,8 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
   );
 
   const pipeline = useMemo(
-    () => buildSceneGraphPipeline(sceneNodes, sceneCtx, shadowEffectRef.current),
-    [sceneNodes, sceneCtx],
+    () => buildSceneGraphPipeline(sceneNodes, sceneCtx, shadowEffect),
+    [sceneNodes, sceneCtx, shadowEffect],
   );
 
   const effects: Effect[] = pipeline.effects;
@@ -237,7 +237,7 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
     const contrast = getNodeValue('tone-mapping', 'contrast', 1.0) as number;
     const saturation = getNodeValue('tone-mapping', 'saturation', 1.0) as number;
     return `brightness(${exposure}) contrast(${contrast}) saturate(${saturation})`;
-  }, [sceneNodes, getNodeValue]);
+  }, [getNodeValue]);
   // Unused variable kept for future use with DeckGLMap post-processing
 
   // ==========================================================================

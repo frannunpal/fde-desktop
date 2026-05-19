@@ -9,9 +9,10 @@
  *    shadow instead of clamping to the border depth (which caused a black
  *    triangle/wedge artefact when rotating the camera).
  *  - Poisson disk PCF (16 samples) with rotated kernel per fragment.
+ *  - PCSS: blocker search → penumbra estimation → variable-radius filtering.
  *  - Single shadow light (no max_lights=2 complexity).
  *  - Configurable bias via uniform.
- *  - lightSize uniform for PCSS penumbra estimation (FASE 2).
+ *  - lightSize uniform for PCSS penumbra estimation.
  *
  * Registered globally via deck._addDefaultShaderModule() by ShadowMapEffect.
  *
@@ -96,8 +97,43 @@ float cityshadow_sampleWeight(vec2 uv, float receiverDepth, float bias) {
   return step(occluderDepth + bias, receiverDepth);
 }
 
-// Poisson-disk PCF with variable radius and per-fragment kernel rotation.
-// radius: filter radius in texels (e.g., pcfRadius from uniform, or penumbraSize from PCSS).
+// ── PCSS Step 1: Blocker search ──────────────────────────────────────────────
+// Samples the shadow map at Poisson disk positions around the fragment.
+// Returns average depth of occluders (fragments closer to the light than the
+// receiver), or 0.0 if no blockers are found.
+float cityshadow_findBlockerAvg(vec2 uv, float receiverDepth, float searchRadius) {
+  vec2 texel = 1.0 / cityshadow.shadowMapSize;
+  float totalBlockerDepth = 0.0;
+  float blockerCount = 0.0;
+
+  for (int i = 0; i < 16; i++) {
+    vec2 sampleUV = uv + cityshadow_poissonDisk[i] * searchRadius * texel;
+    if (any(lessThan(sampleUV, vec2(0.0))) || any(greaterThan(sampleUV, vec2(1.0))))
+      continue;
+
+    vec4 rgba = texture(cityshadow_uShadowMap, sampleUV);
+    float occluderDepth = dot(rgba, cityshadow_bitUnpackShift);
+
+    if (occluderDepth < receiverDepth - cityshadow.shadowBias) {
+      totalBlockerDepth += occluderDepth;
+      blockerCount += 1.0;
+    }
+  }
+
+  return blockerCount > 0.0 ? totalBlockerDepth / blockerCount : 0.0;
+}
+
+// ── PCSS Step 2: Penumbra estimation ─────────────────────────────────────────
+// Standard PCSS formula (Fernando 2005, Gumbau 2010):
+//   penumbraSize = (z_receiver - z_blocker) / z_blocker * lightSize
+// Clamped to [0, pcfRadius] to avoid excessive blurring.
+float cityshadow_estimatePenumbra(float receiverDepth, float avgBlockerDepth) {
+  float penumbra = (receiverDepth - avgBlockerDepth) / avgBlockerDepth * cityshadow.lightSize;
+  return clamp(penumbra, 0.0, float(cityshadow.pcfRadius));
+}
+
+// ── Poisson-disk PCF with variable radius ────────────────────────────────────
+// radius: filter radius in texels (pcfRadius for fixed, penumbraSize from PCSS).
 // Kernel is rotated by the fragment's depth gradient to break up regular patterns
 // that cause banding.
 float cityshadow_pcf(vec3 position, float radius) {
@@ -127,6 +163,12 @@ float cityshadow_pcf(vec3 position, float radius) {
   return weight * (1.0 / 16.0);
 }
 
+// ── Main filter entry point ──────────────────────────────────────────────────
+// PCSS flow:
+//   1. Early-out if fragment is outside the light frustum (no shadow).
+//   2. Search for blockers in the shadow map.
+//   3a. Blocker found → estimate penumbra size → variable-radius PCF.
+//   3b. No blocker  → fixed-radius PCF (base softness).
 vec4 cityshadow_filterColor(vec4 color) {
   if (cityshadow.drawShadowMap) {
     // Pack receiver depth as RGBA for the shadow map texture.
@@ -135,7 +177,27 @@ vec4 cityshadow_filterColor(vec4 color) {
     return rgba;
   }
   if (cityshadow.useShadowMap) {
-    float shadowWeight = cityshadow_pcf(cityshadow_vPosition, cityshadow.pcfRadius);
+    vec3 pos = cityshadow_vPosition;
+
+    // Early out: fragment outside light frustum → fully lit (no clamp-to-edge artefact).
+    if (any(lessThan(pos.xy, vec2(0.0))) || any(greaterThan(pos.xy, vec2(1.0)))) {
+      return color;
+    }
+
+    // PCSS Step 1: Find average blocker depth
+    float avgBlocker = cityshadow_findBlockerAvg(pos.xy, pos.z, 8.0);
+
+    float shadowWeight;
+    if (avgBlocker > 0.0) {
+      // PCSS Step 2+3: Penumbra estimate + variable-radius PCF
+      float penumbraSize = cityshadow_estimatePenumbra(pos.z, avgBlocker);
+      shadowWeight = cityshadow_pcf(pos, penumbraSize);
+    } else {
+      // No blocker found — fragment is in full light. Use fixed-radius PCF for base softness.
+      shadowWeight = cityshadow_pcf(pos, cityshadow.pcfRadius);
+    }
+
+    // Blend shadow color into fragment color
     // shadowWeight: 0 = lit, 1 = shadowed
     // cityshadow.color.a = max shadow intensity (e.g. 0.5 = 50% darkening)
     float darkening = shadowWeight * cityshadow.color.a;
@@ -159,7 +221,7 @@ export type CityShadowModuleProps = {
   shadowBias?: number;
   pcfRadius?: number;
   /** Apparent size of the light source — controls global shadow softness.
-   *  Used by PCSS penumbra estimation (FASE 2). Default 2.0. */
+   *  Used by PCSS penumbra estimation. Default 2.0. */
   lightSize?: number;
   viewProjectionMatrix?: number[];
   projectCenter?: number[];
@@ -167,6 +229,29 @@ export type CityShadowModuleProps = {
 };
 
 // ── Module ───────────────────────────────────────────────────────────────────
+
+/**
+ * Mutable shared uniform state — set by ShadowMapEffect.setProps() or
+ * setCityshadowUniforms(). getUniforms() reads from this as the base
+ * (before applying opts overrides from preRender's shaderModuleProps).
+ *
+ * This works around deck.gl not calling getShaderModuleProps on custom
+ * effects for the cityshadow module in some configurations.
+ */
+const _sharedState: CityShadowModuleProps = {
+  useShadowMap: false,
+  shadowMap: null,
+  shadowMapSize: [2048, 2048] as [number, number],
+  shadowBias: 0.005,
+  pcfRadius: 3,
+  lightSize: 8.0,
+  shadowColor: [0, 0, 0, 0.5] as [number, number, number, number],
+};
+
+/** Update the shared state that getUniforms reads from. */
+export function setCityshadowUniforms(props: Partial<CityShadowModuleProps>): void {
+  Object.assign(_sharedState, props);
+}
 
 const cityshadowModule = {
   name: 'cityshadow',
@@ -182,30 +267,54 @@ const cityshadowModule = {
     `,
   },
   getUniforms(opts?: Partial<CityShadowModuleProps>) {
+    // Base: shared state (updated by ShadowMapEffect.setProps / setCityshadowUniforms)
+    // Then apply opts overrides (from preRender's shaderModuleProps)
+    const base = _sharedState;
+    const merged = opts ? { ...base, ...opts } : base;
+
     const {
       drawToShadowMap = false,
-      useShadowMap = false,
-      shadowMap,
-      shadowMapSize = [2048, 2048] as [number, number],
-      shadowBias = 0.005,
-      pcfRadius = 1,
-      lightSize = 2.0,
-      viewProjectionMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-      projectCenter = [0, 0, 0, 0],
-      shadowColor = [0, 0, 0, 0.5] as [number, number, number, number],
-    } = opts ?? {};
-
-    return {
-      drawShadowMap: drawToShadowMap,
       useShadowMap,
-      color: shadowColor,
+      shadowMap,
       shadowMapSize,
       shadowBias,
       pcfRadius,
       lightSize,
+      viewProjectionMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      projectCenter = [0, 0, 0, 0],
+      shadowColor,
+    } = merged;
+
+    // Omit cityshadow_uShadowMap when shadowMap is falsy: returning null/undefined
+    // here would overwrite a valid previous binding with null, causing luma.gl to
+    // warn "Binding not found". Omitting the key leaves the previous binding intact.
+    const samplerBinding = shadowMap ? { cityshadow_uShadowMap: shadowMap } : {};
+
+    if (drawToShadowMap) {
+      return {
+        drawShadowMap: true,
+        useShadowMap: false,
+        color: [0, 0, 0, 0.5],
+        shadowMapSize: [2048, 2048],
+        shadowBias: 0.005,
+        pcfRadius: 3,
+        lightSize: 8.0,
+        viewProjectionMatrix,
+        projectCenter,
+        ...samplerBinding,
+      };
+    }
+    return {
+      drawShadowMap: false,
+      useShadowMap: useShadowMap ?? false,
+      color: shadowColor ?? [0, 0, 0, 0.5],
+      shadowMapSize: shadowMapSize ?? [2048, 2048],
+      shadowBias: shadowBias ?? 0.005,
+      pcfRadius: pcfRadius ?? 3,
+      lightSize: lightSize ?? 8.0,
       viewProjectionMatrix,
       projectCenter,
-      cityshadow_uShadowMap: shadowMap ?? null,
+      ...samplerBinding,
     };
   },
   uniformTypes: {

@@ -23,7 +23,7 @@ import { _LayersPass as LayersPass } from '@deck.gl/core';
 import type { Effect, EffectContext, PreRenderOptions, Layer, Viewport, View } from '@deck.gl/core';
 import type { Device, Framebuffer, Texture } from '@luma.gl/core';
 
-import cityshadowModule from './shadowModule';
+import cityshadowModule, { setCityshadowUniforms } from './shadowModule';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -48,9 +48,22 @@ export interface ShadowMapEffectOptions {
 
 class ShadowPass extends LayersPass {
   fbo: Framebuffer;
+  private readonly _dummy: Texture;
 
   constructor(device: Device, mapSize: number) {
     super(device, { id: 'cityshadow-pass' });
+
+    this._dummy = device.createTexture({
+      format: 'rgba8unorm',
+      width: 1,
+      height: 1,
+      sampler: {
+        minFilter: 'linear',
+        magFilter: 'linear',
+        addressModeU: 'clamp-to-edge',
+        addressModeV: 'clamp-to-edge',
+      },
+    });
 
     const shadowMap = device.createTexture({
       format: 'rgba8unorm',
@@ -75,6 +88,7 @@ class ShadowPass extends LayersPass {
   }
 
   delete(): void {
+    this._dummy?.destroy();
     this.fbo?.destroy();
     (this.fbo as unknown) = null;
   }
@@ -110,7 +124,13 @@ class ShadowPass extends LayersPass {
     _effects: Effect[],
     other: Record<string, unknown>,
   ): Record<string, unknown> {
-    return { cityshadow: { project: other.project, drawToShadowMap: true } };
+    return {
+      cityshadow: {
+        project: other.project,
+        drawToShadowMap: true,
+        shadowMap: this._dummy,
+      },
+    };
   }
 }
 
@@ -133,13 +153,36 @@ export class ShadowMapEffect implements Effect {
   // deck.gl calls setProps when the same effect id is reused with new options.
   setProps(props: ShadowMapEffectOptions): void {
     this.props = { ...this.props, ...props };
+    // Push to shared state as fallback — works around deck.gl not calling
+    // getShaderModuleProps for custom modules in some configurations.
+    setCityshadowUniforms({
+      shadowBias: props.shadowBias,
+      pcfRadius: props.pcfRadius,
+      lightSize: props.lightSize,
+      shadowMapSize: props.shadowMapSize
+        ? [props.shadowMapSize, props.shadowMapSize]
+        : undefined,
+      shadowColor: props.shadowColor,
+    });
   }
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
   setup(ctx: EffectContext): void {
-    this._dummy = ctx.device.createTexture({ width: 1, height: 1 });
+    this._dummy = ctx.device.createTexture({
+      width: 1,
+      height: 1,
+      format: 'rgba8unorm',
+      sampler: {
+        minFilter: 'linear',
+        magFilter: 'linear',
+        addressModeU: 'clamp-to-edge',
+        addressModeV: 'clamp-to-edge',
+      },
+    });
     this._pass = new ShadowPass(ctx.device, this.props.shadowMapSize ?? 2048);
+    // Seed shared state so getUniforms never returns cityshadow_uShadowMap: null
+    setCityshadowUniforms({ shadowMap: this._dummy });
     (ctx.deck as any)._addDefaultShaderModule(cityshadowModule);
   }
 
@@ -182,6 +225,16 @@ export class ShadowMapEffect implements Effect {
         },
       },
     });
+
+    // Shadow pass complete — bind the real shadow map for the main render pass.
+    // ShadowPass.getShaderModuleProps injects the dummy during the shadow pass so
+    // the FBO texture is never bound as sampler while it's also the render target.
+    setCityshadowUniforms({
+      useShadowMap: true,
+      shadowMap: this._pass.getShadowMap(),
+      viewProjectionMatrix: [...this._vpMatrix] as number[],
+      projectCenter: [0, 0, 0, 0] as [number, number, number, number],
+    });
   }
 
   // ── Shader module props per layer ──────────────────────────────────────────
@@ -196,6 +249,16 @@ export class ShadowMapEffect implements Effect {
     const shadowColor = this.props.shadowColor ?? [0, 0, 0, 0.5];
 
     if (!this._vpMatrix) {
+      // Push to shared state anyway (belt-and-suspenders with setProps/preRender)
+      setCityshadowUniforms({
+        useShadowMap: false,
+        shadowMap,
+        shadowMapSize: [mapSize, mapSize] as [number, number],
+        shadowBias,
+        pcfRadius,
+        lightSize,
+        shadowColor,
+      });
       return {
         cityshadow: {
           project: other.project,
