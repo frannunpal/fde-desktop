@@ -230,6 +230,9 @@ export type CityShadowModuleProps = {
 
 // ── Module ───────────────────────────────────────────────────────────────────
 
+/** Default shadow tint and opacity: black at 50% opacity. */
+export const DEFAULT_SHADOW_COLOR: [number, number, number, number] = [0, 0, 0, 0.5];
+
 /**
  * Mutable shared uniform state — set by ShadowMapEffect.setProps() or
  * setCityshadowUniforms(). getUniforms() reads from this as the base
@@ -245,7 +248,7 @@ const _sharedState: CityShadowModuleProps = {
   shadowBias: 0.005,
   pcfRadius: 3,
   lightSize: 8.0,
-  shadowColor: [0, 0, 0, 0.5] as [number, number, number, number],
+  shadowColor: DEFAULT_SHADOW_COLOR,
 };
 
 /** Update the shared state that getUniforms reads from. */
@@ -294,7 +297,7 @@ const cityshadowModule = {
       return {
         drawShadowMap: true,
         useShadowMap: false,
-        color: [0, 0, 0, 0.5],
+        color: DEFAULT_SHADOW_COLOR,
         shadowMapSize: [2048, 2048],
         shadowBias: 0.005,
         pcfRadius: 3,
@@ -307,7 +310,7 @@ const cityshadowModule = {
     return {
       drawShadowMap: false,
       useShadowMap: useShadowMap ?? false,
-      color: shadowColor ?? [0, 0, 0, 0.5],
+      color: shadowColor ?? DEFAULT_SHADOW_COLOR,
       shadowMapSize: shadowMapSize ?? [2048, 2048],
       shadowBias: shadowBias ?? 0.005,
       pcfRadius: pcfRadius ?? 3,

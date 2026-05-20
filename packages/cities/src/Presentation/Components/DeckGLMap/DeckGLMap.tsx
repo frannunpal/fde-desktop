@@ -238,7 +238,6 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
     const saturation = getNodeValue('tone-mapping', 'saturation', 1.0) as number;
     return `brightness(${exposure}) contrast(${contrast}) saturate(${saturation})`;
   }, [getNodeValue]);
-  // Unused variable kept for future use with DeckGLMap post-processing
 
   // ==========================================================================
   // Render

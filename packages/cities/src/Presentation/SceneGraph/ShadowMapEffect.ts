@@ -23,7 +23,23 @@ import { _LayersPass as LayersPass } from '@deck.gl/core';
 import type { Effect, EffectContext, PreRenderOptions, Layer, Viewport, View } from '@deck.gl/core';
 import type { Device, Framebuffer, Texture } from '@luma.gl/core';
 
-import cityshadowModule, { setCityshadowUniforms } from './shadowModule';
+import cityshadowModule, { setCityshadowUniforms, DEFAULT_SHADOW_COLOR } from './shadowModule';
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function createDummyTexture(device: Device): Texture {
+  return device.createTexture({
+    format: 'rgba8unorm',
+    width: 1,
+    height: 1,
+    sampler: {
+      minFilter: 'linear',
+      magFilter: 'linear',
+      addressModeU: 'clamp-to-edge',
+      addressModeV: 'clamp-to-edge',
+    },
+  });
+}
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -53,17 +69,7 @@ class ShadowPass extends LayersPass {
   constructor(device: Device, mapSize: number) {
     super(device, { id: 'cityshadow-pass' });
 
-    this._dummy = device.createTexture({
-      format: 'rgba8unorm',
-      width: 1,
-      height: 1,
-      sampler: {
-        minFilter: 'linear',
-        magFilter: 'linear',
-        addressModeU: 'clamp-to-edge',
-        addressModeV: 'clamp-to-edge',
-      },
-    });
+    this._dummy = createDummyTexture(device);
 
     const shadowMap = device.createTexture({
       format: 'rgba8unorm',
@@ -169,17 +175,7 @@ export class ShadowMapEffect implements Effect {
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
   setup(ctx: EffectContext): void {
-    this._dummy = ctx.device.createTexture({
-      width: 1,
-      height: 1,
-      format: 'rgba8unorm',
-      sampler: {
-        minFilter: 'linear',
-        magFilter: 'linear',
-        addressModeU: 'clamp-to-edge',
-        addressModeV: 'clamp-to-edge',
-      },
-    });
+    this._dummy = createDummyTexture(ctx.device);
     this._pass = new ShadowPass(ctx.device, this.props.shadowMapSize ?? 2048);
     // Seed shared state so getUniforms never returns cityshadow_uShadowMap: null
     setCityshadowUniforms({ shadowMap: this._dummy });
@@ -246,7 +242,7 @@ export class ShadowMapEffect implements Effect {
     const shadowBias = this.props.shadowBias ?? 0.005;
     const pcfRadius = this.props.pcfRadius ?? 1;
     const lightSize = this.props.lightSize ?? 2.0;
-    const shadowColor = this.props.shadowColor ?? [0, 0, 0, 0.5];
+    const shadowColor = this.props.shadowColor ?? DEFAULT_SHADOW_COLOR;
 
     if (!this._vpMatrix) {
       // Push to shared state anyway (belt-and-suspenders with setProps/preRender)
