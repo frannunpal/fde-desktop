@@ -236,7 +236,7 @@ describe('directional-light toShadowConfig', () => {
     // toShadowConfig negates direction: DirectionalLight convention → ShadowMapEffect convention
     expect(config!.lightDirection).toEqual([-0.5, 1, -0.3]);
     expect(config!.bias).toBe(-0.002);
-    expect(config!.mapSize).toBe(2048);
+    expect(config!.mapSize).toBe(1024);
     expect(config!.intensity).toBe(0.6);
   });
 });

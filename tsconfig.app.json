@@ -45,6 +45,9 @@
       "@fde-desktop/cities/Presentation/Components/SunStudyApp": [
         "packages/cities/src/Presentation/Components/SunStudyApp/index.ts"
       ],
+      "@fde-desktop/cities/Presentation/Apps/FilterPanel": [
+        "packages/cities/src/Presentation/Apps/FilterPanel/index.ts"
+      ],
       "@fde-desktop/fde-core": ["packages/core/src"],
       "@fde-desktop/fde-core/*": ["packages/core/src/*"],
       "@fde-desktop/fde-core-test": ["packages/core/src/test"],

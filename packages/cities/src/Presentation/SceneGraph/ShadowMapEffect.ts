@@ -46,7 +46,7 @@ function createDummyTexture(device: Device): Texture {
 export interface ShadowMapEffectOptions {
   /** Unit direction vector FROM scene TOWARDS sun (Y-up world space) */
   lightDirection: [number, number, number];
-  /** Shadow map resolution in pixels (square). Default 2048. */
+  /** Shadow map resolution in pixels (square). Default 1024. */
   shadowMapSize?: number;
   /** Shadow RGBA — rgb = shadow tint, a = max darkness (0–1). Default [0,0,0,0.5] */
   shadowColor?: [number, number, number, number];
@@ -174,18 +174,26 @@ export class ShadowMapEffect implements Effect {
 
   setup(ctx: EffectContext): void {
     this._dummy = createDummyTexture(ctx.device);
-    this._pass = new ShadowPass(ctx.device, this.props.shadowMapSize ?? 2048);
+    this._pass = new ShadowPass(ctx.device, this.props.shadowMapSize ?? 1024);
     // Seed shared state so getUniforms never returns cityshadow_uShadowMap: null
     setCityshadowUniforms({ shadowMap: this._dummy });
+    // Register cityshadow module globally so its uniforms are accessible
+    // to shader consumers (scanner, extensions, etc.), even though the
+    // built-in shadow module handles the actual visual shadow rendering.
+    // The cityshadow module's filter is a pass-through (useShadowMap: false
+    // in getShaderModuleProps) to avoid double-applying shadows.
     (ctx.deck as any)._addDefaultShaderModule(cityshadowModule);
   }
 
-  cleanup(ctx: EffectContext): void {
+  cleanup(_ctx: EffectContext): void {
     this._pass?.delete();
     this._pass = null;
     this._dummy?.destroy();
     this._dummy = null;
-    (ctx.deck as any)._removeDefaultShaderModule(cityshadowModule);
+    // NOTE: _removeDefaultShaderModule is intentionally not called — the
+    // cityshadow module stays registered for the lifetime of the page.
+    // Matching remove/add here would cause race conditions on effect removal
+    // (module removed while layers still reference it).
   }
 
   // ── Pre-render: build shadow map ───────────────────────────────────────────
@@ -194,7 +202,7 @@ export class ShadowMapEffect implements Effect {
     const viewport = opts.viewports?.[0];
     if (!viewport || !this._pass) return;
 
-    const mapSize = this.props.shadowMapSize ?? 2048;
+    const mapSize = this.props.shadowMapSize ?? 1024;
     const { width: fw, height: fh } = this._pass.fbo;
     if (fw !== mapSize || fh !== mapSize) {
       this._pass.fbo.resize({ width: mapSize, height: mapSize });
@@ -221,8 +229,9 @@ export class ShadowMapEffect implements Effect {
     });
 
     // Shadow pass complete — bind the real shadow map for the main render pass.
-    // ShadowPass.getShaderModuleProps injects the dummy during the shadow pass so
-    // the FBO texture is never bound as sampler while it's also the render target.
+    // useShadowMap: true — the custom ShadowMapEffect handles visual shadow
+    // rendering with a scene-sampling frustum (_buildLightVP) that correctly
+    // covers tall buildings at any camera height.
     setCityshadowUniforms({
       useShadowMap: true,
       shadowMap: this._pass.getShadowMap(),
@@ -234,7 +243,7 @@ export class ShadowMapEffect implements Effect {
   // ── Shader module props per layer ──────────────────────────────────────────
 
   getShaderModuleProps(_layer: Layer, other: Record<string, unknown>): Record<string, unknown> {
-    const mapSize = this.props.shadowMapSize ?? 2048;
+    const mapSize = this.props.shadowMapSize ?? 1024;
     const shadowMap = this._pass?.getShadowMap() ?? this._dummy!;
 
     const shadowBias = this.props.shadowBias ?? 0.005;
@@ -272,6 +281,10 @@ export class ShadowMapEffect implements Effect {
     return {
       cityshadow: {
         project: other.project,
+        // useShadowMap: true — custom ShadowMapEffect handles visual
+        // shadow rendering with scene-sampling frustum. The built-in
+        // shadow module is NOT active (no _shadow:true on DirectionalLight)
+        // so there is no conflict.
         useShadowMap: true,
         shadowMap,
         shadowMapSize: [mapSize, mapSize] as [number, number],

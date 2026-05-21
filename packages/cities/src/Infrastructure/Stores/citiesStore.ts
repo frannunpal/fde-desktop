@@ -11,10 +11,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Building } from '../../Domain/Entities';
-import type {
-  BuildingFiltersState,
-  BuildingFilterValue,
-} from '../../Infrastructure/Adapters/applyBuildingFilters';
 import type { TensorField } from '../../Domain/Geometry/TensorField';
 import type {
   GeneratedMapData,
@@ -230,13 +226,9 @@ export interface CitiesState {
   mapData: GeneratedMapData | null;
   buildings: Building[];
   tensorField: TensorField | null;
-  selectedBuildingId: string | null;
   hoveredBuildingId: string | null;
   /** Currently highlighted neighborhood for visual feedback */
   highlightedNeighborhoodId: string | null;
-
-  /** Building filter state (runtime — resets on reload) */
-  buildingFilters: BuildingFiltersState;
 
   /** Scene graph nodes (schema-driven element tree) */
   sceneNodes: SceneNode[];
@@ -276,8 +268,7 @@ export interface CitiesActions {
   /** Restore a previously generated city from cache (no re-generation). */
   loadFromCache: (entry: CityCacheEntry) => void;
 
-  // Building selection
-  selectBuilding: (id: string | null) => void;
+  // Building hover
   hoverBuilding: (id: string | null) => void;
 
   // Neighborhood highlight
@@ -351,10 +342,6 @@ export interface CitiesActions {
   // History
   // Reset
   reset: () => void;
-
-  // Building filters
-  setBuildingFilter: (key: string, value: BuildingFilterValue) => void;
-  resetBuildingFilters: () => void;
 
   // ── Scene Graph Actions ────────────────────────────────────────
   /** Add a new scene node by schema type */
@@ -471,10 +458,8 @@ const DEFAULT_STATE: CitiesState = {
   mapData: null,
   buildings: [],
   tensorField: null,
-  selectedBuildingId: null,
   hoveredBuildingId: null,
   highlightedNeighborhoodId: null,
-  buildingFilters: {},
   sceneNodes: [],
 };
 
@@ -648,7 +633,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
               mapData,
               buildings,
               tensorField,
-              selectedBuildingId: null,
               hoveredBuildingId: null,
               highlightedNeighborhoodId: null,
               generationHistory: updatedHistory,
@@ -667,7 +651,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             mapData: null,
             buildings: [],
             tensorField: null,
-            selectedBuildingId: null,
             hoveredBuildingId: null,
           }),
 
@@ -686,7 +669,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
                 ? recipeToTensorField(entry.tensorFieldRecipe)
                 : null,
               generation: { status: 'done', phase: 'complete', progress: 1, error: null },
-              selectedBuildingId: null,
               hoveredBuildingId: null,
               highlightedNeighborhoodId: null,
               generationHistory: updatedHistory,
@@ -697,8 +679,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             };
           }),
 
-        // Building selection
-        selectBuilding: (selectedBuildingId: string | null) => set({ selectedBuildingId }),
+        // Building hover
         hoverBuilding: (hoveredBuildingId: string | null) => set({ hoveredBuildingId }),
 
         // Neighborhood highlight
@@ -858,13 +839,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           })),
 
         setSceneNodes: (nodes: SceneNode[]) => set({ sceneNodes: nodes }),
-
-        // Building filters
-        setBuildingFilter: (key: string, value: BuildingFilterValue) =>
-          set(state => ({
-            buildingFilters: { ...state.buildingFilters, [key]: value },
-          })),
-        resetBuildingFilters: () => set({ buildingFilters: {} }),
       }) as CitiesState & CitiesActions,
     {
       name: 'cities-store',
@@ -935,10 +909,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         mapData: _md,
         buildings: _b,
         tensorField: _tf,
-        selectedBuildingId: _sbi,
         hoveredBuildingId: _hbi,
         highlightedNeighborhoodId: _hni,
-        buildingFilters: _bf,
         ...persisted
       }) => persisted,
     },

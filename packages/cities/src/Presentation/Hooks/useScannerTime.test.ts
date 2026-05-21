@@ -85,6 +85,7 @@ describe('useScannerTime', () => {
 
     it('cleans up — resets scanTimeRef when switching from enabled to disabled', () => {
       scanTimeRef.current = 99;
+      scanMapRef.current = { triggerRepaint: vi.fn() };
       const { rerender } = renderHook(
         ({ enabled }: { enabled: boolean }) => useScannerTime(enabled),
         {
@@ -99,6 +100,11 @@ describe('useScannerTime', () => {
   });
 
   describe('when enabled (enabled=true)', () => {
+    beforeEach(() => {
+      // All enabled tests need a valid map ref to start the RAF loop
+      scanMapRef.current = { triggerRepaint: vi.fn() };
+    });
+
     it('starts RAF loop', () => {
       renderHook(() => useScannerTime(true));
       expect(window.requestAnimationFrame).toHaveBeenCalledTimes(1);
@@ -147,6 +153,10 @@ describe('useScannerTime', () => {
   });
 
   describe('cleanup on unmount', () => {
+    beforeEach(() => {
+      scanMapRef.current = { triggerRepaint: vi.fn() };
+    });
+
     it('cancels RAF on unmount', () => {
       const { unmount } = renderHook(() => useScannerTime(true));
       const spy = vi.spyOn(window, 'cancelAnimationFrame');

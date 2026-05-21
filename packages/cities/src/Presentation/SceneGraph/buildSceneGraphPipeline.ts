@@ -136,7 +136,14 @@ export function buildSceneGraphPipeline(
   const mapboxEffects = new Map<string, unknown>(mapboxFx.map(fx => [fx.type as string, fx]));
   const cssEffects = collectFromNodes<CssEffect>(nodes, 'toCssEffects');
 
-  // Shadow effect — suppressed when scanner is active
+  // Shadow effect — included in effects array for visual shadow
+  // rendering. The custom ShadowMapEffect uses a scene-sampling frustum
+  // (_buildLightVP) that correctly covers the entire cities scene at
+  // any camera height, unlike the built-in frustum which is too small.
+  //
+  // The cityshadow module is registered globally so its shadow data
+  // (shadowMap, VP matrix) is available to shader consumers
+  // (scanner extensions, etc.).
   const shadowNode =
     !ctx.scannerActive &&
     nodes.find(n => n.schemaType === 'shadow-settings' && n.enabled && n.values.enabled);
@@ -146,11 +153,10 @@ export function buildSceneGraphPipeline(
     const minSunElevation = getNodeValue<number>(shadowNode, 'minSunElevation', 3);
 
     if (sunElevation >= minSunElevation) {
-      const rawDir = ctx.getSunDirection?.() ?? [0, 0, 1]; // Z-up fallback "up"
+      const rawDir = ctx.getSunDirection?.() ?? [0, 0, 1];
       shadowEffect.setProps({
-        // Y-up→Z-up: getSunDirection returns [East, Up, North], swap Y↔Z for Z-up common space
         lightDirection: [rawDir[0], rawDir[2], rawDir[1]],
-        shadowMapSize: parseInt(String(getNodeValue<unknown>(shadowNode, 'mapSize', '2048')), 10),
+        shadowMapSize: parseInt(String(getNodeValue<unknown>(shadowNode, 'mapSize', '1024')), 10),
         shadowColor: [0, 0, 0, getNodeValue<number>(shadowNode, 'opacity', 0.5)],
         shadowBias: Math.max(getNodeValue<number>(shadowNode, 'bias', 0.005), 0.0001),
         pcfRadius: getNodeValue<number>(shadowNode, 'pcfRadius', 1),

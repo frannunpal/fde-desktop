@@ -119,6 +119,19 @@ export const userAppEntries: AppEntry[] = [
     minWidth: 800,
     minHeight: 600,
   },
+  {
+    id: 'filter-panel',
+    name: 'Building Filters',
+    icon: '🔍',
+    fcIcon: 'FcSearch',
+    defaultWidth: 320,
+    defaultHeight: 600,
+    minWidth: 280,
+    minHeight: 500,
+    canMaximize: false,
+    alwaysOnTop: true,
+    singleWindow: true,
+  },
 ];
 
 // Component registry — only contains component loading info
@@ -195,6 +208,13 @@ export const userApps: Record<string, AppRegistryEntry> = {
     loader: () =>
       import('@fde-desktop/cities/Presentation/Components/SunStudyApp').then(m => ({
         default: m.SunStudyApp,
+      })),
+    isLazy: true,
+  },
+  'filter-panel': {
+    loader: () =>
+      import('@fde-desktop/cities/Presentation/Apps/FilterPanel').then(m => ({
+        default: m.FilterPanelApp,
       })),
     isLazy: true,
   },

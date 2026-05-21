@@ -29,9 +29,11 @@ import {
   Text,
   UnstyledButton,
 } from '@mantine/core';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import type { IControl, Map as MapboxMap, ControlPosition } from 'mapbox-gl';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
 import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { useCitiesInteractions } from '../../Hooks/useCitiesInteractions';
 import { discoverBuildingFields } from '../../../Infrastructure/Adapters/buildingFieldRegistry';
@@ -108,12 +110,25 @@ export function BuildingFilterControl() {
 
   // --- Store ---
   const buildings = useCitiesStore(s => s.buildings);
-  const buildingFilters = useCitiesStore(s => s.buildingFilters);
-  const setBuildingFilter = useCitiesStore(s => s.setBuildingFilter);
-  const resetBuildingFilters = useCitiesStore(s => s.resetBuildingFilters);
-  const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
+  const buildingFilters = useCitiesFilterStore(s => s.buildingFilters);
+  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
 
   const { handleBuildingSelect } = useCitiesInteractions();
+
+  // --- Stable callbacks using getState() to avoid re-renders ---
+  const onSetFilter = useCallback(
+    (key: string, value: BuildingFilterValue) => {
+      useCitiesFilterStore.getState().setBuildingFilter(key, value);
+    },
+    [],
+  );
+
+  // onResetFilters defined but not used in current UI — kept for future reset button
+  const onResetFilters = useCallback(() => {
+    useCitiesFilterStore.getState().clearBuildingFilters();
+    clearAllDraftFilters();
+  }, [clearAllDraftFilters]);
+  void onResetFilters;
 
   // --- Field definitions (derived from domain types) ---
   const fields = useMemo<BuildingFieldDef[]>(() => {
@@ -131,11 +146,11 @@ export function BuildingFilterControl() {
     ) {
       const defaults = createDefaultFilterState(fields);
       for (const [key, value] of Object.entries(defaults)) {
-        setBuildingFilter(key, value);
+        useCitiesFilterStore.getState().setBuildingFilter(key, value);
       }
       initializedRef.current = true;
     }
-  }, [buildings, buildingFilters, fields, setBuildingFilter]);
+  }, [buildings, buildingFilters, fields]);
 
   // --- Filtered count (for badge) ---
   const filteredBuildings = useMemo(
@@ -169,22 +184,36 @@ export function BuildingFilterControl() {
     return result;
   }, [fields, buildings]);
 
-  // --- Filter value helpers ---
-  const getCategorical = (key: string): CategoricalFilterValue => {
+  // --- Filter value helpers (stabilized with useCallback to prevent re-render cascades) ---
+  const getCategorical = useCallback((key: string): CategoricalFilterValue => {
     const f = buildingFilters[key] as CategoricalFilterValue | undefined;
     return f ?? { enabled: false, values: [] };
-  };
+  }, [buildingFilters]);
 
-  const getNumeric = (key: string): NumericFilterValue => {
+  const getNumeric = useCallback((key: string): NumericFilterValue => {
     const f = buildingFilters[key] as NumericFilterValue | undefined;
     const field = fields.find(ff => ff.key === key);
     return f ?? { enabled: false, min: field?.range?.min ?? 0, max: field?.range?.max ?? 1000 };
-  };
+  }, [buildingFilters, fields]);
 
-  const getText = (key: string): TextFilterValue => {
+  const getText = useCallback((key: string): TextFilterValue => {
     const f = buildingFilters[key] as TextFilterValue | undefined;
     return f ?? { enabled: false, value: '' };
-  };
+  }, [buildingFilters]);
+
+  // --- Stable callbacks for portal props ---
+  const onCommitNumericFilter = useCallback(
+    (key: string, value: BuildingFilterValue) => {
+      clearDraftNumericFilter(key);
+      useCitiesFilterStore.getState().setBuildingFilter(key, value);
+    },
+    [clearDraftNumericFilter],
+  );
+
+  const onReset = useCallback(() => {
+    useCitiesFilterStore.getState().clearBuildingFilters();
+    clearAllDraftFilters();
+  }, [clearAllDraftFilters]);
 
   // --- Render portal ---
   if (!containerEl) return null;
@@ -205,16 +234,10 @@ export function BuildingFilterControl() {
       getCategorical={getCategorical}
       getNumeric={getNumeric}
       getText={getText}
-      onSetFilter={setBuildingFilter}
+      onSetFilter={onSetFilter}
       onDraftNumericFilter={setDraftNumericFilter}
-      onCommitNumericFilter={(key, value) => {
-        clearDraftNumericFilter(key);
-        setBuildingFilter(key, value);
-      }}
-      onReset={() => {
-        resetBuildingFilters();
-        clearAllDraftFilters();
-      }}
+      onCommitNumericFilter={onCommitNumericFilter}
+      onReset={onReset}
       onSelectBuilding={handleBuildingSelect}
     />,
     containerEl,
@@ -225,7 +248,7 @@ export function BuildingFilterControl() {
 // Panel Sub-component
 // ============================================================================
 
-interface BuildingFilterPanelProps {
+export interface BuildingFilterPanelProps {
   open: boolean;
   onToggle: () => void;
   activeCount: number;
@@ -247,7 +270,7 @@ interface BuildingFilterPanelProps {
   onSelectBuilding: (building: Building) => void;
 }
 
-function BuildingFilterPanel({
+export function BuildingFilterPanel({
   open,
   onToggle,
   activeCount,
@@ -268,6 +291,14 @@ function BuildingFilterPanel({
   onReset,
   onSelectBuilding,
 }: BuildingFilterPanelProps) {
+  const resultsContainerRef = useRef<HTMLDivElement>(null);
+  const resultsVirtualizer = useVirtualizer({
+    count: filteredBuildings.length,
+    getScrollElement: () => resultsContainerRef.current,
+    estimateSize: () => 36,
+    overscan: 5,
+  });
+
   return (
     <Box className="building-filter-panel">
       {/* Toggle button */}
@@ -369,22 +400,37 @@ function BuildingFilterPanel({
             </Stack>
           </ScrollArea>
 
-          {/* Filtered building results list */}
+          {/* Filtered building results list (virtualized) */}
           {activeCount > 0 && filteredBuildings.length > 0 && (
             <>
               <Text size="xs" c="dimmed" mt={8} mb={4}>
                 Results
               </Text>
-              <ScrollArea h={160} offsetScrollbars>
-                <Stack gap={2}>
-                  {filteredBuildings.map(b => {
+              <Box
+                ref={resultsContainerRef}
+                style={{ height: 160, overflow: 'auto' }}
+              >
+                <Box
+                  style={{
+                    height: `${resultsVirtualizer.getTotalSize()}px`,
+                    width: '100%',
+                    position: 'relative',
+                  }}
+                >
+                  {resultsVirtualizer.getVirtualItems().map(virtualItem => {
+                    const b = filteredBuildings[virtualItem.index];
                     const isSelected = b.id === selectedBuildingId;
                     return (
                       <UnstyledButton
                         key={b.id}
                         onClick={() => onSelectBuilding(b)}
                         style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
                           width: '100%',
+                          height: `${virtualItem.size}px`,
+                          transform: `translateY(${virtualItem.start}px)`,
                           padding: '4px 6px',
                           borderRadius: 4,
                           background: isSelected
@@ -412,8 +458,8 @@ function BuildingFilterPanel({
                       </UnstyledButton>
                     );
                   })}
-                </Stack>
-              </ScrollArea>
+                </Box>
+              </Box>
             </>
           )}
         </Box>

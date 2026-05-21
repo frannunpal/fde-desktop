@@ -38,8 +38,6 @@ export interface SceneContext {
   getSunDirection?: () => [number, number, number];
   /** Current sun elevation in degrees (for light color computation) */
   sunElevation?: number;
-  /** Viewport zoom level (for LOD decisions) */
-  zoom?: number;
 
   /** Pre-converted GeoJSON data for mesh layers */
   geoJsonData?: {

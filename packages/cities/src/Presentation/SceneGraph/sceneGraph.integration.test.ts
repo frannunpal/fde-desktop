@@ -562,7 +562,7 @@ describe('7. Mesh Render Functions', () => {
   });
 
   it('mesh returns empty array when data is missing', () => {
-    const emptyCtx: SceneContext = { center: [0, 0], zoom: 14 };
+    const emptyCtx: SceneContext = { center: [0, 0] };
     const layers = getSchema('building-mesh')!.toDeckGlLayers!(makeNode('building-mesh'), emptyCtx);
     expect(layers).toHaveLength(0);
   });
@@ -715,7 +715,7 @@ describe('10. Shadow Config', () => {
     // toShadowConfig negates direction: DirectionalLight static values already in Z-up
     expect(config!.lightDirection).toEqual([-0.5, 1, -0.3]);
     expect(config!.bias).toBe(-0.002);
-    expect(config!.mapSize).toBe(2048);
+    expect(config!.mapSize).toBe(1024);
   });
 });
 

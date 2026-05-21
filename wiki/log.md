@@ -1,7 +1,7 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-06-17 | Total pages: 84
+> Last updated: 2026-06-17 | Total pages: 93
 
 ## 2026-06-17
 
@@ -64,6 +64,34 @@
 ### Updated
 - [[cities-deckgl-theatre]] — Related link cities-cga-architecture marcado como archivado.
 - [[wiki/index]] — cities-cga-architecture marcado como [ARCHIVED].
+
+## 2026-06-17
+
+### Wiki Sync — Codebase Reality Audit
+
+Batch update to align wiki with current codebase state (66 files changed, 3848 insertions in packages/cities since last update).
+
+#### Archived
+- [[cities-react-architecture]] — Archivado a `_archive/concepts/cities-react-architecture.md`. API CGA obsoleta (CityGenerator, Building2D, CityEventEmitter, AttributeRegistry, PREDEFINED_SCHEMAS ya no existen). Reemplazada por arquitectura hexagonal.
+
+#### Created
+- [[sun-study-app]] (`entities/apps/sun-study-app.md`) — Independent SunStudyApp: store, hooks, Mapbox setLights(), time controls
+- [[ink-chat-app]] (`entities/apps/ink-chat-app.md`) — @fde-desktop/ink full hexagonal package: InkJsAdapter, StoryEngineService, inkStoryStore, useInkStory, InkChatApp
+- [[cities-scanner-effect]] (`concepts/cities-scanner-effect.md`) — ScannerBuildingExtension (LayerExtension + GLSL), scanTimeRef, useScannerTime, dot grid + sweep algorithm, material neutralization requirements
+- [[cities-building-filters]] (`concepts/cities-building-filters.md`) — buildingFieldRegistry auto-discovery, applyBuildingFilters engine, BuildingFilterControl Mapbox IControl, Draft/Commit numeric slider pattern
+
+#### Updated (full rewrite)
+- [[cities-deckgl-theatre]] (`concepts/cities-deckgl-theatre.md`) — Line counts actualizados (wc -l real). Añadidos: arquitectura hexagonal, CityInfoPanel, BuildingFilterControl, CssEffectsOverlay, DeckGlControls, DeckGLOverlay, GeocoderControl, SunStudyMap, 15+ hooks, citiesUIStore, SceneCoordinator, BuildingWindowService, DayNightCycleService. Renombres: TheatreHierarchy→SceneOutliner, TheatreProperties→SceneElementProperties. Nuevas secciones ✅/❌.
+- [[cities-lighting-system]] (`concepts/cities-lighting-system.md`) — Expandido de 355→~450 líneas. Añadido: GLSL snippets de PCSS (blocker search, penumbra estimation, variable PCF), RGBA depth packing/unpacking, Poisson disk array, Scanner pipeline conflict section, Troubleshooting section con 8 escenarios, Shadow Map Settings parameter table, current limitations.
+
+#### Updated (line counts)
+- [[cities-lighting-system]] — Line counts corregidos a valores `wc -l` actuales
+
+#### Schema
+- [[SCHEMA]] — Añadidas apps (cities, sun-study, ink-chat) y tags (scanner, shadow, effect, filters, sunstudy, ink) a la taxonomía
+
+#### Index
+- [[wiki/index]] — Actualizado a 93 páginas. Añadidas: sun-study-app, ink-chat-app, cities-scanner-effect, cities-building-filters. Marcado cities-react-architecture como [ARCHIVED].
 
 ## 2026-05-07
 

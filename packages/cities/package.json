@@ -48,6 +48,7 @@
     "@luma.gl/engine": "^9.3.3",
     "@luma.gl/webgl": "^9.3.3",
     "@mapbox/mapbox-gl-geocoder": "^5.1.2",
+    "@tanstack/react-virtual": "^3.13.25",
     "@types/geojson": "^7946.0.16",
     "comlink": "^4.4.2",
     "d3-quadtree": "^3.0.1",

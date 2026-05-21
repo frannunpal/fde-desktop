@@ -17,7 +17,9 @@ import type { SceneContext, SceneNode, CssEffect } from './types';
 import { hexToRgb, hexToRgbNorm, complementaryColor } from '../../Shared/Utils/colorUtils';
 import { SunCalculationService } from '../../Application/UseCases/SunCalculationService';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
+import { useCitiesFilterStore } from '../../Infrastructure/Stores/citiesFilterStore';
 import { ScannerBuildingExtension } from '../Effects/scannerBuildingExtension';
+import { computeBuildingFlyTarget } from '../../Shared/Utils/computeBuildingFlyTarget';
 import type {
   BuildingFiltersState,
   NumericFilterValue,
@@ -212,7 +214,11 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           color,
           intensity: adjustedIntensity,
           direction,
-          _shadow: true,
+          // NOTE: _shadow is intentionally NOT set — the custom
+          // ShadowMapEffect handles shadow rendering with a better
+          // frustum calculation (_buildLightVP samples the whole scene).
+          // The built-in _shadow:true produces a frustum too small for
+          // the cities scene (shadows only visible with low camera).
         } as any),
       ];
     },
@@ -226,7 +232,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       return {
         lightDirection: [dx, dy, dz] as [number, number, number],
         bias: node.values.shadowBias as number,
-        mapSize: 2048,
+        mapSize: 1024,
         intensity: 0.6,
       };
     },
@@ -484,7 +490,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       // so flatKey strips the dot-path prefix.
       const flatKey = (key: string) => key.split('.').pop()!;
 
-      const filters = ctx.buildingFilters;
+      const filters = useCitiesFilterStore.getState().buildingFilters;
       const hasActiveFilter = filters && Object.values(filters).some(f => f.enabled);
 
       // Always include the extension — never create it conditionally.
@@ -539,30 +545,17 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           const buildingId = info.object?.properties?.buildingId;
           if (!buildingId) return;
           const store = useCitiesStore.getState();
-          const isDeselecting = store.selectedBuildingId === buildingId;
+          const isDeselecting = useCitiesFilterStore.getState().selectedBuildingId === buildingId;
           if (!isDeselecting) {
-            const coords = info.object?.geometry?.coordinates?.[0];
+            const coords = info.object?.geometry?.coordinates?.[0] as [number, number][] | undefined;
             if (coords && coords.length > 0) {
-              const n = coords.length;
-              let lonSum = 0;
-              let latSum = 0;
-              for (const [lon, lat] of coords) {
-                lonSum += lon;
-                latSum += lat;
-              }
               const height = (info.object?.properties?.height as number) ?? 20;
-              const zoom =
-                17 - Math.log2(Math.max(1, height / 20)) * 0.4 + (Math.random() - 0.5) * 0.5;
-              store.setFlyToTarget({
-                longitude: lonSum / n,
-                latitude: latSum / n,
-                zoom: Math.max(15, Math.min(18, zoom)),
-                pitch: 60 + Math.random() * 15,
-                bearing: store.camBearing,
-              });
+              store.setFlyToTarget(
+                computeBuildingFlyTarget(coords, height, { bearing: store.camBearing }),
+              );
             }
           }
-          store.selectBuilding(isDeselecting ? null : buildingId);
+          useCitiesFilterStore.getState().setSelectedBuildingId(isDeselecting ? null : buildingId);
         },
         onHover: (info: any) => {
           useCitiesStore.getState().hoverBuilding(info.object?.properties?.buildingId ?? null);

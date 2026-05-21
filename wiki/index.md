@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-05-09 | Total pages: 81
+> Last updated: 2026-06-17 | Total pages: 93
 
 ## Overview
 
@@ -29,6 +29,8 @@
 - [[image-viewer]] — Image viewer with zoom and fit-to-window
 - [[pdf-viewer]] — PDF viewer via iframe
 - [[uploader]] — Upload assistant with 4-step wizard and hash deduplication
+- [[sun-study-app]] — Independent sun study app with Mapbox lighting simulation
+- [[ink-chat-app]] — Ink narrative chat app with inkjs engine and persistence
 - [[terminal]] — Terminal emulator with xterm.js and WebSocket PTY (Docker only)
 - [[codeserver]] — Embedded VS Code via iframe (Docker only)
 - [[storybook]] — External component viewer via iframe
@@ -111,10 +113,13 @@
 
 ### Cities Package
 
+- [[cities-deckgl-theatre]] — Deck.gl v9 + MapLibre + CitiesTheatre inspector (actual architecture)
+- [[cities-lighting-system]] — Lighting & Shadow system: PCSS, coordinate system, SunCalc, scene graph pipeline
+- [[cities-scanner-effect]] — Scanner cyberpunk effect: dot grid + sweep GLSL shader
+- [[cities-building-filters]] — Building filter system: auto-discoverable field registry, Mapbox IControl
 - [[cities-cga-architecture]] — [ARCHIVED] CGA Shape Grammar (no longer used)
-- [[cities-react-architecture]] — Cities React integration and components
 - [[cities-theatre-editor]] — [ARCHIVED] Theatre.js editor + Scene Inspector (Three.js legacy, removed)
-- [[cities-deckgl-theatre]] — Deck.gl v9 + MapLibre + CitiesTheatre inspector 100% Mantine (actual)
+- [[cities-react-architecture]] — [ARCHIVED] Old React integration API (replaced by hexagonal arch)
 - [[worker]] — Web Worker + Comlink para generación procedural de ciudades
 - [[idea]] — Cities: la premisa conceptual del proyecto
 

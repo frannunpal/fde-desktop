@@ -404,7 +404,7 @@ const LayersSection: FC<LayersSectionProps> = ({ sceneNodes }) => {
   const [open, setOpen] = useState(true);
 
   const pipeline = useMemo(
-    () => buildSceneGraphPipeline(sceneNodes, { center: [0, 0], zoom: 14 }),
+    () => buildSceneGraphPipeline(sceneNodes, { center: [0, 0] }),
     [sceneNodes],
   );
 

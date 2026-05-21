@@ -2,6 +2,7 @@ import { type FC, useMemo } from 'react';
 import { ScrollArea, Stack, Text, Badge, Group, Divider } from '@mantine/core';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
 import { BuildingInfo } from './BuildingInfo';
 import { CollapsibleSection } from '../Shared/CollapsibleSection';
 import { GenerationControls } from './GenerationControls';
@@ -38,12 +39,12 @@ function calculateArea(points: { x: number; y: number }[] | undefined): number {
  * Used inside InfoSidebar (2D layout) and CitiesTheatre "City" tab.
  */
 export const CityInfoPanel: FC = () => {
-  const { buildings, mapData, selectedBuildingId, hoveredBuildingId, seed, viewMode } =
-    useCitiesStore(
+  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
+
+  const { buildings, mapData, hoveredBuildingId, seed, viewMode } = useCitiesStore(
       useShallow(s => ({
         buildings: s.buildings,
         mapData: s.mapData,
-        selectedBuildingId: s.selectedBuildingId,
         hoveredBuildingId: s.hoveredBuildingId,
         seed: s.seed,
         viewMode: s.viewMode,
