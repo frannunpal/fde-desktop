@@ -371,6 +371,8 @@ export interface CitiesActions {
   createDefaultScene: () => void;
   /** Reset a node's values to its schema defaults */
   resetNodeValues: (id: string) => void;
+  /** Replace all scene nodes (for snapshot restore) */
+  setSceneNodes: (nodes: SceneNode[]) => void;
 }
 
 // ============================================================================
@@ -854,6 +856,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
               n.id === id ? { ...n, values: { ...getDefaultValues(n.schemaType) } } : n,
             ),
           })),
+
+        setSceneNodes: (nodes: SceneNode[]) => set({ sceneNodes: nodes }),
 
         // Building filters
         setBuildingFilter: (key: string, value: BuildingFilterValue) =>

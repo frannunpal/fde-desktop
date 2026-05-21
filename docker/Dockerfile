@@ -7,7 +7,10 @@ FROM oven/bun:1.3 AS deps
 
 WORKDIR /app
 COPY package.json bun.lock ./
-COPY packages ./packages
+
+# Copy ONLY package.json files first so bun install can cache on dependency
+# declarations alone — changes to package source code won't bust this layer
+COPY packages/*/package.json ./packages/
 
 # Skip puppeteer browser download - not needed in Docker (uses Playwright's Chrome for prerender)
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -16,6 +19,9 @@ ENV CI=false
 
 RUN echo ">>> [deps] Installing all dependencies..." && \
     bun install
+
+# Now copy the actual package source code (won't invalidate bun install cache above)
+COPY packages ./packages
 
 # ============================================
 # Stage 2: Runtime Base (shared by development and production)
@@ -26,8 +32,11 @@ FROM oven/bun:1.3-slim AS runtime-base
 
 WORKDIR /app
 
-# Install all runtime packages + code-server in a single layer to minimize image size
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Install runtime packages (apt), cached separately from code-server
+# --mount=type=cache keeps .deb downloads across builds so slow internet doesn't
+# force re-downloading all packages when the layer is invalidated
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
     nginx \
     supervisor \
     wget \
@@ -40,21 +49,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tmux \
     htop \
     mc && \
-    # Install code-server from tarball (more reliable for multi-arch builds)
-    ARCH=$(dpkg --print-architecture) && \
-    CODE_SERVER_VERSION="4.112.0" && \
-    curl -fsSL "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz" \
-    -o /tmp/code-server.tar.gz && \
-    tar -xzf /tmp/code-server.tar.gz -C /usr/local --strip-components=1 && \
-    # Cleanup in same layer so intermediate files don't inflate image size
-    rm /tmp/code-server.tar.gz && \
-    rm -rf /var/lib/apt/lists/* \
-           /usr/lib/code-server/lib/vscode/extensions/ms-vscode.js-debug* \
-           /tmp/* /var/tmp* && \
+    rm -rf /var/lib/apt/lists/* && \
     # Pre-initialize zsh for bun user to avoid interactive zsh-newuser-install on first terminal open
     mkdir -p /home/bun && \
     touch /home/bun/.zshrc /home/bun/.zshenv && \
     chown -R bun:bun /home/bun
+
+# Install code-server from tarball (separate layer with cache for ~100MB tarball)
+# The cache mount keeps the downloaded tarball across builds
+RUN --mount=type=cache,target=/tmp/code-server-cache,sharing=locked \
+    ARCH=$(dpkg --print-architecture) && \
+    CODE_SERVER_VERSION="4.112.0" && \
+    CACHE_FILE="/tmp/code-server-cache/code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz" && \
+    if [ ! -f "$CACHE_FILE" ]; then \
+        echo ">>> [code-server] Downloading code-server ${CODE_SERVER_VERSION} for ${ARCH}..." && \
+        curl -fsSL "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz" \
+        -o "$CACHE_FILE"; \
+    else \
+        echo ">>> [code-server] Using cached tarball"; \
+    fi && \
+    tar -xzf "$CACHE_FILE" -C /usr/local --strip-components=1 && \
+    # Remove js-debug extensions to reduce image size (~50MB saved)
+    rm -rf /usr/lib/code-server/lib/vscode/extensions/ms-vscode.js-debug*
 
 # ============================================
 # Stage 3: Development - Dev Container

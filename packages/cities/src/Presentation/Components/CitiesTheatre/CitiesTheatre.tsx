@@ -11,12 +11,13 @@
  */
 
 import { type FC, useState, useMemo } from 'react';
-import { Box, Text } from '@mantine/core';
+import { Box, Text, Tabs } from '@mantine/core';
 import { useSkin } from '@fde-desktop/fde-core';
 import { TheatreToolbar } from './TheatreToolbar';
 import { SceneOutliner } from './SceneOutliner';
 import { SceneElementProperties } from './SceneElementProperties';
 import { SettingsPanel } from './SettingsPanel';
+import { CityInfoPanel } from '../InfoSidebar/CityInfoPanel';
 import styles from './CitiesTheatre.module.css';
 
 interface CitiesTheatreProps {
@@ -88,10 +89,28 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
         >
           {selectedTool === 'settings' ? (
             <SettingsPanel />
-          ) : selectedNodeId ? (
-            <SceneElementProperties nodeId={selectedNodeId} />
           ) : (
-            <EmptyDetail />
+            <Tabs
+              defaultValue="scene"
+              style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+            >
+              <Tabs.List>
+                <Tabs.Tab value="scene">Scene</Tabs.Tab>
+                <Tabs.Tab value="city">City</Tabs.Tab>
+              </Tabs.List>
+
+              <Tabs.Panel value="scene" style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
+                {selectedNodeId ? (
+                  <SceneElementProperties nodeId={selectedNodeId} />
+                ) : (
+                  <EmptyDetail />
+                )}
+              </Tabs.Panel>
+
+              <Tabs.Panel value="city" style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+                <CityInfoPanel />
+              </Tabs.Panel>
+            </Tabs>
           )}
         </Box>
       </div>

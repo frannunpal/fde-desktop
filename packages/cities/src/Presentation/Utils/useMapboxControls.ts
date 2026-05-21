@@ -84,7 +84,7 @@ export function useMapboxControls(options: UseMapboxControlsOptions) {
       // --- Tile cache: 2GB limit (~20,000 tiles @ ~100KB/tile) ---
       (map as any)._setCacheLimits(20000, 200);
     },
-    [base.onLoad, base.handleGeocoderResult],
+    [base],
   );
 
   return {

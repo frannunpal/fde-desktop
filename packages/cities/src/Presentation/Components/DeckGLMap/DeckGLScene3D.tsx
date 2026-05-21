@@ -10,6 +10,7 @@ import { Box } from '@mantine/core';
 import { useEffect, useRef } from 'react';
 import { useMapGeneration } from '../../Hooks/useMapGeneration';
 import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
+import { useScannerTime } from '../../Hooks/useScannerTime';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { ProgressOverlay } from '../ProgressOverlay/ProgressOverlay';
 import { DeckGLMap } from './DeckGLMap';
@@ -18,6 +19,15 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
   // Activate day/night cycle — writes to flat store fields that DeckGLMap reads.
   // Theatre overrides write to the same fields so they take over when active.
   useDayNightCycle();
+
+  const scannerEnabled = useCitiesStore(
+    s =>
+      (s.sceneNodes.find(n => n.schemaType === 'building-mesh')?.values
+        ?.scannerEnabled as boolean) ?? false,
+  );
+  const hasSelectedBuilding = useCitiesStore(s => s.selectedBuildingId !== null);
+  // RAF loop runs when the manual scanner is on OR when a building is selected.
+  useScannerTime(scannerEnabled || hasSelectedBuilding);
 
   const { status, phase, progress, error, generate, cancel, loadFromCache } = useMapGeneration();
   const seed = useCitiesStore(s => s.seed);

@@ -152,6 +152,7 @@ export function useMapControls(options: UseMapControlsOptions) {
     });
 
     // Sync local viewState immediately so the static map is at the right position
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setViewState(prev => ({
       ...prev,
       longitude: flyToTarget.longitude,

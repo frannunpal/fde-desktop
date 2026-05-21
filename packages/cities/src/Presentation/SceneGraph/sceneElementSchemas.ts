@@ -11,10 +11,19 @@
 
 import { AmbientLight, DirectionalLight, PointLight, _CameraLight, _SunLight } from '@deck.gl/core';
 import { GeoJsonLayer, SolidPolygonLayer } from '@deck.gl/layers';
+import { DataFilterExtension } from '@deck.gl/extensions';
 import type { Layer } from '@deck.gl/core';
 import type { SceneContext, SceneNode, CssEffect } from './types';
-import { hexToRgb } from './colorUtils';
+import { hexToRgb, hexToRgbNorm, complementaryColor } from '../../Shared/Utils/colorUtils';
 import { SunCalculationService } from '../../Application/UseCases/SunCalculationService';
+import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
+import { ScannerBuildingExtension } from '../Effects/scannerBuildingExtension';
+import type {
+  BuildingFiltersState,
+  NumericFilterValue,
+  CategoricalFilterValue,
+  TextFilterValue,
+} from '../../Infrastructure/Adapters/applyBuildingFilters';
 
 // Light type union for schema definitions
 type Light =
@@ -94,9 +103,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       // is already animated with night attenuation baked in — apply directly.
       // Fall back to nightFactor only for static/manual setups without sun context.
       const nightFactor =
-        ctx.sunElevation !== undefined
-          ? 1
-          : Math.max(0.2, Math.min(1, (0 + 5) / 10)); // static fallback
+        ctx.sunElevation !== undefined ? 1 : Math.max(0.2, Math.min(1, (0 + 5) / 10)); // static fallback
       const adjustedIntensity = (node.values.intensity as number) * nightFactor;
       // Dynamic ambient color: blue at night, white at day
       const color =
@@ -155,7 +162,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       castShadow: {
         kind: 'boolean',
         label: 'Cast Shadows',
-        default: false,
+        default: true,
       },
       shadowBias: {
         kind: 'number',
@@ -197,9 +204,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       // is already animated with night attenuation baked in — apply directly.
       // Fall back to nightFactor only for static/manual setups without sun context.
       const nightFactor =
-        ctx.sunElevation !== undefined
-          ? 1
-          : Math.max(0, Math.min(1, (0 + 5) / 10)); // static fallback
+        ctx.sunElevation !== undefined ? 1 : Math.max(0, Math.min(1, (0 + 5) / 10)); // static fallback
       const adjustedIntensity = (node.values.intensity as number) * nightFactor;
 
       return [
@@ -404,6 +409,41 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         max: 1,
         step: 0.05,
       },
+      unselectedOpacity: {
+        kind: 'number',
+        label: 'Unselected Opacity',
+        default: 0.15,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      scannerEnabled: { kind: 'boolean', label: 'Scanner', default: false },
+      dotDensity: {
+        kind: 'number',
+        label: 'Dot Density',
+        default: 12,
+        min: 2,
+        max: 24,
+        step: 1,
+      },
+      dotColor: { kind: 'color', label: 'Dot Color', default: '#436e84' },
+      dotOpacity: {
+        kind: 'number',
+        label: 'Dot Opacity',
+        default: 0.4,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      scanColor: { kind: 'color', label: 'Scanner Color', default: '#00ccff' },
+      scanSpeed: {
+        kind: 'number',
+        label: 'Scan Speed',
+        default: 0.7,
+        min: 0.1,
+        max: 3,
+        step: 0.1,
+      },
     },
     toDeckGlLayers(node, ctx) {
       const geoJson = ctx.geoJsonData?.buildings;
@@ -416,33 +456,251 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       const ambient = (node.values.ambient as number) ?? 0.3;
       const diffuse = (node.values.diffuse as number) ?? 0.7;
       const shininess = (node.values.shininess as number) ?? 0;
-      return [
-        new SolidPolygonLayer({
-          id: `buildings-${node.id}`,
-          data: features,
-          extruded: true,
-          wireframe,
-          shadowEnabled: true,
-          getPolygon: (f: any) => f.geometry.coordinates[0] as [number, number][],
-          getElevation: (f: any) => f.properties.height,
-          getFillColor: () => [tint[0], tint[1], tint[2], Math.round(255 * opacity)],
-          // Wireframe: use wireframeColor when enabled, fall back to fill color otherwise.
-          // getLineColor must ALWAYS be a function (deck.gl 9.3.2 bug).
-          getLineColor: () => {
-            if (wireframe) {
-              return [wfColor[0], wfColor[1], wfColor[2], 255];
-            }
-            return [tint[0], tint[1], tint[2], Math.round(255 * opacity)];
-          },
-          getLineWidth: 2,
-          lineWidthUnits: 'pixels',
-          updateTriggers: {
-            getFillColor: [opacity, tint],
-            getLineColor: [wireframe, opacity, tint],
-          },
-          material: { ambient, diffuse, shininess },
-        }),
+      const unselectedOpacity = (node.values.unselectedOpacity as number) ?? 0.15;
+      const selectedId = ctx.selectedBuildingId as string | null | undefined;
+      const hoveredId = ctx.hoveredBuildingId as string | null | undefined;
+
+      // Compute complementary color from sun for hover highlight
+      const sunHex =
+        ctx.sunElevation !== undefined
+          ? SunCalculationService.getSunColor(ctx.sunElevation)
+          : '#fff8e0';
+      const hoverLineColor = [...complementaryColor(sunHex), 255] as [
+        number,
+        number,
+        number,
+        number,
       ];
+
+      const scannerEnabled = (node.values.scannerEnabled as boolean) ?? false;
+
+      // ── GPU filtering via DataFilterExtension ─────────────────────────────
+      // getFilterValue is called once per feature when buildingFilters changes
+      // (controlled by updateTriggers). During slider drag the draft lives in
+      // citiesUIStore — buildingFilters is only updated on drag end, so the
+      // layer never rebuilds while the user is dragging.
+      //
+      // GeoJSON properties are flat (attributes.residents → residents),
+      // so flatKey strips the dot-path prefix.
+      const flatKey = (key: string) => key.split('.').pop()!;
+
+      const filters = ctx.buildingFilters;
+      const hasActiveFilter = filters && Object.values(filters).some(f => f.enabled);
+
+      // Always include the extension — never create it conditionally.
+      // Conditional creation reinitializes the attribute buffer with the default
+      // value of 0, hiding all buildings until the accessor runs.
+      // With filterEnabled:false, the extension bypasses getFilterValue entirely
+      // and shows all features, so there is no cost when no filters are active.
+      const dataFilterExt = new DataFilterExtension({ filterSize: 1 });
+      const filterProps = {
+        extensions: [dataFilterExt],
+        filterEnabled: hasActiveFilter ?? false,
+        filterRange: [1, 1] as [number, number],
+        getFilterValue: (f: any) => {
+          if (!filters || !hasActiveFilter) return 1;
+          const props = f.properties ?? {};
+          for (const [key, filter] of Object.entries(filters as BuildingFiltersState)) {
+            if (!filter.enabled) continue;
+            if ('values' in filter) {
+              const cf = filter as CategoricalFilterValue;
+              if (cf.values.length === 0) continue;
+              if (!cf.values.includes(String(props[flatKey(key)] ?? ''))) return 0;
+            } else if ('min' in filter) {
+              const nf = filter as NumericFilterValue;
+              const v = Number(props[flatKey(key)] ?? NaN);
+              if (isNaN(v) || v < nf.min || v > nf.max) return 0;
+            } else if ('value' in filter) {
+              const tf = filter as TextFilterValue;
+              if (!tf.value) continue;
+              const str = String(props[flatKey(key)] ?? '').toLowerCase();
+              if (key.endsWith('ipAddress')) {
+                if (!str.startsWith(tf.value)) return 0;
+              } else {
+                if (!str.includes(tf.value.toLowerCase())) return 0;
+              }
+            }
+          }
+          return 1;
+        },
+        updateTriggers: {
+          getFilterValue: [filters],
+          filterEnabled: [hasActiveFilter],
+        },
+      };
+
+      const commonProps = {
+        id: `buildings-${node.id}-${scannerEnabled ? 'scan' : 'lit'}`,
+        data: features,
+        extruded: true,
+        wireframe: scannerEnabled ? false : wireframe,
+        pickable: true,
+        onClick: (info: any) => {
+          const buildingId = info.object?.properties?.buildingId;
+          if (!buildingId) return;
+          const store = useCitiesStore.getState();
+          const isDeselecting = store.selectedBuildingId === buildingId;
+          if (!isDeselecting) {
+            const coords = info.object?.geometry?.coordinates?.[0];
+            if (coords && coords.length > 0) {
+              const n = coords.length;
+              let lonSum = 0;
+              let latSum = 0;
+              for (const [lon, lat] of coords) {
+                lonSum += lon;
+                latSum += lat;
+              }
+              const height = (info.object?.properties?.height as number) ?? 20;
+              const zoom =
+                17 - Math.log2(Math.max(1, height / 20)) * 0.4 + (Math.random() - 0.5) * 0.5;
+              store.setFlyToTarget({
+                longitude: lonSum / n,
+                latitude: latSum / n,
+                zoom: Math.max(15, Math.min(18, zoom)),
+                pitch: 60 + Math.random() * 15,
+                bearing: store.camBearing,
+              });
+            }
+          }
+          store.selectBuilding(isDeselecting ? null : buildingId);
+        },
+        onHover: (info: any) => {
+          useCitiesStore.getState().hoverBuilding(info.object?.properties?.buildingId ?? null);
+          const canvas = document.querySelector('.mapboxgl-canvas') as HTMLCanvasElement | null;
+          if (canvas) canvas.style.cursor = info.object ? 'pointer' : '';
+        },
+        getPolygon: (f: any) => f.geometry.coordinates[0] as [number, number][],
+        getElevation: (f: any) => f.properties.height,
+        getFillColor: (f: any) => {
+          const isUnselected = selectedId != null && f.properties?.buildingId !== selectedId;
+          const effectiveOpacity = isUnselected ? opacity * unselectedOpacity : opacity;
+          return [tint[0], tint[1], tint[2], Math.round(255 * effectiveOpacity)] as [
+            number,
+            number,
+            number,
+            number,
+          ];
+        },
+        getLineColor: (f: any) => {
+          const isHovered = hoveredId != null && f.properties?.buildingId === hoveredId;
+          if (isHovered) return hoverLineColor;
+          const isUnselected = selectedId != null && f.properties?.buildingId !== selectedId;
+          const effectiveOpacity = isUnselected ? opacity * unselectedOpacity : opacity;
+          if (!scannerEnabled && wireframe) {
+            return [wfColor[0], wfColor[1], wfColor[2], 255] as [number, number, number, number];
+          }
+          return [tint[0], tint[1], tint[2], Math.round(255 * effectiveOpacity)] as [
+            number,
+            number,
+            number,
+            number,
+          ];
+        },
+        getLineWidth: (f: any) => {
+          if (hoveredId != null && f.properties?.buildingId === hoveredId) return 3;
+          return 2;
+        },
+        lineWidthUnits: 'pixels' as const,
+        updateTriggers: {
+          getFillColor: [opacity, tint, selectedId, unselectedOpacity],
+          getLineColor: [
+            scannerEnabled,
+            wireframe,
+            opacity,
+            tint,
+            selectedId,
+            unselectedOpacity,
+            hoveredId,
+            hoverLineColor,
+          ],
+          getLineWidth: [hoveredId],
+          shadowEnabled: [ctx.shadowsEnabled],
+        },
+      };
+
+      const dotDensity = (node.values.dotDensity as number) ?? 12;
+      const dotColor = hexToRgbNorm((node.values.dotColor as string) ?? '#436e84');
+      const dotOpacity = (node.values.dotOpacity as number) ?? 0.4;
+      const scanColor = hexToRgbNorm((node.values.scanColor as string) ?? '#00ccff');
+      const scanSpeed = (node.values.scanSpeed as number) ?? 0.7;
+
+      const scannerProps = {
+        dotDensity,
+        dotColor,
+        dotOpacity,
+        scanColor,
+        scanSpeed,
+        enabled: true,
+      };
+
+      // ── Per-building scanner: activated by clicking a building ────────────
+      const selectedFeature = selectedId
+        ? (features.find((f: any) => f.properties?.buildingId === selectedId) ?? null)
+        : null;
+
+      const selectedScannerLayer = selectedFeature
+        ? new SolidPolygonLayer({
+            ...commonProps,
+            id: `buildings-${node.id}-scan-selected`,
+            data: [selectedFeature],
+            shadowEnabled: false,
+            material: { ambient: 1, diffuse: 0, shininess: 0 },
+            scanRangeMax: (selectedFeature.properties?.height ?? 20) * 1.1,
+            ...scannerProps,
+            extensions: [new ScannerBuildingExtension()],
+            updateTriggers: {
+              ...commonProps.updateTriggers,
+              extensions: [
+                selectedId,
+                dotDensity,
+                dotColor,
+                dotOpacity,
+                scanColor,
+                scanSpeed,
+                selectedFeature.properties?.height,
+              ],
+            },
+          })
+        : null;
+
+      // ── Whole-city scanner: activated manually via Theatre toggle ─────────
+      if (scannerEnabled) {
+        const tallest = features.reduce(
+          (max: number, f: any) => Math.max(max, f.properties?.height ?? 0),
+          0,
+        );
+        const scanRangeMax = tallest > 0 ? tallest * 1.1 : 80;
+
+        const cityLayer = new SolidPolygonLayer({
+          ...commonProps,
+          ...filterProps,
+          shadowEnabled: false,
+          material: { ambient: 1, diffuse: 0, shininess: 0 },
+          scanRangeMax,
+          ...scannerProps,
+          extensions: [...(filterProps.extensions ?? []), new ScannerBuildingExtension()],
+          updateTriggers: {
+            ...commonProps.updateTriggers,
+            ...filterProps.updateTriggers,
+            extensions: [dotDensity, dotColor, dotOpacity, scanColor, scanSpeed, scanRangeMax],
+          },
+        });
+
+        return selectedScannerLayer ? [cityLayer, selectedScannerLayer] : [cityLayer];
+      }
+
+      const baseLayer = new SolidPolygonLayer({
+        ...commonProps,
+        ...filterProps,
+        shadowEnabled: ctx.shadowsEnabled ?? true,
+        material: { ambient, diffuse, shininess },
+        updateTriggers: {
+          ...commonProps.updateTriggers,
+          ...filterProps.updateTriggers,
+        },
+      });
+
+      return selectedScannerLayer ? [baseLayer, selectedScannerLayer] : [baseLayer];
     },
     defaultInject: {
       'fs:DECKGL_FILTER_COLOR': '// custom building shader code here',
@@ -495,6 +753,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         new GeoJsonLayer({
           id: `roads-${node.id}`,
           data,
+          shadowEnabled: false,
           lineWidthUnits: 'pixels',
           getLineColor: () => [
             Math.round(color[0] * sunFactor),
@@ -591,7 +850,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           data,
           filled: true,
           extruded,
-          shadowEnabled: true,
+          shadowEnabled: false,
           getElevation: elevation,
           getFillColor: fillColor,
           wireframe,
@@ -1023,6 +1282,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         new GeoJsonLayer({
           id: `custom-${node.id}`,
           data: vals.url,
+          shadowEnabled: false,
           filled: true,
           extruded: vals.extruded,
           getFillColor: [...hexToRgb(vals.fillColor), Math.round(vals.fillOpacity * 255)] as [

@@ -156,7 +156,8 @@ export const DeckGlControls: FC<DeckGlControlsProps> = ({ onTheatreToggle }) => 
     <div
       style={{
         position: 'absolute',
-        top: 8,
+        // MapControls column: 3 buttons (28px each) + FpsCounter (24px) + 3×2px gaps + 8px top = ~106px
+        top: 116,
         left: 8,
         zIndex: 10,
         pointerEvents: 'auto',

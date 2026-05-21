@@ -14,7 +14,6 @@ import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
-import { InfoSidebar } from '../Presentation/Components/InfoSidebar/InfoSidebar';
 import { DeckGLScene3D } from '../Presentation/Components/DeckGLMap';
 
 // ============================================================================
@@ -138,7 +137,6 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
           </Box>
         )}
       </Box>
-      {status === 'done' && <InfoSidebar />}
     </Box>
   );
 };

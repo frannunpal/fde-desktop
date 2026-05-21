@@ -300,11 +300,13 @@ describe('DeckGLMap', () => {
   // Fog CSS overlay
   // ---------------------------------------------------------------------------
 
-  it('renders fog CSS overlay with correct color', async () => {
+  it('renders vignette CSS overlay when vignette node is in store', async () => {
+    act(() => {
+      useCitiesStore.getState().createDefaultScene();
+    });
     await renderMap();
 
-    // The fog overlay is a div with background: radial-gradient
-    const fogElement = document.querySelector('[style*="radial-gradient"]');
-    expect(fogElement).toBeTruthy();
+    const vignetteEl = document.querySelector('[style*="radial-gradient"]');
+    expect(vignetteEl).toBeTruthy();
   });
 });

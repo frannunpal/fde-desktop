@@ -49,6 +49,20 @@ export interface SceneContext {
     river?: unknown;
     seaPolygon?: unknown;
   };
+  /** Currently selected building ID (for dimming non-selected buildings) */
+  selectedBuildingId?: string | null;
+  /** Currently hovered building ID (for hover highlight outline) */
+  hoveredBuildingId?: string | null;
+  /** Called when a building is clicked — owns select/deselect + flyTo logic */
+  onBuildingClick?: (buildingId: string, feature: unknown) => void;
+  /** Called when a building is hovered — owns hover state + cursor updates */
+  onBuildingHover?: (buildingId: string | null) => void;
+  /** When true, scanner mode is active — lights and shadows must be suppressed */
+  scannerActive?: boolean;
+  /** When false, all layers should set shadowEnabled: false to suppress shadows */
+  shadowsEnabled?: boolean;
+  /** Active building filters — consumed by building-mesh layer via DataFilterExtension (GPU) */
+  buildingFilters?: import('../../Infrastructure/Adapters/applyBuildingFilters').BuildingFiltersState;
 }
 
 /**

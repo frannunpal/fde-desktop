@@ -37,7 +37,11 @@ export const getCloseHandler = (windowId: string): (() => void) | undefined => {
 
 export function useWindowClose(windowId: string | undefined, callback: () => void): void {
   const callbackRef = useRef(callback);
-  callbackRef.current = callback;
+
+  // Keep the ref in sync — must be in an effect, not during render
+  useEffect(() => {
+    callbackRef.current = callback;
+  });
 
   useEffect(() => {
     if (!windowId) return;

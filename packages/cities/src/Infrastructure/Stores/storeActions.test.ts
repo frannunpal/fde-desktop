@@ -9,30 +9,58 @@ describe('citiesStore actions completeness', () => {
   it('has all factory-generated numeric setters', () => {
     const actions = useCitiesStore.getState();
     const numericKeys = [
-      'sunAngle', 'sunElevation', 'ambientIntensity', 'directionalIntensity',
-      'baseAmbientIntensity', 'timeOfDay', 'timeSpeed',
-      'camLat', 'camLon', 'camZoom', 'camPitch', 'camBearing',
-      'fogDensity', 'fogNear', 'fogFar',
-      'vignetteIntensity', 'vignetteOffset',
-      'toneMappingExposure', 'terrainExaggeration',
-      'roadWidthMain', 'roadWidthMajor', 'roadWidthMinor',
-      'riverOpacity', 'parksOpacity', 'roadsOpacity', 'seaOpacity', 'buildingsOpacity',
+      'sunAngle',
+      'sunElevation',
+      'ambientIntensity',
+      'directionalIntensity',
+      'baseAmbientIntensity',
+      'timeOfDay',
+      'timeSpeed',
+      'camLat',
+      'camLon',
+      'camZoom',
+      'camPitch',
+      'camBearing',
+      'fogDensity',
+      'fogNear',
+      'fogFar',
+      'vignetteIntensity',
+      'vignetteOffset',
+      'toneMappingExposure',
+      'terrainExaggeration',
+      'roadWidthMain',
+      'roadWidthMajor',
+      'roadWidthMinor',
+      'riverOpacity',
+      'parksOpacity',
+      'roadsOpacity',
+      'seaOpacity',
+      'buildingsOpacity',
     ];
     for (const key of numericKeys) {
       const setterName = `set${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-      expect(typeof (actions as any)[setterName]).toBe('function');
+      const desc = Object.getOwnPropertyDescriptor(actions, setterName);
+      expect(desc).toBeDefined();
+      expect(typeof desc!.value).toBe('function');
     }
   });
 
   it('has all factory-generated boolean setters', () => {
     const actions = useCitiesStore.getState();
     const boolKeys = [
-      'useRealTime', 'terrainEnabled', 'buildingsEnabled', 'roadsEnabled',
-      'parksEnabled', 'riverEnabled', 'seaEnabled',
+      'useRealTime',
+      'terrainEnabled',
+      'buildingsEnabled',
+      'roadsEnabled',
+      'parksEnabled',
+      'riverEnabled',
+      'seaEnabled',
     ];
     for (const key of boolKeys) {
       const setterName = `set${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-      expect(typeof (actions as any)[setterName]).toBe('function');
+      const desc = Object.getOwnPropertyDescriptor(actions, setterName);
+      expect(desc).toBeDefined();
+      expect(typeof desc!.value).toBe('function');
     }
   });
 
@@ -41,30 +69,55 @@ describe('citiesStore actions completeness', () => {
     const strKeys = ['sunColor', 'fogColor', 'wireframeColor'];
     for (const key of strKeys) {
       const setterName = `set${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-      expect(typeof (actions as any)[setterName]).toBe('function');
+      const desc = Object.getOwnPropertyDescriptor(actions, setterName);
+      expect(desc).toBeDefined();
+      expect(typeof desc!.value).toBe('function');
     }
   });
 
   it('has all explicit setters', () => {
     const actions = useCitiesStore.getState();
     const explicitSetters = [
-      'setSeed', 'setViewMode', 'setColorSchemeId', 'setUseRandomSeed',
-      'setRoadsConfig', 'setCoastlineConfig', 'setRiverConfig', 'setParksConfig', 'setBuildingsConfig',
-      'resetGenerationParams', 'setGenerationStatus', 'setGenerationPhase',
-      'setGenerationError', 'setGenerationDone', 'setTensorField', 'resetGeneration',
-      'selectBuilding', 'hoverBuilding', 'highlightNeighborhood',
-      'setGeoCoordinates', 'resetGeoCoordinates',
-      'setMapStyle', 'setSimulationDate', 'setFlyToTarget',
-      'addSceneNode', 'removeSceneNode', 'updateNodeProperty', 'toggleNode', 'moveNode',
-      'createDefaultScene', 'resetNodeValues',
-      'setBuildingFilter', 'resetBuildingFilters',
-      'reset', 'loadFromCache',
+      'setSeed',
+      'setViewMode',
+      'setColorSchemeId',
+      'setUseRandomSeed',
+      'setRoadsConfig',
+      'setCoastlineConfig',
+      'setRiverConfig',
+      'setParksConfig',
+      'setBuildingsConfig',
+      'resetGenerationParams',
+      'setGenerationStatus',
+      'setGenerationPhase',
+      'setGenerationError',
+      'setGenerationDone',
+      'setTensorField',
+      'resetGeneration',
+      'selectBuilding',
+      'hoverBuilding',
+      'highlightNeighborhood',
+      'setGeoCoordinates',
+      'resetGeoCoordinates',
+      'setMapStyle',
+      'setSimulationDate',
+      'setFlyToTarget',
+      'addSceneNode',
+      'removeSceneNode',
+      'updateNodeProperty',
+      'toggleNode',
+      'moveNode',
+      'createDefaultScene',
+      'resetNodeValues',
+      'setBuildingFilter',
+      'resetBuildingFilters',
+      'reset',
+      'loadFromCache',
     ];
     for (const name of explicitSetters) {
-      expect(typeof (actions as any)[name]).toBe(
-        'function',
-        `${name} should be a function in store actions`,
-      );
+      const desc = Object.getOwnPropertyDescriptor(actions, name);
+      expect(desc).toBeDefined();
+      expect(typeof desc!.value).toBe('function');
     }
   });
 
@@ -85,13 +138,24 @@ describe('sunStudyStore actions completeness', () => {
   it('has all factory-generated setters', () => {
     const actions = useSunStudyStore.getState();
     const keys = [
-      'setSunAngle', 'setSunElevation', 'setAmbientIntensity', 'setDirectionalIntensity',
-      'setTimeOfDay', 'setTimeSpeed',
-      'setCamLat', 'setCamLon', 'setCamZoom', 'setCamPitch', 'setCamBearing',
-      'setShadowsEnabled', 'setUseRealTime',
+      'setSunAngle',
+      'setSunElevation',
+      'setAmbientIntensity',
+      'setDirectionalIntensity',
+      'setTimeOfDay',
+      'setTimeSpeed',
+      'setCamLat',
+      'setCamLon',
+      'setCamZoom',
+      'setCamPitch',
+      'setCamBearing',
+      'setShadowsEnabled',
+      'setUseRealTime',
     ];
     for (const name of keys) {
-      expect(typeof (actions as any)[name]).toBe('function', `${name} should exist`);
+      const desc = Object.getOwnPropertyDescriptor(actions, name);
+      expect(desc).toBeDefined();
+      expect(typeof desc!.value).toBe('function');
     }
   });
 });

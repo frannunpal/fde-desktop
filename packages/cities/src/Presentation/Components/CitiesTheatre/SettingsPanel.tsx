@@ -30,7 +30,7 @@ import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
 /** Build a JSON snapshot of the current persisted city state */
-function buildSnapshot(): Record<string, unknown> {
+export function buildSnapshot(): Record<string, unknown> {
   const s = useCitiesStore.getState();
   return {
     version: 1,
@@ -71,7 +71,7 @@ function buildSnapshot(): Record<string, unknown> {
 }
 
 /** Apply a snapshot to the store */
-function applySnapshot(data: Record<string, unknown>): void {
+export function applySnapshot(data: Record<string, unknown>): void {
   const s = useCitiesStore.getState();
   // Only apply known keys to avoid overwriting runtime state
   const setters: Record<string, (v: unknown) => void> = {
@@ -102,6 +102,11 @@ function applySnapshot(data: Record<string, unknown>): void {
     riverEnabled: v => s.setRiverEnabled(Boolean(v)),
     seaEnabled: v => s.setSeaEnabled(Boolean(v)),
   };
+
+  // sceneNodes restored via setSceneNodes (skipped if data.sceneNodes is absent or empty)
+  if (Array.isArray(data.sceneNodes) && data.sceneNodes.length > 0) {
+    s.setSceneNodes(data.sceneNodes as any);
+  }
 
   for (const [key, setter] of Object.entries(setters)) {
     if (key in data && data[key] !== undefined) {

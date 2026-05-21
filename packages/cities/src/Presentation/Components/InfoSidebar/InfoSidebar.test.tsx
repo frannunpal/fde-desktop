@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
-import { CollapsibleSection } from './InfoSidebar';
+import { CollapsibleSection } from '../Shared/CollapsibleSection';
 
 // ─── Heavy child mocks ────────────────────────────────────────────────────────
 

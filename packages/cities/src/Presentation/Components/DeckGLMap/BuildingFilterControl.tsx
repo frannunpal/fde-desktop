@@ -27,10 +27,13 @@ import {
   ScrollArea,
   Stack,
   Text,
+  UnstyledButton,
 } from '@mantine/core';
 import type { IControl, Map as MapboxMap, ControlPosition } from 'mapbox-gl';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
+import { useCitiesInteractions } from '../../Hooks/useCitiesInteractions';
 import { discoverBuildingFields } from '../../../Infrastructure/Adapters/buildingFieldRegistry';
 import type { BuildingFieldDef } from '../../../Infrastructure/Adapters/buildingFieldRegistry';
 import {
@@ -79,8 +82,13 @@ class FilterControlImpl implements IControl {
 // ============================================================================
 
 export function BuildingFilterControl() {
-  const [open, setOpen] = useState(false);
   const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const filterPanelOpen = useCitiesUIStore(s => s.filterPanelOpen);
+  const toggleFilterPanel = useCitiesUIStore(s => s.toggleFilterPanel);
+  const draftNumericFilters = useCitiesUIStore(s => s.draftNumericFilters);
+  const setDraftNumericFilter = useCitiesUIStore(s => s.setDraftNumericFilter);
+  const clearDraftNumericFilter = useCitiesUIStore(s => s.clearDraftNumericFilter);
+  const clearAllDraftFilters = useCitiesUIStore(s => s.clearAllDraftFilters);
 
   // Register as Mapbox control at top-right
   const getCtrl = useCallback(() => {
@@ -103,6 +111,9 @@ export function BuildingFilterControl() {
   const buildingFilters = useCitiesStore(s => s.buildingFilters);
   const setBuildingFilter = useCitiesStore(s => s.setBuildingFilter);
   const resetBuildingFilters = useCitiesStore(s => s.resetBuildingFilters);
+  const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
+
+  const { handleBuildingSelect } = useCitiesInteractions();
 
   // --- Field definitions (derived from domain types) ---
   const fields = useMemo<BuildingFieldDef[]>(() => {
@@ -180,19 +191,31 @@ export function BuildingFilterControl() {
 
   return createPortal(
     <BuildingFilterPanel
-      open={open}
-      onToggle={() => setOpen(!open)}
+      open={filterPanelOpen}
+      onToggle={toggleFilterPanel}
       activeCount={activeCount}
       fields={fields}
       fieldValues={fieldValues}
       buildings={buildings}
+      filteredBuildings={filteredBuildings}
       filteredCount={filteredBuildings.length}
+      selectedBuildingId={selectedBuildingId}
       buildingFilters={buildingFilters}
+      draftNumericFilters={draftNumericFilters}
       getCategorical={getCategorical}
       getNumeric={getNumeric}
       getText={getText}
       onSetFilter={setBuildingFilter}
-      onReset={resetBuildingFilters}
+      onDraftNumericFilter={setDraftNumericFilter}
+      onCommitNumericFilter={(key, value) => {
+        clearDraftNumericFilter(key);
+        setBuildingFilter(key, value);
+      }}
+      onReset={() => {
+        resetBuildingFilters();
+        clearAllDraftFilters();
+      }}
+      onSelectBuilding={handleBuildingSelect}
     />,
     containerEl,
   );
@@ -209,13 +232,19 @@ interface BuildingFilterPanelProps {
   fields: BuildingFieldDef[];
   fieldValues: Record<string, string[]>;
   buildings: Building[];
+  filteredBuildings: Building[];
   filteredCount: number;
+  selectedBuildingId: string | null;
   buildingFilters: BuildingFiltersState;
+  draftNumericFilters: Record<string, NumericFilterValue>;
   getCategorical: (key: string) => CategoricalFilterValue;
   getNumeric: (key: string) => NumericFilterValue;
   getText: (key: string) => TextFilterValue;
   onSetFilter: (key: string, value: BuildingFilterValue) => void;
+  onDraftNumericFilter: (key: string, value: NumericFilterValue) => void;
+  onCommitNumericFilter: (key: string, value: NumericFilterValue) => void;
   onReset: () => void;
+  onSelectBuilding: (building: Building) => void;
 }
 
 function BuildingFilterPanel({
@@ -225,13 +254,19 @@ function BuildingFilterPanel({
   fields,
   fieldValues,
   buildings,
+  filteredBuildings,
   filteredCount,
+  selectedBuildingId,
   buildingFilters,
+  draftNumericFilters,
   getCategorical,
   getNumeric,
   getText,
   onSetFilter,
+  onDraftNumericFilter,
+  onCommitNumericFilter,
   onReset,
+  onSelectBuilding,
 }: BuildingFilterPanelProps) {
   return (
     <Box className="building-filter-panel">
@@ -302,8 +337,12 @@ function BuildingFilterPanel({
                   fieldValues={fieldValues[field.key] ?? []}
                   // Categorical
                   catFilter={field.type === 'categorical' ? getCategorical(field.key) : undefined}
-                  // Numeric
-                  numFilter={field.type === 'numeric' ? getNumeric(field.key) : undefined}
+                  // Numeric — show draft value during drag if available
+                  numFilter={
+                    field.type === 'numeric'
+                      ? (draftNumericFilters[field.key] ?? getNumeric(field.key))
+                      : undefined
+                  }
                   // Text/IP
                   txtFilter={
                     field.type === 'text' || field.type === 'ip' ? getText(field.key) : undefined
@@ -315,10 +354,68 @@ function BuildingFilterPanel({
                     }
                   }}
                   onChange={(value: BuildingFilterValue) => onSetFilter(field.key, value)}
+                  onDraftChange={
+                    field.type === 'numeric'
+                      ? (value: NumericFilterValue) => onDraftNumericFilter(field.key, value)
+                      : undefined
+                  }
+                  onCommitChange={
+                    field.type === 'numeric'
+                      ? (value: NumericFilterValue) => onCommitNumericFilter(field.key, value)
+                      : undefined
+                  }
                 />
               ))}
             </Stack>
           </ScrollArea>
+
+          {/* Filtered building results list */}
+          {activeCount > 0 && filteredBuildings.length > 0 && (
+            <>
+              <Text size="xs" c="dimmed" mt={8} mb={4}>
+                Results
+              </Text>
+              <ScrollArea h={160} offsetScrollbars>
+                <Stack gap={2}>
+                  {filteredBuildings.map(b => {
+                    const isSelected = b.id === selectedBuildingId;
+                    return (
+                      <UnstyledButton
+                        key={b.id}
+                        onClick={() => onSelectBuilding(b)}
+                        style={{
+                          width: '100%',
+                          padding: '4px 6px',
+                          borderRadius: 4,
+                          background: isSelected
+                            ? 'rgba(51, 153, 255, 0.18)'
+                            : 'rgba(255,255,255,0.04)',
+                          border: isSelected
+                            ? '1px solid rgba(51,153,255,0.5)'
+                            : '1px solid transparent',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Group gap={6} wrap="nowrap">
+                          <Text
+                            size="xs"
+                            fw={isSelected ? 600 : 400}
+                            style={{ flex: 1, minWidth: 0 }}
+                            truncate
+                          >
+                            {b.id}
+                          </Text>
+                          <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+                            {b.height}m
+                          </Text>
+                        </Group>
+                      </UnstyledButton>
+                    );
+                  })}
+                </Stack>
+              </ScrollArea>
+            </>
+          )}
         </Box>
       </Collapse>
     </Box>
@@ -337,6 +434,10 @@ interface FilterRowProps {
   txtFilter?: TextFilterValue;
   onToggle: () => void;
   onChange: (value: BuildingFilterValue) => void;
+  /** Called on every RangeSlider tick — updates draft only, no deck.gl rebuild */
+  onDraftChange?: (value: NumericFilterValue) => void;
+  /** Called when slider drag ends — commits to citiesStore */
+  onCommitChange?: (value: NumericFilterValue) => void;
 }
 
 function FilterRow({
@@ -347,6 +448,8 @@ function FilterRow({
   txtFilter,
   onToggle,
   onChange,
+  onDraftChange,
+  onCommitChange,
 }: FilterRowProps) {
   const isActive = catFilter?.enabled || numFilter?.enabled || txtFilter?.enabled;
 
@@ -400,13 +503,15 @@ function FilterRow({
               onChange={() => {
                 let nextValues: string[];
                 if (catFilter.values.length === 0) {
-                  // Was "show all" -> now explicitly select everything except this
-                  nextValues = fieldValues.filter(v => v !== opt);
+                  // Was "show all" (indeterminate) → first click selects only this value
+                  nextValues = [opt];
+                } else if (catFilter.values.includes(opt)) {
+                  // Deselect: if it was the last selected value, revert to show-all
+                  const remaining = catFilter.values.filter(v => v !== opt);
+                  nextValues = remaining.length === 0 ? [] : remaining;
                 } else {
-                  // Toggle this option
-                  nextValues = catFilter.values.includes(opt)
-                    ? catFilter.values.filter(v => v !== opt)
-                    : [...catFilter.values, opt];
+                  // Add to selection
+                  nextValues = [...catFilter.values, opt];
                 }
                 onChange({ ...catFilter, values: nextValues });
               }}
@@ -415,17 +520,26 @@ function FilterRow({
         </Box>
       )}
 
-      {/* Numeric: range slider */}
+      {/* Numeric: range slider — onChange updates draft only; onChangeEnd commits */}
       {field.type === 'numeric' && numFilter && (
         <Box pl={20}>
           <RangeSlider
             size="xs"
             min={field.range?.min ?? 0}
             max={field.range?.max ?? 1000}
-            step={field.key === 'height' ? 1 : field.key === 'attributes.residents' ? 10 : 10}
+            step={field.key === 'height' ? 1 : 10}
             value={[numFilter.min, numFilter.max]}
             disabled={!numFilter.enabled}
-            onChange={([min, max]) => onChange({ ...numFilter, min, max })}
+            onChange={([min, max]) =>
+              onDraftChange
+                ? onDraftChange({ ...numFilter, min, max })
+                : onChange({ ...numFilter, min, max })
+            }
+            onChangeEnd={([min, max]) =>
+              onCommitChange
+                ? onCommitChange({ ...numFilter, min, max })
+                : onChange({ ...numFilter, min, max })
+            }
             label={val => String(val)}
             mb={4}
           />

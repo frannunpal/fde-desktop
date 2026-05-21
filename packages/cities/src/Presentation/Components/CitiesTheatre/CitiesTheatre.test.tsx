@@ -51,7 +51,8 @@ describe('CitiesTheatre', () => {
         <CitiesTheatre />
       </Wrapper>,
     );
-    expect(screen.getByText('06:00')).toBeTruthy();
+    // Default timeOfDay is 9.5 → formatted as "09:30"
+    expect(screen.getByText('09:30')).toBeTruthy();
   });
 
   it('renders Scene Outliner', () => {
@@ -117,6 +118,45 @@ describe('CitiesTheatre', () => {
       </Wrapper>,
     );
     expect(container).toBeTruthy();
+  });
+
+  it('renders Scene and City tabs in the right panel', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    expect(screen.getByRole('tab', { name: 'Scene' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'City' })).toBeTruthy();
+  });
+
+  it('City tab shows city info content when clicked', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'City' }));
+    });
+    expect(screen.getByText(/City:/)).toBeTruthy();
+  });
+
+  it('Settings tool replaces tab view with SettingsPanel', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    // Find the Settings button in the SceneOutliner (UnstyledButton with text "Settings")
+    const settingsButtons = screen.getAllByText('Settings');
+    act(() => {
+      // Click the first "Settings" text (the tool button in SceneOutliner)
+      fireEvent.click(settingsButtons[0]);
+    });
+    // SettingsPanel should now be visible (has "Save Configuration" text)
+    expect(screen.getByText('Save Configuration')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Scene' })).toBeNull();
   });
 });
 

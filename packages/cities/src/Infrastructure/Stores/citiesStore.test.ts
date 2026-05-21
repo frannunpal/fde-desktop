@@ -269,7 +269,7 @@ describe('citiesStore', () => {
         expect(sun!.values.intensity).toBe(1.5); // Research: 0.5-2.0
         expect(sun!.values.directionX).toBe(0.5);
         expect(sun!.values.directionY).toBe(-1);
-        expect(sun!.values.castShadow).toBe(false);
+        expect(sun!.values.castShadow).toBe(true);
       });
     });
   });
@@ -317,7 +317,7 @@ describe('citiesStore', () => {
       // Sanity check: should be a warm/neutral tone, not night-blue
       const r = parseInt(color.slice(1, 3), 16);
       const g = parseInt(color.slice(3, 5), 16);
-      const b = parseInt(color.slice(5, 7), 16);
+      const _b = parseInt(color.slice(5, 7), 16);
       expect(r).toBeGreaterThanOrEqual(200);
       expect(g).toBeGreaterThanOrEqual(200);
     });

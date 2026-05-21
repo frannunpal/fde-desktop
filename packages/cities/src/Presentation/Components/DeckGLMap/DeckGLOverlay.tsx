@@ -45,9 +45,16 @@ interface Props {
   effects?: Effect[];
   widgets?: Widget[];
   shadows?: boolean;
+  onClick?: (info: { object?: unknown; layer?: unknown }) => void;
 }
 
-export function DeckGLOverlay({ layers = [], effects = [], widgets = [], shadows = false }: Props) {
+export function DeckGLOverlay({
+  layers = [],
+  effects = [],
+  widgets = [],
+  shadows = false,
+  onClick,
+}: Props) {
   const overlay = useControl<MapboxOverlay>(
     () =>
       new MapboxOverlay({
@@ -57,9 +64,7 @@ export function DeckGLOverlay({ layers = [], effects = [], widgets = [], shadows
         shadows,
       } as any),
   );
-  // Pass widgets in both constructor AND setProps — MapboxOverlay needs them
-  // on every render to keep them rendered.
-  overlay.setProps({ layers, effects, widgets, shadows } as any);
+  overlay.setProps({ layers, effects, widgets, shadows, onClick } as any);
 
   // Fix margin on the overlay container — Mapbox controls default to 10px margin
   useEffect(() => {

@@ -165,9 +165,7 @@ export class ShadowMapEffect implements Effect {
       shadowBias: props.shadowBias,
       pcfRadius: props.pcfRadius,
       lightSize: props.lightSize,
-      shadowMapSize: props.shadowMapSize
-        ? [props.shadowMapSize, props.shadowMapSize]
-        : undefined,
+      shadowMapSize: props.shadowMapSize ? [props.shadowMapSize, props.shadowMapSize] : undefined,
       shadowColor: props.shadowColor,
     });
   }

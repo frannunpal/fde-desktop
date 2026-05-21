@@ -1,7 +1,7 @@
 /**
  * Test de integración: verificar que cambiando timeOfDay → se actualizan sunElevation, ambientIntensity, directionalIntensity
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
 import { act } from '@testing-library/react';
 
@@ -46,19 +46,19 @@ describe('timeOfDay → light propagation', () => {
     act(() => {
       useCitiesStore.getState().createDefaultScene();
     });
-    
+
     // Find shadow-settings node
     const nodes = useCitiesStore.getState().sceneNodes;
     const shadowNode = nodes.find(n => n.schemaType === 'shadow-settings');
     expect(shadowNode).toBeDefined();
-    
+
     const shadowId = shadowNode!.id;
     expect(useCitiesStore.getState().sceneNodes.find(n => n.id === shadowId)!.enabled).toBe(true);
-    
+
     act(() => {
       useCitiesStore.getState().toggleNode(shadowId);
     });
-    
+
     expect(useCitiesStore.getState().sceneNodes.find(n => n.id === shadowId)!.enabled).toBe(false);
   });
 
@@ -66,34 +66,38 @@ describe('timeOfDay → light propagation', () => {
     act(() => {
       useCitiesStore.getState().createDefaultScene();
     });
-    
+
     const nodes = useCitiesStore.getState().sceneNodes;
     const shadowNode = nodes.find(n => n.schemaType === 'shadow-settings');
     expect(shadowNode).toBeDefined();
     const shadowId = shadowNode!.id;
-    
-    expect(useCitiesStore.getState().sceneNodes.find(n => n.id === shadowId)!.values.enabled).toBe(true);
-    
+
+    expect(useCitiesStore.getState().sceneNodes.find(n => n.id === shadowId)!.values.enabled).toBe(
+      true,
+    );
+
     act(() => {
       useCitiesStore.getState().updateNodeProperty(shadowId, 'enabled', false);
     });
-    
-    expect(useCitiesStore.getState().sceneNodes.find(n => n.id === shadowId)!.values.enabled).toBe(false);
+
+    expect(useCitiesStore.getState().sceneNodes.find(n => n.id === shadowId)!.values.enabled).toBe(
+      false,
+    );
   });
 
   it('getNodeValue should reflect updated values', () => {
     act(() => {
       useCitiesStore.getState().createDefaultScene();
     });
-    
+
     const nodes = useCitiesStore.getState().sceneNodes;
     const shadowNode = nodes.find(n => n.schemaType === 'shadow-settings');
     const shadowId = shadowNode!.id;
-    
+
     act(() => {
       useCitiesStore.getState().updateNodeProperty(shadowId, 'opacity', 0.8);
     });
-    
+
     const updatedNodes = useCitiesStore.getState().sceneNodes;
     const updatedShadow = updatedNodes.find(n => n.id === shadowId);
     expect(updatedShadow!.values.opacity).toBe(0.8);

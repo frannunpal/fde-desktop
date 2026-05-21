@@ -138,7 +138,7 @@ describe('TheatreSection', () => {
     renderSection('Lighting', true);
     expect(screen.getByText('sunColor')).toBeTruthy();
     // The hex value should be displayed
-    expect(screen.getByText('#ffee88')).toBeTruthy();
+    expect(screen.getByText('#fcf7e7')).toBeTruthy();
   });
 
   // ---------------------------------------------------------------------------
@@ -159,10 +159,8 @@ describe('TheatreSection', () => {
 
   it('renders both booleans and numbers for Atmosphere group', () => {
     renderSection('Atmosphere', true);
-    // Booleans: skyEnabled, cloudEnabled, terrainEnabled (3)
-    // Numbers: skyOpacity, cloudOpacity, terrainExaggeration (3)
-    expect(screen.getByText('skyEnabled')).toBeTruthy();
-    expect(screen.getByText('skyOpacity')).toBeTruthy();
+    // Current Atmosphere group: terrainEnabled (boolean), terrainExaggeration (number)
+    expect(screen.getByText('terrainEnabled')).toBeTruthy();
     expect(screen.getByText('terrainExaggeration')).toBeTruthy();
   });
 
@@ -172,12 +170,12 @@ describe('TheatreSection', () => {
 
   const ALL_GROUPS = [
     'Lighting',
-    'Sky',
     'Fog',
     'Scene',
     'Post-processing',
     'Camera',
     'Atmosphere',
+    'Calendar',
     'Debug',
   ];
 

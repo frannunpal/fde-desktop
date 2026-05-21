@@ -8,7 +8,7 @@
  * Uses Zustand store directly.
  */
 
-import { useEffect, useMemo, useCallback } from 'react';
+import { useEffect, useMemo, useCallback, useState } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
@@ -26,6 +26,7 @@ import type { SceneContext } from '../../../Presentation/SceneGraph/types';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { useMapControls } from '../../Utils/useMapControls';
+import { useOrbitCamera } from '../../Hooks/useOrbitCamera';
 import {
   buildingsToGeoJson,
   roadsToGeoJson,
@@ -40,7 +41,6 @@ import { GeocoderControl } from './GeocoderControl';
 import { BuildingFilterControl } from './BuildingFilterControl';
 import { BuildingTooltipControl } from './BuildingTooltipControl';
 import { CssEffectsOverlay } from './CssEffectsOverlay';
-import { applyBuildingFilters } from '../../../Infrastructure/Adapters/applyBuildingFilters';
 import './buildingFilterControl.css';
 import MapOverlay from './MapOverlay';
 
@@ -72,6 +72,13 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
 
   const seed = useCitiesStore(s => s.seed);
   const buildingFilters = useCitiesStore(s => s.buildingFilters);
+  const selectedBuildingId = useCitiesStore(s => s.selectedBuildingId);
+  const hoveredBuildingId = useCitiesStore(s => s.hoveredBuildingId);
+  const scannerEnabled = useCitiesStore(
+    s =>
+      (s.sceneNodes.find(n => n.schemaType === 'building-mesh')?.values
+        ?.scannerEnabled as boolean) ?? false,
+  );
 
   const mapStyle = useCitiesStore(s => s.mapStyle);
 
@@ -105,23 +112,32 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
       initialPitch: 45,
     });
 
+  // === Orbit around selected building ===
+  // orbitPaused: user took manual control — orbit stops but selection is kept.
+  // Resets to false whenever selectedBuildingId changes (new building selected → new flyTo → orbit resumes).
+  const selectBuilding = useCitiesStore(s => s.selectBuilding);
+  const [orbitPaused, setOrbitPaused] = useState(false);
+  // Reset orbitPaused when building selection changes
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (orbitPaused) setOrbitPaused(false);
+  }, [selectedBuildingId, orbitPaused]);
+  useOrbitCamera(mapInstance, selectedBuildingId !== null && mapLoaded && !orbitPaused, () =>
+    setOrbitPaused(true),
+  );
+
   // === Compute center for data projection ===
   const center = geoCoordinates ?? DEFAULT_COORDS;
 
-  // === Filter buildings ===
-  const filteredBuildings = useMemo(
-    () => applyBuildingFilters(buildings, buildingFilters),
-    [buildings, buildingFilters],
-  );
-
   // === Convert data to GeoJSON ===
+  // Buildings: ALL buildings always — filtering happens on GPU via DataFilterExtension.
+  // BuildingFilterControl computes its own filteredBuildings for the result list + badge.
   const geoJsonData = useMemo(() => {
-    if (filteredBuildings.length === 0 && (!mapData || mapData.parks.length === 0)) {
+    if (buildings.length === 0 && (!mapData || mapData.parks.length === 0)) {
       return null;
     }
     return {
-      buildings:
-        filteredBuildings.length > 0 ? buildingsToGeoJson(filteredBuildings, center) : null,
+      buildings: buildings.length > 0 ? buildingsToGeoJson(buildings, center) : null,
       roads: mapData ? roadsToGeoJson(mapData.roads, center) : null,
       parks: mapData && mapData.parks.length > 0 ? parksToGeoJson(mapData.parks, center) : null,
       river:
@@ -133,12 +149,14 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
           ? seaPolygonToGeoJson(mapData.seaPolygon, center)
           : null,
     };
-  }, [filteredBuildings, mapData, center]);
+  }, [buildings, mapData, center]);
 
   // ==========================================================================
   // deck.gl layers — now from scene graph schemas (each *-mesh schema's
   // toDeckGlLayers produces the actual layers with extrusion + material).
   // ==========================================================================
+
+  const scannerActive = scannerEnabled || selectedBuildingId !== null;
 
   const sceneCtx: SceneContext = useMemo(
     () => ({
@@ -147,8 +165,24 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
       getSunDirection: () => SunCalculationService.getSunDirection(sunAngle, sunElevation),
       sunElevation,
       geoJsonData: geoJsonData ?? undefined,
+      selectedBuildingId,
+      hoveredBuildingId,
+      scannerActive,
+      buildingFilters,
+      shadowsEnabled: getNodeValue('shadow-settings', 'enabled', true) as boolean,
     }),
-    [center, viewState.zoom, sunAngle, sunElevation, geoJsonData],
+    [
+      center,
+      viewState.zoom,
+      sunAngle,
+      sunElevation,
+      geoJsonData,
+      getNodeValue,
+      selectedBuildingId,
+      hoveredBuildingId,
+      scannerActive,
+      buildingFilters,
+    ],
   );
 
   const pipeline = useMemo(
@@ -261,7 +295,18 @@ export function DeckGLMap({ onTheatreToggle }: { onTheatreToggle?: () => void })
         onLoad={onLoad}
         style={{ width: '100%', height: '100%' }}
       >
-        <DeckGLOverlay layers={sceneLayers} effects={effects} widgets={widgets} />
+        <DeckGLOverlay
+          layers={sceneLayers}
+          effects={effects}
+          widgets={widgets}
+          onClick={info => {
+            // Root deck.gl onClick fires for every click (layer handlers run first).
+            // If the picked object is not a building, deselect.
+            if (!(info.object as any)?.properties?.buildingId) {
+              selectBuilding(null);
+            }
+          }}
+        />
         <BuildingFilterControl />
         <BuildingTooltipControl />
       </Map>

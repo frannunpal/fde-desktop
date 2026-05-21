@@ -67,7 +67,12 @@ vi.mock('../Presentation/Components/InfoSidebar/InfoSidebar', () => ({
 }));
 
 vi.mock('../Presentation/Components/DeckGLMap', () => ({
-  DeckGLScene3D: () => <div data-testid="mock-deckgl-scene">3D Scene</div>,
+  DeckGLScene3D: ({ onTheatreToggle }: { onTheatreToggle?: () => void }) => (
+    <div data-testid="mock-deckgl-scene">
+      3D Scene
+      {onTheatreToggle && <button onClick={onTheatreToggle}>🎭 Theatre</button>}
+    </div>
+  ),
 }));
 
 vi.mock('../Presentation/Components/DeckGLMap/DeckGLMap', () => ({

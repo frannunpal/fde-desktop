@@ -102,7 +102,14 @@ export function useSunMapControls(options: UseSunMapControlsOptions): UseSunMapC
       ) {
         return prev;
       }
-      return { ...prev, latitude: camLat, longitude: camLon, zoom: camZoom, pitch: camPitch, bearing: camBearing };
+      return {
+        ...prev,
+        latitude: camLat,
+        longitude: camLon,
+        zoom: camZoom,
+        pitch: camPitch,
+        bearing: camBearing,
+      };
     });
   }, [camLat, camLon, camZoom, camPitch, camBearing, mapInstance]);
 

@@ -27,7 +27,7 @@ import { SunCalculationService, DEFAULT_COORDS } from './SunCalculationService';
 
 const MADRID = { lat: 40.4168, lon: -3.7038 };
 const VALENCIA = DEFAULT_COORDS; // lat: 39.4699, lon: -0.3763
-const REYKJAVIK = { lat: 64.1265, lon: -21.8174 }; // high latitude, late-setting sun
+const _REYKJAVIK = { lat: 64.1265, lon: -21.8174 }; // high latitude, late-setting sun
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

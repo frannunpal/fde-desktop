@@ -2,7 +2,7 @@
  * SceneElementProperties Tests
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { type FC, type ReactNode } from 'react';
 import { SceneElementProperties } from './SceneElementProperties';

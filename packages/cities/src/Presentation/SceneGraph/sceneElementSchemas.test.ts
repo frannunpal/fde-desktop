@@ -59,7 +59,7 @@ describe('SCENE_ELEMENT_SCHEMAS', () => {
   it('each property has valid kind', () => {
     const validKinds = ['number', 'boolean', 'color', 'vector3', 'select', 'text'];
     for (const schema of Object.values(SCENE_ELEMENT_SCHEMAS)) {
-      for (const [key, prop] of Object.entries(schema.properties)) {
+      for (const [_key, prop] of Object.entries(schema.properties)) {
         expect(validKinds).toContain(prop.kind);
         expect(prop.label).toBeTruthy();
         expect(prop.default).toBeDefined();
@@ -137,7 +137,7 @@ describe('getDefaultValues', () => {
     expect(vals.directionX).toBe(0.5);
     expect(vals.directionY).toBe(-1);
     expect(vals.directionZ).toBe(0.3);
-    expect(vals.castShadow).toBe(false);
+    expect(vals.castShadow).toBe(true);
   });
 
   it('returns defaults for point-light', () => {

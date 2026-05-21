@@ -25,6 +25,13 @@ export { ShadowMapEffect };
 
 type Light = AmbientLight | DirectionalLight | PointLight;
 
+// Stable fallback — reused across calls so no object churn on each pipeline build.
+const FALLBACK_DIRECTIONAL = new DirectionalLight({
+  direction: [0, -1, -1],
+  color: [255, 240, 220],
+  intensity: 0.5,
+});
+
 export interface RenderPipeline {
   layers: Layer[];
   lightingEffect: LightingEffect | null;
@@ -54,8 +61,8 @@ function collectFromNodes<T>(
     const schema = SCENE_ELEMENT_SCHEMAS[node.schemaType];
     if (!schema?.[methodName]) continue;
     const items = ctx
-      ? (schema[methodName] as Function)(node, ctx)
-      : (schema[methodName] as Function)(node);
+      ? (schema[methodName] as (node: SceneNode, ctx: SceneContext) => T[])(node, ctx)
+      : (schema[methodName] as (node: SceneNode) => T[])(node);
     for (const item of items as T[]) {
       results.push(item);
     }
@@ -73,13 +80,23 @@ function collectFromNodes<T>(
  */
 function buildLightingEffect(nodes: SceneNode[], ctx: SceneContext): LightingEffect | null {
   const lights: Record<string, Light> = {};
+  let hasDirectional = false;
   for (const node of nodes) {
     if (!node.enabled) continue;
     const schema = SCENE_ELEMENT_SCHEMAS[node.schemaType];
     if (!schema?.toDeckGlLights) continue;
     for (const light of schema.toDeckGlLights(node, ctx)) {
       lights[`${node.id}-${light.id}`] = light;
+      if (light instanceof DirectionalLight) {
+        hasDirectional = true;
+      }
     }
+  }
+  // If all lights are ambient-only (no directional), add a fallback so
+  // deck.gl's PBR never runs without a direction vector, which can cause
+  // buildings to render invisible.
+  if (Object.keys(lights).length > 0 && !hasDirectional) {
+    lights['_fallback-sun'] = FALLBACK_DIRECTIONAL;
   }
   if (Object.keys(lights).length === 0) return null;
   return new LightingEffect(lights);
@@ -113,16 +130,16 @@ export function buildSceneGraphPipeline(
   shadowEffect: ShadowMapEffect | null = null,
 ): RenderPipeline {
   const layers = collectFromNodes<Layer>(nodes, 'toDeckGlLayers', ctx);
-  const lightingEffect = buildLightingEffect(nodes, ctx);
+  const lightingEffect = ctx.scannerActive ? null : buildLightingEffect(nodes, ctx);
   const effects: Effect[] = lightingEffect ? [lightingEffect] : [];
   const mapboxFx = collectFromNodes<{ type: string }>(nodes, 'toMapboxEffects', ctx);
   const mapboxEffects = new Map<string, unknown>(mapboxFx.map(fx => [fx.type as string, fx]));
   const cssEffects = collectFromNodes<CssEffect>(nodes, 'toCssEffects');
 
-  // Shadow effect
-  const shadowNode = nodes.find(
-    n => n.schemaType === 'shadow-settings' && n.enabled && n.values.enabled,
-  );
+  // Shadow effect — suppressed when scanner is active
+  const shadowNode =
+    !ctx.scannerActive &&
+    nodes.find(n => n.schemaType === 'shadow-settings' && n.enabled && n.values.enabled);
 
   if (shadowNode && shadowEffect) {
     const sunElevation = ctx.sunElevation ?? 90;

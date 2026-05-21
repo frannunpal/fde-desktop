@@ -6,8 +6,12 @@
  * (ambient + directional) in a single vertex shader pass.
  */
 
+import type { LayerExtension } from '@deck.gl/core';
 import { describe, it, expect } from 'vitest';
 import { SunLightingExtension } from './sunLightingExtension';
+
+type WithProps = { props: Record<string, unknown>; setShaderModuleProps: (props: unknown) => void };
+type DrawParams = Parameters<NonNullable<LayerExtension['draw']>>;
 
 describe('SunLightingExtension', () => {
   it('has correct static extensionName', () => {
@@ -88,7 +92,7 @@ describe('SunLightingExtension', () => {
         shadowStrength: 0.35,
       });
       // In deck.gl lifecycle, props is set on the layer instance
-      (ext as any).props = {
+      (ext as unknown as WithProps).props = {
         lightDirection: lightDir,
         ambientIntensity: 0.25,
         directionalIntensity: 1.2,
@@ -100,10 +104,10 @@ describe('SunLightingExtension', () => {
         capturedProps = props;
       };
 
-      ext.draw(null as any, null as any);
+      ext.draw(null as unknown as DrawParams[0], null as unknown as DrawParams[1]);
 
       expect(capturedProps).toBeDefined();
-      const sp = (capturedProps as any).sunLighting;
+      const sp = (capturedProps as { sunLighting: Record<string, unknown> }).sunLighting;
       expect(sp).toBeDefined();
       expect(sp.lightDirection).toEqual(lightDir);
       expect(sp.ambientIntensity).toBe(0.25);
@@ -113,16 +117,16 @@ describe('SunLightingExtension', () => {
 
     it('falls back to defaultProps when no custom props provided', () => {
       const ext = new SunLightingExtension({});
-      (ext as any).props = {};
+      (ext as unknown as WithProps).props = {};
 
       let capturedProps: unknown = null;
       ext.setShaderModuleProps = (props: unknown) => {
         capturedProps = props;
       };
 
-      ext.draw(null as any, null as any);
+      ext.draw(null as unknown as DrawParams[0], null as unknown as DrawParams[1]);
 
-      const sp = (capturedProps as any).sunLighting;
+      const sp = (capturedProps as { sunLighting: Record<string, unknown> }).sunLighting;
       expect(sp).toBeDefined();
       expect(sp.lightDirection).toEqual([0.5, 0.5, 0.5]);
       expect(sp.ambientIntensity).toBe(0.2);

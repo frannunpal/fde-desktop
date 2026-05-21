@@ -86,9 +86,17 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
       } else if (node.schemaType === 'tone-mapping') {
         if (key === 'exposure' && typeof store.setToneMappingExposure === 'function')
           store.setToneMappingExposure(value);
+      } else if (node.schemaType === 'directional-light' && key === 'castShadow') {
+        // Sync Sun > Cast Shadows with Shadows > Enable Shadows
+        const shadowNode = sceneNodes.find(n => n.schemaType === 'shadow-settings');
+        if (shadowNode) updateNodeProperty(shadowNode.id, 'enabled', value);
+      } else if (node.schemaType === 'shadow-settings' && key === 'enabled') {
+        // Sync Shadows > Enable Shadows with Sun > Cast Shadows
+        const sunNode = sceneNodes.find(n => n.schemaType === 'directional-light');
+        if (sunNode) updateNodeProperty(sunNode.id, 'castShadow', value);
       }
     },
-    [node, updateNodeProperty],
+    [node, updateNodeProperty, sceneNodes],
   );
 
   const handleRemove = useCallback(() => {

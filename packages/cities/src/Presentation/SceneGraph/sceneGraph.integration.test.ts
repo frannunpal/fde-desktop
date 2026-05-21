@@ -16,10 +16,16 @@ import {
   getDefaultValues,
   getAllSchemaTypes,
   getSchemasByCategory,
+  MapboxEffect,
 } from './sceneElementSchemas';
-import { buildSceneGraphPipeline, type RenderPipeline } from './buildSceneGraphPipeline';
+import { buildSceneGraphPipeline } from './buildSceneGraphPipeline';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
 import type { SceneNode, SceneContext } from './types';
+
+/** Type-safe accessor for dynamic object properties */
+function getProp<T = unknown>(obj: unknown, key: string): T {
+  return (obj as Record<string, unknown>)[key] as T;
+}
 
 // =============================================================================
 // Constants
@@ -30,6 +36,7 @@ const ALL_SCHEMA_TYPES = getAllSchemaTypes();
 const mockCtx: SceneContext = {
   center: [0, 0],
   zoom: 14,
+  sunElevation: 45,
   geoJsonData: {
     buildings: {
       type: 'FeatureCollection',
@@ -438,7 +445,7 @@ describe('6. Light Render Functions', () => {
     expect(lights).toHaveLength(1);
     expect(lights[0]).toBeInstanceOf(AmbientLight);
     expect((lights[0] as AmbientLight).intensity).toBe(0.5);
-    expect((lights[0] as AmbientLight).color).toEqual([255, 0, 0]);
+    expect((lights[0] as AmbientLight).color).toEqual([235, 240, 255]); // dynamic day color #ebf0ff
   });
 
   it('directional-light produces DirectionalLight with direction vector', () => {
@@ -483,9 +490,9 @@ describe('6. Light Render Functions', () => {
     const dir = (lights[0] as DirectionalLight).direction;
     // Y-up [East, Up, North] → swap Y↔Z and negate → Z-up light→scene
     // [0, 0.966, -0.259] → [-0, 0.259, -0.966] = [0, 0.259, -0.966]
-    expect(dir[0]).toBeCloseTo(0, 5);        // East component ≈ 0
-    expect(dir[1]).toBeCloseTo(0.259, 2);    // South (positive) ≈ 0.259
-    expect(dir[2]).toBeCloseTo(-0.966, 2);   // Down ≈ -0.966
+    expect(dir[0]).toBeCloseTo(0, 5); // East component ≈ 0
+    expect(dir[1]).toBeCloseTo(0.259, 2); // South (positive) ≈ 0.259
+    expect(dir[2]).toBeCloseTo(-0.966, 2); // Down ≈ -0.966
   });
 
   it('point-light produces PointLight with position vector', () => {
@@ -577,12 +584,18 @@ describe('7. Mesh Render Functions', () => {
     const layers = getSchema('building-mesh')!.toDeckGlLayers!(node, ctx);
     expect(layers).toHaveLength(1);
     const layer = layers[0];
-    expect((layer.props as any).wireframe).toBe(true);
-    expect((layer.props as any).getLineWidth).toBe(2);
-    expect((layer.props as any).lineWidthUnits).toBe('pixels');
+    expect(getProp<boolean>(layer.props, 'wireframe')).toBe(true);
+    expect(typeof getProp(layer.props, 'getLineWidth')).toBe('function');
+    expect(
+      getProp<(...args: unknown[]) => number>(
+        layer.props,
+        'getLineWidth',
+      )({ properties: { buildingId: 'other' } }),
+    ).toBe(2);
+    expect(getProp<string>(layer.props, 'lineWidthUnits')).toBe('pixels');
 
     // getLineColor should use wireframeColor (#ff6600) with alpha=255
-    const lineColor = (layer.props as any).getLineColor();
+    const lineColor = getProp<() => number[]>(layer.props, 'getLineColor')();
     expect(lineColor).toEqual([0xff, 0x66, 0x00, 255]);
   });
 
@@ -595,7 +608,7 @@ describe('7. Mesh Render Functions', () => {
     const layer = layers[0];
 
     // getLineColor should NOT use wireframeColor — use the tint with opacity-based alpha
-    const lineColor = (layer.props as any).getLineColor();
+    const lineColor = getProp<() => number[]>(layer.props, 'getLineColor')();
     expect(lineColor).toEqual([0x88, 0x88, 0x99, Math.round(255 * 0.7)]);
   });
 });
@@ -626,7 +639,7 @@ describe('8. Mapbox Effects', () => {
     expect(effects).toHaveLength(1);
     expect(effects[0].type).toBe('fog');
     expect(effects[0].color).toBe('#ffeedd');
-    expect((effects[0] as any).range).toEqual([100, 1000]);
+    expect((effects[0] as MapboxEffect).range).toEqual([100, 1000]);
     expect(effects[0].density).toBe(0.001);
   });
 });
@@ -780,7 +793,7 @@ describe('13. Non-rendering Schema Types', () => {
   }
 
   it('non-rendering types do not produce layers, lights, mapbox or CSS effects', () => {
-    const node = makeNode('camera');
+    const _node = makeNode('camera');
     const schema = getSchema('camera')!;
     expect(schema.toDeckGlLayers).toBeUndefined();
     expect(schema.toDeckGlLights).toBeUndefined();

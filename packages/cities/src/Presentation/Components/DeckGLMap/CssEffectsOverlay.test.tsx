@@ -2,7 +2,7 @@
  * CssEffectsOverlay Tests
  */
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { CssEffectsOverlay } from './CssEffectsOverlay';
 import type { CssEffect } from '../../SceneGraph/types';
 
