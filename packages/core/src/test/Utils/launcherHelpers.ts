@@ -9,6 +9,7 @@ const APP_DISPLAY_NAMES: Record<string, string> = {
   pdf: 'PDF Viewer|Visor PDF|PDF',
   uploader: 'Uploader|Subir archivo|Upload',
   menuedit: 'Edit Launcher|Editar lanzador',
+  'filter-panel': 'Building Filters',
 };
 
 /**

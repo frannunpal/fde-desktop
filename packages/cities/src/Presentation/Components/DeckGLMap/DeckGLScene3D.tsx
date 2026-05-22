@@ -311,6 +311,8 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
   const coastlineConfig = useCitiesStore(s => s.coastlineConfig);
   const riverConfig = useCitiesStore(s => s.riverConfig);
   const parksConfig = useCitiesStore(s => s.parksConfig);
+  const generationWidth = useCitiesStore(s => s.generationWidth);
+  const generationHeight = useCitiesStore(s => s.generationHeight);
   const generationAttempted = useRef(false);
 
   // Use refs to avoid stale closures while keeping [] deps
@@ -323,6 +325,8 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
     coastlineConfig,
     riverConfig,
     parksConfig,
+    generationWidth,
+    generationHeight,
   });
 
   const generateRef = useRef(generate);
@@ -339,6 +343,8 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
       coastlineConfig,
       riverConfig,
       parksConfig,
+      generationWidth,
+      generationHeight,
     };
     generateRef.current = generate;
     loadFromCacheRef.current = loadFromCache;
@@ -351,6 +357,8 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
     coastlineConfig,
     riverConfig,
     parksConfig,
+    generationWidth,
+    generationHeight,
     generate,
     loadFromCache,
   ]);
@@ -370,6 +378,8 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
         coastlineConfig,
         riverConfig,
         parksConfig,
+        generationWidth: initWidth,
+        generationHeight: initHeight,
       } = initParamsRef.current;
 
       // If we already have buildings loaded, skip
@@ -393,8 +403,8 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
       if (status === 'idle' || status === 'error') {
         generateRef.current({
           seed,
-          width: 800,
-          height: 600,
+          width: initWidth,
+          height: initHeight,
           roads: roadsConfig,
           buildings: buildingsConfig,
           coastline: coastlineConfig,
@@ -459,8 +469,8 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
             onClick={() =>
               generate({
                 seed: seed_val,
-                width: 800,
-                height: 600,
+                width: generationWidth,
+                height: generationHeight,
                 roads: roadsConfig,
                 buildings: buildingsConfig,
                 coastline: coastlineConfig,
@@ -491,6 +501,7 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
           onViewStateChange={onMove}
           onLoad={onLoad}
           onClick={onClick}
+          mapLoaded={mapLoaded}
           mapStyle={resolvedStyle}
         >
           <BuildingFilterControl />

@@ -4,6 +4,7 @@
  * @see MapGenerator/src/ts/util.ts
  */
 
+export * from './generationSizes';
 export * from './materialDefaults';
 export * from './roadWidths';
 export * from './zLevels';

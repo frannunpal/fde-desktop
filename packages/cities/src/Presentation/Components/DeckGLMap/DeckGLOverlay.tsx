@@ -14,6 +14,7 @@ import type { Effect, LayersList, Widget } from '@deck.gl/core';
 import { Viewport, MapView } from '@deck.gl/core';
 import '@deck.gl/widgets/stylesheet.css';
 import './deckglWidgets.css';
+import { scanMapRef } from '../../Hooks/useScannerTime';
 
 // PROJECTION_MODE constants (not exported from @deck.gl/core index)
 const WEB_MERCATOR = 1;
@@ -46,6 +47,8 @@ interface Props {
   widgets?: Widget[];
   shadows?: boolean;
   onClick?: (info: { object?: unknown; layer?: unknown }) => void;
+  /** When true, the Mapbox map has loaded and deck.gl overlay should be ready for ref wiring. */
+  mapLoaded?: boolean;
 }
 
 export function DeckGLOverlay({
@@ -54,6 +57,7 @@ export function DeckGLOverlay({
   widgets = [],
   shadows = false,
   onClick,
+  mapLoaded = false,
 }: Props) {
   const overlay = useControl<MapboxOverlay>(
     () =>
@@ -65,6 +69,23 @@ export function DeckGLOverlay({
       } as any),
   );
   overlay.setProps({ layers, effects, widgets, shadows, onClick } as any);
+
+  // Wire up scanMapRef so the scanner RAF loop can trigger deck.redraw() directly.
+  // This runs in child-effect order (before DeckGLScene3D effects), ensuring
+  // scanMapRef is populated before useScannerTime checks it.
+  // Depends on mapLoaded because _deck on MapboxOverlay is set asynchronously
+  // after the map loads — without this, the effect only runs once on mount,
+  // and if _deck isn't ready yet, scanMapRef stays null forever.
+  useEffect(() => {
+    if (!mapLoaded) return;
+    const deck = (overlay as any)._deck as { redraw(reason?: string): void } | undefined;
+    if (deck) {
+      scanMapRef.current = { triggerRepaint: () => deck.redraw('scanner') };
+      return () => {
+        scanMapRef.current = null;
+      };
+    }
+  }, [overlay, mapLoaded]);
 
   // Fix margin on the overlay container — Mapbox controls default to 10px margin
   useEffect(() => {

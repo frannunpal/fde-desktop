@@ -130,41 +130,59 @@ export function buildSceneGraphPipeline(
   shadowEffect: ShadowMapEffect | null = null,
 ): RenderPipeline {
   const layers = collectFromNodes<Layer>(nodes, 'toDeckGlLayers', ctx);
-  const lightingEffect = ctx.scannerActive ? null : buildLightingEffect(nodes, ctx);
+  // Always build lighting effect — do NOT remove it when scannerActive.
+  // Removing LightingEffect when scanner toggles ON causes a layer transition
+  // where deck.gl processes effect removal before the new scanner layer is ready,
+  // leaving buildings transparent (no lights, alpha=0). The ScannerBuildingExtension
+  // overrides color.rgb in the fragment shader regardless of lighting, so keeping
+  // LightingEffect active is harmless and prevents the visual glitch.
+  const lightingEffect = buildLightingEffect(nodes, ctx);
   const effects: Effect[] = lightingEffect ? [lightingEffect] : [];
   const mapboxFx = collectFromNodes<{ type: string }>(nodes, 'toMapboxEffects', ctx);
   const mapboxEffects = new Map<string, unknown>(mapboxFx.map(fx => [fx.type as string, fx]));
   const cssEffects = collectFromNodes<CssEffect>(nodes, 'toCssEffects');
 
-  // Shadow effect — included in effects array for visual shadow
-  // rendering. The custom ShadowMapEffect uses a scene-sampling frustum
-  // (_buildLightVP) that correctly covers the entire cities scene at
-  // any camera height, unlike the built-in frustum which is too small.
-  //
-  // The cityshadow module is registered globally so its shadow data
-  // (shadowMap, VP matrix) is available to shader consumers
-  // (scanner extensions, etc.).
-  const shadowNode =
-    !ctx.scannerActive &&
-    nodes.find(n => n.schemaType === 'shadow-settings' && n.enabled && n.values.enabled);
-
-  if (shadowNode && shadowEffect) {
+  // Shadow effect — ALWAYS included in the effects array so deck.gl's
+  // EffectManager never calls cleanup()/setup() (which would destroy and
+  // fail to recreate the FBO). Use the internal `enabled` prop to skip
+  // rendering when shadows should be inactive (scanner active, below
+  // minimum sun elevation, or node disabled). The cityshadow module is
+  // registered globally so its shadow data (shadowMap, VP matrix) is
+  // available to shader consumers (scanner extensions, etc.).
+  if (shadowEffect) {
+    const shadowNode = nodes.find(
+      n => n.schemaType === 'shadow-settings' && n.enabled && n.values.enabled,
+    );
     const sunElevation = ctx.sunElevation ?? 90;
-    const minSunElevation = getNodeValue<number>(shadowNode, 'minSunElevation', 3);
+    const minSunElevation = shadowNode
+      ? getNodeValue<number>(shadowNode, 'minSunElevation', 3)
+      : 90; // no node = never enable
 
-    if (sunElevation >= minSunElevation) {
-      const rawDir = ctx.getSunDirection?.() ?? [0, 0, 1];
-      shadowEffect.setProps({
-        lightDirection: [rawDir[0], rawDir[2], rawDir[1]],
-        shadowMapSize: parseInt(String(getNodeValue<unknown>(shadowNode, 'mapSize', '1024')), 10),
-        shadowColor: [0, 0, 0, getNodeValue<number>(shadowNode, 'opacity', 0.5)],
-        shadowBias: Math.max(getNodeValue<number>(shadowNode, 'bias', 0.005), 0.0001),
-        pcfRadius: getNodeValue<number>(shadowNode, 'pcfRadius', 1),
-        lightSize: getNodeValue<number>(shadowNode, 'lightSize', 8.0),
-        maxBuildingHeight: getNodeValue<number>(shadowNode, 'maxBuildingHeight', 500),
-      });
-      effects.push(shadowEffect);
-    }
+    const shadowsActive =
+      !ctx.scannerActive && !!shadowNode && sunElevation >= minSunElevation;
+
+    shadowEffect.setProps({
+      enabled: shadowsActive,
+      lightDirection: (() => {
+        const rawDir = ctx.getSunDirection?.() ?? [0, 0, 1];
+        return [rawDir[0], rawDir[2], rawDir[1]];
+      })(),
+      shadowMapSize: shadowNode
+        ? parseInt(String(getNodeValue<unknown>(shadowNode, 'mapSize', '1024')), 10)
+        : 1024,
+      shadowColor: shadowNode
+        ? [0, 0, 0, getNodeValue<number>(shadowNode, 'opacity', 0.5)]
+        : [0, 0, 0, 0.5],
+      shadowBias: shadowNode
+        ? Math.max(getNodeValue<number>(shadowNode, 'bias', 0.005), 0.0001)
+        : 0.005,
+      pcfRadius: shadowNode ? getNodeValue<number>(shadowNode, 'pcfRadius', 1) : 1,
+      lightSize: shadowNode ? getNodeValue<number>(shadowNode, 'lightSize', 8.0) : 8.0,
+      maxBuildingHeight: shadowNode
+        ? getNodeValue<number>(shadowNode, 'maxBuildingHeight', 500)
+        : 500,
+    });
+    effects.push(shadowEffect);
   }
 
   return { layers, lightingEffect, effects, mapboxEffects, cssEffects };

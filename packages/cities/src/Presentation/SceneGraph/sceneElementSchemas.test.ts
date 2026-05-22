@@ -352,12 +352,14 @@ describe('mesh toDeckGlLayers', () => {
     },
   };
 
-  it('building-mesh returns SolidPolygonLayer', () => {
+  it('building-mesh returns two SolidPolygonLayers (scan + lit) plus optional selected', () => {
     const schema = getSchema('building-mesh')!;
     const node = makeNode('building-mesh');
     const layers = schema.toDeckGlLayers!(node, mockCtxWithData);
-    expect(layers).toHaveLength(1);
+    // Always returns 2 layers (scan + lit) with stable IDs — one visible, one hidden
+    expect(layers.length).toBeGreaterThanOrEqual(2);
     expect(layers[0]).toBeInstanceOf(SolidPolygonLayer);
+    expect(layers[1]).toBeInstanceOf(SolidPolygonLayer);
   });
 
   it('building-mesh returns empty when no geoJsonData', () => {

@@ -12,6 +12,7 @@ const APP_DISPLAY_NAMES: Record<string, string> = {
   cities: 'Cities|Ciudades',
   'ink-chat': 'ink-chat|Chat|Narrative',
   'sun-study': 'Sun Study',
+  'filter-panel': 'Building Filters',
 };
 
 /**

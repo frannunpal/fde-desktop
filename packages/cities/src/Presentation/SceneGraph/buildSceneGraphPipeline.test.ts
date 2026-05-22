@@ -178,26 +178,32 @@ describe('buildSceneGraphPipeline', () => {
   });
 
   describe('Shadow effect lifecycle', () => {
-    it('calls setProps and pushes to effects when shadow-settings is enabled', () => {
+    it('always pushes shadowEffect to effects when non-null, with enabled=true when active', () => {
       const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
       const nodes = [makeNode('shadow-settings')];
       const result = buildSceneGraphPipeline(nodes, mockCtx, shadowEffect);
       expect(shadowEffect.setProps).toHaveBeenCalled();
       expect(result.effects.some(e => e === shadowEffect)).toBe(true);
+      const call = shadowEffect.setProps.mock.calls[0][0];
+      expect(call.enabled).toBe(true);
     });
 
-    it('does NOT push shadowEffect when node.enabled is false', () => {
+    it('keeps shadowEffect in effects with enabled=false when node.enabled is false', () => {
       const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
       const nodes = [makeNode('shadow-settings', { enabled: false })];
       const result = buildSceneGraphPipeline(nodes, mockCtx, shadowEffect);
-      expect(result.effects.some(e => e === shadowEffect)).toBe(false);
+      expect(result.effects.some(e => e === shadowEffect)).toBe(true);
+      const call = shadowEffect.setProps.mock.calls[0][0];
+      expect(call.enabled).toBe(false);
     });
 
-    it('does NOT push shadowEffect when values.enabled is false', () => {
+    it('keeps shadowEffect in effects with enabled=false when values.enabled is false', () => {
       const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
       const nodes = [makeNode('shadow-settings', { values: { enabled: false } })];
       const result = buildSceneGraphPipeline(nodes, mockCtx, shadowEffect);
-      expect(result.effects.some(e => e === shadowEffect)).toBe(false);
+      expect(result.effects.some(e => e === shadowEffect)).toBe(true);
+      const call = shadowEffect.setProps.mock.calls[0][0];
+      expect(call.enabled).toBe(false);
     });
 
     it('excludes shadowEffect when arg is null', () => {
@@ -207,7 +213,7 @@ describe('buildSceneGraphPipeline', () => {
       expect(result.lightingEffect).not.toBeNull();
     });
 
-    it('does NOT push shadowEffect when scannerActive=true', () => {
+    it('keeps shadowEffect with enabled=false when scannerActive=true', () => {
       const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
       const nodes = [makeNode('shadow-settings')];
       const result = buildSceneGraphPipeline(
@@ -215,16 +221,20 @@ describe('buildSceneGraphPipeline', () => {
         { ...mockCtx, scannerActive: true },
         shadowEffect,
       );
-      expect(result.effects.some(e => e === shadowEffect)).toBe(false);
+      expect(result.effects.some(e => e === shadowEffect)).toBe(true);
+      const call = shadowEffect.setProps.mock.calls[0][0];
+      expect(call.enabled).toBe(false);
     });
 
-    it('does NOT push shadowEffect when sunElevation below minSunElevation', () => {
+    it('keeps shadowEffect with enabled=false when sunElevation below minSunElevation', () => {
       const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
       const nodes = [
         makeNode('shadow-settings', { values: { enabled: true, minSunElevation: 10 } }),
       ];
       const result = buildSceneGraphPipeline(nodes, { ...mockCtx, sunElevation: 5 }, shadowEffect);
-      expect(result.effects.some(e => e === shadowEffect)).toBe(false);
+      expect(result.effects.some(e => e === shadowEffect)).toBe(true);
+      const call = shadowEffect.setProps.mock.calls[0][0];
+      expect(call.enabled).toBe(false);
     });
 
     it('calls setProps with light direction', () => {
@@ -239,11 +249,12 @@ describe('buildSceneGraphPipeline', () => {
       expect(shadowEffect.setProps.mock.calls[0][0].lightDirection).toEqual([1, 0, 0]);
     });
 
-    it('does NOT call setProps when shadow-settings disabled', () => {
+    it('always calls setProps (with enabled=false) when shadow-settings disabled', () => {
       const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
       const nodes = [makeNode('shadow-settings', { enabled: false })];
       buildSceneGraphPipeline(nodes, mockCtx, shadowEffect);
-      expect(shadowEffect.setProps).not.toHaveBeenCalled();
+      expect(shadowEffect.setProps).toHaveBeenCalled();
+      expect(shadowEffect.setProps.mock.calls[0][0].enabled).toBe(false);
     });
 
     it('adds fallback DirectionalLight when only ambient lights active', () => {
@@ -251,6 +262,52 @@ describe('buildSceneGraphPipeline', () => {
       const result = buildSceneGraphPipeline(nodes, mockCtx, null);
       expect(result.lightingEffect).not.toBeNull();
       expect(result.effects).toHaveLength(1);
+    });
+  });
+
+  describe('scannerActive effects array', () => {
+    it('returns LightingEffect even when scannerActive=true (needed for layer transitions)', () => {
+      const nodes = [makeNode('ambient-light'), makeNode('directional-light')];
+      const result = buildSceneGraphPipeline(nodes, { ...mockCtx, scannerActive: true });
+      expect(result.lightingEffect).not.toBeNull();
+      expect(result.effects).toHaveLength(1);
+    });
+
+    it('returns LightingEffect when scannerActive=false', () => {
+      const nodes = [makeNode('ambient-light'), makeNode('directional-light')];
+      const result = buildSceneGraphPipeline(nodes, { ...mockCtx, scannerActive: false });
+      expect(result.lightingEffect).not.toBeNull();
+      expect(result.effects).toHaveLength(1);
+      expect(result.effects[0]).toBe(result.lightingEffect);
+    });
+
+    it('includes shadowEffect with enabled=false when scannerActive=true', () => {
+      const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
+      const nodes = [makeNode('ambient-light'), makeNode('shadow-settings')];
+      const result = buildSceneGraphPipeline(
+        nodes,
+        { ...mockCtx, scannerActive: true },
+        shadowEffect,
+      );
+      expect(result.lightingEffect).not.toBeNull();
+      expect(result.effects.some(e => e === shadowEffect)).toBe(true);
+      const call = shadowEffect.setProps.mock.calls[0][0];
+      expect(call.enabled).toBe(false);
+    });
+
+    it('includes both effects and sets enabled=true when scannerActive=false and shadows enabled', () => {
+      const shadowEffect = { setProps: vi.fn() } as ShadowEffectMock;
+      const nodes = [makeNode('ambient-light'), makeNode('shadow-settings')];
+      const result = buildSceneGraphPipeline(
+        nodes,
+        { ...mockCtx, scannerActive: false, sunElevation: 45 },
+        shadowEffect,
+      );
+      expect(result.lightingEffect).not.toBeNull();
+      expect(result.effects).toContain(result.lightingEffect);
+      expect(result.effects).toContain(shadowEffect);
+      const call = shadowEffect.setProps.mock.calls[0][0];
+      expect(call.enabled).toBe(true);
     });
   });
 });

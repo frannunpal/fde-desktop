@@ -44,6 +44,8 @@ function createDummyTexture(device: Device): Texture {
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export interface ShadowMapEffectOptions {
+  /** When false, skip shadow rendering (effect resolves to a no-op). Default true. */
+  enabled?: boolean;
   /** Unit direction vector FROM scene TOWARDS sun (Y-up world space) */
   lightDirection: [number, number, number];
   /** Shadow map resolution in pixels (square). Default 1024. */
@@ -186,6 +188,12 @@ export class ShadowMapEffect implements Effect {
   }
 
   cleanup(_ctx: EffectContext): void {
+    // Reset shared state so the globally-registered cityshadow module doesn't
+    // try to use a deleted texture when this effect is removed from effects[]
+    // (e.g. during scanner mode). Without this, useShadowMap stays true from
+    // the last preRender() call, the module samples from a destroyed FBO,
+    // and building surfaces render black/invalid.
+    setCityshadowUniforms({ useShadowMap: false, shadowMap: null });
     this._pass?.delete();
     this._pass = null;
     this._dummy?.destroy();
@@ -196,9 +204,16 @@ export class ShadowMapEffect implements Effect {
     // (module removed while layers still reference it).
   }
 
-  // ── Pre-render: build shadow map ───────────────────────────────────────────
+  // ── Pre-render: build shadow map (or skip when disabled) ─────────────────────
 
   preRender(opts: PreRenderOptions): void {
+    // When not enabled, release the shadow map and mark useShadowMap=false
+    // so globally-registered consumers don't try to sample a stale FBO.
+    if (!(this.props.enabled ?? true)) {
+      this._vpMatrix = null;
+      setCityshadowUniforms({ useShadowMap: false, shadowMap: this._dummy! });
+      return;
+    }
     const viewport = opts.viewports?.[0];
     if (!viewport || !this._pass) return;
 

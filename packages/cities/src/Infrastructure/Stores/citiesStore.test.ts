@@ -24,6 +24,8 @@ describe('citiesStore', () => {
       expect(state.buildings).toEqual([]);
       expect(state.tensorField).toBeNull();
       expect(state.sceneNodes).toEqual([]);
+      expect(state.generationWidth).toBe(800);
+      expect(state.generationHeight).toBe(600);
     });
   });
 
@@ -41,6 +43,28 @@ describe('citiesStore', () => {
     it('should set color scheme', () => {
       useCitiesStore.getState().setColorSchemeId('apple');
       expect(useCitiesStore.getState().colorSchemeId).toBe('apple');
+    });
+  });
+
+  describe('generation size', () => {
+    it('should have default generation size of 800x600', () => {
+      const state = useCitiesStore.getState();
+      expect(state.generationWidth).toBe(800);
+      expect(state.generationHeight).toBe(600);
+    });
+
+    it('should set generation size', () => {
+      useCitiesStore.getState().setGenerationSize(1024, 768);
+      const state = useCitiesStore.getState();
+      expect(state.generationWidth).toBe(1024);
+      expect(state.generationHeight).toBe(768);
+    });
+
+    it('should allow changing to HD size', () => {
+      useCitiesStore.getState().setGenerationSize(1920, 1080);
+      const state = useCitiesStore.getState();
+      expect(state.generationWidth).toBe(1920);
+      expect(state.generationHeight).toBe(1080);
     });
   });
 

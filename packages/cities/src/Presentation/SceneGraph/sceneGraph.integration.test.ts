@@ -19,6 +19,7 @@ import {
   MapboxEffect,
 } from './sceneElementSchemas';
 import { buildSceneGraphPipeline } from './buildSceneGraphPipeline';
+import { ScannerBuildingExtension } from '../Effects/scannerBuildingExtension';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
 import type { SceneNode, SceneContext } from './types';
 
@@ -533,8 +534,10 @@ describe('7. Mesh Render Functions', () => {
 
   it('building-mesh produces SolidPolygonLayer', () => {
     const layers = getSchema('building-mesh')!.toDeckGlLayers!(makeNode('building-mesh'), ctx);
-    expect(layers).toHaveLength(1);
+    // Returns [cityLayer, baseLayer, selectedScannerLayer?]
+    expect(layers.length).toBeGreaterThanOrEqual(2);
     expect(layers[0]).toBeInstanceOf(SolidPolygonLayer);
+    expect(layers[1]).toBeInstanceOf(SolidPolygonLayer);
   });
 
   it('road-mesh produces GeoJsonLayer', () => {
@@ -572,9 +575,9 @@ describe('7. Mesh Render Functions', () => {
       values: { opacity: 0.5, color: '#ff6600', wireframe: false },
     });
     // Can't deep-inspect SolidPolygonLayer callbacks easily,
-    // but confirm it still produces a layer
+    // but confirm it still produces layers
     const layers = getSchema('building-mesh')!.toDeckGlLayers!(node, ctx);
-    expect(layers).toHaveLength(1);
+    expect(layers.length).toBeGreaterThanOrEqual(2);
   });
 
   it('building-mesh wireframe=true produces wireframeColor getLineColor', () => {
@@ -582,20 +585,21 @@ describe('7. Mesh Render Functions', () => {
       values: { opacity: 1, color: '#888899', wireframe: true, wireframeColor: '#ff6600' },
     });
     const layers = getSchema('building-mesh')!.toDeckGlLayers!(node, ctx);
-    expect(layers).toHaveLength(1);
-    const layer = layers[0];
-    expect(getProp<boolean>(layer.props, 'wireframe')).toBe(true);
-    expect(typeof getProp(layer.props, 'getLineWidth')).toBe('function');
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    // layers[0] = cityLayer (with ScannerExtension but invisible when scanner disabled)
+    // layers[1] = baseLayer (without ScannerExtension, visible when scanner disabled)
+    expect(getProp<boolean>(layers[0].props, 'wireframe')).toBe(true);
+    expect(typeof getProp(layers[0].props, 'getLineWidth')).toBe('function');
     expect(
       getProp<(...args: unknown[]) => number>(
-        layer.props,
+        layers[0].props,
         'getLineWidth',
       )({ properties: { buildingId: 'other' } }),
     ).toBe(2);
-    expect(getProp<string>(layer.props, 'lineWidthUnits')).toBe('pixels');
+    expect(getProp<string>(layers[0].props, 'lineWidthUnits')).toBe('pixels');
 
     // getLineColor should use wireframeColor (#ff6600) with alpha=255
-    const lineColor = getProp<() => number[]>(layer.props, 'getLineColor')();
+    const lineColor = getProp<() => number[]>(layers[0].props, 'getLineColor')();
     expect(lineColor).toEqual([0xff, 0x66, 0x00, 255]);
   });
 
@@ -604,12 +608,89 @@ describe('7. Mesh Render Functions', () => {
       values: { opacity: 0.7, color: '#888899', wireframe: false, wireframeColor: '#ff6600' },
     });
     const layers = getSchema('building-mesh')!.toDeckGlLayers!(node, ctx);
-    expect(layers).toHaveLength(1);
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    // layers[0] = cityLayer (with ScannerExtension, wireframe follows effectiveScannerEnabled)
+    // layers[1] = baseLayer (without ScannerExtension)
     const layer = layers[0];
 
     // getLineColor should NOT use wireframeColor — use the tint with opacity-based alpha
-    const lineColor = getProp<() => number[]>(layer.props, 'getLineColor')();
+    const lineColor = getProp<() => number[]>(layers[0].props, 'getLineColor')();
     expect(lineColor).toEqual([0x88, 0x88, 0x99, Math.round(255 * 0.7)]);
+  });
+
+  it('building-mesh scannerEnabled=true produces layer with ScannerBuildingExtension', () => {
+    const node = makeNode('building-mesh', {
+      values: { scannerEnabled: true, dotDensity: 8, dotOpacity: 0.3, scanSpeed: 1.0 },
+    });
+    const layers = getSchema('building-mesh')!.toDeckGlLayers!(node, ctx);
+    // layers[0] = cityLayer (visible=true, has ScannerExtension)
+    // layers[1] = baseLayer (visible=false, no ScannerExtension)
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    const cityLayer = layers[0];
+    const baseLayer = layers[1];
+    // City layer has ScannerExtension
+    const cityExts = getProp<any[]>(cityLayer.props, 'extensions') ?? [];
+    const hasScanner = cityExts.some(e => e instanceof ScannerBuildingExtension);
+    expect(hasScanner).toBe(true);
+    expect(getProp<boolean>(cityLayer.props, 'shadowEnabled')).toBe(false);
+    const material = getProp<any>(cityLayer.props, 'material');
+    expect(material?.ambient).toBe(1);
+    expect(material?.diffuse).toBe(0);
+    expect(material?.shininess).toBe(0);
+    // Base layer does NOT have ScannerExtension
+    const baseExts = getProp<any[]>(baseLayer.props, 'extensions') ?? [];
+    const baseHasScanner = baseExts.some(e => e instanceof ScannerBuildingExtension);
+    expect(baseHasScanner).toBe(false);
+    expect(getProp<boolean>(cityLayer.props, 'visible')).toBe(true);
+    expect(getProp<boolean>(baseLayer.props, 'visible')).toBe(false);
+  });
+
+  it('building-mesh scannerEnabled=false produces layer WITHOUT ScannerBuildingExtension', () => {
+    const node = makeNode('building-mesh', {
+      values: { scannerEnabled: false },
+    });
+    const layers = getSchema('building-mesh')!.toDeckGlLayers!(node, ctx);
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    // layers[0] = cityLayer (visible=false, has ScannerExtension but hidden)
+    // layers[1] = baseLayer (visible=true, no ScannerExtension)
+    const baseLayer = layers[1];
+    const extensions = getProp<any[]>(baseLayer.props, 'extensions') ?? [];
+    const hasScanner = extensions.some(e => e instanceof ScannerBuildingExtension);
+    expect(hasScanner).toBe(false);
+    // shadowEnabled is read from ctx — defaults to true when not set
+    expect(getProp<boolean>(baseLayer.props, 'shadowEnabled')).not.toBe(false);
+    expect(getProp<boolean>(layers[0].props, 'visible')).toBe(false);
+    expect(getProp<boolean>(baseLayer.props, 'visible')).toBe(true);
+  });
+
+  it('building-mesh with selectedBuildingId returns selectedScannerLayer', () => {
+    const node = makeNode('building-mesh', {
+      values: { scannerEnabled: false },
+    });
+    // Add buildingId to the mock geoJson feature so the selected scanner layer matches
+    const featureWithId = {
+      ...ctx.geoJsonData?.buildings?.features?.[0],
+      properties: { ...ctx.geoJsonData?.buildings?.features?.[0]?.properties, buildingId: 'building-1' },
+    };
+    const buildingsWithId = {
+      ...ctx.geoJsonData?.buildings,
+      features: [featureWithId],
+    };
+    const selCtx = {
+      ...ctx,
+      geoJsonData: { ...ctx.geoJsonData!, buildings: buildingsWithId },
+      selectedBuildingId: 'building-1',
+    };
+    const layers = getSchema('building-mesh')!.toDeckGlLayers!(node, selCtx);
+    // Should have at least 2 layers: baseLayer + selectedScannerLayer
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    // The last layer should be the selected scanner layer (has ScannerBuildingExtension)
+    const selectedLayer = layers[layers.length - 1];
+    const extensions = getProp<any[]>(selectedLayer.props, 'extensions') ?? [];
+    const hasScanner = extensions.some(e => e instanceof ScannerBuildingExtension);
+    expect(hasScanner).toBe(true);
+    expect(getProp<boolean>(selectedLayer.props, 'shadowEnabled')).toBe(false);
+    expect(selectedLayer.props.id).toContain('scan-selected');
   });
 });
 

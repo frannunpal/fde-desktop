@@ -53,19 +53,21 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   const riverConfig = useCitiesStore(s => s.riverConfig);
   const parksConfig = useCitiesStore(s => s.parksConfig);
   const buildingsConfig = useCitiesStore(s => s.buildingsConfig);
+  const generationWidth = useCitiesStore(s => s.generationWidth);
+  const generationHeight = useCitiesStore(s => s.generationHeight);
 
   const generationParams = useCallback(
     () => ({
       seed,
-      width: 800,
-      height: 600,
+      width: generationWidth,
+      height: generationHeight,
       roads: roadsConfig,
       coastline: coastlineConfig,
       river: riverConfig,
       parks: parksConfig,
       buildings: buildingsConfig,
     }),
-    [seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig],
+    [seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig, generationWidth, generationHeight],
   );
 
   // Register generate callback (fires on config changes to keep ref fresh)

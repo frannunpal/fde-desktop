@@ -6,7 +6,7 @@
  * @see packages/core/src/components/AppMenuBar for reference
  */
 
-import { type FC, useMemo, useState, useCallback } from 'react';
+import { type FC, useMemo, useState, useCallback, useEffect } from 'react';
 import {
   Group,
   Autocomplete,
@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { COLOUR_SCHEMES, getSchemeIds } from '../Domain/Entities';
+import { GENERATION_SIZES } from '../Shared/Constants';
 
 // ============================================================================
 // Component
@@ -40,8 +41,18 @@ export const CitiesAppMenuBar: FC = () => {
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
   const setColorSchemeId = useCitiesStore(s => s.setColorSchemeId);
   const generationHistory = useCitiesStore(s => s.generationHistory);
+  const generationWidth = useCitiesStore(s => s.generationWidth);
+  const generationHeight = useCitiesStore(s => s.generationHeight);
+  const setGenerationSize = useCitiesStore(s => s.setGenerationSize);
 
   const [inputSeed, setInputSeed] = useState(seed);
+
+  // --- Seed sync: when generation completes, update input with the store's seed ---
+  useEffect(() => {
+    if (status === 'done') {
+      setInputSeed(seed);
+    }
+  }, [status, seed]);
 
   const seedOptions = useMemo(
     () =>
@@ -66,8 +77,8 @@ export const CitiesAppMenuBar: FC = () => {
   const handleGenerate = useCallback(() => {
     if (isGenerating) return;
     setSeed(inputSeed); // Sync with store so sidebar shows correct seed
-    generate({ seed: inputSeed, width: 800, height: 600 });
-  }, [inputSeed, isGenerating, generate, setSeed]);
+    generate({ seed: inputSeed, width: generationWidth, height: generationHeight });
+  }, [inputSeed, isGenerating, generate, setSeed, generationWidth, generationHeight]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -153,6 +164,23 @@ export const CitiesAppMenuBar: FC = () => {
           </ActionIcon>
         </Tooltip>
       )}
+
+      {/* City size preset selector */}
+      <Select
+        value={`${generationWidth}×${generationHeight}`}
+        onChange={value => {
+          if (!value) return;
+          const size = GENERATION_SIZES.find(s => `${s.width}×${s.height}` === value);
+          if (size) setGenerationSize(size.width, size.height);
+        }}
+        data={GENERATION_SIZES.map(s => ({
+          value: `${s.width}×${s.height}`,
+          label: s.label,
+        }))}
+        size="xs"
+        style={{ width: 180 }}
+        comboboxProps={{ withinPortal: false }}
+      />
 
       {/* Export PNG button - only active in 2D view when done */}
       <Tooltip label={canExport ? 'Export as PNG' : 'Available in 2D view'}>

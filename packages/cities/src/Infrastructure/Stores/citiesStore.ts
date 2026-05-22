@@ -25,6 +25,7 @@ import type { CityCacheEntry } from '../../Application/Ports/ICityCache';
 import { recipeToTensorField } from '../../Application/UseCases/SerializeTensorField';
 import { seedToCoordinates } from '../../Application/UseCases/GeoCoordinates';
 import { DEFAULT_ROAD_WIDTHS } from '../../Shared/Constants/roadWidths';
+import { DEFAULT_GENERATION_SIZE } from '../../Shared/Constants/generationSizes';
 import type { SceneNode } from '../../Presentation/SceneGraph/types';
 import { getDefaultValues } from '../../Presentation/SceneGraph/sceneElementSchemas';
 import type { ViewState } from '../../Shared/Types';
@@ -132,6 +133,10 @@ export interface CitiesState {
    * When true, changing params updates the seed automatically.
    */
   seedDerivedFromParams: boolean;
+
+  /** Generation image size (width/height) */
+  generationWidth: number;
+  generationHeight: number;
 
   /** History of generated seeds (max 20 entries, FIFO) */
   generationHistory: GenerationHistoryEntry[];
@@ -253,6 +258,9 @@ export interface CitiesActions {
   setBuildingsConfig: (config: BuildingsConfig) => void;
   /** Reset all generation params to defaults and re-derive seed */
   resetGenerationParams: () => void;
+
+  /** Set generation image size (width/height) */
+  setGenerationSize: (width: number, height: number) => void;
 
   // Generation state setters
   setGenerationStatus: (status: GenerationState['status']) => void;
@@ -380,6 +388,8 @@ const DEFAULT_STATE: CitiesState = {
   colorSchemeId: 'default',
   useRandomSeed: false,
   seedDerivedFromParams: false,
+  generationWidth: DEFAULT_GENERATION_SIZE.width,
+  generationHeight: DEFAULT_GENERATION_SIZE.height,
   generationHistory: [],
   geoCoordinates: null,
   geoCoordinatesOverride: false,
@@ -600,6 +610,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             seedDerivedFromParams: false,
             seed: DEFAULT_STATE.seed,
           }),
+
+        setGenerationSize: (width, height) =>
+          set({ generationWidth: width, generationHeight: height }),
 
         // Generation state setters
         setGenerationStatus: status =>

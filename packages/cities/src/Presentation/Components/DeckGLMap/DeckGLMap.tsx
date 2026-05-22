@@ -44,6 +44,8 @@ export interface DeckGLMapProps {
   mapStyle: string;
   /** Children rendered inside the <Map> component alongside <DeckGLOverlay> */
   children?: React.ReactNode;
+  /** Whether the Mapbox map has finished loading; forwarded to DeckGLOverlay for scanMapRef wiring. */
+  mapLoaded?: boolean;
 }
 
 // ============================================================================
@@ -56,6 +58,7 @@ export function DeckGLMap({
   viewState,
   onViewStateChange,
   onLoad,
+  mapLoaded,
   onClick,
   mapStyle,
   children,
@@ -69,7 +72,7 @@ export function DeckGLMap({
       mapboxAccessToken={MAPBOX_TOKEN}
       style={{ width: '100%', height: '100%' }}
     >
-      <DeckGLOverlay layers={layers} effects={effects} onClick={onClick} />
+      <DeckGLOverlay layers={layers} effects={effects} onClick={onClick} mapLoaded={mapLoaded} />
       {children}
     </Map>
   );

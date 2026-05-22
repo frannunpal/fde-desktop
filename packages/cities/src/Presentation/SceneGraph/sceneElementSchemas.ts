@@ -479,6 +479,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       ];
 
       const scannerEnabled = (node.values.scannerEnabled as boolean) ?? false;
+      const effectiveScannerEnabled = !!(scannerEnabled || (ctx as any)?.scannerActive);
 
       // ── GPU filtering via DataFilterExtension ─────────────────────────────
       // getFilterValue is called once per feature when buildingFilters changes
@@ -536,10 +537,10 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       };
 
       const commonProps = {
-        id: `buildings-${node.id}-${scannerEnabled ? 'scan' : 'lit'}`,
+        id: `buildings-${node.id}-${effectiveScannerEnabled ? 'scan' : 'lit'}`,
         data: features,
         extruded: true,
-        wireframe: scannerEnabled ? false : wireframe,
+        wireframe: effectiveScannerEnabled ? false : wireframe,
         pickable: true,
         onClick: (info: any) => {
           const buildingId = info.object?.properties?.buildingId;
@@ -579,7 +580,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           if (isHovered) return hoverLineColor;
           const isUnselected = selectedId != null && f.properties?.buildingId !== selectedId;
           const effectiveOpacity = isUnselected ? opacity * unselectedOpacity : opacity;
-          if (!scannerEnabled && wireframe) {
+          if (!effectiveScannerEnabled && wireframe) {
             return [wfColor[0], wfColor[1], wfColor[2], 255] as [number, number, number, number];
           }
           return [tint[0], tint[1], tint[2], Math.round(255 * effectiveOpacity)] as [
@@ -597,7 +598,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         updateTriggers: {
           getFillColor: [opacity, tint, selectedId, unselectedOpacity],
           getLineColor: [
-            scannerEnabled,
+            effectiveScannerEnabled,
             wireframe,
             opacity,
             tint,
@@ -657,33 +658,40 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         : null;
 
       // ── Whole-city scanner: activated manually via Theatre toggle ─────────
-      if (scannerEnabled) {
+      // Both layers (lit + scan) are always created with stable IDs so deck.gl
+      // never destroys/recreates the layer instance when scanner toggles — only
+      // the `visible` prop changes, avoiding the transparent-buildings glitch.
+      const scanVisible = effectiveScannerEnabled;
+      const litVisible = !effectiveScannerEnabled;
+
+      const scanRangeMax = (() => {
         const tallest = features.reduce(
           (max: number, f: any) => Math.max(max, f.properties?.height ?? 0),
-          0,
         );
-        const scanRangeMax = tallest > 0 ? tallest * 1.1 : 80;
+        return tallest > 0 ? tallest * 1.1 : 80;
+      })();
 
-        const cityLayer = new SolidPolygonLayer({
-          ...commonProps,
-          ...filterProps,
-          shadowEnabled: false,
-          material: { ambient: 1, diffuse: 0, shininess: 0 },
-          scanRangeMax,
-          ...scannerProps,
-          extensions: [...(filterProps.extensions ?? []), new ScannerBuildingExtension()],
-          updateTriggers: {
-            ...commonProps.updateTriggers,
-            ...filterProps.updateTriggers,
-            extensions: [dotDensity, dotColor, dotOpacity, scanColor, scanSpeed, scanRangeMax],
-          },
-        });
-
-        return selectedScannerLayer ? [cityLayer, selectedScannerLayer] : [cityLayer];
-      }
+      const cityLayer = new SolidPolygonLayer({
+        ...commonProps,
+        id: `buildings-${node.id}-scan`,
+        visible: scanVisible,
+        ...filterProps,
+        shadowEnabled: false,
+        material: { ambient: 1, diffuse: 0, shininess: 0 },
+        scanRangeMax,
+        ...scannerProps,
+        extensions: [...(filterProps.extensions ?? []), new ScannerBuildingExtension()],
+        updateTriggers: {
+          ...commonProps.updateTriggers,
+          ...filterProps.updateTriggers,
+          extensions: [dotDensity, dotColor, dotOpacity, scanColor, scanSpeed, scanRangeMax],
+        },
+      });
 
       const baseLayer = new SolidPolygonLayer({
         ...commonProps,
+        id: `buildings-${node.id}-lit`,
+        visible: litVisible,
         ...filterProps,
         shadowEnabled: ctx.shadowsEnabled ?? true,
         material: { ambient, diffuse, shininess },
@@ -693,7 +701,9 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         },
       });
 
-      return selectedScannerLayer ? [baseLayer, selectedScannerLayer] : [baseLayer];
+      const layers: SolidPolygonLayer[] = [cityLayer, baseLayer];
+      if (selectedScannerLayer) layers.push(selectedScannerLayer);
+      return layers;
     },
     defaultInject: {
       'fs:DECKGL_FILTER_COLOR': '// custom building shader code here',

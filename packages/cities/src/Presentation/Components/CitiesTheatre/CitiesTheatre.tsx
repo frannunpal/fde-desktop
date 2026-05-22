@@ -28,6 +28,7 @@ interface CitiesTheatreProps {
 export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedTool, setSelectedTool] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string | null>('scene');
   const skin = useSkin();
 
   // Derive skin-aware CSS vars that cascade to all children
@@ -49,6 +50,11 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
   const handleSelectTool = (tool: string | null) => {
     setSelectedTool(tool);
     if (tool) setSelectedNodeId(null);
+  };
+
+  const handleNavigateToScene = (nodeName: string) => {
+    setSelectedNodeId(nodeName);
+    setActiveTab('scene');
   };
 
   return (
@@ -91,7 +97,8 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
             <SettingsPanel />
           ) : (
             <Tabs
-              defaultValue="scene"
+              value={activeTab}
+              onChange={setActiveTab}
               style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
             >
               <Tabs.List>
@@ -108,7 +115,10 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
               </Tabs.Panel>
 
               <Tabs.Panel value="city" style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
-                <CityInfoPanel />
+                <CityInfoPanel
+                  hideDayNightControls
+                  onNavigateToScene={handleNavigateToScene}
+                />
               </Tabs.Panel>
             </Tabs>
           )}

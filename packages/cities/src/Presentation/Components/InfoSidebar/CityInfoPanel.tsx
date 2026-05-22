@@ -34,11 +34,21 @@ function calculateArea(points: { x: number; y: number }[] | undefined): number {
   return Math.abs(area / 2);
 }
 
+interface CityInfoPanelProps {
+  /** Hide Day/Night controls when inside a City tab (Theatre/CitiesTheatre) */
+  hideDayNightControls?: boolean;
+  /** Callback triggered when user selects a scene element to navigate to Scene tab */
+  onNavigateToScene?: (nodeName: string) => void;
+}
+
 /**
  * City info panel content — width-agnostic, fills its container.
  * Used inside InfoSidebar (2D layout) and CitiesTheatre "City" tab.
  */
-export const CityInfoPanel: FC = () => {
+export const CityInfoPanel: FC<CityInfoPanelProps> = ({
+  hideDayNightControls = false,
+  onNavigateToScene: _onNavigateToScene,
+}) => {
   const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
 
   const { buildings, mapData, hoveredBuildingId, seed, viewMode } = useCitiesStore(
@@ -153,7 +163,7 @@ export const CityInfoPanel: FC = () => {
         </CollapsibleSection>
 
         {viewMode === '2d' && <SunControls />}
-        {viewMode === '3d' && <DayNightControls />}
+        {viewMode === '3d' && !hideDayNightControls && <DayNightControls />}
 
         <Divider />
 

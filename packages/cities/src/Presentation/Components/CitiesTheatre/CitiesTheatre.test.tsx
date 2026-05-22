@@ -142,6 +142,49 @@ describe('CitiesTheatre', () => {
     expect(screen.getByText(/City:/)).toBeTruthy();
   });
 
+  it('clicking Scene tab after City tab switches back to Scene tab', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    // Start on Scene tab (default) — empty state visible
+    expect(screen.getByText(/Select a node/)).toBeTruthy();
+
+    // Switch to City tab
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'City' }));
+    });
+    expect(screen.getByText(/City:/)).toBeTruthy();
+
+    // Switch back to Scene tab
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Scene' }));
+    });
+    // Scene content should be visible
+    expect(screen.getByText(/Select a node/)).toBeTruthy();
+    // City tab panel is still in DOM (Mantine), but Scene is now the active tab
+    expect(screen.getByRole('tab', { name: 'Scene' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'City' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('activeTab is controlled — City tab is rendered after direct state change', () => {
+    // Verify controlled behavior: clicking tabs properly updates aria-selected
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+
+    // Click City tab
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'City' }));
+    });
+    expect(screen.getByText(/City:/)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'City' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Scene' })).toHaveAttribute('aria-selected', 'false');
+  });
+
   it('Settings tool replaces tab view with SettingsPanel', () => {
     render(
       <Wrapper>
