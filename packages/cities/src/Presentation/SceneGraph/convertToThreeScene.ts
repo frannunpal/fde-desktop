@@ -14,10 +14,10 @@ import * as THREE from 'three';
 import { Vector2 } from 'three';
 import type { Building } from '../../Domain/Entities/Building';
 import type { GeneratedMapData } from '../../Application/Ports/IMapGenerator';
+import { buildMergedBuildingGeometry } from './buildMergedBuildingGeometry';
 
 // ── Materials ────────────────────────────────────────────────────────────────
 
-const DEFAULT_BUILDING_COLOR = 0x888899;
 const DEFAULT_ROAD_COLOR = 0xaaaaaa;
 const DEFAULT_PARK_COLOR = 0x50a050;
 const DEFAULT_RIVER_COLOR = 0x1e78c8;
@@ -25,7 +25,6 @@ const DEFAULT_SEA_COLOR = 0x1a6ea0;
 const DEFAULT_COAST_COLOR = 0xc4a882;
 
 export interface ConvertOptions {
-  buildingColor?: string;
   roadColor?: string;
   parkColor?: string;
   riverColor?: string;
@@ -33,47 +32,6 @@ export interface ConvertOptions {
   coastColor?: string;
   /** Function to derive a per-building color from its properties */
   getBuildingColor?: (building: Building, index: number) => string;
-}
-
-/**
- * Convert a single building to a THREE.Mesh with ExtrudeGeometry
- */
-function buildingToMesh(building: Building, options: ConvertOptions): THREE.Mesh | null {
-  const { footprint, height } = building;
-  if (!footprint || footprint.length < 3) return null;
-
-  // Build shape from footprint (on XY plane, like MapGenerator does)
-  const shape = new THREE.Shape();
-  shape.moveTo(footprint[0].x, footprint[0].y);
-  for (let i = 1; i < footprint.length; i++) {
-    shape.lineTo(footprint[i].x, footprint[i].y);
-  }
-  shape.closePath();
-
-  const depth = Math.max(1, height);
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: false,
-  });
-
-  const color = options.getBuildingColor
-    ? options.getBuildingColor(building, 0)
-    : (options.buildingColor ?? DEFAULT_BUILDING_COLOR);
-
-  const mat = new THREE.MeshStandardMaterial({
-    color: typeof color === 'string' ? color : color,
-    roughness: 0.6,
-    metalness: 0.1,
-  });
-
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.name = `Building_${building.id}`;
-  mesh.userData.buildingId = building.id;
-  mesh.userData.buildingHeight = height;
-
-  return mesh;
 }
 
 /**
@@ -193,19 +151,28 @@ export function convertToThreeScene(
   buildings: Building[],
   mapData: GeneratedMapData,
   options: ConvertOptions = {},
-): { group: THREE.Group; stats: CitySceneStats } {
+): { group: THREE.Group; stats: CitySceneStats; idMap: string[] } {
   const group = new THREE.Group();
   let totalBuildings = 0;
   let totalRoads = 0;
   let totalParks = 0;
 
-  // ── Buildings ────────────────────────────────────────────────────────────
-  for (let i = 0; i < buildings.length; i++) {
-    const mesh = buildingToMesh(buildings[i], options);
-    if (mesh) {
-      group.add(mesh);
-      totalBuildings++;
-    }
+  // ── Buildings — merged geometry (replaces individual buildingToMesh loop) ──
+  const mergedResult = buildMergedBuildingGeometry(buildings);
+  if (mergedResult.buildingCount > 0) {
+    const mergedMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.6,
+      metalness: 0.1,
+    });
+    const mergedMesh = new THREE.Mesh(mergedResult.geometry, mergedMat);
+    mergedMesh.castShadow = true;
+    mergedMesh.receiveShadow = true;
+    mergedMesh.name = 'Buildings';
+    mergedMesh.userData.isMergedBuildings = true;
+    mergedMesh.userData.idMap = mergedResult.idMap;
+    group.add(mergedMesh);
+    totalBuildings = mergedResult.buildingCount;
   }
 
   // ── Roads ────────────────────────────────────────────────────────────────
@@ -313,6 +280,7 @@ export function convertToThreeScene(
       roadCount: totalRoads,
       parkCount: totalParks,
     },
+    idMap: mergedResult.idMap,
   };
 }
 

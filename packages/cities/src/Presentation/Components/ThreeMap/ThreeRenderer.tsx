@@ -15,6 +15,7 @@ import { OrbitControls, Sky, ContactShadows } from '@react-three/drei';
 import { EffectComposer, SSAO, Bloom } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createBuildingScannerMaterial } from '../../Effects/buildingScannerMaterial';
+import { createMergedBuildingMaterial, updateMergedSelection, setMergedScannerParams } from '../../Effects/mergedBuildingMaterial';
 import { useCameraControl } from '../../Hooks/useCameraControl';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
@@ -224,6 +225,86 @@ const ScannerMesh: React.FC<{
     >
       {/* Attach the ShaderMaterial directly via primitive */}
       <primitive object={scannerMat} attach="material" />
+    </mesh>
+  );
+};
+
+/**
+ * MergedBuildingMesh — R3F component that renders the merged building geometry
+ * with a ShaderMaterial that supports scanner, selection dimming, and hover.
+ *
+ * Raycaster reads buildingId from the vertex attribute of the intersected face
+ * (instead of userData) since all buildings are in one mesh.
+ *
+ * Manages its own uTime via useFrame for scanner animation.
+ */
+const MergedBuildingMesh: React.FC<{
+  geometry: THREE.BufferGeometry;
+  idMap: string[];
+  hoveredBuildingId?: string | null;
+  selectedBuildingId?: string | null;
+  scannerActive?: boolean;
+  scannerParams?: ScannerParams;
+  unselectedOpacity: number;
+  onClick?: (...args: any[]) => void;
+  onPointerMove?: (...args: any[]) => void;
+  onPointerOut?: (...args: any[]) => void;
+}> = ({
+  geometry,
+  idMap,
+  hoveredBuildingId,
+  selectedBuildingId,
+  scannerActive,
+  scannerParams,
+  unselectedOpacity,
+  onClick,
+  onPointerMove,
+  onPointerOut,
+}) => {
+  // Create the merged ShaderMaterial once
+  const mergedMat = useMemo(() => createMergedBuildingMaterial(), []);
+
+  // ── Reactive uniforms: selection / hover ───────────────────────────────
+  useEffect(() => {
+    updateMergedSelection(
+      mergedMat,
+      selectedBuildingId ?? null,
+      hoveredBuildingId ?? null,
+      idMap,
+      unselectedOpacity,
+    );
+  }, [mergedMat, selectedBuildingId, hoveredBuildingId, idMap, unselectedOpacity]);
+
+  // ── Reactive uniforms: scanner params ──────────────────────────────────
+  useEffect(() => {
+    if (scannerActive) {
+      mergedMat.uniforms.uEnabled.value = 1;
+      if (scannerParams) {
+        setMergedScannerParams(mergedMat, scannerParams);
+      }
+    } else {
+      mergedMat.uniforms.uEnabled.value = 0;
+    }
+  }, [mergedMat, scannerActive, scannerParams]);
+
+  // ── Scanner time animation ─────────────────────────────────────────────
+  const timeRef = useRef(0);
+  useFrame((_, delta) => {
+    if (scannerActive) {
+      timeRef.current += delta;
+      mergedMat.uniforms.uTime.value = timeRef.current;
+    }
+  });
+
+  return (
+    <mesh
+      geometry={geometry}
+      {...({ onClick, onPointerMove, onPointerOut } as any)}
+      userData={{ isMergedBuildings: true, idMap }}
+      castShadow
+      receiveShadow
+    >
+      <primitive object={mergedMat} attach="material" />
     </mesh>
   );
 };
@@ -502,6 +583,28 @@ function SceneObjectAdapter({
     );
   }
 
+  // Merged building mesh → render with MergedBuildingMesh (uses vertex attribute raycaster)
+  if (object instanceof THREE.Mesh && object.userData.isMergedBuildings) {
+    const geometry = object.geometry;
+    const idMap = object.userData.idMap as string[] | undefined;
+    if (!idMap) return null;
+
+    return (
+      <MergedBuildingMesh
+        geometry={geometry}
+        idMap={idMap}
+        hoveredBuildingId={hoveredBuildingId}
+        selectedBuildingId={selectedBuildingId}
+        scannerActive={scannerActive}
+        scannerParams={scannerParams}
+        unselectedOpacity={unselectedOpacity}
+        onClick={onClick}
+        onPointerMove={onPointerMove}
+        onPointerOut={onPointerOut}
+      />
+    );
+  }
+
   // Mesh with buildingId → MeshAdapter with interaction events + reactive state
   if (object instanceof THREE.Mesh && object.userData.buildingId) {
     const bid = object.userData.buildingId as string;
@@ -712,27 +815,53 @@ function SceneContent({
     return 0.5;
   }, [sunElevation]);
 
+  // ── Helper: extract buildingId from a raycaster intersection ────────────
+  // Supports both merged mesh (vertex attribute) and per-building mesh (userData).
+  const getBuildingIdFromIntersection = useCallback(
+    (intersection: { object: THREE.Object3D; face?: { a: number } } | undefined): string | null => {
+      if (!intersection) return null;
+      const obj = intersection.object;
+
+      // Merged building mesh: read buildingId from vertex attribute
+      if (obj.userData.isMergedBuildings) {
+        const face = intersection.face;
+        const geometry = (obj as unknown as THREE.Mesh).geometry;
+        const buildingIdAttr = geometry.getAttribute?.('buildingId');
+        if (face && buildingIdAttr) {
+          const numericId = buildingIdAttr.getX(face.a);
+          const idMap = obj.userData.idMap as string[] | undefined;
+          if (idMap && numericId >= 0 && numericId < idMap.length) {
+            return idMap[numericId];
+          }
+        }
+        return null;
+      }
+
+      // Per-building mesh: read from userData
+      return (obj.userData?.buildingId as string) ?? null;
+    },
+    [],
+  );
+
   const handlePointerMove = useCallback(
-    (e: { intersections: { object: THREE.Object3D }[]; stopPropagation: () => void }) => {
+    (e: { intersections: { object: THREE.Object3D; face?: { a: number } }[]; stopPropagation: () => void }) => {
       e.stopPropagation();
-      const first = e.intersections?.[0];
-      const buildingId = first?.object?.userData?.buildingId as string | undefined;
+      const buildingId = getBuildingIdFromIntersection(e.intersections?.[0]);
       if (buildingId !== lastHoveredRef.current) {
-        lastHoveredRef.current = buildingId ?? null;
-        onBuildingHover?.(buildingId ?? null);
+        lastHoveredRef.current = buildingId;
+        onBuildingHover?.(buildingId);
       }
     },
-    [onBuildingHover],
+    [onBuildingHover, getBuildingIdFromIntersection],
   );
 
   const handleClick = useCallback(
-    (e: { intersections: { object: THREE.Object3D }[]; stopPropagation: () => void }) => {
+    (e: { intersections: { object: THREE.Object3D; face?: { a: number } }[]; stopPropagation: () => void }) => {
       e.stopPropagation();
-      const first = e.intersections?.[0];
-      const buildingId = first?.object?.userData?.buildingId as string | undefined;
+      const buildingId = getBuildingIdFromIntersection(e.intersections?.[0]);
       if (buildingId) onBuildingClick?.(buildingId);
     },
-    [onBuildingClick],
+    [onBuildingClick, getBuildingIdFromIntersection],
   );
 
   const handlePointerOut = useCallback(() => {
