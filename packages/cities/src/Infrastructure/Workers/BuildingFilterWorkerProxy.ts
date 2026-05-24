@@ -50,10 +50,9 @@ export class BuildingFilterWorkerProxy {
     }
 
     try {
-      this.workerInstance = new Worker(
-        new URL('./buildingFilter.worker.ts', import.meta.url),
-        { type: 'module' },
-      );
+      this.workerInstance = new Worker(new URL('./buildingFilter.worker.ts', import.meta.url), {
+        type: 'module',
+      });
       this.worker = wrap<BuildingFilterWorker>(this.workerInstance);
     } catch (error) {
       console.warn('[BuildingFilterWorkerProxy] Worker creation failed:', error);
@@ -72,10 +71,7 @@ export class BuildingFilterWorkerProxy {
    *
    * @returns Filtered building indices
    */
-  async applyFilters(
-    buildings: Building[],
-    filters: BuildingFiltersState,
-  ): Promise<number[]> {
+  async applyFilters(buildings: Building[], filters: BuildingFiltersState): Promise<number[]> {
     if (!this.worker) {
       await this.init();
     }

@@ -3,21 +3,19 @@ import { Vector2 } from 'three';
 import { useCitiesFilterStore } from './citiesFilterStore';
 import type { Building } from '../../Domain/Entities';
 import { createBuilding } from '../../Domain/Entities';
-import type {
-  CategoricalFilterValue,
-  NumericFilterValue,
-} from '../Adapters/applyBuildingFilters';
+import type { CategoricalFilterValue, NumericFilterValue } from '../Adapters/applyBuildingFilters';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const store = () => useCitiesFilterStore.getState();
-const reset = () => useCitiesFilterStore.setState({
-  buildingFilters: {},
-  selectedBuildingId: null,
-  filteredBuildingIndices: [],
-  searchQuery: '',
-  isFiltering: false,
-});
+const reset = () =>
+  useCitiesFilterStore.setState({
+    buildingFilters: {},
+    selectedBuildingId: null,
+    filteredBuildingIndices: [],
+    searchQuery: '',
+    isFiltering: false,
+  });
 
 function makeBuildings(count: number): Building[] {
   const buildings: Building[] = [];
@@ -171,7 +169,11 @@ describe('citiesFilterStore', () => {
 
     it('filters by numeric range', async () => {
       const buildings = makeBuildings(10); // heights: 10, 15, 20, ..., 55
-      store().setBuildingFilter('height', { enabled: true, min: 20, max: 30 } as NumericFilterValue);
+      store().setBuildingFilter('height', {
+        enabled: true,
+        min: 20,
+        max: 30,
+      } as NumericFilterValue);
       await store().recalculateFilters(buildings);
       // heights 20, 25, 30 → buildings at indices 2, 3, 4
       expect(store().filteredBuildingIndices).toEqual([2, 3, 4]);
@@ -192,11 +194,19 @@ describe('citiesFilterStore', () => {
 
     it('recalculates after filter change', async () => {
       const buildings = makeBuildings(10);
-      store().setBuildingFilter('height', { enabled: true, min: 20, max: 30 } as NumericFilterValue);
+      store().setBuildingFilter('height', {
+        enabled: true,
+        min: 20,
+        max: 30,
+      } as NumericFilterValue);
       await store().recalculateFilters(buildings);
       expect(store().filteredBuildingIndices).toEqual([2, 3, 4]);
 
-      store().setBuildingFilter('height', { enabled: false, min: 20, max: 30 } as NumericFilterValue);
+      store().setBuildingFilter('height', {
+        enabled: false,
+        min: 20,
+        max: 30,
+      } as NumericFilterValue);
       await store().recalculateFilters(buildings);
       expect(store().filteredBuildingIndices).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
       expect(store().isFiltering).toBe(false);
@@ -204,7 +214,11 @@ describe('citiesFilterStore', () => {
 
     it('returns empty arrays when filters exclude all', async () => {
       const buildings = makeBuildings(5);
-      store().setBuildingFilter('height', { enabled: true, min: 999, max: 1000 } as NumericFilterValue);
+      store().setBuildingFilter('height', {
+        enabled: true,
+        min: 999,
+        max: 1000,
+      } as NumericFilterValue);
       await store().recalculateFilters(buildings);
       expect(store().filteredBuildingIndices).toEqual([]);
     });

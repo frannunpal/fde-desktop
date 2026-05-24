@@ -6,7 +6,7 @@
  * @see packages/core/src/components/AppMenuBar for reference
  */
 
-import { type FC, useMemo, useState, useCallback, useEffect } from 'react';
+import { type FC, useMemo, useState, useCallback } from 'react';
 import {
   Group,
   Autocomplete,
@@ -22,7 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { COLOUR_SCHEMES, getSchemeIds } from '../Domain/Entities';
-import { GENERATION_SIZES } from '../Shared/Constants';
+import { GENERATION_SIZES, VIEW_MODES, type ViewMode } from '../Shared/Constants';
 
 // ============================================================================
 // Component
@@ -46,13 +46,6 @@ export const CitiesAppMenuBar: FC = () => {
   const setGenerationSize = useCitiesStore(s => s.setGenerationSize);
 
   const [inputSeed, setInputSeed] = useState(seed);
-
-  // --- Seed sync: when generation completes, update input with the store's seed ---
-  useEffect(() => {
-    if (status === 'done') {
-      setInputSeed(seed);
-    }
-  }, [status, seed]);
 
   const seedOptions = useMemo(
     () =>
@@ -209,11 +202,8 @@ export const CitiesAppMenuBar: FC = () => {
       {/* View mode switcher */}
       <SegmentedControl
         value={viewMode}
-        onChange={value => setViewMode(value as '2d' | '3d')}
-        data={[
-          { label: '🏙️ 3D', value: '3d' },
-          { label: '🗺️ 2D', value: '2d' },
-        ]}
+        onChange={value => setViewMode(value as ViewMode)}
+        data={VIEW_MODES}
         size="xs"
       />
     </Group>

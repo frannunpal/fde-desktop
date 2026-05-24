@@ -52,14 +52,14 @@ export const CityInfoPanel: FC<CityInfoPanelProps> = ({
   const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
 
   const { buildings, mapData, hoveredBuildingId, seed, viewMode } = useCitiesStore(
-      useShallow(s => ({
-        buildings: s.buildings,
-        mapData: s.mapData,
-        hoveredBuildingId: s.hoveredBuildingId,
-        seed: s.seed,
-        viewMode: s.viewMode,
-      })),
-    );
+    useShallow(s => ({
+      buildings: s.buildings,
+      mapData: s.mapData,
+      hoveredBuildingId: s.hoveredBuildingId,
+      seed: s.seed,
+      viewMode: s.viewMode,
+    })),
+  );
 
   const MapIcon = useFiIconElement('FiMap', { size: 16 });
   const HomeIcon = useFiIconElement('FiHome', { size: 16 });

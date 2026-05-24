@@ -5,7 +5,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createMockBuilding, createMockGeneratedMapData } from '../../test/testFactories';
 import { useCitiesStore } from './citiesStore';
-import { useCitiesFilterStore } from './citiesFilterStore';
 
 describe('citiesStore', () => {
   beforeEach(() => {

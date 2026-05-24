@@ -58,8 +58,7 @@ let mockStoreState = {
 };
 
 vi.mock('../../../Infrastructure/Stores/citiesStore', () => ({
-  useCitiesStore: (selector: (s: typeof mockStoreState) => unknown) =>
-    selector(mockStoreState),
+  useCitiesStore: (selector: (s: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 
 vi.mock('../../../Infrastructure/Stores/citiesFilterStore', () => ({
@@ -71,8 +70,7 @@ vi.mock('../../../Infrastructure/Stores/citiesFilterStore', () => ({
 
 import { CityInfoPanel } from './CityInfoPanel';
 
-const renderWithMantine = (ui: React.ReactNode) =>
-  render(<MantineProvider>{ui}</MantineProvider>);
+const renderWithMantine = (ui: React.ReactNode) => render(<MantineProvider>{ui}</MantineProvider>);
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
@@ -114,9 +112,7 @@ describe('CityInfoPanel', () => {
 
   it('accepts onNavigateToScene callback without error', () => {
     const onNavigateToScene = vi.fn();
-    renderWithMantine(
-      <CityInfoPanel onNavigateToScene={onNavigateToScene} />,
-    );
+    renderWithMantine(<CityInfoPanel onNavigateToScene={onNavigateToScene} />);
     // Component renders without crashing when callback is provided
     expect(screen.getByText(/City: test-city/)).toBeTruthy();
   });

@@ -52,12 +52,9 @@ export function FilterPanelApp() {
   const { handleBuildingSelect } = useCitiesInteractions();
 
   // ── Stable callbacks using getState() to avoid cascading re-renders ──────
-  const onSetFilter = useCallback(
-    (key: string, value: BuildingFilterValue) => {
-      useCitiesFilterStore.getState().setBuildingFilter(key, value);
-    },
-    [],
-  );
+  const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
+    useCitiesFilterStore.getState().setBuildingFilter(key, value);
+  }, []);
 
   // ── Field definitions (derived from domain types) ────────────────────────
   const fields = useMemo<BuildingFieldDef[]>(() => {

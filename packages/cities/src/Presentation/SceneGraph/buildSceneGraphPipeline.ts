@@ -158,8 +158,7 @@ export function buildSceneGraphPipeline(
       ? getNodeValue<number>(shadowNode, 'minSunElevation', 3)
       : 90; // no node = never enable
 
-    const shadowsActive =
-      !ctx.scannerActive && !!shadowNode && sunElevation >= minSunElevation;
+    const shadowsActive = !ctx.scannerActive && !!shadowNode && sunElevation >= minSunElevation;
 
     shadowEffect.setProps({
       enabled: shadowsActive,

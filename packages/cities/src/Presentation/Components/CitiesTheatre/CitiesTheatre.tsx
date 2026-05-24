@@ -115,10 +115,7 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
               </Tabs.Panel>
 
               <Tabs.Panel value="city" style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
-                <CityInfoPanel
-                  hideDayNightControls
-                  onNavigateToScene={handleNavigateToScene}
-                />
+                <CityInfoPanel hideDayNightControls onNavigateToScene={handleNavigateToScene} />
               </Tabs.Panel>
             </Tabs>
           )}

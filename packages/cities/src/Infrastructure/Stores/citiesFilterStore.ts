@@ -14,10 +14,7 @@
  */
 import { create } from 'zustand';
 import type { Building } from '../../Domain/Entities';
-import type {
-  BuildingFiltersState,
-  BuildingFilterValue,
-} from '../Adapters/applyBuildingFilters';
+import type { BuildingFiltersState, BuildingFilterValue } from '../Adapters/applyBuildingFilters';
 import { getBuildingFilterWorker } from '../Workers/BuildingFilterWorkerProxy';
 
 // ============================================================================

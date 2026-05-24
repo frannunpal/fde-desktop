@@ -32,6 +32,7 @@ interface StoredRecord {
   mapData: SerializedMapData;
   buildings: SerializedBuilding[];
   tensorFieldRecipe: TensorFieldRecipe | null;
+  gltfBuffer?: ArrayBuffer;
 }
 
 function hasIndexedDB(): boolean {
@@ -74,6 +75,7 @@ function entryToRecord(entry: CityCacheEntry): StoredRecord {
     mapData: mapDataToJSON(entry.mapData),
     buildings: entry.buildings.map(serializeBuilding),
     tensorFieldRecipe: entry.tensorFieldRecipe,
+    gltfBuffer: entry.gltfBuffer,
   };
 }
 
@@ -84,6 +86,7 @@ function recordToEntry(record: StoredRecord): CityCacheEntry {
     mapData: mapDataFromJSON(record.mapData),
     buildings: record.buildings.map(deserializeBuilding),
     tensorFieldRecipe: record.tensorFieldRecipe,
+    gltfBuffer: record.gltfBuffer,
   };
 }
 

@@ -56,9 +56,7 @@ export function useCitiesInteractions(): BuildingInteractionHandlers {
         center.lat - p.y / metersPerDegreeLat,
       ]);
       const height = building.height ?? 20;
-      store.setFlyToTarget(
-        computeBuildingFlyTarget(coords, height, { bearing: store.camBearing }),
-      );
+      store.setFlyToTarget(computeBuildingFlyTarget(coords, height, { bearing: store.camBearing }));
     }
   }, []);
 

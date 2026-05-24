@@ -25,10 +25,7 @@ const workerApi = {
    * @param filters   - Current filter state
    * @returns Indices of buildings that pass all enabled filters
    */
-  applyFilters(
-    buildings: Building[],
-    filters: BuildingFiltersState,
-  ): number[] {
+  applyFilters(buildings: Building[], filters: BuildingFiltersState): number[] {
     return applyBuildingFilters(buildings, filters);
   },
 };

@@ -29,6 +29,7 @@ import { DEFAULT_GENERATION_SIZE } from '../../Shared/Constants/generationSizes'
 import type { SceneNode } from '../../Presentation/SceneGraph/types';
 import { getDefaultValues } from '../../Presentation/SceneGraph/sceneElementSchemas';
 import type { ViewState } from '../../Shared/Types';
+import type { ViewMode } from '../../Shared/Constants';
 
 // ============================================================================
 // Generation Params Defaults
@@ -117,7 +118,7 @@ export interface GenerationHistoryEntry {
 export interface CitiesState {
   // Persisted state
   seed: string;
-  viewMode: '2d' | '3d';
+  viewMode: ViewMode;
   colorSchemeId: string;
   useRandomSeed: boolean;
 
@@ -200,6 +201,10 @@ export interface CitiesState {
   /** Vignette darkening offset at edges (0-1) */
   vignetteOffset: number;
   toneMappingExposure: number;
+  /** Tone-mapping contrast (0-3, 1=default) for three.js renderer */
+  toneMappingContrast: number;
+  /** Tone-mapping saturation (0-3, 1=default) for three.js renderer */
+  toneMappingSaturation: number;
 
   // --- Atmosphere ---
   terrainEnabled: boolean;
@@ -246,7 +251,7 @@ export interface CitiesActions {
   // Persisted state setters
   /** Set seed manually (marks seedDerivedFromParams = false) */
   setSeed: (seed: string) => void;
-  setViewMode: (viewMode: '2d' | '3d') => void;
+  setViewMode: (viewMode: ViewMode) => void;
   setColorSchemeId: (colorSchemeId: string) => void;
   setUseRandomSeed: (useRandomSeed: boolean) => void;
 
@@ -327,6 +332,8 @@ export interface CitiesActions {
   setVignetteIntensity: (v: number) => void;
   setVignetteOffset: (v: number) => void;
   setToneMappingExposure: (v: number) => void;
+  setToneMappingContrast: (v: number) => void;
+  setToneMappingSaturation: (v: number) => void;
 
   // --- Atmosphere ---
   setTerrainEnabled: (v: boolean) => void;
@@ -448,6 +455,8 @@ const DEFAULT_STATE: CitiesState = {
   vignetteIntensity: 0.2, // Más sutil en día (research: 0.2 day, 0.6 night)
   vignetteOffset: 0.3,
   toneMappingExposure: 1.2, // Un toque más brillante (research: ACES middleGrey 0.6)
+  toneMappingContrast: 1.0,
+  toneMappingSaturation: 1.0,
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -532,6 +541,8 @@ const NUMERIC_SETTER_KEYS = [
   'vignetteIntensity',
   'vignetteOffset',
   'toneMappingExposure',
+  'toneMappingContrast',
+  'toneMappingSaturation',
   'terrainExaggeration',
   'roadWidthMain',
   'roadWidthMajor',

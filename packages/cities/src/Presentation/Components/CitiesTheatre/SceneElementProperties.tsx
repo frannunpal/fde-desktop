@@ -63,7 +63,7 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
       // Always update the scene node
       updateNodeProperty(node.id, key, value);
 
-      // Bridge to store setters for nodes that affect legacy consumers
+      // Bridge to store setters for nodes that affect legacy/three.js consumers
       const store = useCitiesStore.getState() as unknown as Record<string, (v: unknown) => void>;
 
       if (node.schemaType === 'camera') {
@@ -77,6 +77,8 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
       } else if (node.schemaType === 'terrain') {
         if (key === 'exaggeration' && typeof store.setTerrainExaggeration === 'function')
           store.setTerrainExaggeration(value);
+        if (key === 'enabled' && typeof store.setTerrainEnabled === 'function')
+          store.setTerrainEnabled(value);
       } else if (node.schemaType === 'fog') {
         const fogSetter = `setFog${key.charAt(0).toUpperCase() + key.slice(1)}`;
         if (typeof store[fogSetter] === 'function') store[fogSetter](value);
@@ -84,12 +86,22 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
         const setterName = `setVignette${key.charAt(0).toUpperCase() + key.slice(1)}`;
         if (typeof store[setterName] === 'function') store[setterName](value);
       } else if (node.schemaType === 'tone-mapping') {
-        if (key === 'exposure' && typeof store.setToneMappingExposure === 'function')
-          store.setToneMappingExposure(value);
-      } else if (node.schemaType === 'directional-light' && key === 'castShadow') {
-        // Sync Sun > Cast Shadows with Shadows > Enable Shadows
-        const shadowNode = sceneNodes.find(n => n.schemaType === 'shadow-settings');
-        if (shadowNode) updateNodeProperty(shadowNode.id, 'enabled', value);
+        const setterName = `setToneMapping${key.charAt(0).toUpperCase() + key.slice(1)}`;
+        if (typeof store[setterName] === 'function') store[setterName](value);
+      } else if (node.schemaType === 'ambient-light') {
+        // Bridge ambient-light intensity → flat store (color is read from sceneNodes by three.js)
+        if (key === 'intensity' && typeof store.setAmbientIntensity === 'function')
+          store.setAmbientIntensity(value);
+      } else if (node.schemaType === 'directional-light') {
+        // Bridge directional-light props → flat store (direction is read from sceneNodes by three.js)
+        if (key === 'intensity' && typeof store.setDirectionalIntensity === 'function')
+          store.setDirectionalIntensity(value);
+        if (key === 'color' && typeof store.setSunColor === 'function')
+          store.setSunColor(value);
+        if (key === 'castShadow') {
+          const shadowNode = sceneNodes.find(n => n.schemaType === 'shadow-settings');
+          if (shadowNode) updateNodeProperty(shadowNode.id, 'enabled', value);
+        }
       } else if (node.schemaType === 'shadow-settings' && key === 'enabled') {
         // Sync Shadows > Enable Shadows with Sun > Cast Shadows
         const sunNode = sceneNodes.find(n => n.schemaType === 'directional-light');

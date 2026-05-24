@@ -8,6 +8,7 @@ export * from './generationSizes';
 export * from './materialDefaults';
 export * from './roadWidths';
 export * from './zLevels';
+export * from './viewModes';
 
 /**
  * Factor to extend streamlines beyond screen bounds

@@ -7,7 +7,7 @@
  *  - No console errors during interaction
  */
 import { test, expect } from '@playwright/test';
-import { closeDefaultWelcomeWindow, openAppFromLauncher } from '@/Shared/Testing/Utils';
+import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 import { openCitiesApp, switchView } from '../helpers/cities/cities-helpers';
 
 test.describe('Cities 3D — UX Improvements', () => {

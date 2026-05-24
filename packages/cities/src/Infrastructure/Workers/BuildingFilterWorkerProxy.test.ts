@@ -90,10 +90,8 @@ describe('BuildingFilterWorkerProxy', () => {
     });
 
     it('terminateBuildingFilterWorker should reset singleton', async () => {
-      const {
-        getBuildingFilterWorker,
-        terminateBuildingFilterWorker,
-      } = await import('./BuildingFilterWorkerProxy');
+      const { getBuildingFilterWorker, terminateBuildingFilterWorker } =
+        await import('./BuildingFilterWorkerProxy');
 
       const instance1 = getBuildingFilterWorker();
       terminateBuildingFilterWorker();

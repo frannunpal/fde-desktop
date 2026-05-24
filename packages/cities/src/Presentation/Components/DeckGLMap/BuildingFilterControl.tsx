@@ -116,12 +116,9 @@ export function BuildingFilterControl() {
   const { handleBuildingSelect } = useCitiesInteractions();
 
   // --- Stable callbacks using getState() to avoid re-renders ---
-  const onSetFilter = useCallback(
-    (key: string, value: BuildingFilterValue) => {
-      useCitiesFilterStore.getState().setBuildingFilter(key, value);
-    },
-    [],
-  );
+  const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
+    useCitiesFilterStore.getState().setBuildingFilter(key, value);
+  }, []);
 
   // onResetFilters defined but not used in current UI — kept for future reset button
   const onResetFilters = useCallback(() => {
@@ -185,21 +182,30 @@ export function BuildingFilterControl() {
   }, [fields, buildings]);
 
   // --- Filter value helpers (stabilized with useCallback to prevent re-render cascades) ---
-  const getCategorical = useCallback((key: string): CategoricalFilterValue => {
-    const f = buildingFilters[key] as CategoricalFilterValue | undefined;
-    return f ?? { enabled: false, values: [] };
-  }, [buildingFilters]);
+  const getCategorical = useCallback(
+    (key: string): CategoricalFilterValue => {
+      const f = buildingFilters[key] as CategoricalFilterValue | undefined;
+      return f ?? { enabled: false, values: [] };
+    },
+    [buildingFilters],
+  );
 
-  const getNumeric = useCallback((key: string): NumericFilterValue => {
-    const f = buildingFilters[key] as NumericFilterValue | undefined;
-    const field = fields.find(ff => ff.key === key);
-    return f ?? { enabled: false, min: field?.range?.min ?? 0, max: field?.range?.max ?? 1000 };
-  }, [buildingFilters, fields]);
+  const getNumeric = useCallback(
+    (key: string): NumericFilterValue => {
+      const f = buildingFilters[key] as NumericFilterValue | undefined;
+      const field = fields.find(ff => ff.key === key);
+      return f ?? { enabled: false, min: field?.range?.min ?? 0, max: field?.range?.max ?? 1000 };
+    },
+    [buildingFilters, fields],
+  );
 
-  const getText = useCallback((key: string): TextFilterValue => {
-    const f = buildingFilters[key] as TextFilterValue | undefined;
-    return f ?? { enabled: false, value: '' };
-  }, [buildingFilters]);
+  const getText = useCallback(
+    (key: string): TextFilterValue => {
+      const f = buildingFilters[key] as TextFilterValue | undefined;
+      return f ?? { enabled: false, value: '' };
+    },
+    [buildingFilters],
+  );
 
   // --- Stable callbacks for portal props ---
   const onCommitNumericFilter = useCallback(
@@ -406,10 +412,7 @@ export function BuildingFilterPanel({
               <Text size="xs" c="dimmed" mt={8} mb={4}>
                 Results
               </Text>
-              <Box
-                ref={resultsContainerRef}
-                style={{ height: 160, overflow: 'auto' }}
-              >
+              <Box ref={resultsContainerRef} style={{ height: 160, overflow: 'auto' }}>
                 <Box
                   style={{
                     height: `${resultsVirtualizer.getTotalSize()}px`,

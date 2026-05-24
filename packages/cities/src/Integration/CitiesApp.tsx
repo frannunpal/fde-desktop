@@ -1,7 +1,7 @@
 /**
  * CitiesApp - Main component for integration with fde-desktop
  *
- * Views: 2D (Canvas2D via Zustand), 3D (Deck.gl + MapLibre), Debug (Canvas2D).
+ * Views: 2D (Canvas2D via Zustand), 3D (Deck.gl), 3D Three.js.
  */
 
 import { type FC, useEffect, useCallback } from 'react';
@@ -16,9 +16,10 @@ import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallb
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
 import { DeckGLScene3D } from '../Presentation/Components/DeckGLMap';
+import { ThreeScene3D } from '../Presentation/Components/ThreeMap';
 
 // ============================================================================
-// Component — 3D via Deck.gl + Zustand (self-contained)
+// Component — 3D via Deck.gl
 // ============================================================================
 
 const Deck3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
@@ -31,6 +32,24 @@ const Deck3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
       <DeckGLScene3D onTheatreToggle={handleTheatreToggle} />
+    </Box>
+  );
+};
+
+// ============================================================================
+// Component — 3D via Three.js
+// ============================================================================
+
+const Three3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
+  const openApp = useOpenApp();
+
+  const handleTheatreToggle = useCallback(() => {
+    openApp('cities-theatre', { parentId: parentWindowId });
+  }, [openApp, parentWindowId]);
+
+  return (
+    <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <ThreeScene3D onTheatreToggle={handleTheatreToggle} />
     </Box>
   );
 };
@@ -67,28 +86,27 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
       parks: parksConfig,
       buildings: buildingsConfig,
     }),
-    [seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig, generationWidth, generationHeight],
+    [seed, generationWidth, generationHeight, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig],
   );
 
-  // Register generate callback (fires on config changes to keep ref fresh)
-  useEffect(() => {
-    registerGenerateCallback(() => generate(generationParams()));
-    // No cleanup needed — registerGenerateCallback just overwrites a module-level ref
-  }, [generate, generationParams]);
+  // Notify fde-desktop that we're ready after mount
   useEffect(() => {
     notifyReady?.({
-      actions: { generate: () => generate(generationParams()), cancel, setSeed, setViewMode },
+      actions: { generate, cancel, setSeed, setViewMode },
       status,
       viewMode,
     });
-  }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, generationParams]);
-  // Mount-effect: auto-generate on idle/error without mapData
+  }, [notifyReady, generate, cancel, setSeed, setViewMode, status, viewMode]);
+
   useEffect(() => {
-    if ((status === 'idle' || status === 'error') && !mapData) generate(generationParams());
-    // Only auto-generate on mount when idle/error with no map data.
-    // Skipping deps ensures we don't re-trigger on every state transition.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode]);
+    if (!mapData?.roads) {
+      generate(generationParams());
+    }
+  }, []);
+
+  useEffect(() => {
+    registerGenerateCallback(() => generate(generationParams()));
+  }, [generate]);
 
   const handleBuildingClick = useCallback(
     (id: string) => useCitiesFilterStore.getState().setSelectedBuildingId(id),
@@ -100,6 +118,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   );
 
   if (viewMode === '3d') return <Deck3DWrapper parentWindowId={win?.id} />;
+  if (viewMode === '3d-three') return <Three3DWrapper parentWindowId={win?.id} />;
 
   return (
     <Box

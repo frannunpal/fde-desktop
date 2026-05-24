@@ -16,6 +16,8 @@ import type { Layer } from '@deck.gl/core';
 import type { SceneContext, SceneNode, CssEffect } from './types';
 import { hexToRgb, hexToRgbNorm, complementaryColor } from '../../Shared/Utils/colorUtils';
 import { SunCalculationService } from '../../Application/UseCases/SunCalculationService';
+import { polygonToExtrudeGeometry, polygonToShapeGeometry, lineStringToBufferGeometry } from './GeoJsonToThree';
+import * as THREE from 'three';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
 import { useCitiesFilterStore } from '../../Infrastructure/Stores/citiesFilterStore';
 import { ScannerBuildingExtension } from '../Effects/scannerBuildingExtension';
@@ -74,6 +76,8 @@ export interface SceneElementSchema {
   toMapboxEffects?(node: SceneNode, _ctx: SceneContext): MapboxEffect[];
   toShadowConfig?(node: SceneNode): ShadowConfig | null;
   toCssEffects?(node: SceneNode): CssEffect[];
+  /** Convert scene node to three.js Object3D array (parallel to toDeckGlLayers) */
+  toThreeJsObjects?(node: SceneNode, ctx: SceneContext): import('three').Object3D[];
   defaultInject?: Record<string, string>;
 }
 
@@ -118,6 +122,13 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           intensity: adjustedIntensity,
         }),
       ];
+    },
+    toThreeJsObjects(node, _ctx) {
+      const adjustedIntensity = (node.values.intensity as number) ?? 1;
+      const color = node.values.color as string ?? '#ffffff';
+      const light = new THREE.AmbientLight(color, adjustedIntensity);
+      light.userData.fromSchema = true;
+      return [light];
     },
   },
 
@@ -235,6 +246,21 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         mapSize: 1024,
         intensity: 0.6,
       };
+    },
+    toThreeJsObjects(node, _ctx) {
+      const dirX = (node.values.directionX as number) ?? 0.5;
+      const dirY = (node.values.directionY as number) ?? -1;
+      const dirZ = (node.values.directionZ as number) ?? 0.3;
+      const color = node.values.color as string ?? '#ffee88';
+      const intensity = (node.values.intensity as number) ?? 1.5;
+      const castShadow = (node.values.castShadow as boolean) ?? true;
+
+      // Three.js is Y-up: directionY maps to Y, Z is up/down
+      const light = new THREE.DirectionalLight(color, intensity);
+      light.position.set(dirX, dirZ, -dirY);
+      light.castShadow = castShadow;
+      light.userData.fromSchema = true;
+      return [light];
     },
   },
 
@@ -548,7 +574,9 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           const store = useCitiesStore.getState();
           const isDeselecting = useCitiesFilterStore.getState().selectedBuildingId === buildingId;
           if (!isDeselecting) {
-            const coords = info.object?.geometry?.coordinates?.[0] as [number, number][] | undefined;
+            const coords = info.object?.geometry?.coordinates?.[0] as
+              | [number, number][]
+              | undefined;
             if (coords && coords.length > 0) {
               const height = (info.object?.properties?.height as number) ?? 20;
               store.setFlyToTarget(
@@ -665,8 +693,8 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       const litVisible = !effectiveScannerEnabled;
 
       const scanRangeMax = (() => {
-        const tallest = features.reduce(
-          (max: number, f: any) => Math.max(max, f.properties?.height ?? 0),
+        const tallest = features.reduce((max: number, f: any) =>
+          Math.max(max, f.properties?.height ?? 0),
         );
         return tallest > 0 ? tallest * 1.1 : 80;
       })();
@@ -704,6 +732,48 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       const layers: SolidPolygonLayer[] = [cityLayer, baseLayer];
       if (selectedScannerLayer) layers.push(selectedScannerLayer);
       return layers;
+    },
+    toThreeJsObjects(node, ctx) {
+      const geoJson = ctx.geoJsonData?.buildings as any;
+      if (!geoJson?.features) return [];
+      const color = (node.values.color as string) ?? '#888899';
+      const opacity = (node.values.opacity as number) ?? 1;
+      const objects: import('three').Object3D[] = [];
+
+      for (const feature of geoJson.features) {
+        const props = feature.properties ?? {};
+        const height = (props.height as number) ?? 10;
+        const coords = feature.geometry?.coordinates;
+        if (!coords) continue;
+
+        const material = new THREE.MeshStandardMaterial({
+          color: props.color ?? color,
+          transparent: opacity < 1,
+          opacity,
+          roughness: 0.6,
+          metalness: 0.1,
+        });
+
+        const buildingId = props.id ?? props.buildingId ?? feature.id ?? '';
+        if (feature.geometry.type === 'Polygon') {
+          const geo = polygonToExtrudeGeometry(coords, height);
+          const mesh = new THREE.Mesh(geo, material);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData.buildingId = buildingId;
+          objects.push(mesh);
+        } else if (feature.geometry.type === 'MultiPolygon') {
+          for (const polyCoords of coords) {
+            const geo = polygonToExtrudeGeometry(polyCoords, height);
+            const mesh = new THREE.Mesh(geo, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData.buildingId = buildingId;
+            objects.push(mesh);
+          }
+        }
+      }
+      return objects;
     },
     defaultInject: {
       'fs:DECKGL_FILTER_COLOR': '// custom building shader code here',
@@ -768,6 +838,31 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           updateTriggers: { getLineColor: [opacity, color, sunBrightness, ctx.sunElevation] },
         }),
       ];
+    },
+    toThreeJsObjects(node, ctx) {
+      const data = ctx.geoJsonData?.roads as any;
+      if (!data?.features) return [];
+      const color = (node.values.color as string) ?? '#aaaaaa';
+      const opacity = (node.values.opacity as number) ?? 1;
+      const objects: import('three').Object3D[] = [];
+
+      for (const feature of data.features) {
+        const coords = feature.geometry?.coordinates;
+        if (!coords) continue;
+
+        if (feature.geometry.type === 'LineString') {
+          const geo = lineStringToBufferGeometry(coords);
+          const mat = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+          objects.push(new THREE.Line(geo, mat));
+        } else if (feature.geometry.type === 'MultiLineString') {
+          for (const line of coords) {
+            const geo = lineStringToBufferGeometry(line);
+            const mat = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+            objects.push(new THREE.Line(geo, mat));
+          }
+        }
+      }
+      return objects;
     },
   },
 
@@ -869,6 +964,44 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         }),
       ];
     },
+    toThreeJsObjects(node, ctx) {
+      const data = ctx.geoJsonData?.parks as any;
+      if (!data?.features) return [];
+      const color = (node.values.color as string) ?? '#50a050';
+      const opacity = (node.values.opacity as number) ?? 1;
+      const elevation = (node.values.elevation as number) ?? 0.3;
+      const objects: import('three').Object3D[] = [];
+
+      for (const feature of data.features) {
+        const coords = feature.geometry?.coordinates;
+        if (!coords) continue;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          transparent: opacity < 1,
+          opacity: opacity * 0.6,
+          roughness: 0.8,
+          side: THREE.DoubleSide,
+        });
+
+        if (feature.geometry.type === 'Polygon') {
+          const geo = polygonToShapeGeometry(coords);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.y = elevation;
+          mesh.receiveShadow = true;
+          objects.push(mesh);
+        } else if (feature.geometry.type === 'MultiPolygon') {
+          for (const polyCoords of coords) {
+            const geo = polygonToShapeGeometry(polyCoords);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.y = elevation;
+            mesh.receiveShadow = true;
+            objects.push(mesh);
+          }
+        }
+      }
+      return objects;
+    },
   },
 
   // ── River Mesh ────────────────────────────────────────────────────────────
@@ -969,6 +1102,45 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         }),
       ];
     },
+    toThreeJsObjects(node, ctx) {
+      const data = ctx.geoJsonData?.river as any;
+      if (!data?.features) return [];
+      const color = (node.values.color as string) ?? '#1e78c8';
+      const opacity = (node.values.opacity as number) ?? 1;
+      const elevation = (node.values.elevation as number) ?? 0.3;
+      const objects: import('three').Object3D[] = [];
+
+      for (const feature of data.features) {
+        const coords = feature.geometry?.coordinates;
+        if (!coords) continue;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          transparent: opacity < 1,
+          opacity: opacity * 0.7,
+          roughness: 0.3,
+          metalness: 0.2,
+          side: THREE.DoubleSide,
+        });
+
+        if (feature.geometry.type === 'Polygon') {
+          const geo = polygonToShapeGeometry(coords);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.y = elevation;
+          mesh.receiveShadow = true;
+          objects.push(mesh);
+        } else if (feature.geometry.type === 'MultiPolygon') {
+          for (const polyCoords of coords) {
+            const geo = polygonToShapeGeometry(polyCoords);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.y = elevation;
+            mesh.receiveShadow = true;
+            objects.push(mesh);
+          }
+        }
+      }
+      return objects;
+    },
   },
 
   // ── Sea Mesh ──────────────────────────────────────────────────────────────
@@ -1068,6 +1240,45 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           },
         }),
       ];
+    },
+    toThreeJsObjects(node, ctx) {
+      const data = ctx.geoJsonData?.seaPolygon as any;
+      if (!data?.features) return [];
+      const color = (node.values.color as string) ?? '#1a6ea0';
+      const opacity = (node.values.opacity as number) ?? 1;
+      const elevation = (node.values.elevation as number) ?? 0.3;
+      const objects: import('three').Object3D[] = [];
+
+      for (const feature of data.features) {
+        const coords = feature.geometry?.coordinates;
+        if (!coords) continue;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          transparent: opacity < 1,
+          opacity: opacity * 0.7,
+          roughness: 0.2,
+          metalness: 0.3,
+          side: THREE.DoubleSide,
+        });
+
+        if (feature.geometry.type === 'Polygon') {
+          const geo = polygonToShapeGeometry(coords);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.y = elevation;
+          mesh.receiveShadow = true;
+          objects.push(mesh);
+        } else if (feature.geometry.type === 'MultiPolygon') {
+          for (const polyCoords of coords) {
+            const geo = polygonToShapeGeometry(polyCoords);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.y = elevation;
+            mesh.receiveShadow = true;
+            objects.push(mesh);
+          }
+        }
+      }
+      return objects;
     },
   },
 

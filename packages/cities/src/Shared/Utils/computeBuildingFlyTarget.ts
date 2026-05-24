@@ -52,10 +52,7 @@ export function computeBuildingFlyTarget(
   // Optimal zoom based on building height.
   // Taller buildings need lower zoom (see more context).
   // Base 17 adjusted by log2(height/20) * 0.4, clamped to [15, 18].
-  const zoom = Math.max(
-    15,
-    Math.min(18, 17 - Math.log2(Math.max(1, height / 20)) * 0.4),
-  );
+  const zoom = Math.max(15, Math.min(18, 17 - Math.log2(Math.max(1, height / 20)) * 0.4));
 
   return {
     longitude: lonSum / n,

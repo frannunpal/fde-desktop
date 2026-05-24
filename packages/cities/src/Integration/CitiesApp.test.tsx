@@ -58,6 +58,15 @@ vi.mock('../Presentation/Components/ProgressOverlay/ProgressOverlay', () => ({
   ),
 }));
 
+vi.mock('../Presentation/Components/ThreeMap', () => ({
+  ThreeScene3D: ({ onTheatreToggle }: { onTheatreToggle?: () => void }) => (
+    <div data-testid="mock-three-scene">
+      3D Scene
+      {onTheatreToggle && <button onClick={onTheatreToggle}>🎭 Theatre</button>}
+    </div>
+  ),
+}));
+
 vi.mock('../Presentation/Components/MapCanvas/MapCanvas', () => ({
   MapCanvas: () => <div data-testid="mock-map-canvas">2D Map</div>,
 }));
@@ -131,6 +140,14 @@ describe('CitiesApp', () => {
     });
     renderApp();
     expect(screen.getByTestId('mock-deckgl-scene')).toBeTruthy();
+  });
+
+  it('renders ThreeScene3D when viewMode=3d-three', () => {
+    act(() => {
+      useCitiesStore.getState().setViewMode('3d-three');
+    });
+    renderApp();
+    expect(screen.getByTestId('mock-three-scene')).toBeTruthy();
   });
 
   // ---------------------------------------------------------------------------

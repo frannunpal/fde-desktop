@@ -27,6 +27,8 @@ describe('citiesStore actions completeness', () => {
       'vignetteIntensity',
       'vignetteOffset',
       'toneMappingExposure',
+      'toneMappingContrast',
+      'toneMappingSaturation',
       'terrainExaggeration',
       'roadWidthMain',
       'roadWidthMajor',

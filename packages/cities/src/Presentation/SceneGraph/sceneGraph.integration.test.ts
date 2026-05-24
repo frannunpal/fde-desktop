@@ -611,7 +611,7 @@ describe('7. Mesh Render Functions', () => {
     expect(layers.length).toBeGreaterThanOrEqual(2);
     // layers[0] = cityLayer (with ScannerExtension, wireframe follows effectiveScannerEnabled)
     // layers[1] = baseLayer (without ScannerExtension)
-    const layer = layers[0];
+    const _layer = layers[0];
 
     // getLineColor should NOT use wireframeColor — use the tint with opacity-based alpha
     const lineColor = getProp<() => number[]>(layers[0].props, 'getLineColor')();
@@ -629,15 +629,18 @@ describe('7. Mesh Render Functions', () => {
     const cityLayer = layers[0];
     const baseLayer = layers[1];
     // City layer has ScannerExtension
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cityExts = getProp<any[]>(cityLayer.props, 'extensions') ?? [];
     const hasScanner = cityExts.some(e => e instanceof ScannerBuildingExtension);
     expect(hasScanner).toBe(true);
     expect(getProp<boolean>(cityLayer.props, 'shadowEnabled')).toBe(false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const material = getProp<any>(cityLayer.props, 'material');
     expect(material?.ambient).toBe(1);
     expect(material?.diffuse).toBe(0);
     expect(material?.shininess).toBe(0);
     // Base layer does NOT have ScannerExtension
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const baseExts = getProp<any[]>(baseLayer.props, 'extensions') ?? [];
     const baseHasScanner = baseExts.some(e => e instanceof ScannerBuildingExtension);
     expect(baseHasScanner).toBe(false);
@@ -654,6 +657,7 @@ describe('7. Mesh Render Functions', () => {
     // layers[0] = cityLayer (visible=false, has ScannerExtension but hidden)
     // layers[1] = baseLayer (visible=true, no ScannerExtension)
     const baseLayer = layers[1];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const extensions = getProp<any[]>(baseLayer.props, 'extensions') ?? [];
     const hasScanner = extensions.some(e => e instanceof ScannerBuildingExtension);
     expect(hasScanner).toBe(false);
@@ -670,7 +674,10 @@ describe('7. Mesh Render Functions', () => {
     // Add buildingId to the mock geoJson feature so the selected scanner layer matches
     const featureWithId = {
       ...ctx.geoJsonData?.buildings?.features?.[0],
-      properties: { ...ctx.geoJsonData?.buildings?.features?.[0]?.properties, buildingId: 'building-1' },
+      properties: {
+        ...ctx.geoJsonData?.buildings?.features?.[0]?.properties,
+        buildingId: 'building-1',
+      },
     };
     const buildingsWithId = {
       ...ctx.geoJsonData?.buildings,
@@ -686,6 +693,7 @@ describe('7. Mesh Render Functions', () => {
     expect(layers.length).toBeGreaterThanOrEqual(2);
     // The last layer should be the selected scanner layer (has ScannerBuildingExtension)
     const selectedLayer = layers[layers.length - 1];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const extensions = getProp<any[]>(selectedLayer.props, 'extensions') ?? [];
     const hasScanner = extensions.some(e => e instanceof ScannerBuildingExtension);
     expect(hasScanner).toBe(true);
