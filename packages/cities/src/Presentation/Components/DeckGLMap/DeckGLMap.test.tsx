@@ -13,8 +13,6 @@ import type { DeckGLMapProps } from './DeckGLMap';
 // Mock react-map-gl/mapbox Map component
 // =============================================================================
 
-const mockOnMove = vi.fn();
-
 vi.mock('react-map-gl/mapbox', () => ({
   Map: ({
     children,
@@ -135,12 +133,12 @@ describe('DeckGLMap', () => {
     const onViewStateChange = vi.fn();
     renderMap({ onViewStateChange });
 
-    const storedOnMove = (window as any).__mockOnMove as
-      | ((evt: unknown) => void)
-      | undefined;
+    const storedOnMove = (window as any).__mockOnMove as ((evt: unknown) => void) | undefined;
     expect(storedOnMove).toBeTypeOf('function');
 
-    (storedOnMove as (evt: unknown) => void)({ viewState: { longitude: 1, latitude: 2, zoom: 15, pitch: 30, bearing: 10 } });
+    (storedOnMove as (evt: unknown) => void)({
+      viewState: { longitude: 1, latitude: 2, zoom: 15, pitch: 30, bearing: 10 },
+    });
 
     expect(onViewStateChange).toHaveBeenCalledTimes(1);
     expect(onViewStateChange).toHaveBeenCalledWith(

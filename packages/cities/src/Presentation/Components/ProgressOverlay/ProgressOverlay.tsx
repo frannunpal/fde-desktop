@@ -1,7 +1,9 @@
 /**
- * ProgressOverlay - Loading overlay for generation progress
+ * ProgressOverlay - Loading overlay for generation progress and loading queue tasks
  *
- * Shows current generation phase and progress bar.
+ * Two modes, both fullscreen:
+ *   1. Generation mode (default) — label from GENERATION_PHASES[phase]
+ *   2. Task mode (when taskName provided) — label from taskName
  *
  * @see ACTION_PLAN.md - Fase 9
  */
@@ -16,11 +18,13 @@ import { GENERATION_PHASES } from '../../../Shared/Constants';
 // ============================================================================
 
 export interface ProgressOverlayProps {
-  /** Current generation phase */
-  phase: GenerationPhase;
-  /** Progress value 0-1 */
+  /** Current generation phase (generation mode) */
+  phase?: GenerationPhase;
+  /** Task name for loading queue mode (overrides phase label) */
+  taskName?: string;
+  /** Progress value: 0-1 for generation mode, 0-100 for task mode */
   progress: number;
-  /** Optional: show cancel button */
+  /** Optional: show cancel button (generation mode only) */
   onCancel?: () => void;
 }
 
@@ -28,40 +32,43 @@ export interface ProgressOverlayProps {
 // Component
 // ============================================================================
 
-/**
- * Overlay showing generation progress.
- */
-export const ProgressOverlay: FC<ProgressOverlayProps> = ({ phase, progress, onCancel }) => {
-  const phaseInfo = GENERATION_PHASES[phase];
-  const label = phaseInfo?.label ?? phase;
-  const percentage = Math.round(progress * 100);
+export const ProgressOverlay: FC<ProgressOverlayProps> = ({
+  phase,
+  taskName,
+  progress,
+  onCancel,
+}) => {
+  const isTaskMode = !!taskName;
+
+  const label = isTaskMode ? taskName : phase ? (GENERATION_PHASES[phase]?.label ?? phase) : '';
+
+  // Loading queue store uses 0-100, generation uses 0-1
+  const percentage = isTaskMode
+    ? Math.round(Math.min(100, Math.max(0, progress)))
+    : Math.round(progress * 100);
 
   return (
     <Overlay fixed color="#000" backgroundOpacity={0.7} zIndex={1000} center>
       <Box style={{ maxWidth: 400, width: '90%' }}>
         <Stack align="center" gap="md">
-          {/* Phase label */}
           <Text size="lg" fw={500} c="white">
             {label}
           </Text>
 
-          {/* Progress bar */}
           <Progress
             value={percentage}
             w="100%"
             size="lg"
             radius="md"
-            animated={progress < 1}
-            color={progress >= 1 ? 'green' : 'blue'}
+            animated={progress < (isTaskMode ? 100 : 1)}
+            color={progress >= (isTaskMode ? 100 : 1) ? 'green' : 'blue'}
           />
 
-          {/* Percentage */}
           <Text size="sm" c="gray.4">
             {percentage}%
           </Text>
 
-          {/* Cancel button (optional) */}
-          {onCancel && progress < 1 && (
+          {onCancel && progress < 1 && !isTaskMode && (
             <Text size="sm" c="gray.5" style={{ cursor: 'pointer' }} onClick={onCancel}>
               Click to cancel
             </Text>

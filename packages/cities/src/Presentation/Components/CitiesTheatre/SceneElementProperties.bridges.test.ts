@@ -4,7 +4,7 @@
  * Verifies that changing sceneNode properties in SceneElementProperties.handlePropertyChange
  * correctly syncs to flat store fields (reverse sync).
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
 // The actual handlePropertyChange logic is tested by simulating what Theatre does:

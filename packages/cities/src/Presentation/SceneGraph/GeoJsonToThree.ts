@@ -9,9 +9,7 @@ import * as THREE from 'three';
  * Convert a GeoJSON Polygon (coords: array of rings) to THREE.ShapeGeometry
  * The outer ring becomes the shape, inner rings become holes.
  */
-export function polygonToShapeGeometry(
-  coordinates: number[][][],
-): THREE.ShapeGeometry {
+export function polygonToShapeGeometry(coordinates: number[][][]): THREE.ShapeGeometry {
   const shape = new THREE.Shape();
   const outerRing = coordinates[0];
   if (!outerRing || outerRing.length < 3) return new THREE.ShapeGeometry(new THREE.Shape());
@@ -44,9 +42,7 @@ export function polygonToShapeGeometry(
 /**
  * Convert a GeoJSON MultiPolygon or array of polygons to multiple ShapeGeometries
  */
-export function multiPolygonToShapeGeometries(
-  coordinates: number[][][][],
-): THREE.ShapeGeometry[] {
+export function multiPolygonToShapeGeometries(coordinates: number[][][][]): THREE.ShapeGeometry[] {
   return coordinates.map(poly => polygonToShapeGeometry(poly));
 }
 
@@ -60,7 +56,8 @@ export function polygonToExtrudeGeometry(
 ): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   const outerRing = coordinates[0];
-  if (!outerRing || outerRing.length < 3) return new THREE.ExtrudeGeometry(new THREE.Shape(), { depth: 1 });
+  if (!outerRing || outerRing.length < 3)
+    return new THREE.ExtrudeGeometry(new THREE.Shape(), { depth: 1 });
 
   shape.moveTo(outerRing[0][0], -outerRing[0][1]);
   for (let i = 1; i < outerRing.length; i++) {
@@ -89,9 +86,7 @@ export function polygonToExtrudeGeometry(
 /**
  * Convert GeoJSON LineString coordinates to BufferGeometry (for roads)
  */
-export function lineStringToBufferGeometry(
-  coordinates: number[][],
-): THREE.BufferGeometry {
+export function lineStringToBufferGeometry(coordinates: number[][]): THREE.BufferGeometry {
   const vertices: number[] = [];
   for (const coord of coordinates) {
     vertices.push(coord[0], 0, -coord[1]); // Y-up → Z-up: negate Y
@@ -113,9 +108,7 @@ export function lineStringToBufferGeometry(
  * Convert GeoJSON coordinates array to a flat BufferGeometry outline
  * Used for building footprints
  */
-export function coordinatesToLineGeometry(
-  coords: number[][],
-): THREE.BufferGeometry {
+export function coordinatesToLineGeometry(coords: number[][]): THREE.BufferGeometry {
   const vertices: number[] = [];
   for (const coord of coords) {
     vertices.push(coord[0], 0, -coord[1]);

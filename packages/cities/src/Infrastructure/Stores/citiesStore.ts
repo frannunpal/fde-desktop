@@ -236,7 +236,6 @@ export interface CitiesState {
   mapData: GeneratedMapData | null;
   buildings: Building[];
   tensorField: TensorField | null;
-  hoveredBuildingId: string | null;
   /** Currently highlighted neighborhood for visual feedback */
   highlightedNeighborhoodId: string | null;
 
@@ -281,10 +280,6 @@ export interface CitiesActions {
   /** Restore a previously generated city from cache (no re-generation). */
   loadFromCache: (entry: CityCacheEntry) => void;
 
-  // Building hover
-  hoverBuilding: (id: string | null) => void;
-
-  // Neighborhood highlight
   highlightNeighborhood: (id: string | null) => void;
 
   // Geographic coordinates
@@ -477,7 +472,6 @@ const DEFAULT_STATE: CitiesState = {
   mapData: null,
   buildings: [],
   tensorField: null,
-  hoveredBuildingId: null,
   highlightedNeighborhoodId: null,
   sceneNodes: [],
 };
@@ -657,7 +651,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
               mapData,
               buildings,
               tensorField,
-              hoveredBuildingId: null,
               highlightedNeighborhoodId: null,
               generationHistory: updatedHistory,
               geoCoordinates,
@@ -675,7 +668,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             mapData: null,
             buildings: [],
             tensorField: null,
-            hoveredBuildingId: null,
           }),
 
         loadFromCache: (entry: CityCacheEntry) =>
@@ -693,7 +685,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
                 ? recipeToTensorField(entry.tensorFieldRecipe)
                 : null,
               generation: { status: 'done', phase: 'complete', progress: 1, error: null },
-              hoveredBuildingId: null,
               highlightedNeighborhoodId: null,
               generationHistory: updatedHistory,
               geoCoordinates,
@@ -702,9 +693,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
               camLon: geoCoordinates?.lon ?? state.camLon,
             };
           }),
-
-        // Building hover
-        hoverBuilding: (hoveredBuildingId: string | null) => set({ hoveredBuildingId }),
 
         // Neighborhood highlight
         highlightNeighborhood: (highlightedNeighborhoodId: string | null) =>
@@ -933,7 +921,6 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         mapData: _md,
         buildings: _b,
         tensorField: _tf,
-        hoveredBuildingId: _hbi,
         highlightedNeighborhoodId: _hni,
         ...persisted
       }) => persisted,

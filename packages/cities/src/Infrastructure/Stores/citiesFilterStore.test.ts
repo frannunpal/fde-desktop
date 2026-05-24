@@ -1,20 +1,23 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Vector2 } from 'three';
-import { useCitiesFilterStore } from './citiesFilterStore';
+import { useCitiesUIStore } from './citiesUIStore';
 import type { Building } from '../../Domain/Entities';
 import { createBuilding } from '../../Domain/Entities';
 import type { CategoricalFilterValue, NumericFilterValue } from '../Adapters/applyBuildingFilters';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const store = () => useCitiesFilterStore.getState();
+const store = () => useCitiesUIStore.getState();
 const reset = () =>
-  useCitiesFilterStore.setState({
+  useCitiesUIStore.setState({
     buildingFilters: {},
     selectedBuildingId: null,
     filteredBuildingIndices: [],
     searchQuery: '',
     isFiltering: false,
+    filterPanelOpen: false,
+    draftNumericFilters: {},
+    hoveredBuildingId: null,
   });
 
 function makeBuildings(count: number): Building[] {

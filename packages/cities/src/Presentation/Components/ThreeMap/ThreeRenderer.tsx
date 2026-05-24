@@ -1,16 +1,52 @@
 /**
- * ThreeRenderer - Render loop, camera, controls, raycaster for three.js scene
+ * ThreeRenderer — R3F + drei renderer for the Three.js city view
  *
- * Provides a WebGL renderer with PerspectiveCamera, OrbitControls,
- * shadow mapping, raycasting, and optional Sky (Preetham atmospheric scattering).
+ * Replaces the vanilla Three.js ThreeRenderer with a declarative
+ * @react-three/fiber Canvas and @react-three/drei components.
+ *
+ * Responsibilities handled by R3F/drei:
+ *   - Canvas: scene, camera, renderer, resize, toneMapping (gl prop)
+ *   - OrbitControls: camera orbit (drei)
+ *   - Sky: Preetham atmospheric sky (drei)
+ *   - useFrame: animation loop callback
+ *   - R3F events: raycaster-free pointer capture for hover/click/deselect
+ *
+ * All THREE.js objects (groups, meshes, line segments) are rendered via
+ * native R3F JSX — no <primitive> elements. Each object type has a
+ * dedicated adapter component that extracts geometry and material data
+ * and renders it as proper R3F elements.
  */
-import { useEffect, useRef, type FC } from 'react';
+import { type FC, useRef, useEffect, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Canvas, useFrame, useThree, type ThreeElement } from '@react-three/fiber';
+import { OrbitControls, Sky } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
+
+// R3F JSX types for three.js elements
+declare module 'react' {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      ambientLight: ThreeElement<typeof THREE.AmbientLight>;
+      directionalLight: ThreeElement<typeof THREE.DirectionalLight>;
+      pointLight: ThreeElement<typeof THREE.PointLight>;
+      group: ThreeElement<typeof THREE.Group>;
+      mesh: ThreeElement<typeof THREE.Mesh>;
+      meshStandardMaterial: ThreeElement<typeof THREE.MeshStandardMaterial>;
+      meshBasicMaterial: ThreeElement<typeof THREE.MeshBasicMaterial>;
+      bufferGeometry: ThreeElement<typeof THREE.BufferGeometry>;
+      bufferAttribute: ThreeElement<typeof THREE.BufferAttribute>;
+      lineSegments: ThreeElement<typeof THREE.LineSegments>;
+      lineBasicMaterial: ThreeElement<typeof THREE.LineBasicMaterial>;
+    }
+  }
+}
+
+// ============================================================================
+// Types
+// ============================================================================
 
 export interface ThreeRendererProps {
-  width: number;
-  height: number;
   sceneObjects?: THREE.Object3D[];
   /** Called every frame with delta time */
   onFrame?: (delta: number) => void;
@@ -18,7 +54,7 @@ export interface ThreeRendererProps {
   onBuildingHover?: (buildingId: string | null) => void;
   /** Called when a building is clicked — passes building ID */
   onBuildingClick?: (buildingId: string) => void;
-  /** Called on canvas double-click — deselects current building */
+  /** Called on canvas double-click or click on empty space — deselects current building */
   onCanvasDoubleClick?: () => void;
   /** Sky configuration — enables Preetham atmospheric sky when provided */
   sky?: {
@@ -30,391 +66,495 @@ export interface ThreeRendererProps {
   } | null;
   /** Dynamic lighting configuration */
   lights?: {
-    ambient: { color: string; intensity: number };
-    directional: { color: string; intensity: number; position: THREE.Vector3 };
+    ambient?: { color: string; intensity: number } | null;
+    directional?: { color: string; intensity: number; position: THREE.Vector3 } | null;
   };
   /** Receives the OrbitControls instance once created (for zoom buttons etc.) */
-  cameraControlsRef?: React.MutableRefObject<OrbitControls | null>;
+  cameraControlsRef?: React.MutableRefObject<OrbitControlsImpl | null>;
   /** Fog configuration — uses THREE.FogExp2, toggled on/off via enabled */
-  fog?: { enabled: boolean; color: string; density: number; near: number; far: number } | null;
-  /** Tone mapping settings — currently only exposure is applied; contrast/saturation need post-processing */
-  toneMapping?: { exposure: number; contrast: number; saturation: number };
+  fog?: { enabled: boolean; color: string; density: number } | null;
+  /** Tone mapping settings — currently only exposure is applied */
+  toneMapping?: { exposure: number };
   /** Directional light shadow configuration */
-  shadowConfig?: { enabled: boolean; mapSize: number; bias: number; pcfRadius: number };
+  shadowConfig?: { enabled: boolean; mapSize: number; bias: number };
   /** Scene background hex color (e.g. '#1a1a2e'). Null/undefined keeps the default. */
   sceneBackground?: string | null;
+  /** When set, smoothly animates camera to look at this world position */
+  flyToTarget?: THREE.Vector3 | null;
+  /** Enable auto-rotation of the orbit camera */
+  autoRotate?: boolean;
 }
 
-export const ThreeRenderer: FC<ThreeRendererProps> = ({
-  width,
-  height,
+// ============================================================================
+// Internal components (must live inside <Canvas> to access R3F hooks)
+// ============================================================================
+
+/**
+ * SceneBackground — sets scene.background reactively
+ */
+function SceneBackground({ color }: { color?: string | null }) {
+  const { scene } = useThree();
+  useEffect(() => {
+    if (color) (scene.background as THREE.Color | null)?.set(color);
+  }, [color, scene]);
+  return null;
+}
+
+/**
+ * SceneFog — sets scene.fog reactively
+ */
+function SceneFog({ fog }: { fog?: ThreeRendererProps['fog'] }) {
+  const { scene } = useThree();
+  useEffect(() => {
+    if (fog?.enabled) {
+      // eslint-disable-next-line react-hooks/immutability
+      scene.fog = new THREE.FogExp2(
+        new THREE.Color(fog.color),
+        fog.density,
+      ) as unknown as typeof scene.fog;
+    } else {
+      scene.fog = null;
+    }
+  }, [fog?.enabled, fog?.color, fog?.density, scene]);
+  return null;
+}
+
+/**
+ * FrameCallback — calls onFrame with delta each render frame
+ */
+function FrameCallback({ onFrame }: { onFrame?: (delta: number) => void }) {
+  useFrame((_, delta) => onFrame?.(delta));
+  return null;
+}
+
+/**
+ * FlyToAnimation — smoothly moves camera to look at target
+ */
+function FlyToAnimation({ target }: { target?: THREE.Vector3 | null }) {
+  const { camera } = useThree();
+
+  // Access controls via R3F's internal state
+  useFrame(state => {
+    const controls = (state as any).controls as OrbitControlsImpl | undefined;
+    if (!controls || !target) return;
+
+    const speed = 0.04; // lerp factor per frame
+    const offset = new THREE.Vector3(0, 100, -200); // look from above
+
+    const targetPos = target.clone().add(offset);
+    camera.position.lerp(targetPos, speed);
+
+    const targetLookAt = target.clone();
+    controls.target.lerp(targetLookAt, speed);
+    controls.update();
+  });
+
+  return null;
+}
+
+/**
+ * MeshAdapter — Converts a THREE.Mesh to native R3F JSX elements.
+ *
+ * Preserves the original mesh's position, rotation, and scale transforms.
+ * Clones geometry for isolation so mutations (e.g. scanner) don't
+ * affect the original or other references.
+ *
+ * Used for buildings (native events), parks, river, sea, and ground plane.
+ */
+const MeshAdapter: React.FC<{
+  mesh: THREE.Mesh;
+  onClick?: (e: { eventObject: THREE.Object3D; stopPropagation: () => void }) => void;
+  onPointerMove?: (e: { eventObject: THREE.Object3D }) => void;
+  onPointerOut?: () => void;
+}> = ({ mesh, onClick, onPointerMove, onPointerOut }) => {
+  const geometry = useMemo(() => mesh.geometry.clone(), [mesh.geometry]);
+
+  const posAttr = geometry.getAttribute('position');
+  const idxAttr = geometry.index;
+  const mat = mesh.material as THREE.MeshStandardMaterial | undefined;
+
+  return (
+    <mesh
+      position={mesh.position.toArray() as any}
+      rotation={[mesh.rotation.x, mesh.rotation.y, mesh.rotation.z] as any}
+      scale={mesh.scale.toArray() as any}
+      {...({ onClick, onPointerMove, onPointerOut } as any)}
+    >
+      <bufferGeometry>
+        <bufferAttribute
+          attach="attributes-position"
+          args={[posAttr!.array, posAttr!.itemSize]}
+          count={posAttr!.count}
+        />
+        {idxAttr && (
+          <bufferAttribute
+            attach="index"
+            args={[idxAttr.array, idxAttr.itemSize]}
+            count={idxAttr.count}
+          />
+        )}
+        {geometry.getAttribute('normal') && (
+          <bufferAttribute
+            attach="attributes-normal"
+            args={[
+              geometry.getAttribute('normal')!.array,
+              geometry.getAttribute('normal')!.itemSize,
+            ]}
+            count={geometry.getAttribute('normal')!.count}
+          />
+        )}
+        {geometry.getAttribute('uv') && (
+          <bufferAttribute
+            attach="attributes-uv"
+            args={[geometry.getAttribute('uv')!.array, geometry.getAttribute('uv')!.itemSize]}
+            count={geometry.getAttribute('uv')!.count}
+          />
+        )}
+      </bufferGeometry>
+      {mat ? (
+        <meshStandardMaterial
+          color={mat.color}
+          opacity={mat.opacity}
+          transparent={mat.transparent}
+          roughness={mat.roughness}
+          metalness={mat.metalness}
+          emissive={mat.emissive}
+          emissiveIntensity={mat.emissiveIntensity}
+          side={mat.side}
+          wireframe={mat.wireframe}
+        />
+      ) : (
+        <meshStandardMaterial color={new THREE.Color(0x888899)} />
+      )}
+    </mesh>
+  );
+};
+
+/**
+ * LineAdapter — Converts THREE.LineSegments (roads) to native R3F JSX.
+ */
+const LineAdapter: React.FC<{ line: THREE.LineSegments }> = ({ line }) => {
+  const geometry = line.geometry;
+  const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+  const idxAttr = geometry.index;
+  const mat = line.material as THREE.LineBasicMaterial;
+
+  if (!posAttr) return null;
+
+  return (
+    <lineSegments>
+      <bufferGeometry>
+        <bufferAttribute
+          attach="attributes-position"
+          args={[posAttr.array, posAttr.itemSize]}
+          count={posAttr.count}
+        />
+        {idxAttr && (
+          <bufferAttribute
+            attach="index"
+            args={[idxAttr.array, idxAttr.itemSize]}
+            count={idxAttr.count}
+          />
+        )}
+      </bufferGeometry>
+      <lineBasicMaterial color={mat.color} transparent={mat.transparent} opacity={mat.opacity} />
+    </lineSegments>
+  );
+};
+
+/**
+ * SceneObjectAdapter — Recursive dispatcher that renders any THREE.Object3D
+ * as native R3F JSX based on its type.
+ *
+ *   - Group → recurse into children
+ *   - Mesh with buildingId → MeshAdapter (with events)
+ *   - Mesh without buildingId → MeshAdapter (no events)
+ *   - LineSegments → LineAdapter
+ */
+function SceneObjectAdapter({
+  object,
+  onClick,
+  onPointerMove,
+  onPointerOut,
+}: {
+  object: THREE.Object3D;
+  onClick?: (e: { eventObject: THREE.Object3D; stopPropagation: () => void }) => void;
+  onPointerMove?: (e: { eventObject: THREE.Object3D }) => void;
+  onPointerOut?: () => void;
+}) {
+  // Group → recurse into children
+  if (object.type === 'Group') {
+    return (
+      <group>
+        {object.children.map(child => (
+          <SceneObjectAdapter
+            key={child.uuid}
+            object={child}
+            onClick={onClick}
+            onPointerMove={onPointerMove}
+            onPointerOut={onPointerOut}
+          />
+        ))}
+      </group>
+    );
+  }
+
+  // Mesh with buildingId → MeshAdapter with interaction events
+  if (object instanceof THREE.Mesh && object.userData.buildingId) {
+    return (
+      <MeshAdapter
+        mesh={object}
+        onClick={onClick}
+        onPointerMove={onPointerMove}
+        onPointerOut={onPointerOut}
+      />
+    );
+  }
+
+  // Mesh without buildingId (parks, river, sea, ground) → MeshAdapter without events
+  if (object instanceof THREE.Mesh) {
+    return <MeshAdapter mesh={object} />;
+  }
+
+  // LineSegments (roads) — keep for compatibility
+  if (object instanceof THREE.LineSegments) {
+    return <LineAdapter line={object} />;
+  }
+
+  // Light objects (point-light, camera-light, sun-light from sceneNodes)
+  if (object instanceof THREE.PointLight) {
+    const pl = object;
+    return (
+      <pointLight
+        color={pl.color}
+        intensity={pl.intensity}
+        distance={pl.distance}
+        decay={pl.decay}
+        position={pl.position.toArray() as any}
+      />
+    );
+  }
+  if (object instanceof THREE.DirectionalLight) {
+    const dl = object;
+    return (
+      <directionalLight
+        color={dl.color}
+        intensity={dl.intensity}
+        position={dl.position.toArray() as any}
+      />
+    );
+  }
+
+  return null;
+}
+
+/**
+ * ControlsBridge — creates OrbitControls and bridges the ref to the parent
+ */
+function ControlsBridge({
+  cameraControlsRef,
+  autoRotate,
+}: {
+  cameraControlsRef?: ThreeRendererProps['cameraControlsRef'];
+  autoRotate?: boolean;
+}) {
+  const controlsRef = useRef<OrbitControlsImpl>(null!) as any;
+
+  // Bridge ref to parent
+  useEffect(() => {
+    if (cameraControlsRef && controlsRef.current) {
+      cameraControlsRef.current = controlsRef.current;
+    }
+    return () => {
+      if (cameraControlsRef) cameraControlsRef.current = null;
+    };
+  }, [cameraControlsRef]);
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      enableDamping
+      dampingFactor={0.1}
+      minDistance={50}
+      maxDistance={3000}
+      autoRotate={autoRotate}
+      autoRotateSpeed={2.0}
+      makeDefault
+    />
+  );
+}
+
+// ============================================================================
+// SceneContent — inner Canvas content with all R3F hooks
+// ============================================================================
+
+function SceneContent({
   sceneObjects,
   onFrame,
   onBuildingHover,
   onBuildingClick,
-  onCanvasDoubleClick,
+  onCanvasDoubleClick: _onCanvasDoubleClick,
   sky,
-  cameraControlsRef,
   lights,
+  cameraControlsRef,
   fog,
-  toneMapping,
-  shadowConfig,
+  shadowConfig: _shadowConfig,
   sceneBackground,
-}) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const controlsRef = useRef<OrbitControls | null>(null);
-  const rafRef = useRef<number>(0);
-  const clockRef = useRef<THREE.Clock>(new THREE.Clock());
-  const raycasterRef = useRef<THREE.Raycaster>(new THREE.Raycaster());
-  const mouseRef = useRef<THREE.Vector2>(new THREE.Vector2());
-  const skyMeshRef = useRef<THREE.Mesh | null>(null);
-  const ambientLightRef = useRef<THREE.AmbientLight | null>(null);
-  const dirLightRef = useRef<THREE.DirectionalLight | null>(null);
-  // Ref to keep the latest lights prop accessible from the setup effect
-  const lightsRef = useRef(lights);
-  lightsRef.current = lights;
+  flyToTarget,
+  autoRotate,
+}: ThreeRendererProps) {
+  const lastHoveredRef = useRef<string | null>(null);
 
-  // Keep latest onFrame in a ref so the animation loop always calls the current version
-  const onFrameRef = useRef(onFrame);
-  onFrameRef.current = onFrame;
+  // ── Lights boost ─────────────────────────────────────────────────────────
+  const ambientBoost = 1.8; // ACES filmic tone mapping crushes low values
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+  // ── Building interaction events ──────────────────────────────────────────
+  const hoveredMeshRef = useRef<THREE.Mesh | null>(null);
 
-    // Scene
-    const scene = new THREE.Scene();
-    // Set background to a dark sky color (Sky shader will override for visible area)
-    scene.background = sceneBackground ? new THREE.Color(sceneBackground) : new THREE.Color(0x1a1a2e);
-    sceneRef.current = scene;
+  const handlePointerMove = useCallback(
+    (e: { eventObject: THREE.Object3D }) => {
+      const mesh = e.eventObject as THREE.Mesh;
+      const buildingId = mesh?.userData?.buildingId as string | undefined;
 
-    // Camera
-    const aspect = width / height;
-    const camera = new THREE.PerspectiveCamera(45, aspect, 1, 1000000);
-    camera.position.set(800, 600, 800);
-    camera.lookAt(0, 0, 0);
-    cameraRef.current = camera;
-
-    // Renderer with shadows
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: false,
-    });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    rendererRef.current = renderer;
-
-    // Controls
-    const controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.1;
-    controls.minDistance = 50;
-    controls.maxDistance = 3000;
-    controlsRef.current = controls;
-    if (cameraControlsRef) cameraControlsRef.current = controls;
-
-    // ── Dynamic lights — created once with current lights prop values ──────
-    const initialLights = lightsRef.current;
-    const ambient = new THREE.AmbientLight(
-      initialLights?.ambient?.color ?? 0xfcf7e7,
-      initialLights?.ambient?.intensity ?? 0.3,
-    );
-    ambient.userData._baseLight = true;
-    ambientLightRef.current = ambient;
-    scene.add(ambient);
-
-    const dirLight = new THREE.DirectionalLight(
-      initialLights?.directional?.color ?? 0xffffff,
-      initialLights?.directional?.intensity ?? 1.0,
-    );
-    if (initialLights?.directional?.position) {
-      dirLight.position.copy(initialLights.directional.position);
-    } else {
-      dirLight.position.set(500, 300, -300);
-    }
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(2048, 2048);
-    dirLight.shadow.camera.near = 1;
-    dirLight.shadow.camera.far = 2000;
-    dirLight.shadow.camera.left = -1000;
-    dirLight.shadow.camera.right = 1000;
-    dirLight.shadow.camera.top = 1000;
-    dirLight.shadow.camera.bottom = -1000;
-    dirLight.userData._baseLight = true;
-    dirLightRef.current = dirLight;
-    scene.add(dirLight);
-
-    // Animation loop
-    const animate = () => {
-      rafRef.current = requestAnimationFrame(animate);
-      controls.update();
-      const delta = clockRef.current.getDelta();
-      onFrameRef.current?.(delta);
-      renderer.render(scene, camera);
-    };
-    animate();
-
-    // Mouse move handler for raycaster
-    const handleMouseMove = (event: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      mouseRef.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      mouseRef.current.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    };
-    canvas.addEventListener('mousemove', handleMouseMove);
-
-    // Click handler
-    const handleClick = () => {
-      if (!sceneRef.current || !cameraRef.current) return;
-      const s = sceneRef.current;
-      const cam = cameraRef.current;
-
-      raycasterRef.current.setFromCamera(mouseRef.current, cam);
-      const meshes: THREE.Mesh[] = [];
-      s.traverse(child => {
-        if (child instanceof THREE.Mesh && child.userData.buildingId) {
-          meshes.push(child);
-        }
-      });
-
-      const intersects = raycasterRef.current.intersectObjects(meshes);
-      if (intersects.length > 0) {
-        const hit = intersects[0].object;
-        const buildingId = hit.userData.buildingId as string;
-        onBuildingClick?.(buildingId);
-      }
-    };
-    canvas.addEventListener('click', handleClick);
-
-    // Double-click handler — deselects current building
-    const handleDblClick = () => {
-      onCanvasDoubleClick?.();
-    };
-    canvas.addEventListener('dblclick', handleDblClick);
-
-    // Hover polling via interval (10fps is enough for UI feedback)
-    let lastHovered: string | null = null;
-    const hoverRafId = setInterval(() => {
-      if (!sceneRef.current || !cameraRef.current) return;
-      const s = sceneRef.current;
-      const cam = cameraRef.current;
-
-      raycasterRef.current.setFromCamera(mouseRef.current, cam);
-      const meshes: THREE.Mesh[] = [];
-      s.traverse(child => {
-        if (child instanceof THREE.Mesh && child.userData.buildingId) {
-          meshes.push(child);
-        }
-      });
-      const intersects = raycasterRef.current.intersectObjects(meshes);
-
-      let currentHovered: string | null = null;
-      if (intersects.length > 0) {
-        currentHovered = intersects[0].object.userData.buildingId as string;
-      }
-
-      if (currentHovered !== lastHovered) {
-        lastHovered = currentHovered;
-        onBuildingHover?.(currentHovered);
-      }
-    }, 100);
-
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      clearInterval(hoverRafId);
-      renderer.dispose();
-      controls.dispose();
-      canvas.removeEventListener('mousemove', handleMouseMove);
-      canvas.removeEventListener('click', handleClick);
-      canvas.removeEventListener('dblclick', handleDblClick);
-      if (skyMeshRef.current) {
-        skyMeshRef.current.geometry?.dispose();
-        (skyMeshRef.current.material as THREE.Material)?.dispose();
-        skyMeshRef.current = null;
-      }
-      sceneRef.current = null;
-      cameraRef.current = null;
-      rendererRef.current = null;
-      controlsRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ── Sky management ────────────────────────────────────────────────────
-  useEffect(() => {
-    const scene = sceneRef.current;
-    if (!scene) return;
-
-    if (sky) {
-      // Dynamically import Sky
-      import('three/examples/jsm/objects/Sky.js').then(({ Sky }) => {
-        if (!sceneRef.current) return;
-
-        // Remove existing sky if any
-        if (skyMeshRef.current) {
-          scene.remove(skyMeshRef.current);
-          skyMeshRef.current.geometry?.dispose();
-          (skyMeshRef.current.material as THREE.Material)?.dispose();
-          skyMeshRef.current = null;
-        }
-
-        const skyMesh = new Sky();
-        skyMesh.scale.setScalar(450000);
-        skyMeshRef.current = skyMesh;
-        scene.add(skyMesh);
-
-        // Set uniforms
-        const uniforms = (skyMesh.material as THREE.ShaderMaterial).uniforms;
-        uniforms['turbidity'].value = sky.turbidity ?? 2;
-        uniforms['rayleigh'].value = sky.rayleigh ?? 1;
-        uniforms['mieCoefficient'].value = sky.mieCoefficient ?? 0.005;
-        uniforms['mieDirectionalG'].value = sky.mieDirectionalG ?? 0.8;
-        uniforms['sunPosition'].value.copy(sky.sunPosition);
-      });
-    } else {
-      // Remove sky if present
-      if (skyMeshRef.current) {
-        scene.remove(skyMeshRef.current);
-        skyMeshRef.current.geometry?.dispose();
-        (skyMeshRef.current.material as THREE.Material)?.dispose();
-        skyMeshRef.current = null;
-      }
-    }
-  }, [sky ? sky.turbidity : null, sky ? sky.rayleigh : null, sky ? sky.mieCoefficient : null, sky ? sky.mieDirectionalG : null]);
-
-  // ── Update Sky uniforms when sun position changes ──────────────────────
-  useEffect(() => {
-    if (!skyMeshRef.current || !sky) return;
-    const uniforms = (skyMeshRef.current.material as THREE.ShaderMaterial).uniforms;
-    uniforms['sunPosition'].value.copy(sky.sunPosition);
-  }, [sky?.sunPosition.x, sky?.sunPosition.y, sky?.sunPosition.z]);
-
-  // ── Fog management ──────────────────────────────────────────────────────
-  useEffect(() => {
-    const scene = sceneRef.current;
-    if (!scene) return;
-
-    if (fog && fog.enabled) {
-      scene.fog = new THREE.FogExp2(new THREE.Color(fog.color), fog.density);
-    } else {
-      scene.fog = null;
-    }
-
-    return () => {
-      if (sceneRef.current) {
-        sceneRef.current.fog = null;
-      }
-    };
-  }, [fog?.enabled, fog?.color, fog?.density]);
-
-  // ── Tone mapping update ───────────────────────────────────────────────
-  useEffect(() => {
-    const renderer = rendererRef.current;
-    if (!renderer || !toneMapping) return;
-
-    renderer.toneMappingExposure = toneMapping.exposure;
-    // contrast and saturation aren't directly supported by WebGLRenderer;
-    // they would need a post-processing pass (e.g., EffectComposer with
-    // a LUT pass or custom shader pass)
-  }, [toneMapping?.exposure]);
-
-  // ── Shadow configuration ──────────────────────────────────────────────
-  useEffect(() => {
-    const renderer = rendererRef.current;
-    const dirLight = dirLightRef.current;
-    if (!renderer || !dirLight || !shadowConfig) return;
-
-    renderer.shadowMap.enabled = shadowConfig.enabled;
-    dirLight.castShadow = shadowConfig.enabled;
-    dirLight.shadow.mapSize.set(shadowConfig.mapSize, shadowConfig.mapSize);
-    dirLight.shadow.bias = shadowConfig.bias;
-    dirLight.shadow.camera.updateProjectionMatrix();
-    // pcfRadius is not directly exposed on DirectionalLightShadow in three.js;
-    // the softness of PCF shadows is controlled by renderer.shadowMap.type
-    // (currently PCFSoftShadowMap). A true PCF radius control would require
-    // a custom shadow material or post-processing.
-  }, [shadowConfig?.enabled, shadowConfig?.mapSize, shadowConfig?.bias]);
-
-  // ── Scene background update ───────────────────────────────────────────
-  useEffect(() => {
-    const scene = sceneRef.current;
-    if (!scene) return;
-
-    if (sceneBackground) {
-      scene.background = new THREE.Color(sceneBackground);
-    }
-    // When sceneBackground is null/undefined, keep the existing background
-  }, [sceneBackground]);
-
-  // ── Dynamic lights update ──────────────────────────────────────────────
-  useEffect(() => {
-    if (!lights) return;
-    if (ambientLightRef.current) {
-      ambientLightRef.current.color.set(lights.ambient.color);
-      // Bump ambient intensity for three.js (ACES filmic tone mapping crushes
-      // low values). The useDayNightCycle ambientIntensity (~0.15) was tuned
-      // for deck.gl's linear pipeline — three.js needs more fill light.
-      ambientLightRef.current.intensity = lights.ambient.intensity * 1.8;
-    }
-    if (dirLightRef.current) {
-      dirLightRef.current.color.set(lights.directional.color);
-      dirLightRef.current.intensity = lights.directional.intensity;
-      dirLightRef.current.position.copy(lights.directional.position);
-    }
-  }, [lights?.ambient.color, lights?.ambient.intensity, lights?.directional.color, lights?.directional.intensity, lights?.directional.position.x, lights?.directional.position.y, lights?.directional.position.z]);
-
-  // ── Scene objects management ───────────────────────────────────────────
-  useEffect(() => {
-    const scene = sceneRef.current;
-    if (!scene) return;
-
-    // Remove previous scene objects (keep base lights and sky)
-    const toRemove: THREE.Object3D[] = [];
-    scene.children.forEach(child => {
-      const isBaseLight = (child as any).userData?._baseLight === true;
-      const isSky = child === skyMeshRef.current;
-      if (!isBaseLight && !isSky) {
-        toRemove.push(child);
-      }
-    });
-    toRemove.forEach(child => scene.remove(child));
-
-    // Dispose geometries and materials
-    for (const obj of toRemove) {
-      if (obj instanceof THREE.Mesh) {
-        obj.geometry?.dispose();
-        if (Array.isArray(obj.material)) {
-          obj.material.forEach(m => {
-            if (typeof m !== 'string') m.dispose();
-          });
-        } else {
-          (obj.material as THREE.Material)?.dispose();
+      // Hover highlight: restore previous, highlight current
+      if (hoveredMeshRef.current && hoveredMeshRef.current !== mesh) {
+        const prev = hoveredMeshRef.current;
+        if (prev.material instanceof THREE.MeshStandardMaterial) {
+          prev.material.emissive.setHex(0x000000);
+          prev.material.emissiveIntensity = 0;
         }
       }
+      if (mesh && buildingId && mesh.material instanceof THREE.MeshStandardMaterial) {
+        mesh.material.emissive.setHex(0x444466);
+        mesh.material.emissiveIntensity = 0.3;
+        hoveredMeshRef.current = mesh;
+      } else {
+        hoveredMeshRef.current = null;
+      }
+
+      if (buildingId !== lastHoveredRef.current) {
+        lastHoveredRef.current = buildingId ?? null;
+        onBuildingHover?.(buildingId ?? null);
+      }
+    },
+    [onBuildingHover],
+  );
+
+  const handlePointerOut = useCallback(() => {
+    lastHoveredRef.current = null;
+    if (hoveredMeshRef.current) {
+      const mesh = hoveredMeshRef.current;
+      if (mesh.material instanceof THREE.MeshStandardMaterial) {
+        mesh.material.emissive.setHex(0x000000);
+        mesh.material.emissiveIntensity = 0;
+      }
+      hoveredMeshRef.current = null;
     }
+    onBuildingHover?.(null);
+  }, [onBuildingHover]);
 
-    // Add new objects
-    if (sceneObjects) {
-      sceneObjects.forEach(obj => scene.add(obj));
-    }
-  }, [sceneObjects]);
+  const handleClick = useCallback(
+    (e: { eventObject: THREE.Object3D; stopPropagation: () => void }) => {
+      e.stopPropagation();
+      const buildingId = (e.eventObject as THREE.Mesh)?.userData?.buildingId as string | undefined;
+      if (buildingId) onBuildingClick?.(buildingId);
+    },
+    [onBuildingClick],
+  );
 
-  // ── Resize handler ────────────────────────────────────────────────────
-  useEffect(() => {
-    const camera = cameraRef.current;
-    const renderer = rendererRef.current;
-    if (!camera || !renderer) return;
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
-  }, [width, height]);
+  return (
+    <>
+      {/* Reactive effects */}
+      <SceneBackground color={sceneBackground} />
+      <SceneFog fog={fog} />
+      <FrameCallback onFrame={onFrame} />
+      <FlyToAnimation target={flyToTarget} />
 
-  return <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />;
+      {/* Orbit controls */}
+      <ControlsBridge cameraControlsRef={cameraControlsRef} autoRotate={autoRotate} />
+
+      {/* Sky */}
+      {sky && (
+        <Sky
+          distance={450000}
+          sunPosition={[sky.sunPosition.x, sky.sunPosition.y, sky.sunPosition.z]}
+          turbidity={sky.turbidity ?? 2}
+          rayleigh={sky.rayleigh ?? 1}
+          mieCoefficient={sky.mieCoefficient ?? 0.005}
+          mieDirectionalG={sky.mieDirectionalG ?? 0.8}
+        />
+      )}
+
+      {/* Ambient light */}
+      {lights?.ambient && (
+        <ambientLight
+          color={new THREE.Color(lights.ambient.color)}
+          intensity={(lights.ambient.intensity ?? 0.3) * ambientBoost}
+        />
+      )}
+
+      {/* Directional light */}
+      {lights?.directional && (
+        <directionalLight
+          color={new THREE.Color(lights.directional.color)}
+          intensity={lights.directional.intensity ?? 1.0}
+          position={[
+            lights.directional.position.x,
+            lights.directional.position.y,
+            lights.directional.position.z,
+          ]}
+          castShadow={true}
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-bias={0.005}
+          shadow-camera-near={1}
+          shadow-camera-far={2000}
+          shadow-camera-left={-1000}
+          shadow-camera-right={1000}
+          shadow-camera-top={1000}
+          shadow-camera-bottom={-1000}
+        />
+      )}
+
+      {/* Scene objects — all rendered via native R3F JSX (no <primitive>).
+          SceneObjectAdapter recursively dispatches each object type
+          (Group → MeshAdapter → LineAdapter) preserving transforms. */}
+      {sceneObjects?.map(obj => (
+        <SceneObjectAdapter
+          key={obj.uuid}
+          object={obj}
+          onClick={handleClick}
+          onPointerMove={handlePointerMove}
+          onPointerOut={handlePointerOut}
+        />
+      ))}
+    </>
+  );
+}
+
+// ============================================================================
+// Main export: ThreeRenderer
+// ============================================================================
+
+export const ThreeRenderer: FC<ThreeRendererProps> = props => {
+  const { toneMapping } = props;
+
+  return (
+    <Canvas
+      shadows
+      camera={{ position: [800, 600, 800], fov: 45, near: 1, far: 1000000 }}
+      gl={{
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: toneMapping?.exposure ?? 1.0,
+      }}
+      onCreated={({ gl }) => {
+        gl.shadowMap.type = THREE.PCFShadowMap;
+      }}
+      style={{ width: '100%', height: '100%', display: 'block' }}
+      onPointerMissed={props.onCanvasDoubleClick}
+    >
+      <SceneContent {...props} />
+    </Canvas>
+  );
 };

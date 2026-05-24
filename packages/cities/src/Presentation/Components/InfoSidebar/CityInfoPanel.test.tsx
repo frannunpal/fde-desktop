@@ -61,8 +61,8 @@ vi.mock('../../../Infrastructure/Stores/citiesStore', () => ({
   useCitiesStore: (selector: (s: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 
-vi.mock('../../../Infrastructure/Stores/citiesFilterStore', () => ({
-  useCitiesFilterStore: (selector: (s: { selectedBuildingId: string | null }) => unknown) =>
+vi.mock('../../../Infrastructure/Stores/citiesUIStore', () => ({
+  useCitiesUIStore: (selector: (s: { selectedBuildingId: string | null }) => unknown) =>
     selector({ selectedBuildingId: null }),
 }));
 

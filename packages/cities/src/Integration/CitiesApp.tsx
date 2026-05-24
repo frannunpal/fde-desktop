@@ -11,7 +11,7 @@ import type { WindowContentProps } from '@fde-desktop/fde-core';
 import { useOpenApp } from '@fde-desktop/fde-core';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../Infrastructure/Stores/citiesFilterStore';
+import { useCitiesUIStore } from '../Infrastructure/Stores/citiesUIStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
@@ -63,7 +63,6 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   const { status, phase, progress, error, generate, cancel } = useMapGeneration();
   const viewMode = useCitiesStore(s => s.viewMode);
   const seed = useCitiesStore(s => s.seed);
-  const hoverBuilding = useCitiesStore(s => s.hoverBuilding);
   const setViewMode = useCitiesStore(s => s.setViewMode);
   const setSeed = useCitiesStore(s => s.setSeed);
   const mapData = useCitiesStore(s => s.mapData);
@@ -86,7 +85,16 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
       parks: parksConfig,
       buildings: buildingsConfig,
     }),
-    [seed, generationWidth, generationHeight, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig],
+    [
+      seed,
+      generationWidth,
+      generationHeight,
+      roadsConfig,
+      coastlineConfig,
+      riverConfig,
+      parksConfig,
+      buildingsConfig,
+    ],
   );
 
   // Notify fde-desktop that we're ready after mount
@@ -98,24 +106,25 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
     });
   }, [notifyReady, generate, cancel, setSeed, setViewMode, status, viewMode]);
 
+  // Auto-generate on mount if no roads exist (intentional mount-only effect)
   useEffect(() => {
     if (!mapData?.roads) {
       generate(generationParams());
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     registerGenerateCallback(() => generate(generationParams()));
-  }, [generate]);
+  }, [generate, generationParams]);
 
   const handleBuildingClick = useCallback(
-    (id: string) => useCitiesFilterStore.getState().setSelectedBuildingId(id),
+    (id: string) => useCitiesUIStore.getState().setSelectedBuildingId(id),
     [],
   );
-  const handleBuildingHover = useCallback(
-    (id: string | null) => hoverBuilding(id),
-    [hoverBuilding],
-  );
+  const handleBuildingHover = useCallback((id: string | null) => {
+    useCitiesUIStore.getState().setHoveredBuildingId(id);
+  }, []);
 
   if (viewMode === '3d') return <Deck3DWrapper parentWindowId={win?.id} />;
   if (viewMode === '3d-three') return <Three3DWrapper parentWindowId={win?.id} />;

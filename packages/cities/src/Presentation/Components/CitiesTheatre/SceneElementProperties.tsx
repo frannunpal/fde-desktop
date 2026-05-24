@@ -96,8 +96,7 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
         // Bridge directional-light props → flat store (direction is read from sceneNodes by three.js)
         if (key === 'intensity' && typeof store.setDirectionalIntensity === 'function')
           store.setDirectionalIntensity(value);
-        if (key === 'color' && typeof store.setSunColor === 'function')
-          store.setSunColor(value);
+        if (key === 'color' && typeof store.setSunColor === 'function') store.setSunColor(value);
         if (key === 'castShadow') {
           const shadowNode = sceneNodes.find(n => n.schemaType === 'shadow-settings');
           if (shadowNode) updateNodeProperty(shadowNode.id, 'enabled', value);

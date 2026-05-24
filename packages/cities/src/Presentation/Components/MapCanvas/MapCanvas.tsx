@@ -15,7 +15,7 @@ import { DomainController } from '../../../Infrastructure/Adapters/DomainControl
 import { CanvasWrapper } from '../../../Infrastructure/Adapters/CanvasWrapper';
 import { CanvasRenderer } from '../../../Infrastructure/Adapters/CanvasRenderer';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
+import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { COLOUR_SCHEMES } from '../../../Domain/Entities';
 import { useCanvasInteraction } from '../../Hooks/useCanvasInteraction';
 import { useResizeObserver } from '../../Hooks/useResizeObserver';
@@ -51,8 +51,8 @@ export const MapCanvas: FC<MapCanvasProps> = ({ onBuildingClick, onBuildingHover
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
   const sunAngle = useCitiesStore(s => s.sunAngle);
   const sunElevation = useCitiesStore(s => s.sunElevation);
-  const hoveredBuildingId = useCitiesStore(s => s.hoveredBuildingId);
-  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
+  const hoveredBuildingId = useCitiesUIStore(s => s.hoveredBuildingId);
+  const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
 
   // Re-render when data or interaction state changes
   const reRender = useCallback(() => {

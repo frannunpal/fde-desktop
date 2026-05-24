@@ -48,7 +48,8 @@
     "@luma.gl/engine": "^9.3.3",
     "@luma.gl/webgl": "^9.3.3",
     "@mapbox/mapbox-gl-geocoder": "^5.1.2",
-    "three": ">=0.160.0",
+    "@react-three/drei": "^10.0.7",
+    "@react-three/fiber": "^9.1.2",
     "@tanstack/react-virtual": "^3.13.25",
     "@types/geojson": "^7946.0.16",
     "comlink": "^4.4.2",
@@ -60,6 +61,7 @@
     "simplex-noise": "^4.0.3",
     "simplify-js": "^1.2.4",
     "suncalc": "^1.9.0",
+    "three": ">=0.160.0",
     "three": ">=0.160.0"
   },
   "peerDependencies": {

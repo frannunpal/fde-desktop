@@ -17,7 +17,7 @@ import { useMapGeneration } from '../../Hooks/useMapGeneration';
 import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
 import { useScannerTime } from '../../Hooks/useScannerTime';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
+import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { useMapControls } from '../../Hooks/useMapControls';
 
 import { ProgressOverlay } from '../ProgressOverlay/ProgressOverlay';
@@ -69,7 +69,7 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
       (s.sceneNodes.find(n => n.schemaType === 'building-mesh')?.values
         ?.scannerEnabled as boolean) ?? false,
   );
-  const hasSelectedBuilding = useCitiesFilterStore(s => s.selectedBuildingId !== null);
+  const hasSelectedBuilding = useCitiesUIStore(s => s.selectedBuildingId !== null);
   useScannerTime(scannerEnabled || hasSelectedBuilding);
 
   // ==========================================================================
@@ -104,7 +104,7 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
   const generationPhase = useCitiesStore(s => s.generation.phase);
   const generationProgress = useCitiesStore(s => s.generation.progress);
   const seed = useCitiesStore(s => s.seed);
-  const hoveredBuildingId = useCitiesStore(s => s.hoveredBuildingId);
+  const hoveredBuildingId = useCitiesUIStore(s => s.hoveredBuildingId);
   const mapStyle = useCitiesStore(s => s.mapStyle);
   const fogDensity = useCitiesStore(s => s.fogDensity);
   const fogNear = useCitiesStore(s => s.fogNear);
@@ -115,14 +115,14 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
   const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
   const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
   const sceneNodes = useCitiesStore(s => s.sceneNodes);
-  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
+  const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
 
   // Re-enable orbit when a new building is selected
   useEffect(() => {
     if (selectedBuildingId && mapLoaded) {
       setOrbitEnabled(true);
     }
-  }, [selectedBuildingId, mapLoaded, setOrbitEnabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedBuildingId, mapLoaded, setOrbitEnabled]);
 
   // ==========================================================================
   // Helper: read scene node value by schema type
@@ -519,9 +519,7 @@ export function DeckGLScene3D({ onTheatreToggle }: { onTheatreToggle?: () => voi
           generationProgress={generationProgress}
           seed={seed}
         />
-        <CssEffectsOverlay
-          effects={pipeline.cssEffects.filter(fx => fx.key !== 'tone-mapping')}
-        />
+        <CssEffectsOverlay effects={pipeline.cssEffects.filter(fx => fx.key !== 'tone-mapping')} />
       </div>
     </Box>
   );

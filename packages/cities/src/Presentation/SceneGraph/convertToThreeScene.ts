@@ -58,7 +58,7 @@ function buildingToMesh(building: Building, options: ConvertOptions): THREE.Mesh
 
   const color = options.getBuildingColor
     ? options.getBuildingColor(building, 0)
-    : options.buildingColor ?? DEFAULT_BUILDING_COLOR;
+    : (options.buildingColor ?? DEFAULT_BUILDING_COLOR);
 
   const mat = new THREE.MeshStandardMaterial({
     color: typeof color === 'string' ? color : color,
@@ -76,30 +76,60 @@ function buildingToMesh(building: Building, options: ConvertOptions): THREE.Mesh
 }
 
 /**
- * Convert road data to THREE.LineSegments
+ * Convert road data to a batched THREE.Mesh with MeshBasicMaterial
+ * (MeshBasicMaterial is GLTF-friendly, unlike LineBasicMaterial).
+ * Each road segment becomes a thin ribbon quad.
  */
-function roadsToLines(roads: Vector2[][], color: string | number): THREE.LineSegments | null {
-  const points: THREE.Vector3[] = [];
+function roadsToMesh(
+  roads: Vector2[][],
+  color: string | number,
+  lineWidth: number = 2,
+): THREE.Mesh | null {
+  const vertices: number[] = [];
+  const indices: number[] = [];
+  const hw = lineWidth / 2;
+
   for (const road of roads) {
     if (road.length < 2) continue;
-    for (const pt of road) {
-      points.push(new THREE.Vector3(pt.x, pt.y, 0));
+
+    for (let i = 0; i < road.length - 1; i++) {
+      const p1 = road[i];
+      const p2 = road[i + 1];
+
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 0.001) continue;
+
+      // Perpendicular (normalized) * half-width
+      const nx = (-dy / len) * hw;
+      const ny = (dx / len) * hw;
+
+      const base = Math.floor(vertices.length / 3);
+      // Two triangles forming a quad along the segment
+      vertices.push(p1.x + nx, p1.y + ny, 0); // 0: top-left
+      vertices.push(p1.x - nx, p1.y - ny, 0); // 1: bottom-left
+      vertices.push(p2.x + nx, p2.y + ny, 0); // 2: top-right
+      vertices.push(p2.x - nx, p2.y - ny, 0); // 3: bottom-right
+
+      indices.push(base, base + 1, base + 2);
+      indices.push(base + 1, base + 3, base + 2);
     }
   }
-  if (points.length < 2) return null;
 
-  const geo = new THREE.BufferGeometry().setFromPoints(points);
-  // Build indices for line segments (each pair is a segment)
-  const indices: number[] = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    indices.push(i, i + 1);
-  }
-  geo.setIndex(indices);
+  if (vertices.length === 0) return null;
 
-  const mat = new THREE.LineBasicMaterial({
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  const material = new THREE.MeshBasicMaterial({
     color: typeof color === 'string' ? color : color,
+    side: THREE.DoubleSide,
   });
-  return new THREE.LineSegments(geo, mat);
+
+  return new THREE.Mesh(geometry, material);
 }
 
 /**
@@ -180,17 +210,26 @@ export function convertToThreeScene(
   // ── Roads ────────────────────────────────────────────────────────────────
   const roadColor = options.roadColor ?? DEFAULT_ROAD_COLOR;
 
-  const mainRoads = roadsToLines(mapData.roads.main, roadColor);
-  if (mainRoads) { group.add(mainRoads); totalRoads += mapData.roads.main.length; }
+  const mainRoads = roadsToMesh(mapData.roads.main, roadColor, 3);
+  if (mainRoads) {
+    group.add(mainRoads);
+    totalRoads += mapData.roads.main.length;
+  }
 
-  const majorRoads = roadsToLines(mapData.roads.major, roadColor);
-  if (majorRoads) { group.add(majorRoads); totalRoads += mapData.roads.major.length; }
+  const majorRoads = roadsToMesh(mapData.roads.major, roadColor, 2);
+  if (majorRoads) {
+    group.add(majorRoads);
+    totalRoads += mapData.roads.major.length;
+  }
 
-  const minorRoads = roadsToLines(mapData.roads.minor, roadColor);
-  if (minorRoads) { group.add(minorRoads); totalRoads += mapData.roads.minor.length; }
+  const minorRoads = roadsToMesh(mapData.roads.minor, roadColor, 1.5);
+  if (minorRoads) {
+    group.add(minorRoads);
+    totalRoads += mapData.roads.minor.length;
+  }
 
   // Coastline roads
-  const coastRoads = roadsToLines(mapData.coastlineRoads, roadColor);
+  const coastRoads = roadsToMesh(mapData.coastlineRoads, roadColor, 2);
   if (coastRoads) group.add(coastRoads);
 
   // ── Parks ────────────────────────────────────────────────────────────────
@@ -203,19 +242,31 @@ export function convertToThreeScene(
 
   // ── River ────────────────────────────────────────────────────────────────
   if (mapData.riverPolygon.length >= 3) {
-    const riverMesh = polygonToShapeMesh(mapData.riverPolygon, options.riverColor ?? DEFAULT_RIVER_COLOR, 0.7);
+    const riverMesh = polygonToShapeMesh(
+      mapData.riverPolygon,
+      options.riverColor ?? DEFAULT_RIVER_COLOR,
+      0.7,
+    );
     if (riverMesh) group.add(riverMesh);
   }
 
   // ── Sea ──────────────────────────────────────────────────────────────────
   if (mapData.seaPolygon.length >= 3) {
-    const seaMesh = polygonToShapeMesh(mapData.seaPolygon, options.seaColor ?? DEFAULT_SEA_COLOR, 0.7);
+    const seaMesh = polygonToShapeMesh(
+      mapData.seaPolygon,
+      options.seaColor ?? DEFAULT_SEA_COLOR,
+      0.7,
+    );
     if (seaMesh) group.add(seaMesh);
   }
 
   // ── Coastline ────────────────────────────────────────────────────────────
   if (mapData.coastline.length >= 3) {
-    const coastMesh = polygonToShapeMesh(mapData.coastline, options.coastColor ?? DEFAULT_COAST_COLOR, 0.8);
+    const coastMesh = polygonToShapeMesh(
+      mapData.coastline,
+      options.coastColor ?? DEFAULT_COAST_COLOR,
+      0.8,
+    );
     if (coastMesh) group.add(coastMesh);
   }
 

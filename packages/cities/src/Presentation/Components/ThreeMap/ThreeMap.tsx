@@ -1,29 +1,31 @@
 /**
- * ThreeMap - Container component wrapping ThreeRenderer
+ * ThreeMap - Container component wrapping ThreeRenderer (R3F Canvas)
  *
- * Automatically resizes to match its container dimensions.
+ * Renders the ThreeRenderer (R3F Canvas) with ThreeControls overlay.
+ * Resize is handled automatically by R3F's Canvas.
  */
-import { type FC, useRef, useState, useEffect } from 'react';
+import { type FC, useRef } from 'react';
 import { Box } from '@mantine/core';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ThreeRenderer } from './ThreeRenderer';
 import type { ThreeRendererProps } from './ThreeRenderer';
 import { ThreeControls } from './ThreeControls';
-import type { Object3D } from 'three';
 
 export interface ThreeMapProps {
-  sceneObjects?: Object3D[];
-  onBuildingHover?: (buildingId: string | null) => void;
-  onBuildingClick?: (buildingId: string) => void;
-  onCanvasDoubleClick?: () => void;
+  sceneObjects?: ThreeRendererProps['sceneObjects'];
+  onBuildingHover?: ThreeRendererProps['onBuildingHover'];
+  onBuildingClick?: ThreeRendererProps['onBuildingClick'];
+  onCanvasDoubleClick?: ThreeRendererProps['onCanvasDoubleClick'];
   onTheatreToggle?: () => void;
-  onFrame?: (delta: number) => void;
+  onFrame?: ThreeRendererProps['onFrame'];
   sky?: ThreeRendererProps['sky'];
   lights?: ThreeRendererProps['lights'];
   fog?: ThreeRendererProps['fog'];
   toneMapping?: ThreeRendererProps['toneMapping'];
   shadowConfig?: ThreeRendererProps['shadowConfig'];
   sceneBackground?: ThreeRendererProps['sceneBackground'];
+  flyToTarget?: ThreeRendererProps['flyToTarget'];
+  autoRotate?: ThreeRendererProps['autoRotate'];
 }
 
 export const ThreeMap: FC<ThreeMapProps> = ({
@@ -39,40 +41,14 @@ export const ThreeMap: FC<ThreeMapProps> = ({
   toneMapping,
   shadowConfig,
   sceneBackground,
+  flyToTarget,
+  autoRotate,
 }) => {
   const controlsRef = useRef<OrbitControls | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 800, height: 600 });
-
-  // Measure container with ResizeObserver
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
-      }
-    };
-
-    // Initial measurement
-    updateSize();
-
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(el);
-
-    return () => observer.disconnect();
-  }, []);
 
   return (
-    <Box
-      ref={containerRef}
-      style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}
-    >
+    <Box style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
       <ThreeRenderer
-        width={size.width}
-        height={size.height}
         sceneObjects={sceneObjects}
         onBuildingHover={onBuildingHover}
         onBuildingClick={onBuildingClick}
@@ -84,12 +60,11 @@ export const ThreeMap: FC<ThreeMapProps> = ({
         toneMapping={toneMapping}
         shadowConfig={shadowConfig}
         sceneBackground={sceneBackground}
+        flyToTarget={flyToTarget}
+        autoRotate={autoRotate}
         cameraControlsRef={controlsRef}
       />
-      <ThreeControls
-        controlsRef={controlsRef}
-        onTheatreToggle={onTheatreToggle}
-      />
+      <ThreeControls controlsRef={controlsRef} onTheatreToggle={onTheatreToggle} />
     </Box>
   );
 };

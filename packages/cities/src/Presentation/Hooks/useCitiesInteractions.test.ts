@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { Vector2 } from 'three';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
+import { useCitiesUIStore } from '../../Infrastructure/Stores/citiesUIStore';
 import { useCitiesInteractions } from './useCitiesInteractions';
 import type { Building } from '../../Domain/Entities';
 
@@ -40,6 +41,7 @@ function makeBuilding(id: string, footprintMeters: Array<[number, number]>): Bui
 describe('useCitiesInteractions', () => {
   beforeEach(() => {
     useCitiesStore.getState().reset();
+    useCitiesUIStore.getState().reset();
   });
 
   describe('handleBuildingClick', () => {
@@ -55,11 +57,11 @@ describe('useCitiesInteractions', () => {
           ]),
         );
       });
-      expect(useCitiesStore.getState().selectedBuildingId).toBe('b1');
+      expect(useCitiesUIStore.getState().selectedBuildingId).toBe('b1');
     });
 
     it('deselects when clicking the already-selected building', () => {
-      useCitiesStore.getState().selectBuilding('b1');
+      useCitiesUIStore.getState().setSelectedBuildingId('b1');
       const { result } = renderHook(() => useCitiesInteractions());
       act(() => {
         result.current.handleBuildingClick(
@@ -71,7 +73,7 @@ describe('useCitiesInteractions', () => {
           ]),
         );
       });
-      expect(useCitiesStore.getState().selectedBuildingId).toBeNull();
+      expect(useCitiesUIStore.getState().selectedBuildingId).toBeNull();
     });
 
     it('sets flyToTarget with height-aware zoom and random pitch 60-75', () => {
@@ -112,7 +114,7 @@ describe('useCitiesInteractions', () => {
     });
 
     it('does NOT set flyToTarget when deselecting', () => {
-      useCitiesStore.getState().selectBuilding('b1');
+      useCitiesUIStore.getState().setSelectedBuildingId('b1');
       const { result } = renderHook(() => useCitiesInteractions());
       act(() => {
         result.current.handleBuildingClick(
@@ -134,7 +136,7 @@ describe('useCitiesInteractions', () => {
           result.current.handleBuildingClick('b1', {});
         });
       }).not.toThrow();
-      expect(useCitiesStore.getState().selectedBuildingId).toBe('b1');
+      expect(useCitiesUIStore.getState().selectedBuildingId).toBe('b1');
     });
   });
 
@@ -144,21 +146,21 @@ describe('useCitiesInteractions', () => {
       act(() => {
         result.current.handleBuildingHover('b2');
       });
-      expect(useCitiesStore.getState().hoveredBuildingId).toBe('b2');
+      expect(useCitiesUIStore.getState().hoveredBuildingId).toBe('b2');
     });
 
     it('clears hoveredBuildingId when called with null', () => {
-      useCitiesStore.getState().hoverBuilding('b2');
+      useCitiesUIStore.getState().setHoveredBuildingId('b2');
       const { result } = renderHook(() => useCitiesInteractions());
       act(() => {
         result.current.handleBuildingHover(null);
       });
-      expect(useCitiesStore.getState().hoveredBuildingId).toBeNull();
+      expect(useCitiesUIStore.getState().hoveredBuildingId).toBeNull();
     });
 
     it('deduplicates — does not call hoverBuilding when id unchanged', () => {
-      useCitiesStore.getState().hoverBuilding('b2');
-      const spy = vi.spyOn(useCitiesStore.getState(), 'hoverBuilding');
+      useCitiesUIStore.getState().setHoveredBuildingId('b2');
+      const spy = vi.spyOn(useCitiesUIStore.getState(), 'setHoveredBuildingId');
       const { result } = renderHook(() => useCitiesInteractions());
       act(() => {
         result.current.handleBuildingHover('b2');
@@ -179,7 +181,7 @@ describe('useCitiesInteractions', () => {
       act(() => {
         result.current.handleBuildingSelect(building);
       });
-      expect(useCitiesStore.getState().selectedBuildingId).toBe('b3');
+      expect(useCitiesUIStore.getState().selectedBuildingId).toBe('b3');
     });
 
     it('deselects when selecting the already-selected building', () => {
@@ -189,12 +191,12 @@ describe('useCitiesInteractions', () => {
         [10, 10],
         [0, 10],
       ]);
-      useCitiesStore.getState().selectBuilding('b3');
+      useCitiesUIStore.getState().setSelectedBuildingId('b3');
       const { result } = renderHook(() => useCitiesInteractions());
       act(() => {
         result.current.handleBuildingSelect(building);
       });
-      expect(useCitiesStore.getState().selectedBuildingId).toBeNull();
+      expect(useCitiesUIStore.getState().selectedBuildingId).toBeNull();
     });
 
     it('sets flyToTarget with height-aware zoom and pitch 60-75', () => {
@@ -248,7 +250,7 @@ describe('useCitiesInteractions', () => {
         [10, 10],
         [0, 10],
       ]);
-      useCitiesStore.getState().selectBuilding('b3');
+      useCitiesUIStore.getState().setSelectedBuildingId('b3');
       const { result } = renderHook(() => useCitiesInteractions());
       act(() => {
         result.current.handleBuildingSelect(building);
@@ -262,7 +264,7 @@ describe('useCitiesInteractions', () => {
       act(() => {
         result.current.handleBuildingSelect(building);
       });
-      expect(useCitiesStore.getState().selectedBuildingId).toBe('b3');
+      expect(useCitiesUIStore.getState().selectedBuildingId).toBe('b3');
       expect(useCitiesStore.getState().flyToTarget).toBeNull();
     });
   });

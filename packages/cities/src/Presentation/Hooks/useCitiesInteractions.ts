@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../Infrastructure/Stores/citiesFilterStore';
+import { useCitiesUIStore } from '../../Infrastructure/Stores/citiesUIStore';
 import { computeBuildingFlyTarget } from '../../Shared/Utils/computeBuildingFlyTarget';
 import type { Building } from '../../Domain/Entities';
 
@@ -14,10 +14,10 @@ export interface BuildingInteractionHandlers {
 export function useCitiesInteractions(): BuildingInteractionHandlers {
   const handleBuildingClick = useCallback((buildingId: string, feature: unknown) => {
     const store = useCitiesStore.getState();
-    const filterStore = useCitiesFilterStore.getState();
-    const isDeselecting = filterStore.selectedBuildingId === buildingId;
+    const uiStore = useCitiesUIStore.getState();
+    const isDeselecting = uiStore.selectedBuildingId === buildingId;
 
-    filterStore.setSelectedBuildingId(isDeselecting ? null : buildingId);
+    uiStore.setSelectedBuildingId(isDeselecting ? null : buildingId);
 
     if (!isDeselecting) {
       const coords = (feature as { geometry?: { coordinates?: [number, number][][] } })?.geometry
@@ -32,9 +32,9 @@ export function useCitiesInteractions(): BuildingInteractionHandlers {
   }, []);
 
   const handleBuildingHover = useCallback((buildingId: string | null) => {
-    const store = useCitiesStore.getState();
-    if (store.hoveredBuildingId !== buildingId) {
-      store.hoverBuilding(buildingId);
+    const uiStore = useCitiesUIStore.getState();
+    if (uiStore.hoveredBuildingId !== buildingId) {
+      uiStore.setHoveredBuildingId(buildingId);
     }
     const canvas = document.querySelector('.mapboxgl-canvas') as HTMLCanvasElement | null;
     if (canvas) {
@@ -44,9 +44,9 @@ export function useCitiesInteractions(): BuildingInteractionHandlers {
 
   const handleBuildingSelect = useCallback((building: Building) => {
     const store = useCitiesStore.getState();
-    const filterStore = useCitiesFilterStore.getState();
-    const isDeselecting = filterStore.selectedBuildingId === building.id;
-    filterStore.setSelectedBuildingId(isDeselecting ? null : building.id);
+    const uiStore = useCitiesUIStore.getState();
+    const isDeselecting = uiStore.selectedBuildingId === building.id;
+    uiStore.setSelectedBuildingId(isDeselecting ? null : building.id);
     if (!isDeselecting && building.footprint.length > 0) {
       const center = store.geoCoordinates ?? { lat: 39.17, lon: -3.02 };
       const metersPerDegreeLat = 111320;

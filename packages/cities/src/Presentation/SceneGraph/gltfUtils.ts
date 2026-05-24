@@ -26,7 +26,7 @@ export function exportSceneToGLTF(scene: THREE.Group): Promise<ArrayBuffer> {
               try {
                 const json = JSON.stringify(result);
                 resolve(new TextEncoder().encode(json).buffer as ArrayBuffer);
-              } catch (e) {
+              } catch {
                 reject(new Error('Failed to serialize GLTF result'));
               }
             }
@@ -49,7 +49,9 @@ export function exportSceneToGLTF(scene: THREE.Group): Promise<ArrayBuffer> {
  * Parse a GLTF binary ArrayBuffer into THREE.Group.
  * Reuses a single GLTFLoader instance for the session.
  */
-const _loaderRef: { current: import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader | null } = { current: null };
+const _loaderRef: {
+  current: import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader | null;
+} = { current: null };
 
 async function getLoader(): Promise<import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader> {
   if (!_loaderRef.current) {
@@ -65,7 +67,7 @@ export async function loadGLTFFromBuffer(buffer: ArrayBuffer): Promise<THREE.Gro
     loader.parse(
       buffer,
       '',
-      (gltf) => {
+      gltf => {
         resolve(gltf.scene);
       },
       reject,

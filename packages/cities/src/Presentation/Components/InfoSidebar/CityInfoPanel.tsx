@@ -2,7 +2,7 @@ import { type FC, useMemo } from 'react';
 import { ScrollArea, Stack, Text, Badge, Group, Divider } from '@mantine/core';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
+import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { BuildingInfo } from './BuildingInfo';
 import { CollapsibleSection } from '../Shared/CollapsibleSection';
 import { GenerationControls } from './GenerationControls';
@@ -49,17 +49,17 @@ export const CityInfoPanel: FC<CityInfoPanelProps> = ({
   hideDayNightControls = false,
   onNavigateToScene: _onNavigateToScene,
 }) => {
-  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
+  const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
 
-  const { buildings, mapData, hoveredBuildingId, seed, viewMode } = useCitiesStore(
+  const { buildings, mapData, seed, viewMode } = useCitiesStore(
     useShallow(s => ({
       buildings: s.buildings,
       mapData: s.mapData,
-      hoveredBuildingId: s.hoveredBuildingId,
       seed: s.seed,
       viewMode: s.viewMode,
     })),
   );
+  const hoveredBuildingId = useCitiesUIStore(s => s.hoveredBuildingId);
 
   const MapIcon = useFiIconElement('FiMap', { size: 16 });
   const HomeIcon = useFiIconElement('FiHome', { size: 16 });

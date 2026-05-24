@@ -154,11 +154,7 @@ export function createBuildingScannerMaterial(): THREE.ShaderMaterial {
 /**
  * Update the scanner time uniform on all materials in a scene group
  */
-export function updateScannerTime(
-  objects: THREE.Object3D[],
-  time: number,
-  enabled: boolean,
-): void {
+export function updateScannerTime(objects: THREE.Object3D[], time: number, enabled: boolean): void {
   for (const obj of objects) {
     if (obj instanceof THREE.Mesh && obj.material instanceof THREE.ShaderMaterial) {
       const mat = obj.material as THREE.ShaderMaterial;

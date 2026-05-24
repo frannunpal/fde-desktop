@@ -14,7 +14,7 @@ import { Box, Group, Stack, Text } from '@mantine/core';
 import type { IControl, Map as MapboxMap, ControlPosition } from 'mapbox-gl';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
+import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { discoverBuildingFields } from '../../../Infrastructure/Adapters/buildingFieldRegistry';
 import type { BuildingFieldDef } from '../../../Infrastructure/Adapters/buildingFieldRegistry';
 import type { Building } from '../../../Domain/Entities';
@@ -100,7 +100,7 @@ export function BuildingTooltipControl() {
   useControl<TooltipControlImpl>(getCtrl, { position: 'bottom-left' });
 
   // --- Store ---
-  const selectedId = useCitiesFilterStore(s => s.selectedBuildingId);
+  const selectedId = useCitiesUIStore(s => s.selectedBuildingId);
   const buildings = useCitiesStore(s => s.buildings);
 
   // Find the selected building

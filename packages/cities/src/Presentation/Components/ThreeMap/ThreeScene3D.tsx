@@ -1,11 +1,11 @@
 /**
  * ThreeScene3D - Smart wrapper that renders cities with three.js
  *
- * Flow:
- *   generation 'done' → convertToThreeScene(data) → render
- *   → background: exportSceneToGLTF → IndexedDB cache
+ * Flow (after R3F migration + P0/G):
+ *   generation 'done' → build geoJsonData → buildThreeJsScene → sceneObjects → ThreeRenderer
+ *   → background: convertToThreeScene → GLTF export → IndexedDB cache
  *
- * Features: Sky (Preetham atmospheric scattering), shadows, raycaster, ground plane, UI.
+ * Features: Sky (Preetham via drei), shadows, R3F raycaster, ground plane, UI.
  *
  * ── Hook ordering constraint ──────────────────────────────────────────────────
  * React assigns state to hooks by call position.  The ORIGINAL hook order (before
@@ -17,12 +17,17 @@
 import { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
-import { convertToThreeScene } from '../../SceneGraph/convertToThreeScene';
+import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
+import {
+  convertToThreeScene,
+  getBuildingColorByHeight,
+} from '../../SceneGraph/convertToThreeScene';
 import { exportSceneToGLTF, loadGLTFFromBuffer } from '../../SceneGraph/gltfUtils';
 import { IndexedDBCityCache } from '../../../Infrastructure/Adapters/IndexedDBCityCache';
 import { SunCalculationService } from '../../../Application/UseCases/SunCalculationService';
 import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
+import { getProcessingQueue } from '../../../Infrastructure/Services/ProcessingQueue';
+import { buildThreeJsNonGeoObjects } from '../../SceneGraph/buildThreeJsScene';
 import type { Building } from '../../../Domain/Entities/Building';
 import type { GeneratedMapData } from '../../../Application/Ports/IMapGenerator';
 import { ThreeMap } from './ThreeMap';
@@ -30,7 +35,12 @@ import MapOverlay from '../DeckGLMap/MapOverlay';
 import { CssEffectsOverlay } from '../DeckGLMap/CssEffectsOverlay';
 import { BuildingFilterOverlay } from './BuildingFilterOverlay';
 import { BuildingTooltipOverlay } from './BuildingTooltipOverlay';
-import { createBuildingScannerMaterial, updateScannerTime } from '../../Effects/buildingScannerMaterial';
+import { useLoadingQueueStore } from '../../../Infrastructure/Stores/loadingQueueStore';
+import { ProgressOverlay } from '../ProgressOverlay/ProgressOverlay';
+import {
+  createBuildingScannerMaterial,
+  updateScannerTime,
+} from '../../Effects/buildingScannerMaterial';
 
 export interface ThreeScene3DProps {
   onTheatreToggle?: () => void;
@@ -42,7 +52,21 @@ const SUN_DISTANCE = 500;
 
 const sunService = new SunCalculationService();
 
-export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
+/** Find the world-space center of a building mesh by ID */
+function findBuildingCenter(group: THREE.Group, buildingId: string): THREE.Vector3 | null {
+  let result: THREE.Vector3 | null = null;
+  group.traverse((child: THREE.Object3D) => {
+    if (child instanceof THREE.Mesh && child.userData.buildingId === buildingId) {
+      const box = new THREE.Box3().setFromObject(child);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      result = center;
+    }
+  });
+  return result;
+}
+
+export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   // ╔══════════════════════════════════════════════════════════════════════════════╗
   // ║  ORIGINAL hooks (frozen order – do NOT insert between these)               ║
   // ╚══════════════════════════════════════════════════════════════════════════════╝
@@ -56,13 +80,14 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
   const phase = useCitiesStore(s => s.generation.phase);
   const progress = useCitiesStore(s => s.generation.progress);
   const seed = useCitiesStore(s => s.seed);
-  const hoverBuilding = useCitiesStore(s => s.hoverBuilding);
+  const queueIsRunning = useLoadingQueueStore(s => s.isRunning);
+  const queueCurrentTask = useLoadingQueueStore(s => s.currentTask);
 
   // 2. useCitiesStore – day/night cycle values
   const sunAngle = useCitiesStore(s => s.sunAngle);
   const sunElevation = useCitiesStore(s => s.sunElevation);
 
-  // 3. useState – scene group
+  // 3. useState – scene group (from buildThreeJsScene pipeline)
   const [sceneGroup, setSceneGroup] = useState<THREE.Group | null>(null);
 
   // 4. useRef – cache tracking
@@ -93,13 +118,16 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
   }, [sunAngle, sunElevation]);
 
   // 7. useMemo – sky config
-  const skyConfig = useMemo(() => ({
-    sunPosition: skySunPosition,
-    turbidity: 2,
-    rayleigh: 1,
-    mieCoefficient: 0.005,
-    mieDirectionalG: 0.8,
-  }), [skySunPosition]);
+  const skyConfig = useMemo(
+    () => ({
+      sunPosition: skySunPosition,
+      turbidity: 2,
+      rayleigh: 1,
+      mieCoefficient: 0.005,
+      mieDirectionalG: 0.8,
+    }),
+    [skySunPosition],
+  );
 
   // 8. useCitiesStore – scene nodes + light overrides
   const sceneNodes = useCitiesStore(s => s.sceneNodes);
@@ -107,59 +135,56 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
   const ambientIntensity = useCitiesStore(s => s.ambientIntensity);
   const directionalIntensity = useCitiesStore(s => s.directionalIntensity);
 
-  // 9. useMemo – lights config
+  // 9. useMemo – lights config (reactive to sceneNodes)
+  // If a sceneNode is disabled or removed, its light is omitted.
   const lightsConfig = useMemo(() => {
-    const ambientNode = sceneNodes.find(n => n.schemaType === 'ambient-light');
-    const dirNode = sceneNodes.find(n => n.schemaType === 'directional-light');
+    const ambientNode = sceneNodes.find(n => n.schemaType === 'ambient-light' && n.enabled);
+    const dirNode = sceneNodes.find(n => n.schemaType === 'directional-light' && n.enabled);
 
     const altRad = (sunElevation ?? 35) * (Math.PI / 180);
     const azRad = (sunAngle ?? 135) * (Math.PI / 180);
     const dist = 500;
 
-    // Directional light position: prefer sceneNode direction when available
-    const sunPos = new THREE.Vector3();
-    const dirStrX = dirNode?.values?.directionX;
-    const dirStrY = dirNode?.values?.directionY;
-    const dirStrZ = dirNode?.values?.directionZ;
-    if (
-      dirStrX !== undefined &&
-      dirStrY !== undefined &&
-      dirStrZ !== undefined
-    ) {
-      // sceneNode direction is light→scene; negate for three.js position
-      sunPos.set(
-        -(dirStrX as number),
-        -(dirStrY as number),
-        -(dirStrZ as number),
-      ).normalize().multiplyScalar(dist);
-    } else {
-      // Fall back to computing from sunAngle (azimuth) and sunElevation
-      sunPos.set(
-        dist * Math.cos(altRad) * Math.sin(azRad),
-        dist * Math.sin(altRad),
-        dist * Math.cos(altRad) * Math.cos(azRad),
-      );
-    }
+    // Ambient config: only when ambient-light sceneNode exists
+    const ambient = ambientNode
+      ? {
+          color: (ambientNode.values.color as string) ?? sunColor ?? '#404060',
+          intensity:
+            (sunElevation ?? 35) < 0 ? (ambientIntensity ?? 0.2) * 0.5 : (ambientIntensity ?? 0.3),
+        }
+      : undefined;
 
-    // Ambient color: prefer sceneNode color, else store-derived
-    const ambientNodeColor = ambientNode?.values?.color as string | undefined;
-    const isNight = (sunElevation ?? 35) < 0;
-    const ambientColorFromStore = sunColor ?? '#404060';
-    const ambientColor = ambientNodeColor ?? (isNight ? '#1a1a3e' : ambientColorFromStore);
+    // Directional config: only when directional-light sceneNode exists
+    const directional = dirNode
+      ? (() => {
+          const sunPos = new THREE.Vector3();
+          const dirStrX = dirNode.values?.directionX;
+          const dirStrY = dirNode.values?.directionY;
+          const dirStrZ = dirNode.values?.directionZ;
+          if (dirStrX !== undefined && dirStrY !== undefined && dirStrZ !== undefined) {
+            // sceneNode direction is light→scene; negate for three.js position
+            sunPos
+              .set(-(dirStrX as number), -(dirStrY as number), -(dirStrZ as number))
+              .normalize()
+              .multiplyScalar(dist);
+          } else {
+            // Fall back to computing from sunAngle (azimuth) and sunElevation
+            sunPos.set(
+              dist * Math.cos(altRad) * Math.sin(azRad),
+              dist * Math.sin(altRad),
+              dist * Math.cos(altRad) * Math.cos(azRad),
+            );
+          }
+          const isNight = (sunElevation ?? 35) < 0;
+          return {
+            color: (dirNode.values.color as string) ?? sunColor ?? '#ffffff',
+            intensity: isNight ? 0 : (directionalIntensity ?? 0.8),
+            position: sunPos,
+          };
+        })()
+      : undefined;
 
-    const ambientInt = isNight ? (ambientIntensity ?? 0.2) * 0.5 : (ambientIntensity ?? 0.3);
-
-    return {
-      ambient: {
-        color: ambientColor,
-        intensity: ambientInt,
-      },
-      directional: {
-        color: sunColor ?? '#ffffff',
-        intensity: isNight ? 0 : (directionalIntensity ?? 0.8),
-        position: sunPos,
-      },
-    };
+    return { ambient, directional };
   }, [sunAngle, sunElevation, sunColor, ambientIntensity, directionalIntensity, sceneNodes]);
 
   // 10. useMemo – scanner enabled flag
@@ -169,9 +194,8 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
   }, [sceneNodes]);
 
   // Scanner activation: Theatre toggle OR building selection (read at render time via getState)
-  const effectiveScannerActive = scannerEnabled || (
-    !!useCitiesFilterStore.getState().selectedBuildingId && !scannerEnabled
-  );
+  const effectiveScannerActive =
+    scannerEnabled || (!!useCitiesUIStore.getState().selectedBuildingId && !scannerEnabled);
 
   // 11. useMemo – scanner params
   const scannerParams = useMemo(() => {
@@ -188,8 +212,10 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
 
   // 12. useRef – original materials (for scanner restore)
   const originalMaterialsRef = useRef<Map<THREE.Mesh, THREE.Material>>(new Map());
+  // Selected building ID (needed before scanner hook 13)
+  const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
 
-  // 13. useEffect – apply / remove scanner material on ALL buildings
+  // 13. useEffect – apply / remove scanner material on buildings
   useEffect(() => {
     if (!sceneGroup) return;
 
@@ -200,8 +226,15 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
       }
     });
 
+    const isPerBuilding = !scannerEnabled && !!selectedBuildingId;
+
     if (effectiveScannerActive) {
       for (const mesh of meshes) {
+        const buildingId = mesh.userData.buildingId as string;
+        // Per-building mode: only apply scanner to the selected building
+        if (isPerBuilding && buildingId !== selectedBuildingId) {
+          continue;
+        }
         if (!originalMaterialsRef.current.has(mesh)) {
           originalMaterialsRef.current.set(mesh, mesh.material as THREE.Material);
         }
@@ -226,7 +259,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
       }
       originalMaterialsRef.current.clear();
     }
-  }, [effectiveScannerActive, scannerParams, sceneGroup]);
+  }, [effectiveScannerActive, scannerParams, sceneGroup, selectedBuildingId, scannerEnabled]);
 
   // 14. useRef – scanner start time (single ref, no scannerActiveRef/scannerTimeRef)
   const scannerStartRef = useRef(0);
@@ -239,26 +272,76 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
   }, [effectiveScannerActive]);
 
   // 16. useCallback – per-frame update (scan progress)
-  const handleFrame = useCallback((_delta: number) => {
-    if (effectiveScannerActive && sceneGroup) {
-      const elapsed = performance.now() / 1000 - scannerStartRef.current;
-      updateScannerTime([sceneGroup], elapsed, true);
-    }
-  }, [effectiveScannerActive, sceneGroup]);
+  const handleFrame = useCallback(
+    (_delta: number) => {
+      if (effectiveScannerActive && sceneGroup) {
+        const elapsed = performance.now() / 1000 - scannerStartRef.current;
+        updateScannerTime([sceneGroup], elapsed, true);
+      }
+    },
+    [effectiveScannerActive, sceneGroup],
+  );
 
-  // 17. useEffect – generation done → convertToThreeScene + background cache
+  // 17. useEffect – generation done → queue geometry generation task
   useEffect(() => {
     if (status !== 'done' || !mapData || buildings.length === 0) return;
-    if (gltfCachedRef.current) return;
 
     const data = mapData as GeneratedMapData;
     const blds = buildings as Building[];
 
-    const { group } = convertToThreeScene(blds, data);
-    setSceneGroup(group);
+    // Skip if already loaded from cache
+    if (gltfCachedRef.current) return;
 
+    const queue = getProcessingQueue();
+
+    queue.add({
+      name: 'geometry-generate',
+      userFriendlyName: 'Building city geometry...',
+      execute: async (onProgress, _signal) => {
+        // Build three.js city geometry
+        const { group: cityGroup } = convertToThreeScene(blds, data, {
+          getBuildingColor: getBuildingColorByHeight,
+        });
+        onProgress(30);
+
+        // Bake rotation into child geometry vertices
+        const bakeMatrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+        cityGroup.children.forEach(child => {
+          if ((child as THREE.Mesh).geometry) {
+            const mesh = child as THREE.Mesh;
+            mesh.geometry.applyMatrix4(bakeMatrix);
+            if (mesh.isMesh) mesh.geometry.computeVertexNormals();
+          }
+          child.position.set(0, 0, 0);
+          child.rotation.set(0, 0, 0);
+        });
+        cityGroup.rotation.set(0, 0, 0);
+        onProgress(60);
+
+        // Orange base square
+        const cityBaseSize = Math.max(generationWidth, generationHeight) * 1.2;
+        const baseGeo = new THREE.PlaneGeometry(cityBaseSize, cityBaseSize);
+        const baseMat = new THREE.MeshStandardMaterial({
+          color: 0xcc6633,
+          roughness: 0.6,
+          metalness: 0.1,
+        });
+        const basePlate = new THREE.Mesh(baseGeo, baseMat);
+        basePlate.rotation.x = -Math.PI / 2;
+        basePlate.position.set(generationWidth / 2, -0.5, -generationHeight / 2);
+        basePlate.receiveShadow = true;
+        cityGroup.add(basePlate);
+        onProgress(80);
+
+        setSceneGroup(cityGroup);
+        onProgress(100);
+      },
+    });
+
+    // Background GLTF cache write (fire-and-forget)
     gltfCachedRef.current = true;
-    exportSceneToGLTF(group)
+    const { group: cacheGroup } = convertToThreeScene(blds, data);
+    exportSceneToGLTF(cacheGroup)
       .then(buffer => {
         const cache = getCache();
         return cache.get(seed).then(entry => {
@@ -271,43 +354,82 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
         console.warn('[ThreeScene3D] GLTF cache write failed:', err);
         gltfCachedRef.current = false;
       });
-  }, [status, mapData, buildings, seed, getCache]);
+
+    queue.runAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, mapData, buildings, seed, getCache, sceneNodes]);
 
   // 18. useEffect – reset scene + cache flag on seed change
   useEffect(() => {
     gltfCachedRef.current = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSceneGroup(null);
   }, [seed]);
 
-  // 19. useEffect – load from IndexedDB cache on mount / seed change
+  // 19. useEffect – load from IndexedDB cache via queue
   useEffect(() => {
-    const cache = getCache();
-    cache.get(seed).then(entry => {
-      if (entry?.gltfBuffer) {
-        loadGLTFFromBuffer(entry.gltfBuffer).then(group => {
-          setSceneGroup(group);
+    const queue = getProcessingQueue();
+    let cancelled = false;
+
+    queue.add({
+      name: 'cache-load',
+      userFriendlyName: 'Loading city from cache...',
+      execute: async (onProgress, signal) => {
+        const cache = getCache();
+        onProgress(10);
+        const entry = await cache.get(seed);
+        if (signal?.aborted || cancelled) return;
+
+        if (entry?.gltfBuffer) {
+          onProgress(40);
+          const gltfGroup = await loadGLTFFromBuffer(entry.gltfBuffer);
+          if (signal?.aborted || cancelled) return;
+
+          // Bake rotation into children (same as pipeline baking)
+          const bakeMatrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+          gltfGroup.children.forEach(child => {
+            if ((child as THREE.Mesh).geometry) {
+              const mesh = child as THREE.Mesh;
+              mesh.geometry.applyMatrix4(bakeMatrix);
+              if (mesh.isMesh) mesh.geometry.computeVertexNormals();
+            }
+            child.position.set(0, 0, 0);
+            child.rotation.set(0, 0, 0);
+          });
+          gltfGroup.rotation.set(0, 0, 0);
+          onProgress(80);
+
+          setSceneGroup(gltfGroup);
           gltfCachedRef.current = true;
-        }).catch(() => {
-          gltfCachedRef.current = false;
-        });
-      }
+        }
+        onProgress(100);
+      },
     });
+
+    queue.runAll();
+
+    return () => {
+      cancelled = true;
+    };
   }, [seed, getCache]);
 
   // 20. useCallback – building hover handler
-  const handleBuildingHover = useCallback(
-    (buildingId: string | null) => {
-      hoverBuilding(buildingId);
-    },
-    [hoverBuilding],
-  );
+  const handleBuildingHover = useCallback((buildingId: string | null) => {
+    useCitiesUIStore.getState().setHoveredBuildingId(buildingId);
+  }, []);
 
-  // 21. useCallback – building click handler
+  // 21. useCallback – building click handler + fly-to animation
+  const [flyToTarget, setFlyToTarget] = useState<THREE.Vector3 | null>(null);
   const handleBuildingClick = useCallback(
     (buildingId: string) => {
-      useCitiesFilterStore.getState().setSelectedBuildingId(buildingId);
+      useCitiesUIStore.getState().setSelectedBuildingId(buildingId);
+      // Compute fly-to target from sceneGroup mesh
+      if (sceneGroup) {
+        const target = findBuildingCenter(sceneGroup, buildingId);
+        if (target) setFlyToTarget(target);
+      }
     },
-    [],
+    [sceneGroup],
   );
 
   // ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -340,7 +462,6 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
       enabled: (vals.enabled as boolean) ?? true,
       mapSize: Number((vals.mapSize as string) ?? '2048'),
       bias: (vals.bias as number) ?? 0.005,
-      pcfRadius: (vals.pcfRadius as number) ?? 3,
     };
   }, [sceneNodes]);
 
@@ -353,8 +474,6 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
       enabled: (vals.enabled as boolean) ?? true,
       color: (vals.color as string) ?? '#f0ece0',
       density: (vals.density as number) ?? 0.0002,
-      near: (vals.near as number) ?? 50,
-      far: (vals.far as number) ?? 800,
     };
   }, [sceneNodes]);
 
@@ -365,9 +484,17 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
     const vals = tmNode.values;
     return {
       exposure: (vals.exposure as number) ?? 1.2,
-      contrast: (vals.contrast as number) ?? 1.0,
-      saturation: (vals.saturation as number) ?? 1.0,
     };
+  }, [sceneNodes]);
+
+  // g2. useMemo – non-geometry objects from sceneNodes
+  // (point-light, camera-light, sun-light, custom-geojson).
+  // Uses buildThreeJsNonGeoObjects which calls toThreeJsObjects.
+  // Added to sceneObjects for ThreeRenderer to render as R3F JSX.
+  const sceneNonGeoObjects = useMemo(() => {
+    // Provide a minimal ctx with center for coordinate conversion
+    const refCoords = useCitiesStore.getState().geoCoordinates ?? { lat: 39.47, lon: -0.38 };
+    return buildThreeJsNonGeoObjects(sceneNodes, { center: [refCoords.lon, refCoords.lat] });
   }, [sceneNodes]);
 
   // h. useMemo – scene background from fog color
@@ -381,6 +508,12 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
       }
     }
     return undefined;
+  }, [sceneNodes]);
+
+  // i. useMemo – auto-rotation from sceneNodes
+  const autoRotate = useMemo(() => {
+    const camNode = sceneNodes.find(n => n.schemaType === 'camera');
+    return (camNode?.values?.autoRotate as boolean) ?? false;
   }, [sceneNodes]);
 
   // k. useEffect – building material reactivity (color / opacity from sceneNodes)
@@ -422,10 +555,9 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
         child.material.needsUpdate = true;
       }
     });
-  }, [sceneGroup, sceneNodes, effectiveScannerActive]);
+  }, [sceneGroup, sceneNodes, effectiveScannerActive, scannerEnabled]);
 
-  // l. useCitiesFilterStore – selected building ID
-  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
+  // l. useCitiesUIStore – selected building ID (moved to hook 12 for scanner dep)
 
   // m. useMemo – unselected building opacity
   const unselectedOpacity = useMemo(() => {
@@ -490,26 +622,30 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
 
   // p. useCallback – canvas double-click handler (clear selection)
   const handleCanvasDoubleClick = useCallback(() => {
-    useCitiesFilterStore.getState().setSelectedBuildingId(null);
+    useCitiesUIStore.getState().setSelectedBuildingId(null);
   }, []);
 
-  // ── Scene objects (ground + city) ─────────────────────────────────────────────
+  // ── Scene objects (ground + city from pipeline) ──────────────────────────
   const sceneObjects = useMemo(() => {
     const objects: THREE.Object3D[] = [];
 
-    // Ground plane
-    const worldW = generationWidth;
-    const worldH = generationHeight;
-    const groundGeo = new THREE.PlaneGeometry(worldW * 1.5, worldH * 1.5);
+    // Ground plane — large enough to occlude the horizon with fog
+    const GROUND_SIZE = 10000;
+    const groundGeo = new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE);
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x2a2a2a,
+      color: 0xffffff,
       roughness: 0.9,
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.set(worldW / 2, -1, -worldH / 2);
+    ground.position.set(0, -1, 0);
     ground.receiveShadow = true;
     objects.push(ground);
+
+    // Non-geometry objects from sceneNodes (lights + custom-geojson)
+    for (const obj of sceneNonGeoObjects) {
+      objects.push(obj);
+    }
 
     if (sceneGroup) {
       sceneGroup.position.set(0, 0, 0);
@@ -517,7 +653,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
     }
 
     return objects;
-  }, [generationWidth, generationHeight, sceneGroup]);
+  }, [sceneGroup, sceneNonGeoObjects]);
 
   return (
     <>
@@ -534,8 +670,10 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
         sceneBackground={sceneBackground}
         onTheatreToggle={props.onTheatreToggle}
         onFrame={handleFrame}
+        flyToTarget={flyToTarget}
+        autoRotate={autoRotate}
       />
-      {/* UI Overlays - reused/adapted from DeckGLMap */}
+      {/* UI Overlays */}
       <MapOverlay
         mapLoaded={true}
         generationStatus={status}
@@ -546,6 +684,29 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = (props) => {
       <CssEffectsOverlay effects={[]} />
       <BuildingFilterOverlay />
       <BuildingTooltipOverlay />
+      {queueIsRunning && queueCurrentTask && (
+        <ProgressOverlay
+          taskName={queueCurrentTask.userFriendlyName}
+          progress={queueCurrentTask.progress}
+        />
+      )}
+      {seed && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 10,
+            right: 10,
+            fontFamily: 'sans-serif',
+            background: 'rgba(30, 30, 40, 0.7)',
+            color: '#aaa',
+            padding: '4px 8px',
+            borderRadius: 4,
+            fontSize: 11,
+          }}
+        >
+          seed: {seed}
+        </div>
+      )}
     </>
   );
 };

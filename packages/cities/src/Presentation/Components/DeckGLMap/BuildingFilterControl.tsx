@@ -33,7 +33,6 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import type { IControl, Map as MapboxMap, ControlPosition } from 'mapbox-gl';
 
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
 import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { useCitiesInteractions } from '../../Hooks/useCitiesInteractions';
 import { discoverBuildingFields } from '../../../Infrastructure/Adapters/buildingFieldRegistry';
@@ -110,19 +109,19 @@ export function BuildingFilterControl() {
 
   // --- Store ---
   const buildings = useCitiesStore(s => s.buildings);
-  const buildingFilters = useCitiesFilterStore(s => s.buildingFilters);
-  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
+  const buildingFilters = useCitiesUIStore(s => s.buildingFilters);
+  const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
 
   const { handleBuildingSelect } = useCitiesInteractions();
 
   // --- Stable callbacks using getState() to avoid re-renders ---
   const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
-    useCitiesFilterStore.getState().setBuildingFilter(key, value);
+    useCitiesUIStore.getState().setBuildingFilter(key, value);
   }, []);
 
   // onResetFilters defined but not used in current UI — kept for future reset button
   const onResetFilters = useCallback(() => {
-    useCitiesFilterStore.getState().clearBuildingFilters();
+    useCitiesUIStore.getState().clearBuildingFilters();
     clearAllDraftFilters();
   }, [clearAllDraftFilters]);
   void onResetFilters;
@@ -143,7 +142,7 @@ export function BuildingFilterControl() {
     ) {
       const defaults = createDefaultFilterState(fields);
       for (const [key, value] of Object.entries(defaults)) {
-        useCitiesFilterStore.getState().setBuildingFilter(key, value);
+        useCitiesUIStore.getState().setBuildingFilter(key, value);
       }
       initializedRef.current = true;
     }
@@ -211,13 +210,13 @@ export function BuildingFilterControl() {
   const onCommitNumericFilter = useCallback(
     (key: string, value: BuildingFilterValue) => {
       clearDraftNumericFilter(key);
-      useCitiesFilterStore.getState().setBuildingFilter(key, value);
+      useCitiesUIStore.getState().setBuildingFilter(key, value);
     },
     [clearDraftNumericFilter],
   );
 
   const onReset = useCallback(() => {
-    useCitiesFilterStore.getState().clearBuildingFilters();
+    useCitiesUIStore.getState().clearBuildingFilters();
     clearAllDraftFilters();
   }, [clearAllDraftFilters]);
 
@@ -298,6 +297,7 @@ export function BuildingFilterPanel({
   onSelectBuilding,
 }: BuildingFilterPanelProps) {
   const resultsContainerRef = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line react-hooks/incompatible-library
   const resultsVirtualizer = useVirtualizer({
     count: filteredBuildings.length,
     getScrollElement: () => resultsContainerRef.current,

@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewStateChangeEvent } from 'react-map-gl/mapbox';
 
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../Infrastructure/Stores/citiesFilterStore';
+import { useCitiesUIStore } from '../../Infrastructure/Stores/citiesUIStore';
 import type { ViewState } from '../../Shared/Types';
 import { ShadowMapEffect } from '../SceneGraph/buildSceneGraphPipeline';
 
@@ -117,7 +117,7 @@ export function useMapControls(options: UseMapControlsOptions): UseMapControlsRe
   const setCamBearing = useCitiesStore(s => s.setCamBearing);
   const flyToTarget = useCitiesStore(s => s.flyToTarget);
   const setFlyToTarget = useCitiesStore(s => s.setFlyToTarget);
-  const setSelectedBuildingId = useCitiesFilterStore(s => s.setSelectedBuildingId);
+  const setSelectedBuildingId = useCitiesUIStore(s => s.setSelectedBuildingId);
 
   // --- Local state ---
   const [viewState, setViewState] = useState<ViewState>(() => {

@@ -112,30 +112,11 @@ describe('citiesStore', () => {
     });
   });
 
-  describe('building selection', () => {
-    it('should select building', () => {
-      useCitiesStore.getState().selectBuilding('b1');
-      expect(useCitiesStore.getState().selectedBuildingId).toBe('b1');
-    });
-
-    it('should hover building', () => {
-      useCitiesStore.getState().hoverBuilding('b2');
-      expect(useCitiesStore.getState().hoveredBuildingId).toBe('b2');
-    });
-
-    it('should clear selection', () => {
-      useCitiesStore.getState().selectBuilding('b1');
-      useCitiesStore.getState().selectBuilding(null);
-      expect(useCitiesStore.getState().selectedBuildingId).toBeNull();
-    });
-  });
-
   describe('reset', () => {
     it('should reset all state', () => {
       useCitiesStore.getState().setSeed('modified');
       useCitiesStore.getState().setViewMode('3d');
       useCitiesStore.getState().setGenerationStatus('generating');
-      useCitiesStore.getState().selectBuilding('b1');
 
       useCitiesStore.getState().reset();
 
@@ -143,7 +124,6 @@ describe('citiesStore', () => {
       expect(state.seed).toBe('default-city');
       expect(state.viewMode).toBe('2d');
       expect(state.generation.status).toBe('idle');
-      expect(state.selectedBuildingId).toBeNull();
       expect(state.sceneNodes).toEqual([]);
     });
   });

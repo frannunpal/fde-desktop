@@ -6,7 +6,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
-import { useCitiesFilterStore } from '../../../Infrastructure/Stores/citiesFilterStore';
 import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { useCitiesInteractions } from '../../Hooks/useCitiesInteractions';
 import { discoverBuildingFields } from '../../../Infrastructure/Adapters/buildingFieldRegistry';
@@ -38,17 +37,17 @@ export function BuildingFilterOverlay() {
 
   // --- Store ---
   const buildings = useCitiesStore(s => s.buildings);
-  const buildingFilters = useCitiesFilterStore(s => s.buildingFilters);
-  const selectedBuildingId = useCitiesFilterStore(s => s.selectedBuildingId);
+  const buildingFilters = useCitiesUIStore(s => s.buildingFilters);
+  const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
   const { handleBuildingSelect } = useCitiesInteractions();
 
   // --- Stable callbacks ---
   const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
-    useCitiesFilterStore.getState().setBuildingFilter(key, value);
+    useCitiesUIStore.getState().setBuildingFilter(key, value);
   }, []);
 
   const onResetFilters = useCallback(() => {
-    useCitiesFilterStore.getState().clearBuildingFilters();
+    useCitiesUIStore.getState().clearBuildingFilters();
     clearAllDraftFilters();
   }, [clearAllDraftFilters]);
   void onResetFilters;
@@ -69,7 +68,7 @@ export function BuildingFilterOverlay() {
     ) {
       const defaults = createDefaultFilterState(fields);
       for (const [key, value] of Object.entries(defaults)) {
-        useCitiesFilterStore.getState().setBuildingFilter(key, value);
+        useCitiesUIStore.getState().setBuildingFilter(key, value);
       }
       initializedRef.current = true;
     }
@@ -133,13 +132,13 @@ export function BuildingFilterOverlay() {
   const onCommitNumericFilter = useCallback(
     (key: string, value: BuildingFilterValue) => {
       clearDraftNumericFilter(key);
-      useCitiesFilterStore.getState().setBuildingFilter(key, value);
+      useCitiesUIStore.getState().setBuildingFilter(key, value);
     },
     [clearDraftNumericFilter],
   );
 
   const onReset = useCallback(() => {
-    useCitiesFilterStore.getState().clearBuildingFilters();
+    useCitiesUIStore.getState().clearBuildingFilters();
     clearAllDraftFilters();
   }, [clearAllDraftFilters]);
 

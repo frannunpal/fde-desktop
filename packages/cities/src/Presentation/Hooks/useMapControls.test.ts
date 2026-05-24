@@ -19,11 +19,9 @@ import { useMapControls } from './useMapControls';
 // Mock store state
 // ============================================================================
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let mockStore: Record<string, any>;
 
 vi.mock('../../Infrastructure/Stores/citiesStore', () => ({
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   useCitiesStore: (selector: any) => selector(mockStore),
 }));
 
@@ -181,7 +179,6 @@ describe('useMapControls', () => {
           pitch: 60,
           bearing: 30,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
     });
     expect(mockStore.setCamLat).toHaveBeenCalledWith(39.469);
@@ -465,7 +462,6 @@ describe('useMapControls', () => {
     act(() => {
       handler({
         result: { geometry: { coordinates: [-0.376, 39.469] } },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
     });
     expect(map.flyTo).toHaveBeenCalledWith(
@@ -492,7 +488,6 @@ describe('useMapControls', () => {
           pitch: 50,
           bearing: 45,
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
     });
     expect(result.current.viewState.longitude).toBe(-0.376);

@@ -96,8 +96,6 @@ describe('citiesStore actions completeness', () => {
       'setGenerationDone',
       'setTensorField',
       'resetGeneration',
-      'selectBuilding',
-      'hoverBuilding',
       'highlightNeighborhood',
       'setGeoCoordinates',
       'resetGeoCoordinates',
@@ -111,8 +109,6 @@ describe('citiesStore actions completeness', () => {
       'moveNode',
       'createDefaultScene',
       'resetNodeValues',
-      'setBuildingFilter',
-      'resetBuildingFilters',
       'reset',
       'loadFromCache',
     ];
