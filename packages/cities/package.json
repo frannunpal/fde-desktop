@@ -50,6 +50,7 @@
     "@mapbox/mapbox-gl-geocoder": "^5.1.2",
     "@react-three/drei": "^10.0.7",
     "@react-three/fiber": "^9.1.2",
+    "@react-three/postprocessing": "^3.0.4",
     "@tanstack/react-virtual": "^3.13.25",
     "@types/geojson": "^7946.0.16",
     "comlink": "^4.4.2",

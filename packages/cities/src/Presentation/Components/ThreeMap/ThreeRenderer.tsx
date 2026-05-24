@@ -4,23 +4,19 @@
  * Replaces the vanilla Three.js ThreeRenderer with a declarative
  * @react-three/fiber Canvas and @react-three/drei components.
  *
- * Responsibilities handled by R3F/drei:
- *   - Canvas: scene, camera, renderer, resize, toneMapping (gl prop)
- *   - OrbitControls: camera orbit (drei)
- *   - Sky: Preetham atmospheric sky (drei)
- *   - useFrame: animation loop callback
- *   - R3F events: raycaster-free pointer capture for hover/click/deselect
- *
- * All THREE.js objects (groups, meshes, line segments) are rendered via
- * native R3F JSX — no <primitive> elements. Each object type has a
- * dedicated adapter component that extracts geometry and material data
- * and renders it as proper R3F elements.
+ * MeshAdapter is now REACTIVE — accepts hovered/selected/scannerActive as
+ * props instead of mutating materials imperatively. This is the root fix
+ * (FASE 0) that unblocks hover visual, scanner, and sceneNode lights.
  */
 import { type FC, useRef, useEffect, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeElement } from '@react-three/fiber';
-import { OrbitControls, Sky } from '@react-three/drei';
+import { OrbitControls, Sky, ContactShadows } from '@react-three/drei';
+import { EffectComposer, SSAO, Bloom } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
+import { createBuildingScannerMaterial } from '../../Effects/buildingScannerMaterial';
+import { useCameraControl } from '../../Hooks/useCameraControl';
+import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
 // R3F JSX types for three.js elements
 declare module 'react' {
@@ -38,6 +34,9 @@ declare module 'react' {
       bufferAttribute: ThreeElement<typeof THREE.BufferAttribute>;
       lineSegments: ThreeElement<typeof THREE.LineSegments>;
       lineBasicMaterial: ThreeElement<typeof THREE.LineBasicMaterial>;
+      shaderMaterial: ThreeElement<typeof THREE.ShaderMaterial>;
+      hemisphereLight: ThreeElement<typeof THREE.HemisphereLight>;
+      primitive: any;
     }
   }
 }
@@ -46,10 +45,22 @@ declare module 'react' {
 // Types
 // ============================================================================
 
+export interface ScannerParams {
+  scanColor: string;
+  scanSpeed: number;
+  dotColor: string;
+  dotDensity: number;
+  dotOpacity: number;
+  /**
+   * Vertical range of the sweep, shared across all buildings so they all
+   * complete the cycle at the same time (= tallest building in the city).
+   * When set, ScannerMesh ignores per-building height for the sweep extent.
+   */
+  cityMaxHeight?: number;
+}
+
 export interface ThreeRendererProps {
   sceneObjects?: THREE.Object3D[];
-  /** Called every frame with delta time */
-  onFrame?: (delta: number) => void;
   /** Called when a building is hovered — passes building ID or null */
   onBuildingHover?: (buildingId: string | null) => void;
   /** Called when a building is clicked — passes building ID */
@@ -76,22 +87,31 @@ export interface ThreeRendererProps {
   /** Tone mapping settings — currently only exposure is applied */
   toneMapping?: { exposure: number };
   /** Directional light shadow configuration */
-  shadowConfig?: { enabled: boolean; mapSize: number; bias: number };
+  shadowConfig?: { enabled: boolean; mapSize: number; bias: number; pcfRadius?: number };
   /** Scene background hex color (e.g. '#1a1a2e'). Null/undefined keeps the default. */
   sceneBackground?: string | null;
   /** When set, smoothly animates camera to look at this world position */
   flyToTarget?: THREE.Vector3 | null;
   /** Enable auto-rotation of the orbit camera */
   autoRotate?: boolean;
+
+  // ── Reactive props (FASE 0: Material Reactivity) ───────────────────────
+  /** Currently hovered building ID (from store) */
+  hoveredBuildingId?: string | null;
+  /** Currently selected building ID (from store) */
+  selectedBuildingId?: string | null;
+  /** Whether scanner effect is active (whole-city mode) */
+  scannerActive?: boolean;
+  /** Scanner effect parameters */
+  scannerParams?: ScannerParams;
+  /** Opacity for unselected buildings when a selection is active (default: 0.15) */
+  unselectedOpacity?: number;
 }
 
 // ============================================================================
 // Internal components (must live inside <Canvas> to access R3F hooks)
 // ============================================================================
 
-/**
- * SceneBackground — sets scene.background reactively
- */
 function SceneBackground({ color }: { color?: string | null }) {
   const { scene } = useThree();
   useEffect(() => {
@@ -100,9 +120,6 @@ function SceneBackground({ color }: { color?: string | null }) {
   return null;
 }
 
-/**
- * SceneFog — sets scene.fog reactively
- */
 function SceneFog({ fog }: { fog?: ThreeRendererProps['fog'] }) {
   const { scene } = useThree();
   useEffect(() => {
@@ -120,112 +137,210 @@ function SceneFog({ fog }: { fog?: ThreeRendererProps['fog'] }) {
 }
 
 /**
- * FrameCallback — calls onFrame with delta each render frame
+ * CameraController — Calls useCameraControl hook (must be inside <Canvas>).
+ * Handles fly-to, orbit, cooldown, and user interruption.
  */
-function FrameCallback({ onFrame }: { onFrame?: (delta: number) => void }) {
-  useFrame((_, delta) => onFrame?.(delta));
+function CameraController({ flyToTarget }: { flyToTarget?: THREE.Vector3 | null }) {
+  useCameraControl(flyToTarget ?? null, {
+    cooldownMs: 4000,
+    enableOrbitAfterFlyto: false,
+  });
   return null;
 }
 
 /**
- * FlyToAnimation — smoothly moves camera to look at target
+ * ScannerMesh — R3F component that renders a building with scanner ShaderMaterial.
+ * Handles its own uTime update via useFrame.
  */
-function FlyToAnimation({ target }: { target?: THREE.Vector3 | null }) {
-  const { camera } = useThree();
+const ScannerMesh: React.FC<{
+  mesh: THREE.Mesh;
+  geometry: THREE.BufferGeometry;
+  scannerParams: ScannerParams;
+  buildingHeight: number;
+  opacity?: number;
+  onClick?: (...args: any[]) => void;
+  onPointerMove?: (...args: any[]) => void;
+  onPointerOut?: (...args: any[]) => void;
+}> = ({
+  mesh,
+  geometry,
+  scannerParams,
+  buildingHeight,
+  opacity = 1,
+  onClick,
+  onPointerMove,
+  onPointerOut,
+}) => {
+  const scannerMat = useMemo(() => {
+    const mat = createBuildingScannerMaterial();
+    mat.uniforms.uEnabled.value = 1;
+    mat.uniforms.uScanColor.value = new THREE.Color(scannerParams.scanColor);
+    mat.uniforms.uScanSpeed.value = scannerParams.scanSpeed;
+    mat.uniforms.uDotColor.value = new THREE.Color(scannerParams.dotColor);
+    mat.uniforms.uDotDensity.value = scannerParams.dotDensity;
+    mat.uniforms.uDotOpacity.value = scannerParams.dotOpacity;
+    mat.uniforms.uBuildingHeight.value = buildingHeight;
+    // Sweep range is the tallest building in the city, so every mesh
+    // finishes the cycle at the same time and restarts from the ground.
+    mat.uniforms.uScanRangeMax.value =
+      scannerParams.cityMaxHeight && scannerParams.cityMaxHeight > 0
+        ? scannerParams.cityMaxHeight
+        : buildingHeight * 1.1;
+    return mat;
+  }, [
+    scannerParams.scanColor,
+    scannerParams.scanSpeed,
+    scannerParams.dotColor,
+    scannerParams.dotDensity,
+    scannerParams.dotOpacity,
+    scannerParams.cityMaxHeight,
+    buildingHeight,
+  ]);
 
-  // Access controls via R3F's internal state
-  useFrame(state => {
-    const controls = (state as any).controls as OrbitControlsImpl | undefined;
-    if (!controls || !target) return;
-
-    const speed = 0.04; // lerp factor per frame
-    const offset = new THREE.Vector3(0, 100, -200); // look from above
-
-    const targetPos = target.clone().add(offset);
-    camera.position.lerp(targetPos, speed);
-
-    const targetLookAt = target.clone();
-    controls.target.lerp(targetLookAt, speed);
-    controls.update();
+  useFrame((_, delta) => {
+    if (scannerMat.uniforms.uTime) {
+      // eslint-disable-next-line react-hooks/immutability
+      scannerMat.uniforms.uTime.value += delta;
+    }
   });
 
-  return null;
-}
-
-/**
- * MeshAdapter — Converts a THREE.Mesh to native R3F JSX elements.
- *
- * Preserves the original mesh's position, rotation, and scale transforms.
- * Clones geometry for isolation so mutations (e.g. scanner) don't
- * affect the original or other references.
- *
- * Used for buildings (native events), parks, river, sea, and ground plane.
- */
-const MeshAdapter: React.FC<{
-  mesh: THREE.Mesh;
-  onClick?: (e: { eventObject: THREE.Object3D; stopPropagation: () => void }) => void;
-  onPointerMove?: (e: { eventObject: THREE.Object3D }) => void;
-  onPointerOut?: () => void;
-}> = ({ mesh, onClick, onPointerMove, onPointerOut }) => {
-  const geometry = useMemo(() => mesh.geometry.clone(), [mesh.geometry]);
-
-  const posAttr = geometry.getAttribute('position');
-  const idxAttr = geometry.index;
-  const mat = mesh.material as THREE.MeshStandardMaterial | undefined;
+  // Keep uOpacity in sync without rebuilding the material on every change
+  useEffect(() => {
+    if (scannerMat.uniforms.uOpacity) {
+      scannerMat.uniforms.uOpacity.value = opacity;
+    }
+  }, [opacity, scannerMat]);
 
   return (
     <mesh
+      geometry={geometry}
       position={mesh.position.toArray() as any}
       rotation={[mesh.rotation.x, mesh.rotation.y, mesh.rotation.z] as any}
       scale={mesh.scale.toArray() as any}
       {...({ onClick, onPointerMove, onPointerOut } as any)}
+      userData={mesh.userData}
+      castShadow={mesh.castShadow}
+      receiveShadow={mesh.receiveShadow}
     >
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[posAttr!.array, posAttr!.itemSize]}
-          count={posAttr!.count}
-        />
-        {idxAttr && (
-          <bufferAttribute
-            attach="index"
-            args={[idxAttr.array, idxAttr.itemSize]}
-            count={idxAttr.count}
-          />
-        )}
-        {geometry.getAttribute('normal') && (
-          <bufferAttribute
-            attach="attributes-normal"
-            args={[
-              geometry.getAttribute('normal')!.array,
-              geometry.getAttribute('normal')!.itemSize,
-            ]}
-            count={geometry.getAttribute('normal')!.count}
-          />
-        )}
-        {geometry.getAttribute('uv') && (
-          <bufferAttribute
-            attach="attributes-uv"
-            args={[geometry.getAttribute('uv')!.array, geometry.getAttribute('uv')!.itemSize]}
-            count={geometry.getAttribute('uv')!.count}
-          />
-        )}
-      </bufferGeometry>
-      {mat ? (
-        <meshStandardMaterial
-          color={mat.color}
-          opacity={mat.opacity}
-          transparent={mat.transparent}
-          roughness={mat.roughness}
-          metalness={mat.metalness}
-          emissive={mat.emissive}
-          emissiveIntensity={mat.emissiveIntensity}
-          side={mat.side}
-          wireframe={mat.wireframe}
-        />
-      ) : (
-        <meshStandardMaterial color={new THREE.Color(0x888899)} />
-      )}
+      {/* Attach the ShaderMaterial directly via primitive */}
+      <primitive object={scannerMat} attach="material" />
+    </mesh>
+  );
+};
+
+/**
+ * MeshAdapter — Converts a THREE.Mesh to native R3F JSX elements.
+ *
+ * REACTIVE: accepts hovered/selected/scannerActive as props and renders
+ * conditionally. No imperative material mutations.
+ *
+ * selected:
+ *   - true  → this IS the selected building (full opacity)
+ *   - false → there IS a selection, this mesh isn't it (dimmed)
+ *   - null  → no selection context (render at full opacity, for non-buildings)
+ *
+ * When scannerActive is true, renders ScannerMesh (uses key-based remount).
+ * When hovered, sets emissive highlight on meshStandardMaterial.
+ */
+const MeshAdapter: React.FC<{
+  mesh: THREE.Mesh;
+  hovered: boolean;
+  selected: boolean | null;
+  scannerActive: boolean;
+  scannerParams?: ScannerParams;
+  unselectedOpacity: number;
+  onClick?: (...args: any[]) => void;
+  onPointerMove?: (...args: any[]) => void;
+  onPointerOut?: (...args: any[]) => void;
+}> = ({
+  mesh,
+  hovered,
+  selected,
+  scannerActive,
+  scannerParams,
+  unselectedOpacity,
+  onClick,
+  onPointerMove,
+  onPointerOut,
+}) => {
+  const geometry = useMemo(() => mesh.geometry.clone(), [mesh.geometry]);
+  const origMat = mesh.material as THREE.MeshStandardMaterial;
+  const buildingHeight = (mesh.userData.buildingHeight as number) ?? 20;
+
+  // Hooks MUST be before any conditional return (React rules)
+  // Cache baseOpacity once — don't read origMat.opacity which gets mutated by sceneNodes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const baseOpacity = useMemo(() => origMat.opacity ?? 1, []);
+  // Normal mode: include selection dimming reactively
+  //   selected=true  → this IS the selected building (full opacity)
+  //   selected=false → there IS a selection, dim this one
+  //   selected=null  → no selection context (full opacity, for non-buildings / no-selection)
+  const selectionDim = selected === false ? unselectedOpacity : 1;
+  const hoverEffect = hovered ? 0.45 : 1;
+  const effectiveOpacity = baseOpacity * selectionDim * hoverEffect;
+  // Scanner mode opacity: selected building → 0.9, others → 0.85,
+  // no-selection (scanner via Theatre toggle) → 1.
+  const scannerOpacity = selected === true ? 0.9 : selected === false ? 0.85 : 1;
+  const matRef = useRef<THREE.MeshStandardMaterial>(null!);
+  useEffect(() => {
+    if (matRef.current) {
+      matRef.current.opacity = effectiveOpacity;
+      matRef.current.transparent = effectiveOpacity < 1 || origMat.transparent;
+      matRef.current.needsUpdate = true;
+    }
+  }, [effectiveOpacity, origMat.transparent]);
+
+  // ── Scanner mode ──────────────────────────────────────────────────────
+  if (scannerActive) {
+    return (
+      <ScannerMesh
+        key={`scanner-${mesh.uuid}`}
+        mesh={mesh}
+        geometry={geometry}
+        scannerParams={
+          scannerParams ?? {
+            scanColor: '#00ccff',
+            scanSpeed: 0.7,
+            dotColor: '#436e84',
+            dotDensity: 0.33,
+            dotOpacity: 0.8,
+          }
+        }
+        buildingHeight={buildingHeight}
+        opacity={scannerOpacity}
+        onClick={onClick}
+        onPointerMove={onPointerMove}
+        onPointerOut={onPointerOut}
+      />
+    );
+  }
+
+  // ── Normal mode ───────────────────────────────────────────────────────
+  return (
+    <mesh
+      geometry={geometry}
+      position={mesh.position.toArray() as any}
+      rotation={[mesh.rotation.x, mesh.rotation.y, mesh.rotation.z] as any}
+      scale={mesh.scale.toArray() as any}
+      {...({
+        onClick: onClick as any,
+        onPointerMove: onPointerMove as any,
+        onPointerOut: onPointerOut as any,
+      } as any)}
+      userData={mesh.userData}
+      castShadow={mesh.castShadow}
+      receiveShadow={mesh.receiveShadow}
+    >
+      <meshStandardMaterial
+        ref={matRef}
+        color={origMat.color}
+        opacity={effectiveOpacity}
+        transparent={effectiveOpacity < 1 || origMat.transparent}
+        roughness={origMat.roughness}
+        metalness={origMat.metalness}
+        side={origMat.side}
+        wireframe={origMat.wireframe}
+      />
     </mesh>
   );
 };
@@ -263,23 +378,106 @@ const LineAdapter: React.FC<{ line: THREE.LineSegments }> = ({ line }) => {
 };
 
 /**
+ * DirectionalLightAdapter — Renders a THREE.DirectionalLight as R3F JSX and
+ * forces shadow camera matrix updates when the light position changes.
+ *
+ * Three.js does not automatically update the shadow camera's world matrix
+ * when the directional light position changes. Without this, shadows appear
+ * to "freeze" at the initial sun position even as the light moves.
+ */
+const DirectionalLightAdapter: React.FC<{ dl: THREE.DirectionalLight }> = ({ dl }) => {
+  const lightRef = useRef<THREE.DirectionalLight>(null!);
+
+  // Read shadow settings from the store (controlled via Theatre)
+  const shadowsEnabled = useCitiesStore(s => {
+    const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
+    return (node?.values?.enabled as boolean) ?? true;
+  });
+  const shadowMapSize = useCitiesStore(s => {
+    const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
+    return Number((node?.values?.mapSize as string) ?? '2048');
+  });
+  const shadowBias = useCitiesStore(s => {
+    const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
+    return (node?.values?.bias as number) ?? 0.005;
+  });
+  const pcfRadius = useCitiesStore(s => {
+    const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
+    return (node?.values?.pcfRadius as number) ?? 3;
+  });
+
+  // Force shadow map recreation when resolution changes
+  useEffect(() => {
+    if (lightRef.current && dl.castShadow && shadowsEnabled) {
+      const sm = lightRef.current.shadow.map as unknown as
+        | { dispose: () => void; needsUpdate?: boolean }
+        | undefined;
+      sm?.dispose?.();
+      lightRef.current.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+      if (sm) sm.needsUpdate = true;
+    }
+  }, [shadowMapSize, shadowsEnabled, dl.castShadow]);
+
+  // Force shadow camera to follow the light whenever its position changes
+  useEffect(() => {
+    if (lightRef.current && dl.castShadow && shadowsEnabled) {
+      lightRef.current.target.updateMatrixWorld();
+      lightRef.current.shadow.camera.updateProjectionMatrix();
+    }
+  }, [dl.position.x, dl.position.y, dl.position.z, dl.castShadow, shadowsEnabled]);
+
+  return (
+    <directionalLight
+      ref={lightRef}
+      color={dl.color}
+      intensity={dl.intensity}
+      position={dl.position.toArray() as any}
+      castShadow={dl.castShadow && shadowsEnabled}
+      shadow-mapSize-width={shadowMapSize}
+      shadow-mapSize-height={shadowMapSize}
+      shadow-bias={shadowBias}
+      shadow-radius={pcfRadius}
+      shadow-camera-near={1}
+      shadow-camera-far={2000}
+      shadow-camera-left={-1000}
+      shadow-camera-right={1000}
+      shadow-camera-top={1000}
+      shadow-camera-bottom={-1000}
+    />
+  );
+};
+
+/**
  * SceneObjectAdapter — Recursive dispatcher that renders any THREE.Object3D
  * as native R3F JSX based on its type.
  *
- *   - Group → recurse into children
- *   - Mesh with buildingId → MeshAdapter (with events)
- *   - Mesh without buildingId → MeshAdapter (no events)
- *   - LineSegments → LineAdapter
+ * Now passes hovered/selected/scannerActive to MeshAdapter for buildings.
  */
 function SceneObjectAdapter({
   object,
+  hoveredBuildingId,
+  selectedBuildingId,
+  scannerActive,
+  scannerParams,
+  unselectedOpacity,
   onClick,
   onPointerMove,
   onPointerOut,
 }: {
   object: THREE.Object3D;
-  onClick?: (e: { eventObject: THREE.Object3D; stopPropagation: () => void }) => void;
-  onPointerMove?: (e: { eventObject: THREE.Object3D }) => void;
+  hoveredBuildingId?: string | null;
+  selectedBuildingId?: string | null;
+  scannerActive?: boolean;
+  scannerParams?: ScannerParams;
+  unselectedOpacity: number;
+  onClick?: (e: {
+    intersections: { object: THREE.Object3D }[];
+    stopPropagation: () => void;
+  }) => void;
+  onPointerMove?: (e: {
+    intersections: { object: THREE.Object3D }[];
+    stopPropagation: () => void;
+  }) => void;
   onPointerOut?: () => void;
 }) {
   // Group → recurse into children
@@ -290,6 +488,11 @@ function SceneObjectAdapter({
           <SceneObjectAdapter
             key={child.uuid}
             object={child}
+            hoveredBuildingId={hoveredBuildingId}
+            selectedBuildingId={selectedBuildingId}
+            scannerActive={scannerActive}
+            scannerParams={scannerParams}
+            unselectedOpacity={unselectedOpacity}
             onClick={onClick}
             onPointerMove={onPointerMove}
             onPointerOut={onPointerOut}
@@ -299,11 +502,26 @@ function SceneObjectAdapter({
     );
   }
 
-  // Mesh with buildingId → MeshAdapter with interaction events
+  // Mesh with buildingId → MeshAdapter with interaction events + reactive state
   if (object instanceof THREE.Mesh && object.userData.buildingId) {
+    const bid = object.userData.buildingId as string;
+    const isHovered = hoveredBuildingId === bid;
+    const isSelected = selectedBuildingId != null ? selectedBuildingId === bid : false;
+    // selected=true means this IS the selected building
+    // selected=false means there IS a selection but this isn't it (dim it)
+    // selected=null means no selection at all (full opacity)
+    const selectedState = selectedBuildingId == null ? null : isSelected;
+    // Scanner: whole-city (from Theatre) only, no hover scanner
+    const meshScannerActive = !!scannerActive;
+
     return (
       <MeshAdapter
         mesh={object}
+        hovered={isHovered}
+        selected={selectedState}
+        scannerActive={meshScannerActive}
+        scannerParams={scannerParams}
+        unselectedOpacity={unselectedOpacity}
         onClick={onClick}
         onPointerMove={onPointerMove}
         onPointerOut={onPointerOut}
@@ -313,10 +531,18 @@ function SceneObjectAdapter({
 
   // Mesh without buildingId (parks, river, sea, ground) → MeshAdapter without events
   if (object instanceof THREE.Mesh) {
-    return <MeshAdapter mesh={object} />;
+    return (
+      <MeshAdapter
+        mesh={object}
+        hovered={false}
+        selected={null}
+        scannerActive={false}
+        unselectedOpacity={1}
+      />
+    );
   }
 
-  // LineSegments (roads) — keep for compatibility
+  // LineSegments (roads)
   if (object instanceof THREE.LineSegments) {
     return <LineAdapter line={object} />;
   }
@@ -336,13 +562,7 @@ function SceneObjectAdapter({
   }
   if (object instanceof THREE.DirectionalLight) {
     const dl = object;
-    return (
-      <directionalLight
-        color={dl.color}
-        intensity={dl.intensity}
-        position={dl.position.toArray() as any}
-      />
-    );
+    return <DirectionalLightAdapter dl={dl} />;
   }
 
   return null;
@@ -360,7 +580,6 @@ function ControlsBridge({
 }) {
   const controlsRef = useRef<OrbitControlsImpl>(null!) as any;
 
-  // Bridge ref to parent
   useEffect(() => {
     if (cameraControlsRef && controlsRef.current) {
       cameraControlsRef.current = controlsRef.current;
@@ -385,12 +604,79 @@ function ControlsBridge({
 }
 
 // ============================================================================
+// ShadowDirLight — Directional light with useFrame to keep the shadow camera
+// synced to the sun position as the day/night cycle progresses.
+// Without this, Three.js won't update the shadow camera's world matrix
+// reactively and shadows would appear frozen.
+// ============================================================================
+const ShadowDirLight: React.FC<{
+  color: THREE.Color;
+  intensity: number;
+  position: [number, number, number];
+  shadowMapSize?: number;
+  shadowBias?: number;
+  shadowsEnabled?: boolean;
+  pcfRadius?: number;
+}> = ({
+  color,
+  intensity,
+  position,
+  shadowMapSize = 2048,
+  shadowBias = 0.005,
+  shadowsEnabled = true,
+  pcfRadius = 3,
+}) => {
+  const lightRef = useRef<THREE.DirectionalLight>(null!);
+
+  // Force shadow map recreation when resolution changes
+  useEffect(() => {
+    if (lightRef.current && shadowsEnabled) {
+      const sm = lightRef.current.shadow.map as unknown as
+        | { dispose: () => void; needsUpdate?: boolean }
+        | undefined;
+      sm?.dispose?.();
+      lightRef.current.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+      if (sm) sm.needsUpdate = true;
+    }
+  }, [shadowMapSize, shadowsEnabled]);
+
+  // Every frame, ensure the shadow camera is positioned at the light's
+  // current world position. This lets shadows follow the moving sun.
+
+  useFrame(() => {
+    if (lightRef.current) {
+      lightRef.current.target.updateMatrixWorld();
+      lightRef.current.shadow.camera.updateProjectionMatrix();
+    }
+  });
+
+  return (
+    <directionalLight
+      ref={lightRef}
+      color={color}
+      intensity={intensity}
+      position={position}
+      castShadow={shadowsEnabled}
+      shadow-mapSize-width={shadowMapSize}
+      shadow-mapSize-height={shadowMapSize}
+      shadow-bias={shadowBias}
+      shadow-radius={pcfRadius}
+      shadow-camera-near={1}
+      shadow-camera-far={2000}
+      shadow-camera-left={-1000}
+      shadow-camera-right={1000}
+      shadow-camera-top={1000}
+      shadow-camera-bottom={-1000}
+    />
+  );
+};
+
+// ============================================================================
 // SceneContent — inner Canvas content with all R3F hooks
 // ============================================================================
 
 function SceneContent({
   sceneObjects,
-  onFrame,
   onBuildingHover,
   onBuildingClick,
   onCanvasDoubleClick: _onCanvasDoubleClick,
@@ -402,36 +688,35 @@ function SceneContent({
   sceneBackground,
   flyToTarget,
   autoRotate,
+  hoveredBuildingId,
+  selectedBuildingId,
+  scannerActive,
+  scannerParams,
+  unselectedOpacity = 0.15,
 }: ThreeRendererProps) {
   const lastHoveredRef = useRef<string | null>(null);
 
   // ── Lights boost ─────────────────────────────────────────────────────────
-  const ambientBoost = 1.8; // ACES filmic tone mapping crushes low values
+  const ambientBoost = 1.8;
 
-  // ── Building interaction events ──────────────────────────────────────────
-  const hoveredMeshRef = useRef<THREE.Mesh | null>(null);
+  // Store-only event handlers (no material mutations!) ────────────────────
+
+  // Bloom intensity follows day/night cycle: stronger at night, subtle during day
+  const sunElevation = useCitiesStore(s => s.sunElevation);
+  const bloomIntensity = useMemo(() => {
+    const elev = sunElevation ?? 35;
+    // Night (elev < 0): strong bloom; day (elev > 15): subtle;
+    // transition between 0-15 degrees
+    if (elev < 0) return 1.8;
+    if (elev < 15) return 1.8 - (elev / 15) * 1.3;
+    return 0.5;
+  }, [sunElevation]);
 
   const handlePointerMove = useCallback(
-    (e: { eventObject: THREE.Object3D }) => {
-      const mesh = e.eventObject as THREE.Mesh;
-      const buildingId = mesh?.userData?.buildingId as string | undefined;
-
-      // Hover highlight: restore previous, highlight current
-      if (hoveredMeshRef.current && hoveredMeshRef.current !== mesh) {
-        const prev = hoveredMeshRef.current;
-        if (prev.material instanceof THREE.MeshStandardMaterial) {
-          prev.material.emissive.setHex(0x000000);
-          prev.material.emissiveIntensity = 0;
-        }
-      }
-      if (mesh && buildingId && mesh.material instanceof THREE.MeshStandardMaterial) {
-        mesh.material.emissive.setHex(0x444466);
-        mesh.material.emissiveIntensity = 0.3;
-        hoveredMeshRef.current = mesh;
-      } else {
-        hoveredMeshRef.current = null;
-      }
-
+    (e: { intersections: { object: THREE.Object3D }[]; stopPropagation: () => void }) => {
+      e.stopPropagation();
+      const first = e.intersections?.[0];
+      const buildingId = first?.object?.userData?.buildingId as string | undefined;
       if (buildingId !== lastHoveredRef.current) {
         lastHoveredRef.current = buildingId ?? null;
         onBuildingHover?.(buildingId ?? null);
@@ -440,35 +725,27 @@ function SceneContent({
     [onBuildingHover],
   );
 
-  const handlePointerOut = useCallback(() => {
-    lastHoveredRef.current = null;
-    if (hoveredMeshRef.current) {
-      const mesh = hoveredMeshRef.current;
-      if (mesh.material instanceof THREE.MeshStandardMaterial) {
-        mesh.material.emissive.setHex(0x000000);
-        mesh.material.emissiveIntensity = 0;
-      }
-      hoveredMeshRef.current = null;
-    }
-    onBuildingHover?.(null);
-  }, [onBuildingHover]);
-
   const handleClick = useCallback(
-    (e: { eventObject: THREE.Object3D; stopPropagation: () => void }) => {
+    (e: { intersections: { object: THREE.Object3D }[]; stopPropagation: () => void }) => {
       e.stopPropagation();
-      const buildingId = (e.eventObject as THREE.Mesh)?.userData?.buildingId as string | undefined;
+      const first = e.intersections?.[0];
+      const buildingId = first?.object?.userData?.buildingId as string | undefined;
       if (buildingId) onBuildingClick?.(buildingId);
     },
     [onBuildingClick],
   );
+
+  const handlePointerOut = useCallback(() => {
+    lastHoveredRef.current = null;
+    onBuildingHover?.(null);
+  }, [onBuildingHover]);
 
   return (
     <>
       {/* Reactive effects */}
       <SceneBackground color={sceneBackground} />
       <SceneFog fog={fog} />
-      <FrameCallback onFrame={onFrame} />
-      <FlyToAnimation target={flyToTarget} />
+      <CameraController flyToTarget={flyToTarget} />
 
       {/* Orbit controls */}
       <ControlsBridge cameraControlsRef={cameraControlsRef} autoRotate={autoRotate} />
@@ -493,9 +770,10 @@ function SceneContent({
         />
       )}
 
-      {/* Directional light */}
+      {/* Directional light — wrapped in ShadowDirLight so the shadow
+          camera follows the sun as it moves across the sky */}
       {lights?.directional && (
-        <directionalLight
+        <ShadowDirLight
           color={new THREE.Color(lights.directional.color)}
           intensity={lights.directional.intensity ?? 1.0}
           position={[
@@ -503,31 +781,71 @@ function SceneContent({
             lights.directional.position.y,
             lights.directional.position.z,
           ]}
-          castShadow={true}
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-bias={0.005}
-          shadow-camera-near={1}
-          shadow-camera-far={2000}
-          shadow-camera-left={-1000}
-          shadow-camera-right={1000}
-          shadow-camera-top={1000}
-          shadow-camera-bottom={-1000}
+          shadowMapSize={_shadowConfig?.mapSize ?? 2048}
+          shadowBias={_shadowConfig?.bias ?? 0.005}
+          shadowsEnabled={_shadowConfig?.enabled ?? true}
+          pcfRadius={_shadowConfig?.pcfRadius ?? 3}
+        />
+      )}
+
+      {/* Hemisphere light — sky/ground gradient */}
+      <hemisphereLight
+        color={new THREE.Color('#87ceeb')}
+        groundColor={new THREE.Color('#3a3a2e')}
+        intensity={0.4}
+      />
+
+      {/* Contact shadows — soft local shadows near the ground plane */}
+      {_shadowConfig?.enabled !== false && (
+        <ContactShadows
+          position={[0, 0, 0]}
+          opacity={0.5}
+          scale={1000}
+          blur={2}
+          far={50}
+          resolution={512}
         />
       )}
 
       {/* Scene objects — all rendered via native R3F JSX (no <primitive>).
           SceneObjectAdapter recursively dispatches each object type
-          (Group → MeshAdapter → LineAdapter) preserving transforms. */}
-      {sceneObjects?.map(obj => (
-        <SceneObjectAdapter
-          key={obj.uuid}
-          object={obj}
-          onClick={handleClick}
-          onPointerMove={handlePointerMove}
-          onPointerOut={handlePointerOut}
+          (Group → MeshAdapter → LineAdapter) preserving transforms.
+          Now receives reactive props for hover/selection/scanner. */}
+      <EffectComposer>
+        <SSAO
+          samples={16}
+          radius={0.2}
+          intensity={15}
+          luminanceInfluence={0.4}
+          worldDistanceThreshold={200}
+          worldDistanceFalloff={100}
+          worldProximityThreshold={20}
+          worldProximityFalloff={20}
         />
-      ))}
+        <Bloom
+          luminanceThreshold={0.6}
+          luminanceSmoothing={0.9}
+          intensity={bloomIntensity}
+          radius={0.4}
+        />
+        {}
+        <group attach={undefined as any}>
+          {(sceneObjects ?? []).map(obj => (
+            <SceneObjectAdapter
+              key={obj.uuid}
+              object={obj}
+              hoveredBuildingId={hoveredBuildingId}
+              selectedBuildingId={selectedBuildingId}
+              scannerActive={scannerActive}
+              scannerParams={scannerParams}
+              unselectedOpacity={unselectedOpacity}
+              onClick={handleClick}
+              onPointerMove={handlePointerMove}
+              onPointerOut={handlePointerOut}
+            />
+          ))}
+        </group>
+      </EffectComposer>
     </>
   );
 }
@@ -541,7 +859,7 @@ export const ThreeRenderer: FC<ThreeRendererProps> = props => {
 
   return (
     <Canvas
-      shadows
+      shadows="basic"
       camera={{ position: [800, 600, 800], fov: 45, near: 1, far: 1000000 }}
       gl={{
         antialias: true,
@@ -553,6 +871,7 @@ export const ThreeRenderer: FC<ThreeRendererProps> = props => {
       }}
       style={{ width: '100%', height: '100%', display: 'block' }}
       onPointerMissed={props.onCanvasDoubleClick}
+      onDoubleClick={props.onCanvasDoubleClick}
     >
       <SceneContent {...props} />
     </Canvas>

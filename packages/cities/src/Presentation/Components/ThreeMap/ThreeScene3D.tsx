@@ -37,10 +37,6 @@ import { BuildingFilterOverlay } from './BuildingFilterOverlay';
 import { BuildingTooltipOverlay } from './BuildingTooltipOverlay';
 import { useLoadingQueueStore } from '../../../Infrastructure/Stores/loadingQueueStore';
 import { ProgressOverlay } from '../ProgressOverlay/ProgressOverlay';
-import {
-  createBuildingScannerMaterial,
-  updateScannerTime,
-} from '../../Effects/buildingScannerMaterial';
 
 export interface ThreeScene3DProps {
   onTheatreToggle?: () => void;
@@ -141,8 +137,6 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     const ambientNode = sceneNodes.find(n => n.schemaType === 'ambient-light' && n.enabled);
     const dirNode = sceneNodes.find(n => n.schemaType === 'directional-light' && n.enabled);
 
-    const altRad = (sunElevation ?? 35) * (Math.PI / 180);
-    const azRad = (sunAngle ?? 135) * (Math.PI / 180);
     const dist = 500;
 
     // Ambient config: only when ambient-light sceneNode exists
@@ -154,32 +148,22 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
         }
       : undefined;
 
-    // Directional config: only when directional-light sceneNode exists
+    // Directional config: always follows day/night cycle from sunAngle/sunElevation
+    // (sceneNode directionX/Y/Z are ignored here — they serve the deck.gl view.
+    //  For Three.js, the sun must follow the sky for shadows and lighting to align.)
     const directional = dirNode
       ? (() => {
-          const sunPos = new THREE.Vector3();
-          const dirStrX = dirNode.values?.directionX;
-          const dirStrY = dirNode.values?.directionY;
-          const dirStrZ = dirNode.values?.directionZ;
-          if (dirStrX !== undefined && dirStrY !== undefined && dirStrZ !== undefined) {
-            // sceneNode direction is light→scene; negate for three.js position
-            sunPos
-              .set(-(dirStrX as number), -(dirStrY as number), -(dirStrZ as number))
-              .normalize()
-              .multiplyScalar(dist);
-          } else {
-            // Fall back to computing from sunAngle (azimuth) and sunElevation
-            sunPos.set(
-              dist * Math.cos(altRad) * Math.sin(azRad),
-              dist * Math.sin(altRad),
-              dist * Math.cos(altRad) * Math.cos(azRad),
-            );
-          }
+          const altRad = (sunElevation ?? 35) * (Math.PI / 180);
+          const azRad = (sunAngle ?? 135) * (Math.PI / 180);
           const isNight = (sunElevation ?? 35) < 0;
           return {
             color: (dirNode.values.color as string) ?? sunColor ?? '#ffffff',
             intensity: isNight ? 0 : (directionalIntensity ?? 0.8),
-            position: sunPos,
+            position: new THREE.Vector3(
+              dist * Math.cos(altRad) * Math.sin(azRad),
+              dist * Math.sin(altRad),
+              dist * Math.cos(altRad) * Math.cos(azRad),
+            ),
           };
         })()
       : undefined;
@@ -193,96 +177,40 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     return (buildingNode?.values?.scannerEnabled as boolean) ?? false;
   }, [sceneNodes]);
 
-  // Scanner activation: Theatre toggle OR building selection (read at render time via getState)
-  const effectiveScannerActive =
-    scannerEnabled || (!!useCitiesUIStore.getState().selectedBuildingId && !scannerEnabled);
-
-  // 11. useMemo – scanner params
+  // 11. useMemo – scanner params (includes city-wide max height so every
+  // building's sweep finishes at the same time and restarts in sync)
   const scannerParams = useMemo(() => {
     const buildingNode = sceneNodes.find(n => n.schemaType === 'building-mesh');
     const vals = buildingNode?.values ?? {};
+    const cityMaxHeight = buildings.reduce((max, b) => (b.height > max ? b.height : max), 0);
     return {
       scanColor: (vals.scanColor as string) ?? '#00ccff',
       scanSpeed: (vals.scanSpeed as number) ?? 0.7,
       dotColor: (vals.dotColor as string) ?? '#436e84',
-      dotDensity: (vals.dotDensity as number) ?? 12,
+      // Slider exposes 2-24 (per-cell density from the old deck.gl extension);
+      // the new shader reads dotDensity as dots-per-world-unit, so divide by 48
+      // → slider mid-range (~12) maps to 0.25 dots/m, readable at default zoom.
+      dotDensity: ((vals.dotDensity as number) ?? 12) / 48,
       dotOpacity: (vals.dotOpacity as number) ?? 0.4,
+      cityMaxHeight: cityMaxHeight > 0 ? cityMaxHeight * 1.05 : undefined,
     };
-  }, [sceneNodes]);
+  }, [sceneNodes, buildings]);
 
-  // 12. useRef – original materials (for scanner restore)
-  const originalMaterialsRef = useRef<Map<THREE.Mesh, THREE.Material>>(new Map());
-  // Selected building ID (needed before scanner hook 13)
+  // 12. Selected building ID + hovered building ID (from UI store)
   const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
+  const hoveredBuildingId = useCitiesUIStore(s => s.hoveredBuildingId);
 
-  // 13. useEffect – apply / remove scanner material on buildings
+  // Scanner activation: Theatre toggle OR any building selected (reactive).
+  // When a building is selected, ALL buildings render with the scanner effect.
+  const effectiveScannerActive = scannerEnabled || !!selectedBuildingId;
+
+  // Clear selection on mount so we don't inherit stale state from deck.gl view
   useEffect(() => {
-    if (!sceneGroup) return;
+    useCitiesUIStore.getState().setSelectedBuildingId(null);
+    useCitiesUIStore.getState().setHoveredBuildingId(null);
+  }, []);
 
-    const meshes: THREE.Mesh[] = [];
-    sceneGroup.traverse(child => {
-      if (child instanceof THREE.Mesh && child.userData.buildingId) {
-        meshes.push(child);
-      }
-    });
-
-    const isPerBuilding = !scannerEnabled && !!selectedBuildingId;
-
-    if (effectiveScannerActive) {
-      for (const mesh of meshes) {
-        const buildingId = mesh.userData.buildingId as string;
-        // Per-building mode: only apply scanner to the selected building
-        if (isPerBuilding && buildingId !== selectedBuildingId) {
-          continue;
-        }
-        if (!originalMaterialsRef.current.has(mesh)) {
-          originalMaterialsRef.current.set(mesh, mesh.material as THREE.Material);
-        }
-        const scannerMat = createBuildingScannerMaterial();
-        scannerMat.uniforms.uScanColor.value = new THREE.Color(scannerParams.scanColor);
-        scannerMat.uniforms.uScanSpeed.value = scannerParams.scanSpeed;
-        scannerMat.uniforms.uDotColor.value = new THREE.Color(scannerParams.dotColor);
-        scannerMat.uniforms.uDotDensity.value = scannerParams.dotDensity;
-        scannerMat.uniforms.uDotOpacity.value = scannerParams.dotOpacity;
-        scannerMat.uniforms.uBuildingHeight.value = (mesh.userData.buildingHeight as number) ?? 20;
-        const bh = (mesh.userData.buildingHeight as number) ?? 20;
-        scannerMat.uniforms.uScanRangeMax.value = bh * 1.1;
-        mesh.material = scannerMat;
-      }
-    } else {
-      for (const mesh of meshes) {
-        const orig = originalMaterialsRef.current.get(mesh);
-        if (orig) {
-          (mesh.material as THREE.Material)?.dispose();
-          mesh.material = orig;
-        }
-      }
-      originalMaterialsRef.current.clear();
-    }
-  }, [effectiveScannerActive, scannerParams, sceneGroup, selectedBuildingId, scannerEnabled]);
-
-  // 14. useRef – scanner start time (single ref, no scannerActiveRef/scannerTimeRef)
-  const scannerStartRef = useRef(0);
-
-  // 15. useEffect – reset scanner timer when activation state changes
-  useEffect(() => {
-    if (effectiveScannerActive) {
-      scannerStartRef.current = performance.now() / 1000;
-    }
-  }, [effectiveScannerActive]);
-
-  // 16. useCallback – per-frame update (scan progress)
-  const handleFrame = useCallback(
-    (_delta: number) => {
-      if (effectiveScannerActive && sceneGroup) {
-        const elapsed = performance.now() / 1000 - scannerStartRef.current;
-        updateScannerTime([sceneGroup], elapsed, true);
-      }
-    },
-    [effectiveScannerActive, sceneGroup],
-  );
-
-  // 17. useEffect – generation done → queue geometry generation task
+  // 13. useEffect – generation done → queue geometry generation task
   useEffect(() => {
     if (status !== 'done' || !mapData || buildings.length === 0) return;
 
@@ -327,6 +255,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
           metalness: 0.1,
         });
         const basePlate = new THREE.Mesh(baseGeo, baseMat);
+        basePlate.name = 'Base';
         basePlate.rotation.x = -Math.PI / 2;
         basePlate.position.set(generationWidth / 2, -0.5, -generationHeight / 2);
         basePlate.receiveShadow = true;
@@ -462,6 +391,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
       enabled: (vals.enabled as boolean) ?? true,
       mapSize: Number((vals.mapSize as string) ?? '2048'),
       bias: (vals.bias as number) ?? 0.005,
+      pcfRadius: (vals.pcfRadius as number) ?? 3,
     };
   }, [sceneNodes]);
 
@@ -494,8 +424,15 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   const sceneNonGeoObjects = useMemo(() => {
     // Provide a minimal ctx with center for coordinate conversion
     const refCoords = useCitiesStore.getState().geoCoordinates ?? { lat: 39.47, lon: -0.38 };
-    return buildThreeJsNonGeoObjects(sceneNodes, { center: [refCoords.lon, refCoords.lat] });
-  }, [sceneNodes]);
+    return buildThreeJsNonGeoObjects(sceneNodes, {
+      center: [refCoords.lon, refCoords.lat],
+      // Provide dynamic sun direction so sun-light sceneNode follows
+      // the day/night cycle (city coordinates + time of day).
+      getSunDirection: () =>
+        SunCalculationService.getSunDirection(sunAngle ?? 180, sunElevation ?? 50),
+      sunElevation: sunElevation,
+    });
+  }, [sceneNodes, sunAngle, sunElevation]);
 
   // h. useMemo – scene background from fog color
   const sceneBackground = useMemo(() => {
@@ -531,21 +468,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     sceneGroup.traverse(child => {
       if (!(child instanceof THREE.Mesh) || !child.userData.buildingId) return;
 
-      if (scannerEnabled) {
-        // Update saved original material so scanner restoration picks up the new values
-        const original = originalMaterialsRef.current.get(child);
-        if (original && original instanceof THREE.MeshStandardMaterial) {
-          if (targetColor) original.color.set(targetColor);
-          if (targetOpacity !== undefined) {
-            original.opacity = targetOpacity;
-            original.transparent = targetOpacity < 1;
-            original.needsUpdate = true;
-          }
-        }
-        return;
-      }
-
-      // Direct material update
+      // Direct material update (R3F MeshAdapter reads by reference from origMat)
       if (targetColor && child.material instanceof THREE.MeshStandardMaterial) {
         child.material.color.set(targetColor);
       }
@@ -565,62 +488,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     return (buildingNode?.values?.unselectedOpacity as number) ?? 0.15;
   }, [sceneNodes]);
 
-  // n. useRef – original opacities (for restore when selection clears)
-  const originalOpacitiesRef = useRef<Map<THREE.Mesh, number>>(new Map());
-
-  // o. useEffect – dim / restore non-selected buildings
-  useEffect(() => {
-    if (!sceneGroup) return;
-    // When scanner is active (from Theatre) without selection, skip opacity dimming
-    if (scannerEnabled && !selectedBuildingId) {
-      originalOpacitiesRef.current.clear();
-      return;
-    }
-
-    const meshes: THREE.Mesh[] = [];
-    sceneGroup.traverse(child => {
-      if (child instanceof THREE.Mesh && child.userData.buildingId) {
-        meshes.push(child);
-      }
-    });
-
-    if (selectedBuildingId) {
-      for (const mesh of meshes) {
-        const isSelected = mesh.userData.buildingId === selectedBuildingId;
-        const mat = mesh.material as THREE.MeshStandardMaterial | null;
-        if (!mat || !('opacity' in mat)) continue;
-
-        if (!originalOpacitiesRef.current.has(mesh)) {
-          originalOpacitiesRef.current.set(mesh, mat.opacity);
-        }
-
-        if (isSelected) {
-          const orig = originalOpacitiesRef.current.get(mesh) ?? 1;
-          mat.opacity = orig;
-          mat.transparent = orig < 1;
-        } else {
-          mat.opacity = unselectedOpacity;
-          mat.transparent = unselectedOpacity < 1;
-        }
-        mat.needsUpdate = true;
-      }
-    } else {
-      for (const mesh of meshes) {
-        const orig = originalOpacitiesRef.current.get(mesh);
-        if (orig !== undefined) {
-          const mat = mesh.material as THREE.MeshStandardMaterial | null;
-          if (mat && 'opacity' in mat) {
-            mat.opacity = orig;
-            mat.transparent = orig < 1;
-            mat.needsUpdate = true;
-          }
-        }
-      }
-      originalOpacitiesRef.current.clear();
-    }
-  }, [selectedBuildingId, sceneGroup, scannerEnabled, unselectedOpacity]);
-
-  // p. useCallback – canvas double-click handler (clear selection)
+  // n. useCallback – canvas double-click handler (clear selection)
   const handleCanvasDoubleClick = useCallback(() => {
     useCitiesUIStore.getState().setSelectedBuildingId(null);
   }, []);
@@ -637,6 +505,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
       roughness: 0.9,
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.name = 'Ground';
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, -1, 0);
     ground.receiveShadow = true;
@@ -669,9 +538,13 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
         shadowConfig={shadowConfig}
         sceneBackground={sceneBackground}
         onTheatreToggle={props.onTheatreToggle}
-        onFrame={handleFrame}
         flyToTarget={flyToTarget}
         autoRotate={autoRotate}
+        unselectedOpacity={unselectedOpacity}
+        hoveredBuildingId={hoveredBuildingId}
+        selectedBuildingId={selectedBuildingId}
+        scannerActive={effectiveScannerActive}
+        scannerParams={scannerParams}
       />
       {/* UI Overlays */}
       <MapOverlay

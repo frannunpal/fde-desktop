@@ -69,6 +69,7 @@ function buildingToMesh(building: Building, options: ConvertOptions): THREE.Mesh
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.name = `Building_${building.id}`;
   mesh.userData.buildingId = building.id;
   mesh.userData.buildingHeight = height;
 
@@ -212,30 +213,38 @@ export function convertToThreeScene(
 
   const mainRoads = roadsToMesh(mapData.roads.main, roadColor, 3);
   if (mainRoads) {
+    mainRoads.name = 'Roads_Main';
     group.add(mainRoads);
     totalRoads += mapData.roads.main.length;
   }
 
   const majorRoads = roadsToMesh(mapData.roads.major, roadColor, 2);
   if (majorRoads) {
+    majorRoads.name = 'Roads_Major';
     group.add(majorRoads);
     totalRoads += mapData.roads.major.length;
   }
 
   const minorRoads = roadsToMesh(mapData.roads.minor, roadColor, 1.5);
   if (minorRoads) {
+    minorRoads.name = 'Roads_Minor';
     group.add(minorRoads);
     totalRoads += mapData.roads.minor.length;
   }
 
   // Coastline roads
   const coastRoads = roadsToMesh(mapData.coastlineRoads, roadColor, 2);
-  if (coastRoads) group.add(coastRoads);
+  if (coastRoads) {
+    coastRoads.name = 'Roads_Coast';
+    group.add(coastRoads);
+  }
 
   // ── Parks ────────────────────────────────────────────────────────────────
   const parkColor = options.parkColor ?? DEFAULT_PARK_COLOR;
   const parkMeshes = polygonsToShapeMeshes(mapData.parks, parkColor, 0.6);
+  let parkIdx = 0;
   for (const m of parkMeshes) {
+    m.name = `Park_${parkIdx++}`;
     group.add(m);
     totalParks++;
   }
@@ -247,7 +256,10 @@ export function convertToThreeScene(
       options.riverColor ?? DEFAULT_RIVER_COLOR,
       0.7,
     );
-    if (riverMesh) group.add(riverMesh);
+    if (riverMesh) {
+      riverMesh.name = 'River';
+      group.add(riverMesh);
+    }
   }
 
   // ── Sea ──────────────────────────────────────────────────────────────────
@@ -257,7 +269,10 @@ export function convertToThreeScene(
       options.seaColor ?? DEFAULT_SEA_COLOR,
       0.7,
     );
-    if (seaMesh) group.add(seaMesh);
+    if (seaMesh) {
+      seaMesh.name = 'Sea';
+      group.add(seaMesh);
+    }
   }
 
   // ── Coastline ────────────────────────────────────────────────────────────
@@ -267,7 +282,10 @@ export function convertToThreeScene(
       options.coastColor ?? DEFAULT_COAST_COLOR,
       0.8,
     );
-    if (coastMesh) group.add(coastMesh);
+    if (coastMesh) {
+      coastMesh.name = 'Coastline';
+      group.add(coastMesh);
+    }
   }
 
   // ── Secondary river ──────────────────────────────────────────────────────
@@ -277,7 +295,10 @@ export function convertToThreeScene(
       options.riverColor ?? DEFAULT_RIVER_COLOR,
       0.5,
     );
-    if (secRiverMesh) group.add(secRiverMesh);
+    if (secRiverMesh) {
+      secRiverMesh.name = 'River_Secondary';
+      group.add(secRiverMesh);
+    }
   }
 
   // Rotate the entire group to lay flat on XZ plane

@@ -141,3 +141,58 @@ describe('ProgressOverlay', () => {
     });
   });
 });
+
+describe('ProgressOverlay — taskName mode', () => {
+  it('should display the taskName as label when provided', () => {
+    renderWithMantine(<ProgressOverlay taskName="Loading terrain textures..." progress={50} />);
+    expect(screen.getByText('Loading terrain textures...')).toBeTruthy();
+  });
+
+  it('should display percentage as-is when in task mode (0-100 scale)', () => {
+    renderWithMantine(<ProgressOverlay taskName="Building meshes" progress={42} />);
+    expect(screen.getByText('42%')).toBeTruthy();
+  });
+
+  it('should display 0% when progress=0 in task mode', () => {
+    renderWithMantine(<ProgressOverlay taskName="Init" progress={0} />);
+    expect(screen.getByText('0%')).toBeTruthy();
+  });
+
+  it('should display 100% when progress=100 in task mode', () => {
+    renderWithMantine(<ProgressOverlay taskName="Done" progress={100} />);
+    expect(screen.getByText('100%')).toBeTruthy();
+  });
+
+  it('should clamp progress to 0-100 in task mode', () => {
+    renderWithMantine(<ProgressOverlay taskName="Overflow" progress={150} />);
+    expect(screen.getByText('100%')).toBeTruthy();
+  });
+
+  it('should clamp negative progress to 0 in task mode', () => {
+    renderWithMantine(<ProgressOverlay taskName="Negative" progress={-10} />);
+    expect(screen.getByText('0%')).toBeTruthy();
+  });
+
+  it('should NOT show cancel button in task mode even if onCancel is provided', () => {
+    renderWithMantine(<ProgressOverlay taskName="Processing" progress={50} onCancel={vi.fn()} />);
+    expect(screen.queryByText('Click to cancel')).toBeNull();
+  });
+
+  it('should show animated progress bar when progress is between 0 and 100', () => {
+    renderWithMantine(<ProgressOverlay taskName="Working" progress={50} />);
+    const progressBar = document.querySelector('.mantine-Progress-root');
+    expect(progressBar).toBeTruthy();
+  });
+
+  it('should show green progress bar when progress=100 in task mode', () => {
+    renderWithMantine(<ProgressOverlay taskName="Complete" progress={100} />);
+    expect(screen.getByText('100%')).toBeTruthy();
+  });
+
+  it('should prefer taskName over phase label when both are provided', () => {
+    renderWithMantine(<ProgressOverlay taskName="Custom task" phase="buildings" progress={50} />);
+    // Should show taskName, not "Creating buildings..."
+    expect(screen.getByText('Custom task')).toBeTruthy();
+    expect(screen.queryByText('Creating buildings...')).toBeNull();
+  });
+});

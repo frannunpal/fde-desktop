@@ -21,7 +21,6 @@ import {
   polygonToShapeGeometry,
   lineStringToBufferGeometry,
 } from './GeoJsonToThree';
-import { getCachedGeoJson } from './GeoJsonFetchCache';
 import * as THREE from 'three';
 import { useCitiesStore } from '../../Infrastructure/Stores/citiesStore';
 import { useCitiesUIStore } from '../../Infrastructure/Stores/citiesUIStore';
@@ -364,15 +363,9 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         }),
       ];
     },
-    toThreeJsObjects(node, _ctx) {
-      const color = (node.values.color as string) ?? '#ffffff';
-      const intensity = (node.values.intensity as number) ?? 1.0;
-      const light = new THREE.PointLight(color, intensity, 500, 1);
-      light.position.set(0, 300, 0); // high above, follows camera
-      light.userData.fromSchema = true;
-      light.userData.cameraLight = true;
-      return [light];
-    },
+    // NOTE: toThreeJsObjects intentionally omitted — camera-light doesn't
+    // follow the Three.js camera correctly. It was removed from the R3F
+    // pipeline. Theatre reintegration may add it back with proper camera tracking.
   },
 
   // ── Sun Light ─────────────────────────────────────────────────────────────
@@ -408,11 +401,27 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         }),
       ];
     },
-    toThreeJsObjects(node, _ctx) {
+    toThreeJsObjects(node, ctx) {
       const color = (node.values.color as string) ?? '#ffee88';
       const intensity = (node.values.intensity as number) ?? 1.0;
+      const dist = 500;
       const light = new THREE.DirectionalLight(color, intensity);
-      light.position.set(500, 300, -300); // default sun position
+      // Position the light using the dynamic sun direction from the
+      // day/night cycle (computed from city coordinates + time of day
+      // via SunCalculationService). Falls back to a default position
+      // when the direction is not available.
+      if (ctx.getSunDirection) {
+        const [ex, ey, ez] = ctx.getSunDirection();
+        light.position.set(ex * dist, ey * dist, ez * dist);
+      } else {
+        light.position.set(500, 300, -300); // fallback
+      }
+      // Dim the light when the sun is below the horizon
+      const elev = ctx.sunElevation;
+      if (elev !== undefined && elev < 0) {
+        light.intensity = 0;
+      }
+      light.castShadow = (node.values.castShadow as boolean) ?? false;
       light.userData.fromSchema = true;
       light.userData.sunLight = true;
       return [light];
@@ -1545,98 +1554,15 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
     /**
      * Three.js conversion for custom-geojson uses pre-fetched GeoJSON data.
      * The data can come from:
-     *   a) ctx.geoJsonData.customGeoJson — pre-fetched by the caller
-     *   b) GeoJsonFetchCache — fetched on first call, cached for subsequent calls
+    /**
+     * Convert custom GeoJSON features to THREE.js objects for the Three.js view.
      *
-     * Features are converted to THREE.js objects:
-     *   - Polygon → Mesh (filled) + optional LineLoop (stroke)
-     *   - LineString → LineSegments (stroke)
-     *   - Point → skipped (no equivalent in current Three.js setup)
+     * NOTE: Disabled for the Three.js pipeline — custom GeoJSON layers are
+     * only rendered in the deck.gl view. The Three.js view uses pre-generated
+     * city geometry from convertToThreeScene.
      */
-    toThreeJsObjects(node, ctx) {
-      const vals = node.values;
-      const url = vals.url as string;
-      if (!url) return [];
-
-      // Try caller-provided data first, then cache
-      let data = (ctx as any)?.geoJsonData?.customGeoJson as any;
-      if (!data) {
-        data = getCachedGeoJson(url);
-      }
-      if (!data?.features) return [];
-
-      const fillColor = (vals.fillColor as string) ?? '#ff6600';
-      const fillOpacity = (vals.fillOpacity as number) ?? 0.5;
-      const lineColor = (vals.lineColor as string) ?? '#ff6600';
-      const height = (vals.height as number) ?? 1;
-      const objects: import('three').Object3D[] = [];
-
-      const centerLon = ctx.center?.[0] ?? 0;
-      const centerLat = ctx.center?.[1] ?? 0;
-      const metersPerDegLat = 111320;
-      const metersPerDegLon = 111320 * Math.cos((centerLat * Math.PI) / 180);
-
-      for (const feature of data.features) {
-        const geom = feature.geometry;
-        if (!geom) continue;
-
-        if (geom.type === 'Polygon' || geom.type === 'MultiPolygon') {
-          const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
-          for (const polyCoords of polygons) {
-            // Convert lon/lat to local XY
-            const outerRing = polyCoords[0].map(
-              ([lon, lat]: number[]) =>
-                [(lon - centerLon) * metersPerDegLon, -(lat - centerLat) * metersPerDegLat] as [
-                  number,
-                  number,
-                ],
-            );
-
-            const shape = new THREE.Shape();
-            shape.moveTo(outerRing[0][0], outerRing[0][1]);
-            for (let i = 1; i < outerRing.length; i++) {
-              shape.lineTo(outerRing[i][0], outerRing[i][1]);
-            }
-            shape.closePath();
-
-            // Filled mesh
-            const fillMat = new THREE.MeshStandardMaterial({
-              color: fillColor,
-              transparent: fillOpacity < 1,
-              opacity: fillOpacity,
-              side: THREE.DoubleSide,
-              roughness: 0.8,
-            });
-            let geo: THREE.BufferGeometry;
-            if (height > 0) {
-              geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
-            } else {
-              geo = new THREE.ShapeGeometry(shape);
-            }
-            const mesh = new THREE.Mesh(geo, fillMat);
-            mesh.renderOrder = 1;
-            objects.push(mesh);
-          }
-        } else if (geom.type === 'LineString' || geom.type === 'MultiLineString') {
-          const lines = geom.type === 'LineString' ? [geom.coordinates] : geom.coordinates;
-          for (const lineCoords of lines) {
-            const pts = lineCoords.map(
-              ([lon, lat]: number[]) =>
-                new THREE.Vector3(
-                  (lon - centerLon) * metersPerDegLon,
-                  -(lat - centerLat) * metersPerDegLat,
-                  0,
-                ),
-            );
-            if (pts.length < 2) continue;
-            const geo = new THREE.BufferGeometry().setFromPoints(pts);
-            const mat = new THREE.LineBasicMaterial({ color: lineColor });
-            objects.push(new THREE.Line(geo, mat));
-          }
-        }
-      }
-
-      return objects;
+    toThreeJsObjects(_node, _ctx) {
+      return [];
     },
   },
 

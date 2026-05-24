@@ -17,15 +17,21 @@ export interface ThreeMapProps {
   onBuildingClick?: ThreeRendererProps['onBuildingClick'];
   onCanvasDoubleClick?: ThreeRendererProps['onCanvasDoubleClick'];
   onTheatreToggle?: () => void;
-  onFrame?: ThreeRendererProps['onFrame'];
   sky?: ThreeRendererProps['sky'];
   lights?: ThreeRendererProps['lights'];
   fog?: ThreeRendererProps['fog'];
-  toneMapping?: ThreeRendererProps['toneMapping'];
   shadowConfig?: ThreeRendererProps['shadowConfig'];
+  toneMapping?: ThreeRendererProps['toneMapping'];
   sceneBackground?: ThreeRendererProps['sceneBackground'];
   flyToTarget?: ThreeRendererProps['flyToTarget'];
   autoRotate?: ThreeRendererProps['autoRotate'];
+  unselectedOpacity?: ThreeRendererProps['unselectedOpacity'];
+
+  // ── Reactive props (FASE 0) ───────────────────────────────────────────
+  hoveredBuildingId?: ThreeRendererProps['hoveredBuildingId'];
+  selectedBuildingId?: ThreeRendererProps['selectedBuildingId'];
+  scannerActive?: ThreeRendererProps['scannerActive'];
+  scannerParams?: ThreeRendererProps['scannerParams'];
 }
 
 export const ThreeMap: FC<ThreeMapProps> = ({
@@ -34,15 +40,19 @@ export const ThreeMap: FC<ThreeMapProps> = ({
   onBuildingClick,
   onCanvasDoubleClick,
   onTheatreToggle,
-  onFrame,
   sky,
   lights,
   fog,
-  toneMapping,
   shadowConfig,
+  toneMapping,
   sceneBackground,
   flyToTarget,
   autoRotate,
+  unselectedOpacity,
+  hoveredBuildingId,
+  selectedBuildingId,
+  scannerActive,
+  scannerParams,
 }) => {
   const controlsRef = useRef<OrbitControls | null>(null);
 
@@ -53,7 +63,6 @@ export const ThreeMap: FC<ThreeMapProps> = ({
         onBuildingHover={onBuildingHover}
         onBuildingClick={onBuildingClick}
         onCanvasDoubleClick={onCanvasDoubleClick}
-        onFrame={onFrame}
         sky={sky}
         lights={lights}
         fog={fog}
@@ -63,6 +72,11 @@ export const ThreeMap: FC<ThreeMapProps> = ({
         flyToTarget={flyToTarget}
         autoRotate={autoRotate}
         cameraControlsRef={controlsRef}
+        unselectedOpacity={unselectedOpacity}
+        hoveredBuildingId={hoveredBuildingId}
+        selectedBuildingId={selectedBuildingId}
+        scannerActive={scannerActive}
+        scannerParams={scannerParams}
       />
       <ThreeControls controlsRef={controlsRef} onTheatreToggle={onTheatreToggle} />
     </Box>

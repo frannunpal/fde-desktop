@@ -1,16 +1,19 @@
 /**
  * buildingScannerMaterial — THREE.ShaderMaterial for the cyberpunk scanner effect
  *
- * Mirrors the original deck.gl ScannerBuildingExtension shader logic:
+ * Mirrors ejemplo.js (the cyberpunk-city raymarching reference):
  * - Face-normal-aware dot grid (roof vs walls get different UV projections)
- * - Anti-aliased dots via smoothstep + pixel footprint
- * - Scan sweep along building height (local Z = extrude axis) with 4s up / 2s pause
- * - Lambert lighting with fixed light direction
+ * - Anti-aliased dots via smoothstep + pixel footprint, fading to 0.125 density
+ *   when undersampled
+ * - Scan sweep along the building's vertical axis with 4s up / 2s pause
+ * - Lambert lighting on the dark base; dots + scanner are added AFTER lighting
+ *   so they read as emissive (visible on shadowed walls)
  *
- * Coordinate convention (from convertToThreeScene):
- *   Buildings are created with ExtrudeGeometry(footprint, {depth: height})
- *   on the XY plane, then the entire group is rotated -PI/2 on X.
- *   Local Z = building height axis.
+ * Coordinate convention (post-bake):
+ *   Buildings are created with ExtrudeGeometry(footprint, {depth: height}) on the
+ *   XY plane (local +Z = height). ThreeScene3D then bakes Rx(-PI/2) into vertex
+ *   positions and normals, so in this shader local +Y = building height axis,
+ *   and the XZ plane carries the footprint.
  *
  * Usage:
  *   const mat = createBuildingScannerMaterial();
@@ -29,6 +32,7 @@ export interface ScannerUniforms {
   uScanSpeed: { value: number };
   uScanRangeMax: { value: number };
   uBuildingHeight: { value: number };
+  uOpacity: { value: number };
 }
 
 const vertexShader = /* glsl */ `
@@ -52,6 +56,7 @@ uniform vec3  uScanColor;
 uniform float uScanSpeed;
 uniform float uScanRangeMax;
 uniform float uBuildingHeight;
+uniform float uOpacity;
 
 varying vec3 vPosition;
 varying vec3 vNormalLocal;
@@ -61,69 +66,67 @@ void main() {
   vec3 buildingBase = uDotColor * 0.12;
 
   if (uEnabled < 0.5) {
-    gl_FragColor = vec4(buildingBase, 1.0);
+    gl_FragColor = vec4(buildingBase, uOpacity);
     return;
   }
 
-  // ── Face-normal UV selection (local space) ────────────────────────────
-  // Roof/floor (normal dominant on Z → use XY = footprint)
-  // Walls: E/W (normal dominant on X → use ZY = height + footprint Y)
-  //        N/S (normal dominant on Y → use XZ = footprint X + height)
+  // ── Face-normal UV selection (local space, post-bake) ─────────────────
+  // ThreeScene3D bakes Rx(-PI/2) into vertex positions/normals, so the
+  // building height axis is local +Y (originally +Z). Roof normals → +Y,
+  // E/W walls → +X, N/S walls → +Z.
   vec3 absN = abs(vNormalLocal);
   vec2 surfaceUV;
-  if (absN.z > absN.x && absN.z > absN.y) {
-    surfaceUV = vPosition.xy;          // roof/floor
-  } else if (absN.x > absN.y) {
-    surfaceUV = vPosition.zy;          // E/W walls
+  if (absN.y > absN.x && absN.y > absN.z) {
+    surfaceUV = vPosition.xz;          // roof/floor (XZ footprint plane)
+  } else if (absN.x > absN.z) {
+    surfaceUV = vPosition.yz;          // E/W walls (height + Z)
   } else {
-    surfaceUV = vPosition.xz;          // N/S walls
+    surfaceUV = vPosition.xy;          // N/S walls (X + height)
   }
 
-  // ── Anti-aliased dot grid (matching original) ──────────────────────────
-  // Grid pitch: 0.5 dots per meter in local units
-  const float GRID_PITCH = 0.5;
-  vec2  scaledUV       = surfaceUV * GRID_PITCH;
+  // ── Anti-aliased dot grid (matching ejemplo.js) ────────────────────────
+  // Density is dots-per-unit; multiply UV directly (ejemplo.js: surfaceUV * dotDensity).
+  vec2  scaledUV       = surfaceUV * uDotDensity;
   vec2  gridUV         = fract(scaledUV) - 0.5;
-  float dotRadius      = uDotDensity / 48.0;
+  float dotRadius      = 0.2;                        // ejemplo.js line 177
   float pixelFootprint = max(length(dFdx(scaledUV)), length(dFdy(scaledUV)));
   float blur           = max(pixelFootprint * 0.8, 0.01);
   float dotPat         = smoothstep(dotRadius + blur, dotRadius - blur, length(gridUV));
-  // Fade to average fill when pixel covers multiple cells
-  dotPat = mix(dotPat, dotRadius * dotRadius * 4.0, smoothstep(0.15, 0.6, pixelFootprint));
+  // Fade to average density when pixel covers multiple cells (ejemplo.js line 187)
+  dotPat = mix(dotPat, 0.125, smoothstep(0.15, 0.6, pixelFootprint));
 
-  // ── Scanner sweep (along local Z = building height axis) ───────────────
+  // ── Scanner sweep (along local Y = building height axis, post-bake) ────
+  // ThreeScene3D bakes Rx(-PI/2) so the original +Z extrude axis becomes +Y.
   // Original: 4s sweep up, 2s pause at top
   float height = uScanRangeMax > 0.0 ? uScanRangeMax : 50.0;
   float cycle  = mod(uTime * uScanSpeed, 6.0);
-  float scanZ  = (cycle < 4.0)
+  float scanY  = (cycle < 4.0)
     ? (height * cycle * 0.25)       // sweep up over 4s
     : 1.0e9;                        // beyond building height = invisible
   float scanEnv = smoothstep(0.0, 0.5, cycle) * smoothstep(4.0, 3.5, cycle);
-  float dScan   = abs(vPosition.z - scanZ);
+  float dScan   = abs(vPosition.y - scanY);
 
-  // ── Compose layers (matching original) ─────────────────────────────────
-  // Dot layer
-  vec3 dotLayer = uDotColor * dotPat * uDotOpacity;
-  vec3 matColor = buildingBase + dotLayer;
-
-  // Scanner glow and core
-  float scanCore = smoothstep(0.15, 0.0, dScan);
-  float scanGlow = smoothstep(2.0,  0.0, dScan);
-  matColor += uScanColor * scanCore * 4.0 * scanEnv;
-  matColor += uScanColor * scanGlow * dotPat * 2.5 * scanEnv;
-
-  // ── Lambert lighting (matching original) ───────────────────────────────
-  // Fixed light direction (same as deck.gl original: vec3(0.8, 0.6, -0.4))
-  // Normal is in local space (pre-rotation). convertToThreeScene uses
-  // ExtrudeGeometry on XY plane, so local Z is up.
-  vec3 n = length(vNormalLocal) > 0.001 ? normalize(vNormalLocal) : vec3(0.0, 0.0, 1.0);
+  // ── Lambert lighting on the dark base only ─────────────────────────────
+  // Dots and scanner are added AFTER lighting → they read as emissive
+  // (not attenuated by the diffuse term), making them clearly visible
+  // even on shadowed walls.
+  vec3 n = length(vNormalLocal) > 0.001 ? normalize(vNormalLocal) : vec3(0.0, 1.0, 0.0);
   vec3 L = normalize(vec3(0.8, 0.6, -0.4));
   float diff = max(dot(n, L), 0.0);
+  vec3 litBase = buildingBase * diff + buildingBase * 0.3;
 
-  // color = materialColor * diff + materialColor * 0.3  (ejemplo.js line 209)
-  vec3 finalColor = matColor * diff + matColor * 0.3;
+  // ── Emissive overlays (dots + scanner core + scanner glow) ─────────────
+  // Dots are pure emissive: dotColor lifted toward white at the dot center
+  // and multiplied 3.5× so they read clearly on any building color.
+  vec3 dotGlow = mix(uDotColor, vec3(1.0), 0.35);
+  vec3 emissive = dotGlow * dotPat * uDotOpacity * 3.5;
 
-  gl_FragColor = vec4(finalColor, 1.0);
+  float scanCore = smoothstep(0.15, 0.0, dScan);
+  float scanGlow = smoothstep(2.0,  0.0, dScan);
+  emissive += uScanColor * scanCore * 4.0 * scanEnv;
+  emissive += uScanColor * scanGlow * dotPat * 2.5 * scanEnv;
+
+  gl_FragColor = vec4(litBase + emissive, uOpacity);
 }
 `;
 
@@ -132,19 +135,20 @@ export function createBuildingScannerMaterial(): THREE.ShaderMaterial {
     uTime: { value: 0 },
     uEnabled: { value: 0 },
     uDotColor: { value: new THREE.Color(0x436e84) },
-    uDotDensity: { value: 12.0 },
+    uDotDensity: { value: 0.25 },
     uDotOpacity: { value: 0.4 },
     uScanColor: { value: new THREE.Color(0x00ccff) },
     uScanSpeed: { value: 0.7 },
     uScanRangeMax: { value: 50.0 },
     uBuildingHeight: { value: 20.0 },
+    uOpacity: { value: 1.0 },
   };
 
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader,
     fragmentShader,
-    transparent: false,
+    transparent: true,
     side: THREE.DoubleSide,
   });
 
