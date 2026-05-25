@@ -15,9 +15,16 @@ import { OrbitControls, Sky, ContactShadows } from '@react-three/drei';
 import { EffectComposer, SSAO, Bloom } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createBuildingScannerMaterial } from '../../Effects/buildingScannerMaterial';
-import { createMergedBuildingMaterial, updateMergedSelection, setMergedScannerParams } from '../../Effects/mergedBuildingMaterial';
+import {
+  createMergedBuildingMaterial,
+  updateMergedSelection,
+  setMergedScannerParams,
+} from '../../Effects/mergedBuildingMaterial';
 import { useCameraControl } from '../../Hooks/useCameraControl';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import { SunCalculationService } from '../../../Application/UseCases/SunCalculationService';
+import { SceneGraphSnapshot } from './SceneGraphSnapshot';
+import { CAMERA_CONSTRAINTS } from '../../../Shared/Constants';
 
 // R3F JSX types for three.js elements
 declare module 'react' {
@@ -66,6 +73,8 @@ export interface ThreeRendererProps {
   onBuildingHover?: (buildingId: string | null) => void;
   /** Called when a building is clicked — passes building ID */
   onBuildingClick?: (buildingId: string) => void;
+  /** Called when a building is double-clicked — passes building ID (for fly-to) */
+  onBuildingDoubleClick?: (buildingId: string) => void;
   /** Called on canvas double-click or click on empty space — deselects current building */
   onCanvasDoubleClick?: () => void;
   /** Sky configuration — enables Preetham atmospheric sky when provided */
@@ -118,6 +127,23 @@ function SceneBackground({ color }: { color?: string | null }) {
   useEffect(() => {
     if (color) (scene.background as THREE.Color | null)?.set(color);
   }, [color, scene]);
+  return null;
+}
+
+/** Reactively applies renderer-level settings from the store (tone mapping, shadow map type). */
+function RendererSettings() {
+  const { gl } = useThree();
+  const toneMappingType = useCitiesStore(s => s.toneMappingType);
+  const toneMappingExposure = useCitiesStore(s => s.toneMappingExposure);
+  const shadowMapType = useCitiesStore(s => s.shadowMapType);
+  useEffect(() => {
+    gl.toneMapping = toneMappingType as THREE.ToneMapping;
+    gl.toneMappingExposure = toneMappingExposure;
+  }, [gl, toneMappingType, toneMappingExposure]);
+  useEffect(() => {
+    gl.shadowMap.type = shadowMapType as THREE.ShadowMapType;
+    gl.shadowMap.needsUpdate = true;
+  }, [gl, shadowMapType]);
   return null;
 }
 
@@ -247,6 +273,7 @@ const MergedBuildingMesh: React.FC<{
   scannerParams?: ScannerParams;
   unselectedOpacity: number;
   onClick?: (...args: any[]) => void;
+  onDoubleClick?: (...args: any[]) => void;
   onPointerMove?: (...args: any[]) => void;
   onPointerOut?: (...args: any[]) => void;
 }> = ({
@@ -258,11 +285,18 @@ const MergedBuildingMesh: React.FC<{
   scannerParams,
   unselectedOpacity,
   onClick,
+  onDoubleClick,
   onPointerMove,
   onPointerOut,
 }) => {
   // Create the merged ShaderMaterial once
   const mergedMat = useMemo(() => createMergedBuildingMaterial(), []);
+
+  // Read sun state from store directly — avoids prop drilling through SceneObjectAdapter
+  const storeSunAngle = useCitiesStore(s => s.sunAngle);
+  const storeSunElevation = useCitiesStore(s => s.sunElevation);
+  const storeSunColor = useCitiesStore(s => s.sunColor);
+  const storeAmbientIntensity = useCitiesStore(s => s.ambientIntensity);
 
   // ── Reactive uniforms: selection / hover ───────────────────────────────
   useEffect(() => {
@@ -274,6 +308,18 @@ const MergedBuildingMesh: React.FC<{
       unselectedOpacity,
     );
   }, [mergedMat, selectedBuildingId, hoveredBuildingId, idMap, unselectedOpacity]);
+
+  // ── Reactive uniforms: sun direction / color / ambient ────────────────
+  useEffect(() => {
+    const u = mergedMat.uniforms as unknown as import('../../../Presentation/Effects/mergedBuildingMaterial').MergedBuildingUniforms;
+    const [sx, sy, sz] = SunCalculationService.getSunDirection(
+      storeSunAngle ?? 180,
+      storeSunElevation ?? 50,
+    );
+    u.uSunDir.value.set(sx, sy, sz);
+    if (storeSunColor) u.uSunColor.value.set(storeSunColor);
+    u.uAmbientStrength.value = storeAmbientIntensity ?? 0.3;
+  }, [mergedMat, storeSunAngle, storeSunElevation, storeSunColor, storeAmbientIntensity]);
 
   // ── Reactive uniforms: scanner params ──────────────────────────────────
   useEffect(() => {
@@ -299,7 +345,7 @@ const MergedBuildingMesh: React.FC<{
   return (
     <mesh
       geometry={geometry}
-      {...({ onClick, onPointerMove, onPointerOut } as any)}
+      {...({ onClick, onDoubleClick, onPointerMove, onPointerOut } as any)}
       userData={{ isMergedBuildings: true, idMap }}
       castShadow
       receiveShadow
@@ -542,6 +588,7 @@ function SceneObjectAdapter({
   scannerParams,
   unselectedOpacity,
   onClick,
+  onDoubleClick,
   onPointerMove,
   onPointerOut,
 }: {
@@ -552,6 +599,10 @@ function SceneObjectAdapter({
   scannerParams?: ScannerParams;
   unselectedOpacity: number;
   onClick?: (e: {
+    intersections: { object: THREE.Object3D }[];
+    stopPropagation: () => void;
+  }) => void;
+  onDoubleClick?: (e: {
     intersections: { object: THREE.Object3D }[];
     stopPropagation: () => void;
   }) => void;
@@ -575,6 +626,7 @@ function SceneObjectAdapter({
             scannerParams={scannerParams}
             unselectedOpacity={unselectedOpacity}
             onClick={onClick}
+            onDoubleClick={onDoubleClick}
             onPointerMove={onPointerMove}
             onPointerOut={onPointerOut}
           />
@@ -599,6 +651,7 @@ function SceneObjectAdapter({
         scannerParams={scannerParams}
         unselectedOpacity={unselectedOpacity}
         onClick={onClick}
+        onDoubleClick={onDoubleClick}
         onPointerMove={onPointerMove}
         onPointerOut={onPointerOut}
       />
@@ -667,6 +720,22 @@ function SceneObjectAdapter({
     const dl = object;
     return <DirectionalLightAdapter dl={dl} />;
   }
+  if (object instanceof THREE.SpotLight) {
+    return <primitive object={object} />;
+  }
+  if (object instanceof THREE.RectAreaLight) {
+    return <primitive object={object} />;
+  }
+  if (object instanceof THREE.HemisphereLight) {
+    const hl = object;
+    return (
+      <hemisphereLight
+        color={hl.color}
+        groundColor={hl.groundColor}
+        intensity={hl.intensity}
+      />
+    );
+  }
 
   return null;
 }
@@ -697,8 +766,10 @@ function ControlsBridge({
       ref={controlsRef}
       enableDamping
       dampingFactor={0.1}
-      minDistance={50}
-      maxDistance={3000}
+      minDistance={CAMERA_CONSTRAINTS.MIN_DISTANCE}
+      maxDistance={CAMERA_CONSTRAINTS.MAX_DISTANCE}
+      minPolarAngle={0}
+      maxPolarAngle={THREE.MathUtils.degToRad(CAMERA_CONSTRAINTS.MAX_POLAR_DEG)}
       autoRotate={autoRotate}
       autoRotateSpeed={2.0}
       makeDefault
@@ -718,6 +789,7 @@ const ShadowDirLight: React.FC<{
   position: [number, number, number];
   shadowMapSize?: number;
   shadowBias?: number;
+  shadowNormalBias?: number;
   shadowsEnabled?: boolean;
   pcfRadius?: number;
 }> = ({
@@ -726,6 +798,7 @@ const ShadowDirLight: React.FC<{
   position,
   shadowMapSize = 2048,
   shadowBias = 0.005,
+  shadowNormalBias = 0,
   shadowsEnabled = true,
   pcfRadius = 3,
 }) => {
@@ -763,6 +836,7 @@ const ShadowDirLight: React.FC<{
       shadow-mapSize-width={shadowMapSize}
       shadow-mapSize-height={shadowMapSize}
       shadow-bias={shadowBias}
+      shadow-normalBias={shadowNormalBias}
       shadow-radius={pcfRadius}
       shadow-camera-near={1}
       shadow-camera-far={2000}
@@ -782,11 +856,13 @@ function SceneContent({
   sceneObjects,
   onBuildingHover,
   onBuildingClick,
+  onBuildingDoubleClick,
   onCanvasDoubleClick: _onCanvasDoubleClick,
   sky,
   lights,
   cameraControlsRef,
   fog,
+  toneMapping,
   shadowConfig: _shadowConfig,
   sceneBackground,
   flyToTarget,
@@ -798,22 +874,39 @@ function SceneContent({
   unselectedOpacity = 0.15,
 }: ThreeRendererProps) {
   const lastHoveredRef = useRef<string | null>(null);
+  const shadowNormalBias = useCitiesStore(s => s.shadowNormalBias);
 
-  // ── Lights boost ─────────────────────────────────────────────────────────
-  const ambientBoost = 1.8;
+  // ── Lights boost & hemisphere light ──────────────────────────────────────
+  const ambientBoostFactor = useCitiesStore(s => s.ambientBoostFactor);
+  const hemiLightSkyColor = useCitiesStore(s => s.hemiLightSkyColor);
+  const hemiLightGroundColor = useCitiesStore(s => s.hemiLightGroundColor);
+  const hemiLightIntensity = useCitiesStore(s => s.hemiLightIntensity);
 
   // Store-only event handlers (no material mutations!) ────────────────────
 
   // Bloom intensity follows day/night cycle: stronger at night, subtle during day
   const sunElevation = useCitiesStore(s => s.sunElevation);
+  const ssaoSamples = useCitiesStore(s => s.ssaoSamples);
+  const ssaoRings = useCitiesStore(s => s.ssaoRings);
+  const ssaoRadius = useCitiesStore(s => s.ssaoRadius);
+  const ssaoIntensity = useCitiesStore(s => s.ssaoIntensity);
+  const ssaoBias = useCitiesStore(s => s.ssaoBias);
+  const ssaoLuminanceInfluence = useCitiesStore(s => s.ssaoLuminanceInfluence);
+  const ssaoColor = useCitiesStore(s => s.ssaoColor);
+  const bloomLuminanceThreshold = useCitiesStore(s => s.bloomLuminanceThreshold);
+  const bloomLuminanceSmoothing = useCitiesStore(s => s.bloomLuminanceSmoothing);
+  const bloomIntensityOverride = useCitiesStore(s => s.bloomIntensityOverride);
+  const bloomRadius = useCitiesStore(s => s.bloomRadius);
+  const bloomLevels = useCitiesStore(s => s.bloomLevels);
+  const bloomMipmapBlur = useCitiesStore(s => s.bloomMipmapBlur);
+
+  // Day/night bloom modulation on top of the user's base intensity
   const bloomIntensity = useMemo(() => {
     const elev = sunElevation ?? 35;
-    // Night (elev < 0): strong bloom; day (elev > 15): subtle;
-    // transition between 0-15 degrees
-    if (elev < 0) return 1.8;
-    if (elev < 15) return 1.8 - (elev / 15) * 1.3;
-    return 0.5;
-  }, [sunElevation]);
+    const nightBoost = elev < 0 ? 1.8 : elev < 15 ? 1.8 - (elev / 15) * 1.3 : 0.5;
+    // Use the larger of night-boost or user override so night still looks good
+    return Math.max(nightBoost, bloomIntensityOverride);
+  }, [sunElevation, bloomIntensityOverride]);
 
   // ── Helper: extract buildingId from a raycaster intersection ────────────
   // Supports both merged mesh (vertex attribute) and per-building mesh (userData).
@@ -844,7 +937,10 @@ function SceneContent({
   );
 
   const handlePointerMove = useCallback(
-    (e: { intersections: { object: THREE.Object3D; face?: { a: number } }[]; stopPropagation: () => void }) => {
+    (e: {
+      intersections: { object: THREE.Object3D; face?: { a: number } }[];
+      stopPropagation: () => void;
+    }) => {
       e.stopPropagation();
       const buildingId = getBuildingIdFromIntersection(e.intersections?.[0]);
       if (buildingId !== lastHoveredRef.current) {
@@ -864,6 +960,15 @@ function SceneContent({
     [onBuildingClick, getBuildingIdFromIntersection],
   );
 
+  const handleDoubleClick = useCallback(
+    (e: { intersections: { object: THREE.Object3D; face?: { a: number } }[]; stopPropagation: () => void }) => {
+      e.stopPropagation();
+      const buildingId = getBuildingIdFromIntersection(e.intersections?.[0]);
+      if (buildingId) onBuildingDoubleClick?.(buildingId);
+    },
+    [onBuildingDoubleClick, getBuildingIdFromIntersection],
+  );
+
   const handlePointerOut = useCallback(() => {
     lastHoveredRef.current = null;
     onBuildingHover?.(null);
@@ -872,9 +977,11 @@ function SceneContent({
   return (
     <>
       {/* Reactive effects */}
+      <RendererSettings />
       <SceneBackground color={sceneBackground} />
       <SceneFog fog={fog} />
       <CameraController flyToTarget={flyToTarget} />
+      <SceneGraphSnapshot />
 
       {/* Orbit controls */}
       <ControlsBridge cameraControlsRef={cameraControlsRef} autoRotate={autoRotate} />
@@ -895,7 +1002,7 @@ function SceneContent({
       {lights?.ambient && (
         <ambientLight
           color={new THREE.Color(lights.ambient.color)}
-          intensity={(lights.ambient.intensity ?? 0.3) * ambientBoost}
+          intensity={(lights.ambient.intensity ?? 0.3) * ambientBoostFactor}
         />
       )}
 
@@ -912,50 +1019,145 @@ function SceneContent({
           ]}
           shadowMapSize={_shadowConfig?.mapSize ?? 2048}
           shadowBias={_shadowConfig?.bias ?? 0.005}
+          shadowNormalBias={shadowNormalBias}
           shadowsEnabled={_shadowConfig?.enabled ?? true}
           pcfRadius={_shadowConfig?.pcfRadius ?? 3}
         />
       )}
 
-      {/* Hemisphere light — sky/ground gradient */}
+      {/* Hemisphere light — sky/ground gradient, driven by store */}
       <hemisphereLight
-        color={new THREE.Color('#87ceeb')}
-        groundColor={new THREE.Color('#3a3a2e')}
-        intensity={0.4}
+        color={new THREE.Color(hemiLightSkyColor)}
+        groundColor={new THREE.Color(hemiLightGroundColor)}
+        intensity={hemiLightIntensity}
+        userData={{ isBaseLight: true, lightType: 'hemisphere' }}
       />
 
-      {/* Contact shadows — soft local shadows near the ground plane */}
-      {_shadowConfig?.enabled !== false && (
-        <ContactShadows
-          position={[0, 0, 0]}
-          opacity={0.5}
-          scale={1000}
-          blur={2}
-          far={50}
-          resolution={512}
+      {/* ── Effects group (scene graph markers for inspector) ────────────── */}
+      <group name="effects">
+        {/* Contact shadows — soft local shadows near the ground plane */}
+        {_shadowConfig?.enabled !== false && (
+          <group name="ContactShadows">
+            <ContactShadows
+              position={[0, 0, 0]}
+              opacity={0.5}
+              scale={1000}
+              blur={2}
+              far={50}
+              resolution={512}
+              userData={{
+                isEffect: true,
+                effectType: 'ContactShadows',
+                params: { opacity: 0.5, scale: 1000, blur: 2, far: 50, resolution: 512 },
+              }}
+            />
+          </group>
+        )}
+        {/* SSAO and Bloom are post-processing (not scene objects) —
+            these empty groups serve as visual markers in the inspector tree */}
+        <group
+          name="SSAO"
+          userData={{
+            isEffect: true,
+            effectType: 'SSAO',
+            params: {
+              samples: ssaoSamples,
+              radius: ssaoRadius,
+              intensity: ssaoIntensity,
+              luminanceInfluence: ssaoLuminanceInfluence,
+            },
+          }}
         />
-      )}
+        <group
+          name="Bloom"
+          userData={{
+            isEffect: true,
+            effectType: 'Bloom',
+            params: {
+              luminanceThreshold: bloomLuminanceThreshold,
+              luminanceSmoothing: bloomLuminanceSmoothing,
+              intensity: bloomIntensityOverride,
+              radius: bloomRadius,
+            },
+          }}
+        />
+      </group>
+
+      {/* ── Scene Config group (fog, tone-mapping, shadow, sky — inspector markers) ── */}
+      <group name="scene-config">
+        <group
+          name="fog"
+          userData={{
+            isConfig: true,
+            configType: 'fog',
+            params: {
+              enabled: fog?.enabled ?? true,
+              color: fog?.color ?? '#f0ece0',
+              density: fog?.density ?? 0.0002,
+            },
+          }}
+        />
+        <group
+          name="tone-mapping"
+          userData={{
+            isConfig: true,
+            configType: 'tone-mapping',
+            params: { exposure: toneMapping?.exposure ?? 1.2 },
+          }}
+        />
+        <group
+          name="shadow-settings"
+          userData={{
+            isConfig: true,
+            configType: 'shadow-settings',
+            params: {
+              enabled: _shadowConfig?.enabled ?? true,
+              mapSize: _shadowConfig?.mapSize ?? 2048,
+              bias: _shadowConfig?.bias ?? 0.005,
+              pcfRadius: _shadowConfig?.pcfRadius ?? 3,
+            },
+          }}
+        />
+        <group
+          name="sky"
+          userData={{
+            isConfig: true,
+            configType: 'sky',
+            params: {
+              turbidity: sky?.turbidity ?? 2,
+              rayleigh: sky?.rayleigh ?? 1,
+              mieCoefficient: sky?.mieCoefficient ?? 0.005,
+              mieDirectionalG: sky?.mieDirectionalG ?? 0.8,
+            },
+          }}
+        />
+      </group>
 
       {/* Scene objects — all rendered via native R3F JSX (no <primitive>).
           SceneObjectAdapter recursively dispatches each object type
           (Group → MeshAdapter → LineAdapter) preserving transforms.
           Now receives reactive props for hover/selection/scanner. */}
-      <EffectComposer>
+      <EffectComposer enableNormalPass>
         <SSAO
-          samples={16}
-          radius={0.2}
-          intensity={15}
-          luminanceInfluence={0.4}
+          samples={ssaoSamples}
+          rings={ssaoRings}
+          radius={ssaoRadius}
+          intensity={ssaoIntensity}
+          bias={ssaoBias}
+          luminanceInfluence={ssaoLuminanceInfluence}
+          color={ssaoColor ? (ssaoColor as any) : undefined}
           worldDistanceThreshold={200}
           worldDistanceFalloff={100}
           worldProximityThreshold={20}
           worldProximityFalloff={20}
         />
         <Bloom
-          luminanceThreshold={0.6}
-          luminanceSmoothing={0.9}
+          luminanceThreshold={bloomLuminanceThreshold}
+          luminanceSmoothing={bloomLuminanceSmoothing}
           intensity={bloomIntensity}
-          radius={0.4}
+          radius={bloomRadius}
+          levels={bloomLevels}
+          mipmapBlur={bloomMipmapBlur}
         />
         {}
         <group attach={undefined as any}>
@@ -968,6 +1170,7 @@ function SceneContent({
               scannerActive={scannerActive}
               scannerParams={scannerParams}
               unselectedOpacity={unselectedOpacity}
+              onDoubleClick={handleDoubleClick}
               onClick={handleClick}
               onPointerMove={handlePointerMove}
               onPointerOut={handlePointerOut}
@@ -984,7 +1187,11 @@ function SceneContent({
 // ============================================================================
 
 export const ThreeRenderer: FC<ThreeRendererProps> = props => {
-  const { toneMapping } = props;
+  // Read initial renderer values from store so the first frame is consistent
+  // with RendererSettings (which takes over reactively after mount).
+  const initToneMappingType = useCitiesStore.getState().toneMappingType;
+  const initToneMappingExposure = useCitiesStore.getState().toneMappingExposure;
+  const initShadowMapType = useCitiesStore.getState().shadowMapType;
 
   return (
     <Canvas
@@ -992,11 +1199,11 @@ export const ThreeRenderer: FC<ThreeRendererProps> = props => {
       camera={{ position: [800, 600, 800], fov: 45, near: 1, far: 1000000 }}
       gl={{
         antialias: true,
-        toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: toneMapping?.exposure ?? 1.0,
+        toneMapping: initToneMappingType as THREE.ToneMapping,
+        toneMappingExposure: initToneMappingExposure,
       }}
       onCreated={({ gl }) => {
-        gl.shadowMap.type = THREE.PCFShadowMap;
+        gl.shadowMap.type = initShadowMapType as THREE.ShadowMapType;
       }}
       style={{ width: '100%', height: '100%', display: 'block' }}
       onPointerMissed={props.onCanvasDoubleClick}

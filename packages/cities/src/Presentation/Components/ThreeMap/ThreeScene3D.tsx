@@ -114,15 +114,19 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   }, [sunAngle, sunElevation]);
 
   // 7. useMemo – sky config
+  const skyTurbidity = useCitiesStore(s => s.skyTurbidity);
+  const skyRayleigh = useCitiesStore(s => s.skyRayleigh);
+  const skyMieCoefficient = useCitiesStore(s => s.skyMieCoefficient);
+  const skyMieDirectionalG = useCitiesStore(s => s.skyMieDirectionalG);
   const skyConfig = useMemo(
     () => ({
       sunPosition: skySunPosition,
-      turbidity: 2,
-      rayleigh: 1,
-      mieCoefficient: 0.005,
-      mieDirectionalG: 0.8,
+      turbidity: skyTurbidity,
+      rayleigh: skyRayleigh,
+      mieCoefficient: skyMieCoefficient,
+      mieDirectionalG: skyMieDirectionalG,
     }),
-    [skySunPosition],
+    [skySunPosition, skyTurbidity, skyRayleigh, skyMieCoefficient, skyMieDirectionalG],
   );
 
   // 8. useCitiesStore – scene nodes + light overrides
@@ -347,12 +351,29 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     useCitiesUIStore.getState().setHoveredBuildingId(buildingId);
   }, []);
 
-  // 21. useCallback – building click handler + fly-to animation
+  // 21. useCallback – building click handler (selection only, no fly-to)
+  const storeFlyTo = useCitiesStore(s => s.threeFlyToTarget);
   const [flyToTarget, setFlyToTarget] = useState<THREE.Vector3 | null>(null);
+  const derivedFlyTo = useMemo(
+    () => (storeFlyTo ? new THREE.Vector3(storeFlyTo.x, storeFlyTo.y, storeFlyTo.z) : flyToTarget),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storeFlyTo],
+  );
   const handleBuildingClick = useCallback(
     (buildingId: string) => {
+      const currentSelected = useCitiesUIStore.getState().selectedBuildingId;
+      // Toggle: if same building clicked, deselect; otherwise select new one
+      useCitiesUIStore.getState().setSelectedBuildingId(
+        currentSelected === buildingId ? null : buildingId,
+      );
+    },
+    [],
+  );
+
+  // 21b. useCallback – building double-click handler (select + fly-to)
+  const handleBuildingDoubleClick = useCallback(
+    (buildingId: string) => {
       useCitiesUIStore.getState().setSelectedBuildingId(buildingId);
-      // Compute fly-to target from sceneGroup mesh
       if (sceneGroup) {
         const target = findBuildingCenter(sceneGroup, buildingId);
         if (target) setFlyToTarget(target);
@@ -530,6 +551,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
         sceneObjects={sceneObjects}
         onBuildingHover={handleBuildingHover}
         onBuildingClick={handleBuildingClick}
+        onBuildingDoubleClick={handleBuildingDoubleClick}
         onCanvasDoubleClick={handleCanvasDoubleClick}
         sky={skyConfig}
         lights={lightsConfig}
@@ -538,7 +560,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
         shadowConfig={shadowConfig}
         sceneBackground={sceneBackground}
         onTheatreToggle={props.onTheatreToggle}
-        flyToTarget={flyToTarget}
+        flyToTarget={derivedFlyTo}
         autoRotate={autoRotate}
         unselectedOpacity={unselectedOpacity}
         hoveredBuildingId={hoveredBuildingId}

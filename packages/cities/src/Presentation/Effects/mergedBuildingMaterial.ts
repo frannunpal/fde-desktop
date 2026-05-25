@@ -36,10 +36,15 @@ export interface MergedBuildingUniforms {
   uScanRangeMax: { value: number };
   uBuildingHeight: { value: number };
   uOpacity: { value: number };
-  // Selection / hover (new)
   uSelectedBuildingId: { value: number };
   uHoveredBuildingId: { value: number };
   uUnselectedOpacity: { value: number };
+  /** Sun direction in world space — updated every frame from the directional light position */
+  uSunDir: { value: THREE.Vector3 };
+  /** Sun color */
+  uSunColor: { value: THREE.Color };
+  /** Ambient light intensity multiplier */
+  uAmbientStrength: { value: number };
 }
 
 // ── Shaders ─────────────────────────────────────────────────────────────────
@@ -50,18 +55,18 @@ attribute float buildingId;
 attribute float buildingHeight;
 
 varying vec3  vPosition;
-varying vec3  vNormalLocal;
+varying vec3  vNormal;
 varying float vBuildingId;
 varying float vBuildingHeight;
 varying vec3  vColor;
 
 void main() {
-  // Pass through to fragment
-  vPosition        = position;
-  vNormalLocal     = normal;
-  vBuildingId      = buildingId;
-  vBuildingHeight  = buildingHeight;
-  vColor           = color;
+  vPosition       = position;
+  // Transform normal to world space so lighting is consistent regardless of mesh transform
+  vNormal         = normalize(normalMatrix * normal);
+  vBuildingId     = buildingId;
+  vBuildingHeight = buildingHeight;
+  vColor          = color;
 
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
@@ -76,62 +81,61 @@ uniform float uDotOpacity;
 uniform vec3  uScanColor;
 uniform float uScanSpeed;
 uniform float uScanRangeMax;
-uniform float uBuildingHeight;   // fallback when vertex height is 0
+uniform float uBuildingHeight;
 uniform float uOpacity;
 uniform float uSelectedBuildingId;
 uniform float uHoveredBuildingId;
 uniform float uUnselectedOpacity;
+uniform vec3  uSunDir;
+uniform vec3  uSunColor;
+uniform float uAmbientStrength;
 
 varying vec3  vPosition;
-varying vec3  vNormalLocal;
+varying vec3  vNormal;
 varying float vBuildingId;
 varying float vBuildingHeight;
 varying vec3  vColor;
 
-void main() {
-  // ── Base color from vertex attribute ────────────────────────────────────
-  vec3 buildingBase = vColor;
+vec3 computeLit(vec3 baseColor) {
+  vec3 n = length(vNormal) > 0.001 ? normalize(vNormal) : vec3(0.0, 1.0, 0.0);
+  vec3 L = length(uSunDir) > 0.001 ? normalize(uSunDir) : normalize(vec3(0.8, 1.0, 0.4));
+  float diff = max(dot(n, L), 0.0);
+  vec3 ambient = baseColor * uAmbientStrength;
+  vec3 diffuse = baseColor * uSunColor * diff;
+  return ambient + diffuse;
+}
 
+void main() {
   // ── Selection dimming ───────────────────────────────────────────────────
   float opacity = uOpacity;
   if (uSelectedBuildingId >= 0.0) {
-    float diff = abs(vBuildingId - uSelectedBuildingId);
-    if (diff > 0.5) {
-      // Not the selected building → dim
-      opacity *= uUnselectedOpacity;
-    }
-    // else: IS the selected building → full opacity
+    float d = abs(vBuildingId - uSelectedBuildingId);
+    if (d > 0.5) opacity *= uUnselectedOpacity;
   }
 
-  // ── Hover highlight (emissive glow) ─────────────────────────────────────
+  // ── Hover highlight ─────────────────────────────────────────────────────
   float hoverGlow = 0.0;
   if (uHoveredBuildingId >= 0.0) {
-    float diff = abs(vBuildingId - uHoveredBuildingId);
-    if (diff < 0.5) {
-      hoverGlow = 0.45;
-    }
+    float d = abs(vBuildingId - uHoveredBuildingId);
+    if (d < 0.5) hoverGlow = 0.45;
   }
 
-  // ── Scanner disabled: output base + selection + hover ───────────────────
+  // ── Scanner disabled ────────────────────────────────────────────────────
   if (uEnabled < 0.5) {
-    // Lambert lighting on base
-    vec3 n = length(vNormalLocal) > 0.001 ? normalize(vNormalLocal) : vec3(0.0, 1.0, 0.0);
-    vec3 L = normalize(vec3(0.8, 0.6, -0.4));
-    float diff = max(dot(n, L), 0.0);
-    vec3 litBase = buildingBase * diff + buildingBase * 0.3;
+    vec3 litBase = computeLit(vColor);
     gl_FragColor = vec4(litBase + hoverGlow, opacity);
     return;
   }
 
-  // ── Face-normal UV selection (same as buildingScannerMaterial) ─────────
-  vec3 absN = abs(vNormalLocal);
+  // ── Face-normal UV for dot grid ─────────────────────────────────────────
+  vec3 absN = abs(vNormal);
   vec2 surfaceUV;
   if (absN.y > absN.x && absN.y > absN.z) {
-    surfaceUV = vPosition.xz;          // roof/floor
+    surfaceUV = vPosition.xz;
   } else if (absN.x > absN.z) {
-    surfaceUV = vPosition.yz;          // E/W walls
+    surfaceUV = vPosition.yz;
   } else {
-    surfaceUV = vPosition.xy;          // N/S walls
+    surfaceUV = vPosition.xy;
   }
 
   // ── Anti-aliased dot grid ──────────────────────────────────────────────
@@ -143,31 +147,23 @@ void main() {
   float dotPat         = smoothstep(dotRadius + blur, dotRadius - blur, length(gridUV));
   dotPat = mix(dotPat, 0.125, smoothstep(0.15, 0.6, pixelFootprint));
 
-  // ── Scanner sweep (along local Y = height axis) ─────────────────────────
+  // ── Scanner sweep ──────────────────────────────────────────────────────
   float height = uScanRangeMax > 0.0 ? uScanRangeMax : max(vBuildingHeight, uBuildingHeight);
   float cycle  = mod(uTime * uScanSpeed, 6.0);
-  float scanY  = (cycle < 4.0)
-    ? (height * cycle * 0.25)
-    : 1.0e9;
+  float scanY  = (cycle < 4.0) ? (height * cycle * 0.25) : 1.0e9;
   float scanEnv = smoothstep(0.0, 0.5, cycle) * smoothstep(4.0, 3.5, cycle);
   float dScan   = abs(vPosition.y - scanY);
 
-  // ── Lambert lighting on base only ──────────────────────────────────────
-  vec3 n2 = length(vNormalLocal) > 0.001 ? normalize(vNormalLocal) : vec3(0.0, 1.0, 0.0);
-  vec3 L2 = normalize(vec3(0.8, 0.6, -0.4));
-  float diff2 = max(dot(n2, L2), 0.0);
-  vec3 litBase = buildingBase * diff2 + buildingBase * 0.3;
+  // ── Lit base ───────────────────────────────────────────────────────────
+  vec3 litBase = computeLit(vColor);
 
   // ── Emissive overlays ──────────────────────────────────────────────────
-  vec3 dotGlow = mix(uDotColor, vec3(1.0), 0.35);
+  vec3 dotGlow  = mix(uDotColor, vec3(1.0), 0.35);
   vec3 emissive = dotGlow * dotPat * uDotOpacity * 3.5;
-
   float scanCore = smoothstep(0.15, 0.0, dScan);
   float scanGlow = smoothstep(2.0,  0.0, dScan);
   emissive += uScanColor * scanCore * 4.0 * scanEnv;
   emissive += uScanColor * scanGlow * dotPat * 2.5 * scanEnv;
-
-  // ── Hover emissive (adds to scanner emissive) ──────────────────────────
   emissive += hoverGlow;
 
   gl_FragColor = vec4(litBase + emissive, opacity);
@@ -197,10 +193,12 @@ export function createMergedBuildingMaterial(): THREE.ShaderMaterial {
     uScanRangeMax: { value: 50.0 },
     uBuildingHeight: { value: 20.0 },
     uOpacity: { value: 1.0 },
-    // Selection / hover
     uSelectedBuildingId: { value: -1 },
     uHoveredBuildingId: { value: -1 },
     uUnselectedOpacity: { value: 0.15 },
+    uSunDir: { value: new THREE.Vector3(0.8, 1.0, 0.4) },
+    uSunColor: { value: new THREE.Color(1, 1, 1) },
+    uAmbientStrength: { value: 0.3 },
   };
 
   const material = new THREE.ShaderMaterial({

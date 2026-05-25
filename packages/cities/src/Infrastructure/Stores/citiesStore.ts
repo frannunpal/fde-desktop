@@ -27,6 +27,8 @@ import { seedToCoordinates } from '../../Application/UseCases/GeoCoordinates';
 import { DEFAULT_ROAD_WIDTHS } from '../../Shared/Constants/roadWidths';
 import { DEFAULT_GENERATION_SIZE } from '../../Shared/Constants/generationSizes';
 import type { SceneNode } from '../../Presentation/SceneGraph/types';
+import type { SceneGraphNode } from '../../Presentation/SceneGraph/sceneGraphTypes';
+import * as THREE from 'three';
 import { getDefaultValues } from '../../Presentation/SceneGraph/sceneElementSchemas';
 import type { ViewState } from '../../Shared/Types';
 import type { ViewMode } from '../../Shared/Constants';
@@ -188,23 +190,63 @@ export interface CitiesState {
 
   /** When set, the map should fly to these coords and then clear */
   flyToTarget: ViewState | null;
+  /** When set, the Three.js camera flies to this world-space position */
+  threeFlyToTarget: { x: number; y: number; z: number } | null;
 
   // --- Fog (Theatre.js overrides) ---
+  fogEnabled: boolean;
   fogDensity: number;
   fogNear: number;
   fogFar: number;
   /** Fog color stored as hex string */
   fogColor: string;
 
+  // --- Sky ---
+  skyTurbidity: number;
+  skyRayleigh: number;
+  skyMieCoefficient: number;
+  skyMieDirectionalG: number;
+
   // --- Post-processing (Theatre.js overrides) ---
   vignetteIntensity: number;
   /** Vignette darkening offset at edges (0-1) */
   vignetteOffset: number;
+  /** Three.js tone mapping algorithm: 0=None,1=Linear,2=Reinhard,3=Cineon,4=ACESFilmic,6=AgX,7=Neutral */
+  toneMappingType: number;
   toneMappingExposure: number;
   /** Tone-mapping contrast (0-3, 1=default) for three.js renderer */
   toneMappingContrast: number;
   /** Tone-mapping saturation (0-3, 1=default) for three.js renderer */
   toneMappingSaturation: number;
+  // --- Shadow map ---
+  /** THREE.ShadowMapType value: 0=Basic,1=PCF,2=PCFSoft,3=VSM */
+  shadowMapType: number;
+  shadowNormalBias: number;
+  // --- SSAO ---
+  ssaoSamples: number;
+  ssaoRings: number;
+  ssaoRadius: number;
+  ssaoIntensity: number;
+  ssaoBias: number;
+  ssaoLuminanceInfluence: number;
+  ssaoColor: string;
+  // --- Bloom ---
+  bloomLuminanceThreshold: number;
+  bloomLuminanceSmoothing: number;
+  bloomIntensityOverride: number;
+  bloomRadius: number;
+  bloomLevels: number;
+  bloomMipmapBlur: boolean;
+
+  // --- Hemisphere Light (base scene light) ---
+  /** Multiplier applied to the ambient light intensity from the lights prop */
+  ambientBoostFactor: number;
+  /** Sky color for the base hemisphere light */
+  hemiLightSkyColor: string;
+  /** Ground color for the base hemisphere light */
+  hemiLightGroundColor: string;
+  /** Intensity for the base hemisphere light */
+  hemiLightIntensity: number;
 
   // --- Atmosphere ---
   terrainEnabled: boolean;
@@ -241,6 +283,14 @@ export interface CitiesState {
 
   /** Scene graph nodes (schema-driven element tree) */
   sceneNodes: SceneNode[];
+
+  // ── Scene Graph Inspector (Needle-style) ──────────────────────────────
+  /** Serialized scene graph tree from the R3F Canvas (null until first snapshot) */
+  sceneGraphTree: SceneGraphNode | null;
+  /** Map of uuid → THREE.Object3D for live property mutation */
+  sceneObjectMap: Record<string, THREE.Object3D>;
+  /** Currently selected object uuid in the SceneGraphTree outliner */
+  selectedObjectUuid: string | null;
 }
 
 /**
@@ -308,6 +358,9 @@ export interface CitiesActions {
   setCamBearing: (v: number) => void;
   /** Set flyToTarget to trigger a camera flyTo animation in the map */
   setFlyToTarget: (target: ViewState | null) => void;
+  /** Set threeFlyToTarget to fly the Three.js OrbitControls camera to a world-space position */
+  threeFlyToTarget: { x: number; y: number; z: number } | null;
+  setThreeFlyToTarget: (target: { x: number; y: number; z: number } | null) => void;
 
   // Z Layers
 
@@ -319,16 +372,45 @@ export interface CitiesActions {
   // Per-material PBR
 
   // --- Fog (Theatre.js overrides) ---
+  setFogEnabled: (v: boolean) => void;
   setFogDensity: (v: number) => void;
   setFogNear: (v: number) => void;
   setFogFar: (v: number) => void;
   setFogColor: (v: string) => void;
+
+  // --- Sky ---
+  setSkyTurbidity: (v: number) => void;
+  setSkyRayleigh: (v: number) => void;
+  setSkyMieCoefficient: (v: number) => void;
+  setSkyMieDirectionalG: (v: number) => void;
   setMapStyle: (v: CitiesState['mapStyle']) => void;
   setVignetteIntensity: (v: number) => void;
   setVignetteOffset: (v: number) => void;
+  setToneMappingType: (v: number) => void;
   setToneMappingExposure: (v: number) => void;
   setToneMappingContrast: (v: number) => void;
   setToneMappingSaturation: (v: number) => void;
+  setShadowMapType: (v: number) => void;
+  setShadowNormalBias: (v: number) => void;
+  setSsaoSamples: (v: number) => void;
+  setSsaoRings: (v: number) => void;
+  setSsaoRadius: (v: number) => void;
+  setSsaoIntensity: (v: number) => void;
+  setSsaoBias: (v: number) => void;
+  setSsaoLuminanceInfluence: (v: number) => void;
+  setSsaoColor: (v: string) => void;
+  setBloomLuminanceThreshold: (v: number) => void;
+  setBloomLuminanceSmoothing: (v: number) => void;
+  setBloomIntensityOverride: (v: number) => void;
+  setBloomRadius: (v: number) => void;
+  setBloomLevels: (v: number) => void;
+  setBloomMipmapBlur: (v: boolean) => void;
+
+  // --- Hemisphere Light ---
+  setAmbientBoostFactor: (v: number) => void;
+  setHemiLightSkyColor: (v: string) => void;
+  setHemiLightGroundColor: (v: string) => void;
+  setHemiLightIntensity: (v: number) => void;
 
   // --- Atmosphere ---
   setTerrainEnabled: (v: boolean) => void;
@@ -366,6 +448,15 @@ export interface CitiesActions {
   moveNode: (id: string, toIndex: number) => void;
   /** Create and populate default scene nodes */
   createDefaultScene: () => void;
+
+  // ── Scene Graph Inspector (Needle-style) ──────────────────────────────
+  /** Set the scene graph tree and object map from a SceneGraphSnapshot */
+  setSceneGraphTree: (
+    tree: SceneGraphNode,
+    map: Record<string, THREE.Object3D>,
+  ) => void;
+  /** Select an object in the scene graph by uuid (null = deselect) */
+  setSelectedObjectUuid: (uuid: string | null) => void;
   /** Reset a node's values to its schema defaults */
   resetNodeValues: (id: string) => void;
   /** Replace all scene nodes (for snapshot restore) */
@@ -416,6 +507,7 @@ const DEFAULT_STATE: CitiesState = {
   camPitch: 45,
   camBearing: 0,
   flyToTarget: null,
+  threeFlyToTarget: null,
 
   // Z Layers
 
@@ -428,10 +520,17 @@ const DEFAULT_STATE: CitiesState = {
   // Camera Pose — null until first OrbitControls movement or scene positioning
 
   // --- Fog (Theatre.js overrides) ---
+  fogEnabled: true,
   fogDensity: 0.0002,
   fogNear: 50,
   fogFar: 800,
   fogColor: '#f0ece0', // Warm tint for mid-morning (research: sync con hora del día)
+
+  // --- Sky ---
+  skyTurbidity: 2,
+  skyRayleigh: 1,
+  skyMieCoefficient: 0.005,
+  skyMieDirectionalG: 0.8,
 
   // --- Atmosphere ---
   terrainEnabled: true,
@@ -447,11 +546,33 @@ const DEFAULT_STATE: CitiesState = {
   seaEnabled: true,
   wireframeColor: '#4a4a55',
   // --- Post-processing (Theatre.js overrides) ---
-  vignetteIntensity: 0.2, // Más sutil en día (research: 0.2 day, 0.6 night)
+  vignetteIntensity: 0.2,
   vignetteOffset: 0.3,
-  toneMappingExposure: 1.2, // Un toque más brillante (research: ACES middleGrey 0.6)
+  toneMappingType: 4, // 4 = THREE.ACESFilmicToneMapping
+  toneMappingExposure: 1.2,
   toneMappingContrast: 1.0,
   toneMappingSaturation: 1.0,
+  shadowMapType: 1, // 1 = THREE.PCFShadowMap
+  shadowNormalBias: 0,
+  ssaoSamples: 16,
+  ssaoRings: 4,
+  ssaoRadius: 0.2,
+  ssaoIntensity: 15,
+  ssaoBias: 0.5,
+  ssaoLuminanceInfluence: 0.4,
+  ssaoColor: '',
+  bloomLuminanceThreshold: 0.6,
+  bloomLuminanceSmoothing: 0.9,
+  bloomIntensityOverride: 0.5,
+  bloomRadius: 0.4,
+  bloomLevels: 8,
+  bloomMipmapBlur: true,
+
+  // Hemisphere Light
+  ambientBoostFactor: 1.8,
+  hemiLightSkyColor: '#87ceeb',
+  hemiLightGroundColor: '#3a3a2e',
+  hemiLightIntensity: 0.4,
 
   // Generation params
   roadsConfig: DEFAULT_ROADS_CONFIG,
@@ -474,7 +595,67 @@ const DEFAULT_STATE: CitiesState = {
   tensorField: null,
   highlightedNeighborhoodId: null,
   sceneNodes: [],
+  // Scene Graph Inspector (Needle-style)
+  sceneGraphTree: null,
+  sceneObjectMap: {},
+  selectedObjectUuid: null,
 };
+
+// ── Per-section defaults (exported for inspector reset buttons) ───────────────
+
+export const DEFAULT_FOG = {
+  fogEnabled: DEFAULT_STATE.fogEnabled,
+  fogDensity: DEFAULT_STATE.fogDensity,
+  fogNear: DEFAULT_STATE.fogNear,
+  fogFar: DEFAULT_STATE.fogFar,
+  fogColor: DEFAULT_STATE.fogColor,
+} as const;
+
+export const DEFAULT_SKY = {
+  skyTurbidity: DEFAULT_STATE.skyTurbidity,
+  skyRayleigh: DEFAULT_STATE.skyRayleigh,
+  skyMieCoefficient: DEFAULT_STATE.skyMieCoefficient,
+  skyMieDirectionalG: DEFAULT_STATE.skyMieDirectionalG,
+} as const;
+
+export const DEFAULT_TONE_MAPPING = {
+  toneMappingType: DEFAULT_STATE.toneMappingType,
+  toneMappingExposure: DEFAULT_STATE.toneMappingExposure,
+  toneMappingContrast: DEFAULT_STATE.toneMappingContrast,
+  toneMappingSaturation: DEFAULT_STATE.toneMappingSaturation,
+} as const;
+
+export const DEFAULT_SHADOW_RENDERER = {
+  shadowMapType: DEFAULT_STATE.shadowMapType,
+  shadowNormalBias: DEFAULT_STATE.shadowNormalBias,
+} as const;
+
+export const DEFAULT_SSAO = {
+  ssaoSamples: DEFAULT_STATE.ssaoSamples,
+  ssaoRings: DEFAULT_STATE.ssaoRings,
+  ssaoRadius: DEFAULT_STATE.ssaoRadius,
+  ssaoIntensity: DEFAULT_STATE.ssaoIntensity,
+  ssaoBias: DEFAULT_STATE.ssaoBias,
+  ssaoLuminanceInfluence: DEFAULT_STATE.ssaoLuminanceInfluence,
+  ssaoColor: DEFAULT_STATE.ssaoColor,
+} as const;
+
+export const DEFAULT_BLOOM = {
+  bloomLuminanceThreshold: DEFAULT_STATE.bloomLuminanceThreshold,
+  bloomLuminanceSmoothing: DEFAULT_STATE.bloomLuminanceSmoothing,
+  bloomIntensityOverride: DEFAULT_STATE.bloomIntensityOverride,
+  bloomRadius: DEFAULT_STATE.bloomRadius,
+  bloomLevels: DEFAULT_STATE.bloomLevels,
+  bloomMipmapBlur: DEFAULT_STATE.bloomMipmapBlur,
+} as const;
+
+export const DEFAULT_HEMI_LIGHT = {
+  hemiLightSkyColor: DEFAULT_STATE.hemiLightSkyColor,
+  hemiLightGroundColor: DEFAULT_STATE.hemiLightGroundColor,
+  hemiLightIntensity: DEFAULT_STATE.hemiLightIntensity,
+} as const;
+
+export const DEFAULT_AMBIENT_BOOST = DEFAULT_STATE.ambientBoostFactor;
 
 // ============================================================================
 // Store
@@ -532,11 +713,29 @@ const NUMERIC_SETTER_KEYS = [
   'fogDensity',
   'fogNear',
   'fogFar',
+  'skyTurbidity',
+  'skyRayleigh',
+  'skyMieCoefficient',
+  'skyMieDirectionalG',
+  'toneMappingType',
+  'shadowMapType',
+  'shadowNormalBias',
+  'ssaoRings',
+  'ssaoBias',
+  'bloomLevels',
   'vignetteIntensity',
   'vignetteOffset',
   'toneMappingExposure',
   'toneMappingContrast',
   'toneMappingSaturation',
+  'ssaoSamples',
+  'ssaoRadius',
+  'ssaoIntensity',
+  'ssaoLuminanceInfluence',
+  'bloomLuminanceThreshold',
+  'bloomLuminanceSmoothing',
+  'bloomIntensityOverride',
+  'bloomRadius',
   'terrainExaggeration',
   'roadWidthMain',
   'roadWidthMajor',
@@ -546,11 +745,15 @@ const NUMERIC_SETTER_KEYS = [
   'roadsOpacity',
   'seaOpacity',
   'buildingsOpacity',
+  'ambientBoostFactor',
+  'hemiLightIntensity',
 ] as const;
 
 /** Keys for simple boolean setters generated via factory */
 const BOOLEAN_SETTER_KEYS = [
   'useRealTime',
+  'fogEnabled',
+  'bloomMipmapBlur',
   'terrainEnabled',
   'buildingsEnabled',
   'roadsEnabled',
@@ -560,7 +763,14 @@ const BOOLEAN_SETTER_KEYS = [
 ] as const;
 
 /** Keys for simple string setters generated via factory */
-const STRING_SETTER_KEYS = ['sunColor', 'fogColor', 'wireframeColor'] as const;
+const STRING_SETTER_KEYS = [
+  'sunColor',
+  'fogColor',
+  'wireframeColor',
+  'ssaoColor',
+  'hemiLightSkyColor',
+  'hemiLightGroundColor',
+] as const;
 
 export const useCitiesStore = create<CitiesState & CitiesActions>()(
   persist(
@@ -709,6 +919,8 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         // Special setters (non-factory)
         setSimulationDate: (simulationDate: string | null) => set({ simulationDate }),
         setFlyToTarget: (target: ViewState | null) => set({ flyToTarget: target }),
+        setThreeFlyToTarget: (target: { x: number; y: number; z: number } | null) =>
+          set({ threeFlyToTarget: target }),
 
         // Factory-generated simple setters
         ...Object.fromEntries(
@@ -851,6 +1063,12 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           })),
 
         setSceneNodes: (nodes: SceneNode[]) => set({ sceneNodes: nodes }),
+
+        // ── Scene Graph Inspector (Needle-style) ───────────────────────
+        setSceneGraphTree: (tree, map) =>
+          set({ sceneGraphTree: tree, sceneObjectMap: map }),
+
+        setSelectedObjectUuid: (uuid) => set({ selectedObjectUuid: uuid }),
       }) as CitiesState & CitiesActions,
     {
       name: 'cities-store',
@@ -922,6 +1140,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         buildings: _b,
         tensorField: _tf,
         highlightedNeighborhoodId: _hni,
+        sceneGraphTree: _sgt,
+        sceneObjectMap: _som,
+        selectedObjectUuid: _sou,
         ...persisted
       }) => persisted,
     },

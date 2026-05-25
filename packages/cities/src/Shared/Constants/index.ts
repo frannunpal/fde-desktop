@@ -164,3 +164,19 @@ export const DEBUG_THEME = {
   /** Grid line width */
   gridLineWidth: 0.5,
 } as const;
+
+/**
+ * Camera constraints for the Three.js 3D view
+ * Polar angle of 0 = top-down, π/2 = horizontal.
+ * This limits the camera so the elevation angle never drops below 85°.
+ */
+export const CAMERA_CONSTRAINTS = {
+  /** Minimum elevation in degrees (85° = almost down) */
+  MIN_ELEVATION_DEG: 5,
+  /** Maximum polar angle in degrees from vertical (5° = almost top-down) */
+  MAX_POLAR_DEG: 75,
+  /** Minimum orbit distance */
+  MIN_DISTANCE: 50,
+  /** Maximum orbit distance */
+  MAX_DISTANCE: 1500,
+} as const;

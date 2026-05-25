@@ -387,26 +387,61 @@ const PropertyRow: FC<PropertyRowProps> = ({ propKey, propSchema, value, onChang
         </Group>
       );
 
-    case 'vector3':
+    case 'vector3': {
+      const vec = (value as { x?: number; y?: number; z?: number } | null | undefined) ?? {};
       return (
-        <Group gap="xs" align="flex-end">
-          <Text size="xs" c="dimmed" lineClamp={1} style={{ minWidth: 100 }}>
+        <Group gap={4} align="flex-end">
+          <Text size="xs" c="dimmed" lineClamp={1} style={{ minWidth: 90 }}>
             {label}
           </Text>
-          <Text size="xs" c="dimmed" style={{ minWidth: 12 }}>
+          <Text size="xs" c="red" style={{ minWidth: 10 }}>
             X
           </Text>
-          <NumberInput size="xs" value={0} maw={50} disabled />
-          <Text size="xs" c="dimmed" style={{ minWidth: 12 }}>
+          <NumberInput
+            size="xs"
+            value={vec.x ?? 0}
+            onChange={v => {
+              const n = typeof v === 'number' ? v : parseFloat(String(v));
+              if (!isNaN(n)) onChange({ ...(vec as object), x: n });
+            }}
+            maw={55}
+            decimalScale={2}
+            hideControls
+            styles={{ input: { fontSize: 10, padding: '0 4px' } }}
+          />
+          <Text size="xs" c="green" style={{ minWidth: 10 }}>
             Y
           </Text>
-          <NumberInput size="xs" value={0} maw={50} disabled />
-          <Text size="xs" c="dimmed" style={{ minWidth: 12 }}>
+          <NumberInput
+            size="xs"
+            value={vec.y ?? 0}
+            onChange={v => {
+              const n = typeof v === 'number' ? v : parseFloat(String(v));
+              if (!isNaN(n)) onChange({ ...(vec as object), y: n });
+            }}
+            maw={55}
+            decimalScale={2}
+            hideControls
+            styles={{ input: { fontSize: 10, padding: '0 4px' } }}
+          />
+          <Text size="xs" c="blue" style={{ minWidth: 10 }}>
             Z
           </Text>
-          <NumberInput size="xs" value={0} maw={50} disabled />
+          <NumberInput
+            size="xs"
+            value={vec.z ?? 0}
+            onChange={v => {
+              const n = typeof v === 'number' ? v : parseFloat(String(v));
+              if (!isNaN(n)) onChange({ ...(vec as object), z: n });
+            }}
+            maw={55}
+            decimalScale={2}
+            hideControls
+            styles={{ input: { fontSize: 10, padding: '0 4px' } }}
+          />
         </Group>
       );
+    }
 
     default:
       return null;

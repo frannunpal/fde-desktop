@@ -11,13 +11,16 @@
  */
 
 import { type FC, useState, useMemo } from 'react';
-import { Box, Text, Tabs } from '@mantine/core';
+import { Box, Text, Tabs, UnstyledButton } from '@mantine/core';
 import { useSkin } from '@fde-desktop/fde-core';
 import { TheatreToolbar } from './TheatreToolbar';
 import { SceneOutliner } from './SceneOutliner';
+import { SceneGraphTree } from './SceneGraphTree';
+import { SceneGraphProperties } from './SceneGraphProperties';
 import { SceneElementProperties } from './SceneElementProperties';
 import { SettingsPanel } from './SettingsPanel';
 import { CityInfoPanel } from '../InfoSidebar/CityInfoPanel';
+import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import styles from './CitiesTheatre.module.css';
 
 interface CitiesTheatreProps {
@@ -30,6 +33,8 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
   const [selectedTool, setSelectedTool] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string | null>('scene');
   const skin = useSkin();
+  const viewMode = useCitiesStore(s => s.viewMode);
+  const selectedObjectUuid = useCitiesStore(s => s.selectedObjectUuid);
 
   // Derive skin-aware CSS vars that cascade to all children
   const cssVars = useMemo(() => {
@@ -65,7 +70,7 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
         {/* Left: Scene Outliner */}
         <Box
           style={{
-            flex: '0 0 220px',
+            flex: '0 0 260px',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
@@ -74,12 +79,40 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
             background: 'var(--cities-bg, var(--mantine-color-default))',
           }}
         >
-          <SceneOutliner
-            onSelectNode={handleSelectNode}
-            selectedNodeId={selectedNodeId}
-            selectedTool={selectedTool}
-            onSelectTool={handleSelectTool}
-          />
+          {viewMode === '3d-three' ? (
+            <>
+              <UnstyledButton
+                onClick={() => handleSelectTool(selectedTool === 'settings' ? null : 'settings')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '5px 8px',
+                  width: '100%',
+                  borderRadius: 3,
+                  cursor: 'pointer',
+                  background: selectedTool === 'settings' ? 'var(--mantine-color-blue-light)' : 'transparent',
+                  color: selectedTool === 'settings' ? 'var(--mantine-color-blue-light-color)' : undefined,
+                  fontSize: 12,
+                  marginBottom: 4,
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                <Text size="xs">Settings</Text>
+              </UnstyledButton>
+              <SceneGraphTree />
+            </>
+          ) : (
+            <SceneOutliner
+              onSelectNode={handleSelectNode}
+              selectedNodeId={selectedNodeId}
+              selectedTool={selectedTool}
+              onSelectTool={handleSelectTool}
+            />
+          )}
         </Box>
 
         {/* Right: Detail panel */}
@@ -95,6 +128,25 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
         >
           {selectedTool === 'settings' ? (
             <SettingsPanel />
+          ) : viewMode === '3d-three' ? (
+            <Tabs
+              value={activeTab}
+              onChange={setActiveTab}
+              style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+            >
+              <Tabs.List>
+                <Tabs.Tab value="scene">Scene</Tabs.Tab>
+                <Tabs.Tab value="city">City</Tabs.Tab>
+              </Tabs.List>
+
+              <Tabs.Panel value="scene" style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
+                {selectedObjectUuid ? <SceneGraphProperties /> : <EmptyDetail />}
+              </Tabs.Panel>
+
+              <Tabs.Panel value="city" style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+                <CityInfoPanel hideDayNightControls onNavigateToScene={handleNavigateToScene} />
+              </Tabs.Panel>
+            </Tabs>
           ) : (
             <Tabs
               value={activeTab}

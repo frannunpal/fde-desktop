@@ -1688,6 +1688,164 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
     },
   },
 
+  // ── Spot Light ────────────────────────────────────────────────────────────
+  'spot-light': {
+    type: 'spot-light',
+    label: 'Spot Light',
+    icon: '🔦',
+    category: 'light',
+    properties: {
+      color: { kind: 'color', label: 'Color', default: '#ffffff' },
+      intensity: { kind: 'number', label: 'Intensity', default: 1.0, min: 0, max: 10, step: 0.1 },
+      distance: { kind: 'number', label: 'Distance', default: 200, min: 0, max: 2000, step: 10 },
+      angle: { kind: 'number', label: 'Angle (°)', default: 30, min: 0, max: 90, step: 1 },
+      penumbra: { kind: 'number', label: 'Penumbra', default: 0.1, min: 0, max: 1, step: 0.01 },
+      decay: { kind: 'number', label: 'Decay', default: 1, min: 0, max: 5, step: 0.1 },
+      positionX: { kind: 'number', label: 'Pos X', default: 0, min: -500, max: 500, step: 1 },
+      positionY: { kind: 'number', label: 'Pos Y', default: 0, min: -500, max: 500, step: 1 },
+      positionZ: { kind: 'number', label: 'Pos Z', default: 100, min: 0, max: 500, step: 1 },
+      castShadow: { kind: 'boolean', label: 'Cast Shadow', default: false },
+    },
+    toThreeJsObjects(node, _ctx) {
+      const color = (node.values.color as string) ?? '#ffffff';
+      const intensity = (node.values.intensity as number) ?? 1.0;
+      const distance = (node.values.distance as number) ?? 200;
+      const angle = ((node.values.angle as number) ?? 30) * (Math.PI / 180);
+      const penumbra = (node.values.penumbra as number) ?? 0.1;
+      const decay = (node.values.decay as number) ?? 1;
+      const px = (node.values.positionX as number) ?? 0;
+      const py = (node.values.positionY as number) ?? 0;
+      const pz = (node.values.positionZ as number) ?? 100;
+      const light = new THREE.SpotLight(color, intensity, distance, angle, penumbra, decay);
+      light.position.set(px, py, pz);
+      light.castShadow = (node.values.castShadow as boolean) ?? false;
+      light.userData.fromSchema = true;
+      return [light];
+    },
+  },
+
+  // ── RectArea Light ────────────────────────────────────────────────────────
+  'rect-area-light': {
+    type: 'rect-area-light',
+    label: 'Rect Area Light',
+    icon: '💡',
+    category: 'light',
+    properties: {
+      color: { kind: 'color', label: 'Color', default: '#ffffff' },
+      intensity: { kind: 'number', label: 'Intensity', default: 1.0, min: 0, max: 20, step: 0.1 },
+      width: { kind: 'number', label: 'Width', default: 10, min: 0.1, max: 200, step: 0.5 },
+      height: { kind: 'number', label: 'Height', default: 10, min: 0.1, max: 200, step: 0.5 },
+      positionX: { kind: 'number', label: 'Pos X', default: 0, min: -500, max: 500, step: 1 },
+      positionY: { kind: 'number', label: 'Pos Y', default: 0, min: -500, max: 500, step: 1 },
+      positionZ: { kind: 'number', label: 'Pos Z', default: 50, min: 0, max: 500, step: 1 },
+    },
+    toThreeJsObjects(node, _ctx) {
+      const color = (node.values.color as string) ?? '#ffffff';
+      const intensity = (node.values.intensity as number) ?? 1.0;
+      const width = (node.values.width as number) ?? 10;
+      const height = (node.values.height as number) ?? 10;
+      const px = (node.values.positionX as number) ?? 0;
+      const py = (node.values.positionY as number) ?? 0;
+      const pz = (node.values.positionZ as number) ?? 50;
+      const light = new THREE.RectAreaLight(color, intensity, width, height);
+      light.position.set(px, py, pz);
+      light.lookAt(0, 0, 0);
+      light.userData.fromSchema = true;
+      return [light];
+    },
+  },
+
+  // ── Hemisphere Light ──────────────────────────────────────────────────────
+  'hemisphere-light': {
+    type: 'hemisphere-light',
+    label: 'Hemisphere Light',
+    icon: '🌐',
+    category: 'light',
+    properties: {
+      skyColor: { kind: 'color', label: 'Sky Color', default: '#87ceeb' },
+      groundColor: { kind: 'color', label: 'Ground Color', default: '#8b7355' },
+      intensity: { kind: 'number', label: 'Intensity', default: 0.6, min: 0, max: 5, step: 0.05 },
+    },
+    toThreeJsObjects(node, _ctx) {
+      const sky = (node.values.skyColor as string) ?? '#87ceeb';
+      const ground = (node.values.groundColor as string) ?? '#8b7355';
+      const intensity = (node.values.intensity as number) ?? 0.6;
+      const light = new THREE.HemisphereLight(sky, ground, intensity);
+      light.userData.fromSchema = true;
+      return [light];
+    },
+  },
+
+  // ── Primitive Mesh ────────────────────────────────────────────────────────
+  'primitive-mesh': {
+    type: 'primitive-mesh',
+    label: 'Primitive Mesh',
+    icon: '◾',
+    category: 'mesh',
+    properties: {
+      geometry: {
+        kind: 'select',
+        label: 'Geometry',
+        default: 'box',
+        options: ['box', 'sphere', 'plane', 'cylinder', 'torus', 'cone'] as const,
+      },
+      color: { kind: 'color', label: 'Color', default: '#aaaaaa' },
+      sizeX: { kind: 'number', label: 'Size X', default: 10, min: 0.01, max: 1000, step: 0.5 },
+      sizeY: { kind: 'number', label: 'Size Y', default: 10, min: 0.01, max: 1000, step: 0.5 },
+      sizeZ: { kind: 'number', label: 'Size Z', default: 10, min: 0.01, max: 1000, step: 0.5 },
+      positionX: { kind: 'number', label: 'Pos X', default: 0, min: -2000, max: 2000, step: 1 },
+      positionY: { kind: 'number', label: 'Pos Y', default: 0, min: -2000, max: 2000, step: 1 },
+      positionZ: { kind: 'number', label: 'Pos Z', default: 0, min: -2000, max: 2000, step: 1 },
+      castShadow: { kind: 'boolean', label: 'Cast Shadow', default: true },
+      receiveShadow: { kind: 'boolean', label: 'Receive Shadow', default: true },
+      wireframe: { kind: 'boolean', label: 'Wireframe', default: false },
+    },
+    toThreeJsObjects(node, _ctx) {
+      const geomType = (node.values.geometry as string) ?? 'box';
+      const sx = (node.values.sizeX as number) ?? 10;
+      const sy = (node.values.sizeY as number) ?? 10;
+      const sz = (node.values.sizeZ as number) ?? 10;
+      const color = (node.values.color as string) ?? '#aaaaaa';
+      const px = (node.values.positionX as number) ?? 0;
+      const py = (node.values.positionY as number) ?? 0;
+      const pz = (node.values.positionZ as number) ?? 0;
+
+      let geometry: THREE.BufferGeometry;
+      switch (geomType) {
+        case 'sphere':
+          geometry = new THREE.SphereGeometry(sx / 2, 32, 16);
+          break;
+        case 'plane':
+          geometry = new THREE.PlaneGeometry(sx, sy);
+          break;
+        case 'cylinder':
+          geometry = new THREE.CylinderGeometry(sx / 2, sx / 2, sy, 32);
+          break;
+        case 'torus':
+          geometry = new THREE.TorusGeometry(sx / 2, sy / 4, 16, 64);
+          break;
+        case 'cone':
+          geometry = new THREE.ConeGeometry(sx / 2, sy, 32);
+          break;
+        default:
+          geometry = new THREE.BoxGeometry(sx, sy, sz);
+      }
+
+      const material = new THREE.MeshStandardMaterial({
+        color,
+        wireframe: (node.values.wireframe as boolean) ?? false,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(px, py, pz);
+      mesh.castShadow = (node.values.castShadow as boolean) ?? true;
+      mesh.receiveShadow = (node.values.receiveShadow as boolean) ?? true;
+      mesh.name = node.label || 'Primitive';
+      mesh.userData.fromSchema = true;
+      mesh.userData.schemaNodeId = node.id;
+      return [mesh];
+    },
+  },
+
   // ── Map Style ─────────────────────────────────────────────────────────────
   'map-style': {
     type: 'map-style',

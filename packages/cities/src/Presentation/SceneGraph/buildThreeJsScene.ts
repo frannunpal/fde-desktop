@@ -194,7 +194,16 @@ export function buildThreeJsScene(nodes: SceneNode[], ctx: ThreeSceneContext): T
  * Schema types that produce THREE.js objects from sceneNodes
  * without requiring geoJsonData (lights + custom-geojson)
  */
-const NON_GEO_SCHEMA_TYPES = ['point-light', 'camera-light', 'sun-light', 'custom-geojson'];
+const NON_GEO_SCHEMA_TYPES = [
+  'point-light',
+  'camera-light',
+  'sun-light',
+  'custom-geojson',
+  'spot-light',
+  'rect-area-light',
+  'hemisphere-light',
+  'primitive-mesh',
+];
 
 /**
  * Extract non-geometry objects from sceneNodes by calling toThreeJsObjects

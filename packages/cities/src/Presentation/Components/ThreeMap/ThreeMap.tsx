@@ -15,6 +15,7 @@ export interface ThreeMapProps {
   sceneObjects?: ThreeRendererProps['sceneObjects'];
   onBuildingHover?: ThreeRendererProps['onBuildingHover'];
   onBuildingClick?: ThreeRendererProps['onBuildingClick'];
+  onBuildingDoubleClick?: ThreeRendererProps['onBuildingDoubleClick'];
   onCanvasDoubleClick?: ThreeRendererProps['onCanvasDoubleClick'];
   onTheatreToggle?: () => void;
   sky?: ThreeRendererProps['sky'];
@@ -38,6 +39,7 @@ export const ThreeMap: FC<ThreeMapProps> = ({
   sceneObjects,
   onBuildingHover,
   onBuildingClick,
+  onBuildingDoubleClick,
   onCanvasDoubleClick,
   onTheatreToggle,
   sky,
@@ -62,6 +64,7 @@ export const ThreeMap: FC<ThreeMapProps> = ({
         sceneObjects={sceneObjects}
         onBuildingHover={onBuildingHover}
         onBuildingClick={onBuildingClick}
+        onBuildingDoubleClick={onBuildingDoubleClick}
         onCanvasDoubleClick={onCanvasDoubleClick}
         sky={sky}
         lights={lights}
