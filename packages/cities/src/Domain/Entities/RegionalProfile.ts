@@ -84,6 +84,12 @@ export interface RegionalProfile {
   network: NetworkConfig;
   /** Color for visualization (hex string) */
   color: string;
+  /** If true, height is quantized to whole floor units (floorHeight) */
+  discreteFloors?: boolean;
+  /** Floor height in meters (default 3.5) when discreteFloors is true */
+  floorHeight?: number;
+  /** If true, building height is scaled by distance from city center (taller downtown) */
+  downtownScaling?: boolean;
 }
 
 /**
@@ -139,7 +145,10 @@ export const REGIONAL_PROFILES: Record<NeighborhoodStyle, RegionalProfile> = {
       subnetPrefix: '172.16',
       subnetRange: [1, 254],
     },
-    color: '#1976d2', // Blue
+    color: '#1976d2',
+    discreteFloors: true,
+    floorHeight: 3.5,
+    downtownScaling: true,
   },
 
   mediterranean: {

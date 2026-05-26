@@ -147,6 +147,11 @@ export class CanvasRenderer {
     // 7. Road inlines (actual road colors, scaled by zoom)
     this.drawRoadInlines(data, zoom);
 
+    // 7b. Road markings (center lines, lane dashes — visible at high zoom)
+    if (zoom >= 4) {
+      this.drawRoadMarkings(data, zoom);
+    }
+
     // 8. Buildings (always visible)
     this.drawBuildings(buildings, zoom, hoveredId, selectedId);
 
@@ -246,6 +251,50 @@ export class CanvasRenderer {
       this.canvas.setLineWidth((this.scheme.majorWidth ?? 4) * zoom);
       this.canvas.drawPolyline(this.toScreen(data.secondaryRiver));
     }
+  }
+
+  /**
+   * Draw road markings (center lines, lane dashes).
+   * Only visible at zoom >= 4 to avoid visual clutter at low zoom.
+   *
+   * - Main roads: yellow double center line (dashed)
+   * - Major roads: white dashed center line
+   */
+  private drawRoadMarkings(data: GeneratedMapData, zoom: number): void {
+    const dashLen = Math.max(4, 8 * zoom);
+
+    // Main roads — yellow center line
+    if (data.roads.main.length > 0) {
+      this.canvas.setStrokeStyle('#ccaa00');
+      this.canvas.setLineWidth(2 * zoom);
+      this.canvas.setLineDash([dashLen, dashLen * 0.5]);
+      for (const road of data.roads.main) {
+        this.canvas.drawPolyline(this.toScreen(road));
+      }
+    }
+
+    // Major roads — white dashed center line
+    if (data.roads.major.length > 0) {
+      this.canvas.setStrokeStyle('rgba(255,255,255,0.6)');
+      this.canvas.setLineWidth(1.5 * zoom);
+      this.canvas.setLineDash([dashLen * 0.6, dashLen * 0.4]);
+      for (const road of data.roads.major) {
+        this.canvas.drawPolyline(this.toScreen(road));
+      }
+    }
+
+    // Coastline roads (treated as main roads for markings)
+    if (data.coastlineRoads.length > 0) {
+      this.canvas.setStrokeStyle('#ccaa00');
+      this.canvas.setLineWidth(2 * zoom);
+      this.canvas.setLineDash([dashLen, dashLen * 0.5]);
+      for (const road of data.coastlineRoads) {
+        this.canvas.drawPolyline(this.toScreen(road));
+      }
+    }
+
+    // Reset to solid line
+    this.canvas.resetLineDash();
   }
 
   // ============================================================================

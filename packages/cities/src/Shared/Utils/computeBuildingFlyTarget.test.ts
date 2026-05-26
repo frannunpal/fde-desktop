@@ -25,11 +25,10 @@ describe('computeBuildingFlyTarget', () => {
     expect(result.latitude).toBeCloseTo(21, 5);
   });
 
-  it('building pequeño → zoom alto', () => {
+  it('building pequeño → zoom base 17 (height < 20 clamps ratio to 1)', () => {
     const result = computeBuildingFlyTarget([[0, 0]], 5, defaultViewState);
-    // 17 - Math.log2(max(1, 5/20)) * 0.4 = 17 - (-2) * 0.4 = 17.8
-    // Clamped to [15, 18] → 17.8
-    expect(result.zoom).toBeCloseTo(17.8, 1);
+    // max(1, 5/20) = max(1, 0.25) = 1 → log2(1)*0.4 = 0 → zoom = 17
+    expect(result.zoom).toBeCloseTo(17, 5);
   });
 
   it('building grande → zoom bajo', () => {
@@ -57,10 +56,10 @@ describe('computeBuildingFlyTarget', () => {
     expect(result.bearing).toBe(45);
   });
 
-  it('clampa zoom máximo a 18', () => {
-    // height=0.01 → Math.log2(0.01/20) ≈ -10.96 → zoom would be ~21.39
+  it('height muy pequeño → zoom base 17 (ratio clamped to 1)', () => {
+    // max(1, 0.01/20) = 1 → log2(1)*0.4 = 0 → zoom = 17, not clamped
     const result = computeBuildingFlyTarget([[0, 0]], 0.01, defaultViewState);
-    expect(result.zoom).toBe(18);
+    expect(result.zoom).toBeCloseTo(17, 5);
   });
 
   it('clampa zoom mínimo a 15', () => {

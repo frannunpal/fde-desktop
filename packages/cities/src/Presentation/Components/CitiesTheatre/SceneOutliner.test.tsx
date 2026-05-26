@@ -87,7 +87,8 @@ describe('SceneOutliner', () => {
 
     it('displays City > Buildings, Roads, Parks, River, Sea', () => {
       renderOutliner();
-      expect(screen.getByText('Buildings')).toBeTruthy();
+      // Buildings appears as both scene node label and property group header
+      expect(screen.getAllByText('Buildings').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('Roads')).toBeTruthy();
       expect(screen.getByText('Parks')).toBeTruthy();
       expect(screen.getByText('River')).toBeTruthy();
@@ -179,10 +180,9 @@ describe('SceneOutliner', () => {
         </Wrapper>,
       );
 
-      // Click the Buildings node text
-      const buildingsText = screen.getByText('Buildings');
-      // The outer row is a <div> now, click the text itself
-      fireEvent.click(buildingsText);
+      // Click the first Buildings text (scene node label, before property group header)
+      const buildingsTexts = screen.getAllByText('Buildings');
+      fireEvent.click(buildingsTexts[0]);
 
       // Find the buildings node id
       const buildingsNode = useCitiesStore

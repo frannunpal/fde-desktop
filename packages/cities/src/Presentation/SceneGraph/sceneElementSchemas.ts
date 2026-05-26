@@ -513,6 +513,40 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
         max: 3,
         step: 0.1,
       },
+      // ── Window uniforms (for procedural window shader, Fase 2) ────────────
+      windowEmissiveIntensity: {
+        kind: 'number',
+        label: 'Window Emissive',
+        default: 0,
+        min: 0,
+        max: 5,
+        step: 0.1,
+      },
+      windowLitFraction: {
+        kind: 'number',
+        label: 'Window Lit Fraction',
+        default: 0.5,
+        min: 0,
+        max: 1,
+        step: 0.05,
+      },
+      windowReflectionIntensity: {
+        kind: 'number',
+        label: 'Window Reflections',
+        default: 0.6,
+        min: 0,
+        max: 2,
+        step: 0.05,
+      },
+      windowGridScale: {
+        kind: 'number',
+        label: 'Window Grid Scale',
+        default: 40,
+        min: 10,
+        max: 80,
+        step: 5,
+      },
+      windowEmissiveColor: { kind: 'color', label: 'Window Color', default: '#ffcc88' },
     },
     toDeckGlLayers(node, ctx) {
       const geoJson = ctx.geoJsonData?.buildings;
@@ -1459,7 +1493,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       pcfRadius: {
         kind: 'number',
         label: 'PCF Radius (softness)',
-        default: 3,
+        default: 6,
         min: 1,
         max: 16,
         step: 1,

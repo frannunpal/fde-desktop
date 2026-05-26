@@ -30,6 +30,7 @@ import {
 import { DRAW_INFLATE_AMOUNT } from '../../Shared/Constants';
 import { createBuilding } from '../../Domain/Entities';
 import type { Building } from '../../Domain/Entities';
+import { generateBuildingParts, hashBuildingSeed } from '../../Domain/Geometry/BuildingGeometryGenerator';
 import { SeededRandom } from './SeededRandom';
 import { AttributeRegistry, PREDEFINED_SCHEMAS } from './AttributeGenerator';
 import { RegionalStyleService } from './RegionalStyleService';
@@ -361,9 +362,34 @@ export class MapGenerationService implements IMapGenerator {
 
     // Phase: Attributes
     progress('attributes', 0.95);
+
+    /** Compute centroid of a footprint polygon */
+    const getCentroid = (fp: Vector2[]): Vector2 => {
+      if (fp.length === 0) return new Vector2(0, 0);
+      const sum = fp.reduce((a, b) => a.clone().add(b), new Vector2(0, 0));
+      return sum.divideScalar(fp.length);
+    };
+
+    /** Compute downtown scaling factor based on distance from city center */
+    const computeDowntownFactor = (centroid: Vector2): number => {
+      const centerX = params.width / 2;
+      const centerY = params.height / 2;
+      const maxDist = Math.max(params.width, params.height) * 0.6;
+      const dist = centroid.distanceTo(new Vector2(centerX, centerY));
+      return Math.max(0.3, Math.min(1, 1 - dist / maxDist));
+    };
+
     const buildings: Building[] = assignments.map((assignment, index) => {
       const { height, roofType } = this.regionalStyleService.applyProfile(assignment.profile, rng);
       const buildingId = `${params.seed}-${index}`;
+
+      // Apply downtown scaling (taller buildings closer to center)
+      let finalHeight = height;
+      if (assignment.profile.downtownScaling) {
+        const centroid = getCentroid(assignment.footprint);
+        const factor = computeDowntownFactor(centroid);
+        finalHeight = Math.max(height * factor, assignment.profile.height.min);
+      }
 
       const attributes = this.attributeRegistry.generate(
         buildingId,
@@ -372,7 +398,14 @@ export class MapGenerationService implements IMapGenerator {
         assignment.profile,
       );
 
-      return createBuilding(buildingId, assignment.footprint, height, roofType, attributes);
+      // Compute building seed from footprint centroid + city seed + profile
+      const centroid = getCentroid(assignment.footprint);
+      const buildingSeed = hashBuildingSeed(centroid.x, centroid.y, params.seed, assignment.profile.id);
+
+      // Generate procedural detailing parts from the final (scaled) height
+      const parts = generateBuildingParts(assignment.footprint, finalHeight, buildingSeed);
+
+      return createBuilding(buildingId, assignment.footprint, finalHeight, roofType, attributes, parts, buildingSeed);
     });
 
     // Phase: Complete

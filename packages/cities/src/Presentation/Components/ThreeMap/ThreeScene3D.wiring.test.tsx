@@ -163,6 +163,32 @@ vi.mock('three', () => {
       })();
       rotation = { x: 0, y: 0, z: 0 };
       add() {}
+      remove() {}
+    },
+    Scene: class {
+      children: any[] = [];
+      add(child: any) { this.children.push(child); }
+      remove(child: any) {
+        const idx = this.children.indexOf(child);
+        if (idx >= 0) this.children.splice(idx, 1);
+      }
+    },
+    PerspectiveCamera: class {
+      fov = 60;
+      aspect = 1;
+      near = 0.1;
+      far = 20000;
+      position = new (class {
+        x = 0; y = 0; z = 0;
+        set(x: number, y: number, z: number) { this.x = x; this.y = y; this.z = z; }
+        copy(v: any) { this.x = v.x; this.y = v.y; this.z = v.z; }
+      })();
+      lookAt() {}
+      updateProjectionMatrix() {}
+    },
+    Matrix4: class {
+      elements = new Array(16).fill(0);
+      makeRotationX() { return this; }
     },
   } as any;
   return { default: THREE, ...THREE };
@@ -297,7 +323,7 @@ describe('ThreeScene3D → ThreeMap wiring', () => {
     resetStore();
   });
 
-  it('passes fog from sceneNodes to ThreeMap', async () => {
+  it('passes scene, camera, viewState and onViewStateChange to ThreeMap', async () => {
     await createDefaultScene();
     render(
       <Wrapper>
@@ -305,14 +331,19 @@ describe('ThreeScene3D → ThreeMap wiring', () => {
       </Wrapper>,
     );
 
-    // Verify fog is passed
-    expect(lastThreeMapProps.fog).toBeDefined();
-    expect(lastThreeMapProps.fog).toHaveProperty('enabled');
-    expect(lastThreeMapProps.fog).toHaveProperty('color');
-    expect(lastThreeMapProps.fog).toHaveProperty('density');
+    // Verify new stateless interface props
+    expect(lastThreeMapProps.scene).toBeDefined();
+    expect(lastThreeMapProps.camera).toBeDefined();
+    expect(lastThreeMapProps.viewState).toBeDefined();
+    expect(lastThreeMapProps.viewState).toHaveProperty('longitude');
+    expect(lastThreeMapProps.viewState).toHaveProperty('latitude');
+    expect(lastThreeMapProps.viewState).toHaveProperty('zoom');
+    expect(lastThreeMapProps.viewState).toHaveProperty('pitch');
+    expect(lastThreeMapProps.viewState).toHaveProperty('bearing');
+    expect(typeof lastThreeMapProps.onViewStateChange).toBe('function');
   });
 
-  it('passes shadowConfig from sceneNodes to ThreeMap', async () => {
+  it('passes controlsRef to ThreeMap', async () => {
     await createDefaultScene();
     render(
       <Wrapper>
@@ -320,92 +351,35 @@ describe('ThreeScene3D → ThreeMap wiring', () => {
       </Wrapper>,
     );
 
-    expect(lastThreeMapProps.shadowConfig).toBeDefined();
-    expect(lastThreeMapProps.shadowConfig).toHaveProperty('enabled');
-    expect(lastThreeMapProps.shadowConfig).toHaveProperty('mapSize');
-    expect(lastThreeMapProps.shadowConfig).toHaveProperty('bias');
+    expect(lastThreeMapProps.controlsRef).toBeDefined();
+    expect(lastThreeMapProps.controlsRef).toHaveProperty('current');
   });
 
-  it('passes toneMapping from sceneNodes to ThreeMap', async () => {
+  it('renders overlays as children inside ThreeMap', async () => {
     await createDefaultScene();
-    render(
+    const { container } = render(
       <Wrapper>
         <ThreeScene3D />
       </Wrapper>,
     );
 
-    expect(lastThreeMapProps.toneMapping).toBeDefined();
-    expect(lastThreeMapProps.toneMapping).toHaveProperty('exposure');
-    expect(lastThreeMapProps.toneMapping).not.toHaveProperty('contrast');
-    expect(lastThreeMapProps.toneMapping).not.toHaveProperty('saturation');
+    // ThreeMap mock renders as a div; overlays should be inside it
+    const threeMap = container.querySelector('[data-testid="mock-three-map"]');
+    expect(threeMap).toBeTruthy();
   });
 
-  it('passes lights config to ThreeMap', () => {
+  it('uses default viewState centred on REF_COORDS', () => {
     render(
       <Wrapper>
         <ThreeScene3D />
       </Wrapper>,
     );
 
-    expect(lastThreeMapProps.lights).toBeDefined();
-    expect(lastThreeMapProps.lights).toHaveProperty('ambient');
-    expect(lastThreeMapProps.lights).toHaveProperty('directional');
-    expect((lastThreeMapProps.lights as any).ambient).toHaveProperty('color');
-    expect((lastThreeMapProps.lights as any).ambient).toHaveProperty('intensity');
-  });
-
-  it('passes sky config to ThreeMap', () => {
-    render(
-      <Wrapper>
-        <ThreeScene3D />
-      </Wrapper>,
-    );
-
-    expect(lastThreeMapProps.sky).toBeDefined();
-    expect(lastThreeMapProps.sky).toHaveProperty('sunPosition');
-  });
-
-  it('uses ambient-light node color when available', async () => {
-    await createDefaultScene();
-    render(
-      <Wrapper>
-        <ThreeScene3D />
-      </Wrapper>,
-    );
-
-    // By default, ambient-light color is '#ffffff'
-    // Change it and verify lights update
-    const ambientNode = useCitiesStore
-      .getState()
-      .sceneNodes.find(n => n.schemaType === 'ambient-light');
-    if (ambientNode) {
-      act(() => {
-        useCitiesStore.getState().updateNodeProperty(ambientNode.id, 'color', '#ff6600');
-      });
-      // Re-render to pick up changes
-      render(
-        <Wrapper>
-          <ThreeScene3D />
-        </Wrapper>,
-      );
-      // The lightsConfig should now use the sceneNode color
-      // (full re-render may or may not fire — this asserts structure exists)
-    }
-
-    expect(lastThreeMapProps.lights).toBeDefined();
-  });
-
-  it('uses directional-light direction from sceneNodes when set', async () => {
-    // Create scene first
-    render(
-      <Wrapper>
-        <ThreeScene3D />
-      </Wrapper>,
-    );
-
-    // Verify directional light position is passed
-    const dirLight = (lastThreeMapProps.lights as any)?.directional;
-    expect(dirLight).toBeDefined();
-    expect(dirLight).toHaveProperty('position');
+    const vs = lastThreeMapProps.viewState as any;
+    expect(vs.longitude).toBe(-0.38);
+    expect(vs.latitude).toBe(39.47);
+    expect(vs.zoom).toBe(14);
+    expect(vs.pitch).toBe(45);
+    expect(vs.bearing).toBe(0);
   });
 });

@@ -9,6 +9,8 @@
 
 import { Vector2 } from 'three';
 
+import type { DetailedBuildingPart } from '../Geometry/BuildingGeometryGenerator';
+
 /**
  * Roof geometry types
  */
@@ -61,6 +63,10 @@ export interface Building {
   roofType: RoofType;
   /** Deterministic attributes */
   attributes: BuildingAttributes;
+  /** Procedural detailing parts (setbacks, roof details, etc.) — set during generation */
+  parts?: DetailedBuildingPart[];
+  /** Deterministic seed for this building (hash of position + city seed + profile) */
+  buildingSeed?: number;
 }
 
 /**
@@ -73,6 +79,16 @@ export interface SerializedBuilding {
   height: number;
   roofType: RoofType;
   attributes: BuildingAttributes;
+  parts?: Array<{
+    type: string;
+    cx: number;
+    cy: number;
+    heightOffset: number;
+    width: number;
+    height: number;
+    depth: number;
+  }>;
+  buildingSeed?: number;
 }
 
 /**
@@ -85,6 +101,16 @@ export function serializeBuilding(building: Building): SerializedBuilding {
     height: building.height,
     roofType: building.roofType,
     attributes: building.attributes,
+    parts: building.parts?.map(p => ({
+      type: p.type,
+      cx: p.cx,
+      cy: p.cy,
+      heightOffset: p.heightOffset,
+      width: p.width,
+      height: p.height,
+      depth: p.depth,
+    })),
+    buildingSeed: building.buildingSeed,
   };
 }
 
@@ -98,6 +124,16 @@ export function deserializeBuilding(data: SerializedBuilding): Building {
     height: data.height,
     roofType: data.roofType,
     attributes: data.attributes,
+    parts: data.parts?.map(p => ({
+      type: p.type as DetailedBuildingPart['type'],
+      cx: p.cx,
+      cy: p.cy,
+      heightOffset: p.heightOffset,
+      width: p.width,
+      height: p.height,
+      depth: p.depth,
+    })),
+    buildingSeed: data.buildingSeed,
   };
 }
 
@@ -110,6 +146,8 @@ export function createBuilding(
   height: number,
   roofType: RoofType = 'flat',
   attributes?: Partial<BuildingAttributes>,
+  parts?: DetailedBuildingPart[],
+  buildingSeed?: number,
 ): Building {
   return {
     id,
@@ -124,5 +162,7 @@ export function createBuilding(
       buildingCode: attributes?.buildingCode ?? 'unknown',
       neighborhoodId: attributes?.neighborhoodId ?? 'unknown',
     },
+    parts,
+    buildingSeed,
   };
 }

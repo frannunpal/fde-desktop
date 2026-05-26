@@ -23,6 +23,16 @@ import {
   type SceneElementSchema,
 } from '../../SceneGraph/sceneElementSchemas';
 
+// ── Property groups shown in the Properties section ─────────────────────────
+
+const PROPERTY_GROUPS = [
+  { name: 'Buildings', label: 'Buildings', icon: '🏢' },
+  { name: 'Scanner', label: 'Scanner', icon: '📡' },
+  { name: 'Roads', label: 'Roads', icon: '🛣️' },
+  { name: 'Water', label: 'Water', icon: '🌊' },
+  { name: 'Parks', label: 'Parks', icon: '🌳' },
+] as const;
+
 // ============================================================================
 // Icons
 // ============================================================================
@@ -496,18 +506,25 @@ export const SceneGraphTree: FC<SceneGraphTreeProps> = ({
 
   const selectedUuid = externalSelectedUuid ?? storeSelectedUuid;
 
+  // Property groups state
+  const [propOpen, setPropOpen] = useState(true);
+  const selectedPropertyGroup = useCitiesStore(s => s.selectedPropertyGroup);
+  const setStoreSelectedPropertyGroup = useCitiesStore(s => s.setSelectedPropertyGroup);
+
   // Bump to force re-render after mutating obj.visible directly
   const [, setRenderVersion] = useState(0);
 
   const handleSelect = useCallback(
     (uuid: string | null) => {
+      // Clear property group selection when clicking a scene object
+      setStoreSelectedPropertyGroup(null);
       if (externalOnSelect) {
         externalOnSelect(uuid);
       } else {
         setStoreSelectedUuid(uuid);
       }
     },
-    [externalOnSelect, setStoreSelectedUuid],
+    [externalOnSelect, setStoreSelectedUuid, setStoreSelectedPropertyGroup],
   );
 
   // Read objectMap imperatively (not via hook selector) so we can mutate the
@@ -606,6 +623,76 @@ export const SceneGraphTree: FC<SceneGraphTreeProps> = ({
           onSelect={handleSelect}
           onToggleVisibility={handleToggleVisibility}
         />
+
+        {/* City — editable property groups for mesh elements */}
+        <Box mt={8}>
+          <UnstyledButton
+            onClick={() => setPropOpen(o => !o)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '4px 8px',
+              width: '100%',
+              borderRadius: 3,
+              cursor: 'pointer',
+              fontSize: 11,
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+              fontWeight: 600,
+              color: 'var(--mantine-color-dimmed)',
+            }}
+          >
+            <Chevron open={propOpen} />
+            <Text span size="xs" fw={600} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.06em' }}>
+              City
+            </Text>
+          </UnstyledButton>
+
+          <Collapse expanded={propOpen}>
+            {PROPERTY_GROUPS.map(group => {
+              const isSelected = selectedPropertyGroup === group.name;
+              const icon = group.icon;
+              return (
+                <Box
+                  key={group.name}
+                  component="div"
+                  onClick={() => {
+                    setStoreSelectedPropertyGroup(isSelected ? null : group.name);
+                    if (externalOnSelect) externalOnSelect(null);
+                    else setStoreSelectedUuid(null);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '3px 8px 3px 20px',
+                    width: '100%',
+                    borderRadius: 3,
+                    cursor: 'pointer',
+                    background: isSelected
+                      ? 'var(--mantine-primary-color-light)'
+                      : 'transparent',
+                    color: isSelected
+                      ? 'var(--mantine-primary-color-filled)'
+                      : undefined,
+                  }}
+                >
+                  <Text span size="xs" style={{ flexShrink: 0 }}>
+                    {icon}
+                  </Text>
+                  <Text
+                    size="xs"
+                    lineClamp={1}
+                    style={{ flex: 1, minWidth: 0 }}
+                  >
+                    {group.label}
+                  </Text>
+                </Box>
+              );
+            })}
+          </Collapse>
+        </Box>
       </Box>
     </Box>
   );

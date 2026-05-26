@@ -20,9 +20,14 @@ import { useMapControls } from './useMapControls';
 // ============================================================================
 
 let mockStore: Record<string, any>;
+let mockSetSelectedBuildingId: ReturnType<typeof vi.fn>;
 
 vi.mock('../../Infrastructure/Stores/citiesStore', () => ({
   useCitiesStore: (selector: any) => selector(mockStore),
+}));
+
+vi.mock('../../Infrastructure/Stores/citiesUIStore', () => ({
+  useCitiesUIStore: (selector: any) => selector({ setSelectedBuildingId: mockSetSelectedBuildingId }),
 }));
 
 // ============================================================================
@@ -30,9 +35,9 @@ vi.mock('../../Infrastructure/Stores/citiesStore', () => ({
 // ============================================================================
 
 vi.mock('../SceneGraph/buildSceneGraphPipeline', () => ({
-  ShadowMapEffect: vi.fn().mockImplementation(() => ({
-    setProps: vi.fn(),
-  })),
+  ShadowMapEffect: vi.fn(function () {
+    return { setProps: vi.fn() };
+  }),
 }));
 
 // ============================================================================
@@ -40,6 +45,7 @@ vi.mock('../SceneGraph/buildSceneGraphPipeline', () => ({
 // ============================================================================
 
 function resetMockStore() {
+  mockSetSelectedBuildingId = vi.fn();
   mockStore = {
     geoCoordinates: null,
     camLat: 39.17,
@@ -215,12 +221,12 @@ describe('useMapControls', () => {
 
   it('calls flyTo when flyToTarget is set and map is loaded', () => {
     const map = makeFakeMap();
-    const { result } = renderHook(() => useMapControls(defaultOptions));
+    const { result, rerender } = renderHook(() => useMapControls(defaultOptions));
     // Load map
     act(() => {
       result.current.onLoad({ target: map });
     });
-    // Trigger flyTo
+    // Set flyToTarget on mockStore and re-render so useEffect sees the new value
     act(() => {
       mockStore.flyToTarget = {
         longitude: -0.376,
@@ -229,7 +235,7 @@ describe('useMapControls', () => {
         pitch: 60,
         bearing: 0,
       };
-      renderHook(() => useMapControls(defaultOptions));
+      rerender();
     });
     expect(map.flyTo).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -275,10 +281,9 @@ describe('useMapControls', () => {
     // Spy on ResizeObserver
     const observeSpy = vi.fn();
     const disconnectSpy = vi.fn();
-    const MockResizeObserver = vi.fn(() => ({
-      observe: observeSpy,
-      disconnect: disconnectSpy,
-    }));
+    const MockResizeObserver = vi.fn(function () {
+      return { observe: observeSpy, disconnect: disconnectSpy };
+    });
     vi.stubGlobal('ResizeObserver', MockResizeObserver);
 
     const map = makeFakeMap();
@@ -300,10 +305,9 @@ describe('useMapControls', () => {
 
   it('disconnects ResizeObserver on unmount', () => {
     const disconnectSpy = vi.fn();
-    const MockResizeObserver = vi.fn(() => ({
-      observe: vi.fn(),
-      disconnect: disconnectSpy,
-    }));
+    const MockResizeObserver = vi.fn(function () {
+      return { observe: vi.fn(), disconnect: disconnectSpy };
+    });
     vi.stubGlobal('ResizeObserver', MockResizeObserver);
 
     const map = makeFakeMap();
@@ -426,7 +430,7 @@ describe('useMapControls', () => {
     act(() => {
       result.current.onClick({ object: {} });
     });
-    expect(mockStore.selectBuilding).toHaveBeenCalledWith(null);
+    expect(mockSetSelectedBuildingId).toHaveBeenCalledWith(null);
   });
 
   it('does NOT deselect when clicking a valid building object', () => {
@@ -438,17 +442,17 @@ describe('useMapControls', () => {
         object: { properties: { buildingId: 'b1' } },
       });
     });
-    expect(mockStore.selectBuilding).not.toHaveBeenCalled();
+    expect(mockSetSelectedBuildingId).not.toHaveBeenCalled();
   });
 
-  it('does NOT call selectBuilding when buildingSelectionEnabled is false', () => {
+  it('does NOT call setSelectedBuildingId when buildingSelectionEnabled is false', () => {
     const { result } = renderHook(() =>
       useMapControls({ ...defaultOptions, buildingSelectionEnabled: false }),
     );
     act(() => {
       result.current.onClick({ object: {} });
     });
-    expect(mockStore.selectBuilding).not.toHaveBeenCalled();
+    expect(mockSetSelectedBuildingId).not.toHaveBeenCalled();
   });
 
   // --------------------------------------------------------------------------
@@ -495,6 +499,72 @@ describe('useMapControls', () => {
     expect(result.current.viewState.zoom).toBe(16);
     expect(result.current.viewState.pitch).toBe(50);
     expect(result.current.viewState.bearing).toBe(45);
+  });
+
+  // --------------------------------------------------------------------------
+  // Pitch clamping — camera cannot go below ground or past 85°
+  // --------------------------------------------------------------------------
+
+  it('clamps negative pitch to 0 (prevents camera going below ground)', () => {
+    const { result } = renderHook(() => useMapControls(defaultOptions));
+    act(() => {
+      result.current.onMove({
+        viewState: {
+          longitude: -0.376,
+          latitude: 39.469,
+          zoom: 14,
+          pitch: -10,
+          bearing: 0,
+        },
+      } as any);
+    });
+    expect(result.current.viewState.pitch).toBe(0);
+  });
+
+  it('clamps pitch > 85 to 85', () => {
+    const { result } = renderHook(() => useMapControls(defaultOptions));
+    act(() => {
+      result.current.onMove({
+        viewState: {
+          longitude: -0.376,
+          latitude: 39.469,
+          zoom: 14,
+          pitch: 90,
+          bearing: 0,
+        },
+      } as any);
+    });
+    expect(result.current.viewState.pitch).toBe(85);
+  });
+
+  it('passes through pitch exactly at 0 without clamping', () => {
+    const { result } = renderHook(() => useMapControls(defaultOptions));
+    act(() => {
+      result.current.onMove({
+        viewState: { longitude: 0, latitude: 0, zoom: 14, pitch: 0, bearing: 0 },
+      } as any);
+    });
+    expect(result.current.viewState.pitch).toBe(0);
+  });
+
+  it('passes through pitch exactly at 85 without clamping', () => {
+    const { result } = renderHook(() => useMapControls(defaultOptions));
+    act(() => {
+      result.current.onMove({
+        viewState: { longitude: 0, latitude: 0, zoom: 14, pitch: 85, bearing: 0 },
+      } as any);
+    });
+    expect(result.current.viewState.pitch).toBe(85);
+  });
+
+  it('passes through pitch in the valid range 1–84 unchanged', () => {
+    const { result } = renderHook(() => useMapControls(defaultOptions));
+    act(() => {
+      result.current.onMove({
+        viewState: { longitude: 0, latitude: 0, zoom: 14, pitch: 42, bearing: 0 },
+      } as any);
+    });
+    expect(result.current.viewState.pitch).toBe(42);
   });
 
   // --------------------------------------------------------------------------

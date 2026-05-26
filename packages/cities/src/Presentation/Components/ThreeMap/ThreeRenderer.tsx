@@ -8,10 +8,10 @@
  * props instead of mutating materials imperatively. This is the root fix
  * (FASE 0) that unblocks hover visual, scanner, and sceneNode lights.
  */
-import { type FC, useRef, useEffect, useCallback, useMemo } from 'react';
+import { type FC, useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeElement } from '@react-three/fiber';
-import { OrbitControls, Sky, ContactShadows } from '@react-three/drei';
+import { OrbitControls, Sky, Stats } from '@react-three/drei';
 import { EffectComposer, SSAO, Bloom } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createBuildingScannerMaterial } from '../../Effects/buildingScannerMaterial';
@@ -20,6 +20,7 @@ import {
   updateMergedSelection,
   setMergedScannerParams,
 } from '../../Effects/mergedBuildingMaterial';
+import { createRoadMaterial } from '../../Effects/roadMarkingsMaterial';
 import { useCameraControl } from '../../Hooks/useCameraControl';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { SunCalculationService } from '../../../Application/UseCases/SunCalculationService';
@@ -35,7 +36,7 @@ declare module 'react' {
       directionalLight: ThreeElement<typeof THREE.DirectionalLight>;
       pointLight: ThreeElement<typeof THREE.PointLight>;
       group: ThreeElement<typeof THREE.Group>;
-      mesh: ThreeElement<typeof THREE.Mesh>;
+      mesh: ThreeElement<typeof THREE.Mesh> & { customDepthMaterial?: THREE.Material };
       meshStandardMaterial: ThreeElement<typeof THREE.MeshStandardMaterial>;
       meshBasicMaterial: ThreeElement<typeof THREE.MeshBasicMaterial>;
       bufferGeometry: ThreeElement<typeof THREE.BufferGeometry>;
@@ -92,8 +93,8 @@ export interface ThreeRendererProps {
   };
   /** Receives the OrbitControls instance once created (for zoom buttons etc.) */
   cameraControlsRef?: React.MutableRefObject<OrbitControlsImpl | null>;
-  /** Fog configuration — uses THREE.FogExp2, toggled on/off via enabled */
-  fog?: { enabled: boolean; color: string; density: number } | null;
+  /** Fog configuration — THREE.Fog (linear) for near/far control; density scales the near/far window */
+  fog?: { enabled: boolean; color: string; density: number; near: number; far: number } | null;
   /** Tone mapping settings — currently only exposure is applied */
   toneMapping?: { exposure: number };
   /** Directional light shadow configuration */
@@ -116,17 +117,43 @@ export interface ThreeRendererProps {
   scannerParams?: ScannerParams;
   /** Opacity for unselected buildings when a selection is active (default: 0.15) */
   unselectedOpacity?: number;
+
+  // ── Stats / FPS panel ──────────────────────────────────────────────────
+  /** Ref to the container div where the drei Stats widget mounts */
+  statsContainerRef?: React.RefObject<HTMLDivElement | null>;
+  /** Whether the Stats widget is visible */
+  statsOpen?: boolean;
 }
 
 // ============================================================================
 // Internal components (must live inside <Canvas> to access R3F hooks)
 // ============================================================================
 
+/**
+ * StoreInvalidator — calls invalidate() whenever ANY store field changes.
+ * Required because frameloop="demand" won't re-render on its own.
+ *
+ * Single subscription with no selector → fires once per Zustand setState
+ * (multi-field setState is one notification). R3F coalesces multiple
+ * invalidate() calls in the same microtask into one frame, so this is cheaper
+ * than per-field selectors + a 22-dep useEffect (which would also re-render
+ * this component on every change).
+ */
+function StoreInvalidator() {
+  const { invalidate } = useThree();
+  useEffect(() => useCitiesStore.subscribe(() => invalidate()), [invalidate]);
+  return null;
+}
+
+// SceneBackground — `.set(color)` mutates the existing scene.background Color
+// in place when one exists; otherwise it leaves scene.background as-is.
+// (R3F installs a default Color background; we don't replace the instance.)
 function SceneBackground({ color }: { color?: string | null }) {
-  const { scene } = useThree();
+  const { scene, invalidate } = useThree();
   useEffect(() => {
     if (color) (scene.background as THREE.Color | null)?.set(color);
-  }, [color, scene]);
+    invalidate();
+  }, [color, scene, invalidate]);
   return null;
 }
 
@@ -141,25 +168,47 @@ function RendererSettings() {
     gl.toneMappingExposure = toneMappingExposure;
   }, [gl, toneMappingType, toneMappingExposure]);
   useEffect(() => {
+    gl.shadowMap.enabled = true;
     gl.shadowMap.type = shadowMapType as THREE.ShadowMapType;
     gl.shadowMap.needsUpdate = true;
   }, [gl, shadowMapType]);
   return null;
 }
 
-function SceneFog({ fog }: { fog?: ThreeRendererProps['fog'] }) {
-  const { scene } = useThree();
+// SceneFog — mounts a single THREE.Fog and mutates its color/near/far in place
+// on every store change. The Fog instance is reused (no allocation per frame
+// during the day/night transition), and the Color object inside the Fog is
+// also reused (just .set() with the new hex).
+function SceneFog({ fog: _fogProp }: { fog?: ThreeRendererProps['fog'] }) {
+  const { scene, invalidate } = useThree();
+  // Lazy init via useState so the Fog is built exactly once per mount.
+  const [fogInst] = useState(() => new THREE.Fog(new THREE.Color('#000000'), 1, 1000));
+
   useEffect(() => {
-    if (fog?.enabled) {
-      // eslint-disable-next-line react-hooks/immutability
-      scene.fog = new THREE.FogExp2(
-        new THREE.Color(fog.color),
-        fog.density,
-      ) as unknown as typeof scene.fog;
-    } else {
-      scene.fog = null;
-    }
-  }, [fog?.enabled, fog?.color, fog?.density, scene]);
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      const enabled = s.fogEnabled ?? true;
+      if (enabled) {
+        // Linear fog: near/far come from the store directly. Density (0–0.01)
+        // shifts the window inward (higher density → closer fog).
+        const densityScale = 1 - Math.min(0.98, (s.fogDensity ?? 0) * 50);
+        const near = Math.max(1, (s.fogNear ?? 50) * densityScale);
+        const far = Math.max(near + 1, (s.fogFar ?? 800) * densityScale);
+        fogInst.color.set(s.fogColor ?? '#f0ece0');
+        fogInst.near = near;
+        fogInst.far = far;
+        if (scene.fog !== (fogInst as unknown as typeof scene.fog)) {
+          scene.fog = fogInst as unknown as typeof scene.fog;
+        }
+      } else if (scene.fog) {
+        scene.fog = null;
+      }
+      invalidate();
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, [scene, invalidate, fogInst]);
+
   return null;
 }
 
@@ -224,10 +273,11 @@ const ScannerMesh: React.FC<{
     buildingHeight,
   ]);
 
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     if (scannerMat.uniforms.uTime) {
       // eslint-disable-next-line react-hooks/immutability
       scannerMat.uniforms.uTime.value += delta;
+      invalidate();
     }
   });
 
@@ -292,13 +342,19 @@ const MergedBuildingMesh: React.FC<{
   // Create the merged ShaderMaterial once
   const mergedMat = useMemo(() => createMergedBuildingMaterial(), []);
 
-  // Read sun state from store directly — avoids prop drilling through SceneObjectAdapter
-  const storeSunAngle = useCitiesStore(s => s.sunAngle);
-  const storeSunElevation = useCitiesStore(s => s.sunElevation);
-  const storeSunColor = useCitiesStore(s => s.sunColor);
-  const storeAmbientIntensity = useCitiesStore(s => s.ambientIntensity);
+  // ShaderMaterial with transparent:true is excluded from Three.js shadow render pass.
+  // Passing MeshDepthMaterial as customDepthMaterial prop forces shadow projection to work
+  // regardless of the main material's transparency setting.
+  const depthMat = useMemo(
+    () =>
+      new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        side: THREE.DoubleSide,
+      }),
+    [],
+  );
 
-  // ── Reactive uniforms: selection / hover ───────────────────────────────
+  // ── Reactive uniforms: selection / hover (React props, not store) ──────
   useEffect(() => {
     updateMergedSelection(
       mergedMat,
@@ -309,17 +365,51 @@ const MergedBuildingMesh: React.FC<{
     );
   }, [mergedMat, selectedBuildingId, hoveredBuildingId, idMap, unselectedOpacity]);
 
-  // ── Reactive uniforms: sun direction / color / ambient ────────────────
+  // ── Imperative uniform sync from store (Paso 5) ───────────────────────────
+  // All animated/store-driven uniforms (sun, ambient, tint, windows, fog) are
+  // applied via a single useCitiesStore.subscribe() that reads getState() on
+  // every notification. This avoids ~12 selectors + 4 useEffects that would
+  // each re-render MergedBuildingMesh ~60×/s during the day/night cycle.
   useEffect(() => {
-    const u = mergedMat.uniforms as unknown as import('../../../Presentation/Effects/mergedBuildingMaterial').MergedBuildingUniforms;
-    const [sx, sy, sz] = SunCalculationService.getSunDirection(
-      storeSunAngle ?? 180,
-      storeSunElevation ?? 50,
-    );
-    u.uSunDir.value.set(sx, sy, sz);
-    if (storeSunColor) u.uSunColor.value.set(storeSunColor);
-    u.uAmbientStrength.value = storeAmbientIntensity ?? 0.3;
-  }, [mergedMat, storeSunAngle, storeSunElevation, storeSunColor, storeAmbientIntensity]);
+    const u =
+      mergedMat.uniforms as unknown as import('../../../Presentation/Effects/mergedBuildingMaterial').MergedBuildingUniforms;
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      // Sun direction + color + ambient
+      const [sx, sy, sz] = SunCalculationService.getSunDirection(
+        s.sunAngle ?? 180,
+        s.sunElevation ?? 50,
+      );
+      u.uSunDir.value.set(sx, sy, sz);
+      if (s.sunColor) u.uSunColor.value.set(s.sunColor);
+      u.uAmbientStrength.value = s.ambientIntensity ?? 0.3;
+      // Tint / shininess / wireframe
+      if (u.uTintColor) {
+        u.uTintColor.value.set(s.buildingTint ?? '#ffffff');
+        u.uShininess.value = s.buildingShininess ?? 0;
+        mergedMat.wireframe = s.buildingWireframe ?? false;
+      }
+      // Window shader params
+      if (u.uWindowEmissiveIntensity) {
+        u.uWindowEmissiveIntensity.value = s.windowEmissiveIntensity ?? 0;
+        u.uWindowLitFraction.value = s.windowLitFraction ?? 0.5;
+        u.uWindowReflectionIntensity.value = s.windowReflectionIntensity ?? 0.15;
+        u.uWindowGridScale.value = s.windowGridScale ?? 0.5;
+        u.uWindowEmissiveColor.value.set(s.windowEmissiveColor ?? '#ffcc88');
+        u.uFloorHeight.value = s.floorHeight ?? 3.5;
+      }
+      // Fog
+      if (u.fogColor) {
+        u.fogColor.value.set(s.fogColor ?? '#f0ece0');
+        u.fogNear.value = s.fogNear ?? 100;
+        u.fogFar.value = s.fogFar ?? 1500;
+      }
+    };
+    apply();
+    // Single subscription with no selector → 1 callback per setState notification.
+    // StoreInvalidator handles invalidate() globally so we don't double-fire here.
+    return useCitiesStore.subscribe(apply);
+  }, [mergedMat]);
 
   // ── Reactive uniforms: scanner params ──────────────────────────────────
   useEffect(() => {
@@ -333,12 +423,48 @@ const MergedBuildingMesh: React.FC<{
     }
   }, [mergedMat, scannerActive, scannerParams]);
 
-  // ── Scanner time animation ─────────────────────────────────────────────
+  // ── Per-frame uniforms ─────────────────────────────────────────────────
+  // Scanner time: when scannerActive we drive the loop with invalidate() so
+  // the sweep keeps animating (frameloop="demand" otherwise stops).
+  // Camera position: we only copy it into the envMap uniform when the camera
+  // actually moved (OrbitControls already invalidates on user input, so we
+  // don't need to invalidate here for that case).
+  //
+  // The material is read through a ref inside the frame callback so the
+  // React Compiler doesn't flag uniform mutation as "modifying a hook-bound
+  // value after render" — refs are the documented escape hatch for mutable
+  // state owned outside the render cycle.
+  const matRef = useRef<typeof mergedMat | null>(null);
+  useEffect(() => {
+    matRef.current = mergedMat;
+  }, [mergedMat]);
+
   const timeRef = useRef(0);
-  useFrame((_, delta) => {
+  // Cached previous camera coords as three primitives — avoids allocating a
+  // new array each frame the camera moves.
+  const prevCamXRef = useRef<number>(NaN);
+  const prevCamYRef = useRef<number>(NaN);
+  const prevCamZRef = useRef<number>(NaN);
+  useFrame(({ camera, invalidate: invalidateFrame }, delta) => {
+    const mat = matRef.current;
+    if (!mat) return;
+    const u =
+      mat.uniforms as unknown as import('../../../Presentation/Effects/mergedBuildingMaterial').MergedBuildingUniforms;
+
     if (scannerActive) {
       timeRef.current += delta;
-      mergedMat.uniforms.uTime.value = timeRef.current;
+      u.uTime.value = timeRef.current;
+      invalidateFrame();
+    }
+
+    const cx = camera.position.x;
+    const cy = camera.position.y;
+    const cz = camera.position.z;
+    if (cx !== prevCamXRef.current || cy !== prevCamYRef.current || cz !== prevCamZRef.current) {
+      u.uCameraPosition.value.set(cx, cy, cz);
+      prevCamXRef.current = cx;
+      prevCamYRef.current = cy;
+      prevCamZRef.current = cz;
     }
   });
 
@@ -349,8 +475,34 @@ const MergedBuildingMesh: React.FC<{
       userData={{ isMergedBuildings: true, idMap }}
       castShadow
       receiveShadow
+      customDepthMaterial={depthMat}
     >
       <primitive object={mergedMat} attach="material" />
+    </mesh>
+  );
+};
+
+/**
+ * RoadMesh — Renders a road segment mesh with the procedural road markings
+ * ShaderMaterial instead of the default MeshBasicMaterial.
+ */
+const RoadMesh: React.FC<{ mesh: THREE.Mesh; colorOverride?: string }> = ({
+  mesh,
+  colorOverride,
+}) => {
+  const geometry = useMemo(() => mesh.geometry.clone(), [mesh.geometry]);
+  const roadMat = useMemo(() => createRoadMaterial(), []);
+
+  // Apply colour override from store
+  useEffect(() => {
+    if (colorOverride) {
+      (roadMat.uniforms.uRoadColor.value as THREE.Color).set(colorOverride);
+    }
+  }, [roadMat, colorOverride]);
+
+  return (
+    <mesh geometry={geometry} receiveShadow>
+      <primitive object={roadMat} attach="material" />
     </mesh>
   );
 };
@@ -379,6 +531,8 @@ const MeshAdapter: React.FC<{
   onClick?: (...args: any[]) => void;
   onPointerMove?: (...args: any[]) => void;
   onPointerOut?: (...args: any[]) => void;
+  colorOverride?: string;
+  opacityOverride?: number;
 }> = ({
   mesh,
   hovered,
@@ -389,6 +543,8 @@ const MeshAdapter: React.FC<{
   onClick,
   onPointerMove,
   onPointerOut,
+  colorOverride,
+  opacityOverride,
 }) => {
   const geometry = useMemo(() => mesh.geometry.clone(), [mesh.geometry]);
   const origMat = mesh.material as THREE.MeshStandardMaterial;
@@ -460,9 +616,9 @@ const MeshAdapter: React.FC<{
     >
       <meshStandardMaterial
         ref={matRef}
-        color={origMat.color}
-        opacity={effectiveOpacity}
-        transparent={effectiveOpacity < 1 || origMat.transparent}
+        color={colorOverride ?? origMat.color}
+        opacity={opacityOverride ?? effectiveOpacity}
+        transparent={(opacityOverride ?? effectiveOpacity) < 1 || origMat.transparent}
         roughness={origMat.roughness}
         metalness={origMat.metalness}
         side={origMat.side}
@@ -522,7 +678,7 @@ const DirectionalLightAdapter: React.FC<{ dl: THREE.DirectionalLight }> = ({ dl 
   });
   const shadowMapSize = useCitiesStore(s => {
     const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
-    return Number((node?.values?.mapSize as string) ?? '2048');
+    return Number((node?.values?.mapSize as string) ?? '1024');
   });
   const shadowBias = useCitiesStore(s => {
     const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
@@ -565,11 +721,11 @@ const DirectionalLightAdapter: React.FC<{ dl: THREE.DirectionalLight }> = ({ dl 
       shadow-bias={shadowBias}
       shadow-radius={pcfRadius}
       shadow-camera-near={1}
-      shadow-camera-far={2000}
-      shadow-camera-left={-1000}
-      shadow-camera-right={1000}
-      shadow-camera-top={1000}
-      shadow-camera-bottom={-1000}
+      shadow-camera-far={500}
+      shadow-camera-left={-150}
+      shadow-camera-right={150}
+      shadow-camera-top={150}
+      shadow-camera-bottom={-150}
     />
   );
 };
@@ -591,6 +747,8 @@ function SceneObjectAdapter({
   onDoubleClick,
   onPointerMove,
   onPointerOut,
+  colorOverride,
+  opacityOverride,
 }: {
   object: THREE.Object3D;
   hoveredBuildingId?: string | null;
@@ -611,7 +769,19 @@ function SceneObjectAdapter({
     stopPropagation: () => void;
   }) => void;
   onPointerOut?: () => void;
+  colorOverride?: string;
+  opacityOverride?: number;
 }) {
+  // For non-building meshes (roads, parks, river, sea), read store values
+  const roadColor = useCitiesStore(s => s.roadColor);
+  const roadsOpacity = useCitiesStore(s => s.roadsOpacity);
+  const parkColor = useCitiesStore(s => s.parkColor);
+  const parksOpacity = useCitiesStore(s => s.parksOpacity);
+  const riverColor = useCitiesStore(s => s.riverColor);
+  const riverOpacity = useCitiesStore(s => s.riverOpacity);
+  const seaColor = useCitiesStore(s => s.seaColor);
+  const seaOpacity = useCitiesStore(s => s.seaOpacity);
+
   // Group → recurse into children
   if (object.type === 'Group') {
     return (
@@ -687,6 +857,33 @@ function SceneObjectAdapter({
 
   // Mesh without buildingId (parks, river, sea, ground) → MeshAdapter without events
   if (object instanceof THREE.Mesh) {
+    const mt = object.userData.meshType as string | undefined;
+
+    // Roads → use procedural road markings material
+    if (mt === 'road') {
+      return <RoadMesh mesh={object} colorOverride={roadColor} />;
+    }
+
+    const cOverride =
+      mt === 'road'
+        ? roadColor
+        : mt === 'park'
+          ? parkColor
+          : mt === 'river'
+            ? riverColor
+            : mt === 'sea'
+              ? seaColor
+              : colorOverride;
+    const oOverride =
+      mt === 'road'
+        ? roadsOpacity
+        : mt === 'park'
+          ? parksOpacity
+          : mt === 'river'
+            ? riverOpacity
+            : mt === 'sea'
+              ? seaOpacity
+              : opacityOverride;
     return (
       <MeshAdapter
         mesh={object}
@@ -694,6 +891,8 @@ function SceneObjectAdapter({
         selected={null}
         scannerActive={false}
         unselectedOpacity={1}
+        colorOverride={cOverride}
+        opacityOverride={oOverride}
       />
     );
   }
@@ -729,11 +928,7 @@ function SceneObjectAdapter({
   if (object instanceof THREE.HemisphereLight) {
     const hl = object;
     return (
-      <hemisphereLight
-        color={hl.color}
-        groundColor={hl.groundColor}
-        intensity={hl.intensity}
-      />
+      <hemisphereLight color={hl.color} groundColor={hl.groundColor} intensity={hl.intensity} />
     );
   }
 
@@ -778,24 +973,216 @@ function ControlsBridge({
 }
 
 // ============================================================================
+// Reactive lights — wrappers that mount the THREE.Light once and mutate
+// .color / .intensity in-place via useCitiesStore.subscribe. This avoids
+// allocating new THREE.Color objects (~3/render of SceneContent → 180/s during
+// day/night transition) and keeps SceneContent from re-rendering on light
+// changes.
+// ============================================================================
+
+const ReactiveAmbientLight: React.FC = () => {
+  const ref = useRef<THREE.AmbientLight>(null!);
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      if (!ref.current) return;
+      ref.current.color.set(s.ambientColor ?? '#99bbdd');
+      ref.current.intensity = (s.ambientIntensity ?? 0.3) * (s.ambientBoostFactor ?? 1);
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+  return <ambientLight ref={ref} />;
+};
+
+const ReactiveHemisphereLight: React.FC = () => {
+  const ref = useRef<THREE.HemisphereLight>(null!);
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      if (!ref.current) return;
+      ref.current.color.set(s.hemiLightSkyColor ?? '#88ccff');
+      ref.current.groundColor.set(s.hemiLightGroundColor ?? '#332211');
+      ref.current.intensity = s.hemiLightIntensity ?? 0.3;
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+  return <hemisphereLight ref={ref} userData={{ isBaseLight: true, lightType: 'hemisphere' }} />;
+};
+
+// SsaoBloomPasses — isolates the SSAO + Bloom selectors into a single
+// sub-component inside <EffectComposer>. Because SceneContent no longer reads
+// these store fields, only this small leaf re-renders when bloom/ssao params
+// change (e.g. during the day/night transition that animates
+// bloomIntensity/Radius/Threshold).
+// EffectInspectorMarkers — empty <group> nodes that mirror current SSAO/Bloom
+// params for the SceneOutliner. Isolated here so the param-reading selectors
+// don't force SceneContent to re-render on every day/night tick.
+const EffectInspectorMarkers: React.FC = () => {
+  const ssaoSamples = useCitiesStore(s => s.ssaoSamples);
+  const ssaoRadius = useCitiesStore(s => s.ssaoRadius);
+  const ssaoIntensity = useCitiesStore(s => s.ssaoIntensity);
+  const ssaoLuminanceInfluence = useCitiesStore(s => s.ssaoLuminanceInfluence);
+  const bloomLuminanceThreshold = useCitiesStore(s => s.bloomLuminanceThreshold);
+  const bloomLuminanceSmoothing = useCitiesStore(s => s.bloomLuminanceSmoothing);
+  const bloomIntensityOverride = useCitiesStore(s => s.bloomIntensityOverride);
+  const bloomRadius = useCitiesStore(s => s.bloomRadius);
+  return (
+    <>
+      <group
+        name="SSAO"
+        userData={{
+          isEffect: true,
+          effectType: 'SSAO',
+          params: {
+            samples: ssaoSamples,
+            radius: ssaoRadius,
+            intensity: ssaoIntensity,
+            luminanceInfluence: ssaoLuminanceInfluence,
+          },
+        }}
+      />
+      <group
+        name="Bloom"
+        userData={{
+          isEffect: true,
+          effectType: 'Bloom',
+          params: {
+            luminanceThreshold: bloomLuminanceThreshold,
+            luminanceSmoothing: bloomLuminanceSmoothing,
+            intensity: bloomIntensityOverride,
+            radius: bloomRadius,
+          },
+        }}
+      />
+    </>
+  );
+};
+
+const SsaoBloomPasses: React.FC = () => {
+  const ssaoSamples = useCitiesStore(s => s.ssaoSamples);
+  const ssaoRings = useCitiesStore(s => s.ssaoRings);
+  const ssaoRadius = useCitiesStore(s => s.ssaoRadius);
+  const ssaoIntensity = useCitiesStore(s => s.ssaoIntensity);
+  const ssaoBias = useCitiesStore(s => s.ssaoBias);
+  const ssaoLuminanceInfluence = useCitiesStore(s => s.ssaoLuminanceInfluence);
+  const ssaoColorStr = useCitiesStore(s => s.ssaoColor);
+  const bloomLuminanceThreshold = useCitiesStore(s => s.bloomLuminanceThreshold);
+  const bloomLuminanceSmoothing = useCitiesStore(s => s.bloomLuminanceSmoothing);
+  const bloomIntensity = useCitiesStore(s => s.bloomIntensityOverride);
+  const bloomRadius = useCitiesStore(s => s.bloomRadius);
+  const bloomLevels = useCitiesStore(s => s.bloomLevels);
+  const bloomMipmapBlur = useCitiesStore(s => s.bloomMipmapBlur);
+  // Memoize the Color so we only allocate when the hex string actually changes.
+  // SSAO expects a THREE.Color via its prop; we cast through unknown because
+  // duplicate @types/three resolutions (this package vs workspace root) don't
+  // structurally match even though the runtime is identical.
+  const ssaoColor = useMemo(
+    () => (ssaoColorStr ? new THREE.Color(ssaoColorStr) : undefined),
+    [ssaoColorStr],
+  );
+  type SsaoColorProp = Parameters<typeof SSAO>[0]['color'];
+  return (
+    <>
+      <SSAO
+        samples={ssaoSamples}
+        rings={ssaoRings}
+        radius={ssaoRadius}
+        intensity={ssaoIntensity}
+        bias={ssaoBias}
+        luminanceInfluence={ssaoLuminanceInfluence}
+        color={ssaoColor as unknown as SsaoColorProp}
+        worldDistanceThreshold={200}
+        worldDistanceFalloff={100}
+        worldProximityThreshold={20}
+        worldProximityFalloff={20}
+      />
+      <Bloom
+        luminanceThreshold={bloomLuminanceThreshold}
+        luminanceSmoothing={bloomLuminanceSmoothing}
+        intensity={bloomIntensity}
+        radius={bloomRadius}
+        levels={bloomLevels}
+        mipmapBlur={bloomMipmapBlur}
+      />
+    </>
+  );
+};
+
+// Drei <Sky> with sunPosition driven from the store imperatively. The initial
+// tuple is read from the store on mount; subsequent changes are written
+// directly to the underlying ShaderMaterial uniform (Vector3 mutated in place,
+// no allocations) so React doesn't re-render this component.
+const SKY_SUN_DISTANCE = 500;
+
+function computeSunXYZ(sunAngleDeg: number, sunElevationDeg: number): [number, number, number] {
+  const altRad = sunElevationDeg * (Math.PI / 180);
+  const azRad = sunAngleDeg * (Math.PI / 180);
+  return [
+    SKY_SUN_DISTANCE * Math.cos(altRad) * Math.sin(azRad),
+    SKY_SUN_DISTANCE * Math.sin(altRad),
+    SKY_SUN_DISTANCE * Math.cos(altRad) * Math.cos(azRad),
+  ];
+}
+
+const ReactiveSky: React.FC<{
+  turbidity?: number;
+  rayleigh?: number;
+  mieCoefficient?: number;
+  mieDirectionalG?: number;
+}> = ({ turbidity = 2, rayleigh = 1, mieCoefficient = 0.005, mieDirectionalG = 0.8 }) => {
+  const groupRef = useRef<THREE.Group>(null!);
+  const initialSunPosition = useMemo<[number, number, number]>(() => {
+    const s = useCitiesStore.getState();
+    return computeSunXYZ(s.sunAngle ?? 135, s.sunElevation ?? 35);
+  }, []);
+
+  // After mount, subscribe to sunAngle/sunElevation and mutate the sky shader's
+  // sunPosition uniform in place. The Sky from drei mounts a Mesh+ShaderMaterial
+  // as the only child of our wrapper group, so we can reach it via groupRef.
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      const [x, y, z] = computeSunXYZ(s.sunAngle ?? 135, s.sunElevation ?? 35);
+      const skyMesh = groupRef.current?.children[0] as THREE.Mesh | undefined;
+      const mat = skyMesh?.material as THREE.ShaderMaterial | undefined;
+      const u = mat?.uniforms?.sunPosition as { value: THREE.Vector3 } | undefined;
+      if (u) u.value.set(x, y, z);
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+
+  return (
+    <group ref={groupRef}>
+      <Sky
+        distance={450000}
+        sunPosition={initialSunPosition}
+        turbidity={turbidity}
+        rayleigh={rayleigh}
+        mieCoefficient={mieCoefficient}
+        mieDirectionalG={mieDirectionalG}
+      />
+    </group>
+  );
+};
+
+// ============================================================================
 // ShadowDirLight — Directional light with useFrame to keep the shadow camera
 // synced to the sun position as the day/night cycle progresses.
 // Without this, Three.js won't update the shadow camera's world matrix
 // reactively and shadows would appear frozen.
 // ============================================================================
+// Animated props (color/intensity/position) come from the store imperatively;
+// only the structural shadow settings (mapSize/bias/etc) stay as React props.
 const ShadowDirLight: React.FC<{
-  color: THREE.Color;
-  intensity: number;
-  position: [number, number, number];
   shadowMapSize?: number;
   shadowBias?: number;
   shadowNormalBias?: number;
   shadowsEnabled?: boolean;
   pcfRadius?: number;
 }> = ({
-  color,
-  intensity,
-  position,
   shadowMapSize = 2048,
   shadowBias = 0.005,
   shadowNormalBias = 0,
@@ -816,22 +1203,46 @@ const ShadowDirLight: React.FC<{
     }
   }, [shadowMapSize, shadowsEnabled]);
 
-  // Every frame, ensure the shadow camera is positioned at the light's
-  // current world position. This lets shadows follow the moving sun.
+  // Sync animated color/intensity/position from the store imperatively.
+  // The shadow camera matrix is updated whenever position changes (below in useFrame).
+  useEffect(() => {
+    const SUN_DIST = 500;
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      const l = lightRef.current;
+      if (!l) return;
+      if (s.sunColor) l.color.set(s.sunColor);
+      const isNight = (s.sunElevation ?? 35) < 0;
+      l.intensity = isNight ? 0 : (s.directionalIntensity ?? 0.8);
+      const altRad = (s.sunElevation ?? 35) * (Math.PI / 180);
+      const azRad = (s.sunAngle ?? 135) * (Math.PI / 180);
+      l.position.set(
+        SUN_DIST * Math.cos(altRad) * Math.sin(azRad),
+        SUN_DIST * Math.sin(altRad),
+        SUN_DIST * Math.cos(altRad) * Math.cos(azRad),
+      );
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
 
-  useFrame(() => {
-    if (lightRef.current) {
+  // Update shadow camera matrix only when position actually changes.
+  const prevPos = useRef<[number, number, number]>([NaN, NaN, NaN]);
+  useFrame(({ invalidate }) => {
+    if (!lightRef.current) return;
+    const [px, py, pz] = prevPos.current;
+    const { x, y, z } = lightRef.current.position;
+    if (x !== px || y !== py || z !== pz) {
+      prevPos.current = [x, y, z];
       lightRef.current.target.updateMatrixWorld();
       lightRef.current.shadow.camera.updateProjectionMatrix();
+      invalidate();
     }
   });
 
   return (
     <directionalLight
       ref={lightRef}
-      color={color}
-      intensity={intensity}
-      position={position}
       castShadow={shadowsEnabled}
       shadow-mapSize-width={shadowMapSize}
       shadow-mapSize-height={shadowMapSize}
@@ -872,41 +1283,17 @@ function SceneContent({
   scannerActive,
   scannerParams,
   unselectedOpacity = 0.15,
+  statsContainerRef,
+  statsOpen,
 }: ThreeRendererProps) {
   const lastHoveredRef = useRef<string | null>(null);
   const shadowNormalBias = useCitiesStore(s => s.shadowNormalBias);
 
-  // ── Lights boost & hemisphere light ──────────────────────────────────────
-  const ambientBoostFactor = useCitiesStore(s => s.ambientBoostFactor);
-  const hemiLightSkyColor = useCitiesStore(s => s.hemiLightSkyColor);
-  const hemiLightGroundColor = useCitiesStore(s => s.hemiLightGroundColor);
-  const hemiLightIntensity = useCitiesStore(s => s.hemiLightIntensity);
+  // Ambient & hemisphere light values are read from the store imperatively
+  // inside ReactiveAmbientLight / ReactiveHemisphereLight wrappers.
 
-  // Store-only event handlers (no material mutations!) ────────────────────
-
-  // Bloom intensity follows day/night cycle: stronger at night, subtle during day
-  const sunElevation = useCitiesStore(s => s.sunElevation);
-  const ssaoSamples = useCitiesStore(s => s.ssaoSamples);
-  const ssaoRings = useCitiesStore(s => s.ssaoRings);
-  const ssaoRadius = useCitiesStore(s => s.ssaoRadius);
-  const ssaoIntensity = useCitiesStore(s => s.ssaoIntensity);
-  const ssaoBias = useCitiesStore(s => s.ssaoBias);
-  const ssaoLuminanceInfluence = useCitiesStore(s => s.ssaoLuminanceInfluence);
-  const ssaoColor = useCitiesStore(s => s.ssaoColor);
-  const bloomLuminanceThreshold = useCitiesStore(s => s.bloomLuminanceThreshold);
-  const bloomLuminanceSmoothing = useCitiesStore(s => s.bloomLuminanceSmoothing);
-  const bloomIntensityOverride = useCitiesStore(s => s.bloomIntensityOverride);
-  const bloomRadius = useCitiesStore(s => s.bloomRadius);
-  const bloomLevels = useCitiesStore(s => s.bloomLevels);
-  const bloomMipmapBlur = useCitiesStore(s => s.bloomMipmapBlur);
-
-  // Day/night bloom modulation on top of the user's base intensity
-  const bloomIntensity = useMemo(() => {
-    const elev = sunElevation ?? 35;
-    const nightBoost = elev < 0 ? 1.8 : elev < 15 ? 1.8 - (elev / 15) * 1.3 : 0.5;
-    // Use the larger of night-boost or user override so night still looks good
-    return Math.max(nightBoost, bloomIntensityOverride);
-  }, [sunElevation, bloomIntensityOverride]);
+  // SSAO + Bloom selectors live inside <SsaoBloomPasses /> so SceneContent
+  // doesn't re-render when the day/night cycle animates bloom/ssao params.
 
   // ── Helper: extract buildingId from a raycaster intersection ────────────
   // Supports both merged mesh (vertex attribute) and per-building mesh (userData).
@@ -952,7 +1339,10 @@ function SceneContent({
   );
 
   const handleClick = useCallback(
-    (e: { intersections: { object: THREE.Object3D; face?: { a: number } }[]; stopPropagation: () => void }) => {
+    (e: {
+      intersections: { object: THREE.Object3D; face?: { a: number } }[];
+      stopPropagation: () => void;
+    }) => {
       e.stopPropagation();
       const buildingId = getBuildingIdFromIntersection(e.intersections?.[0]);
       if (buildingId) onBuildingClick?.(buildingId);
@@ -961,7 +1351,10 @@ function SceneContent({
   );
 
   const handleDoubleClick = useCallback(
-    (e: { intersections: { object: THREE.Object3D; face?: { a: number } }[]; stopPropagation: () => void }) => {
+    (e: {
+      intersections: { object: THREE.Object3D; face?: { a: number } }[];
+      stopPropagation: () => void;
+    }) => {
       e.stopPropagation();
       const buildingId = getBuildingIdFromIntersection(e.intersections?.[0]);
       if (buildingId) onBuildingDoubleClick?.(buildingId);
@@ -977,20 +1370,30 @@ function SceneContent({
   return (
     <>
       {/* Reactive effects */}
+      <StoreInvalidator />
       <RendererSettings />
       <SceneBackground color={sceneBackground} />
       <SceneFog fog={fog} />
       <CameraController flyToTarget={flyToTarget} />
+      {/* Three.js Stats panel (FPS / MS / MEM) — mounted inside the Popover */}
+      {statsOpen && statsContainerRef && (
+        <Stats
+          parent={statsContainerRef as React.RefObject<HTMLElement>}
+          showPanel={0}
+          className="three-stats-override"
+        />
+      )}
       <SceneGraphSnapshot />
 
       {/* Orbit controls */}
       <ControlsBridge cameraControlsRef={cameraControlsRef} autoRotate={autoRotate} />
 
-      {/* Sky */}
+      {/* Sky — sunPosition is mutated from the store imperatively inside
+          ReactiveSky; the shader-param props only change when the user edits
+          turbidity/rayleigh/mie sliders (rare), so SceneContent doesn't
+          re-render on each rAF tick of the day/night cycle. */}
       {sky && (
-        <Sky
-          distance={450000}
-          sunPosition={[sky.sunPosition.x, sky.sunPosition.y, sky.sunPosition.z]}
+        <ReactiveSky
           turbidity={sky.turbidity ?? 2}
           rayleigh={sky.rayleigh ?? 1}
           mieCoefficient={sky.mieCoefficient ?? 0.005}
@@ -998,25 +1401,14 @@ function SceneContent({
         />
       )}
 
-      {/* Ambient light */}
-      {lights?.ambient && (
-        <ambientLight
-          color={new THREE.Color(lights.ambient.color)}
-          intensity={(lights.ambient.intensity ?? 0.3) * ambientBoostFactor}
-        />
-      )}
+      {/* Ambient light — reactive wrapper reads color/intensity from store */}
+      {lights?.ambient && <ReactiveAmbientLight />}
 
-      {/* Directional light — wrapped in ShadowDirLight so the shadow
-          camera follows the sun as it moves across the sky */}
+      {/* Directional light — wrapped in ShadowDirLight so the shadow camera
+          follows the sun. Color/intensity/position come from the store
+          imperatively, so the only React props are the structural shadow settings. */}
       {lights?.directional && (
         <ShadowDirLight
-          color={new THREE.Color(lights.directional.color)}
-          intensity={lights.directional.intensity ?? 1.0}
-          position={[
-            lights.directional.position.x,
-            lights.directional.position.y,
-            lights.directional.position.z,
-          ]}
           shadowMapSize={_shadowConfig?.mapSize ?? 2048}
           shadowBias={_shadowConfig?.bias ?? 0.005}
           shadowNormalBias={shadowNormalBias}
@@ -1025,62 +1417,15 @@ function SceneContent({
         />
       )}
 
-      {/* Hemisphere light — sky/ground gradient, driven by store */}
-      <hemisphereLight
-        color={new THREE.Color(hemiLightSkyColor)}
-        groundColor={new THREE.Color(hemiLightGroundColor)}
-        intensity={hemiLightIntensity}
-        userData={{ isBaseLight: true, lightType: 'hemisphere' }}
-      />
+      {/* Hemisphere light — sky/ground colors and intensity from store */}
+      <ReactiveHemisphereLight />
 
-      {/* ── Effects group (scene graph markers for inspector) ────────────── */}
+      {/* ── Effects group (scene graph markers for inspector) ──────────────
+          SSAO/Bloom params are read inside EffectInspectorMarkers so the
+          live values only re-render those two empty <group> nodes, not
+          all of SceneContent. */}
       <group name="effects">
-        {/* Contact shadows — soft local shadows near the ground plane */}
-        {_shadowConfig?.enabled !== false && (
-          <group name="ContactShadows">
-            <ContactShadows
-              position={[0, 0, 0]}
-              opacity={0.5}
-              scale={1000}
-              blur={2}
-              far={50}
-              resolution={512}
-              userData={{
-                isEffect: true,
-                effectType: 'ContactShadows',
-                params: { opacity: 0.5, scale: 1000, blur: 2, far: 50, resolution: 512 },
-              }}
-            />
-          </group>
-        )}
-        {/* SSAO and Bloom are post-processing (not scene objects) —
-            these empty groups serve as visual markers in the inspector tree */}
-        <group
-          name="SSAO"
-          userData={{
-            isEffect: true,
-            effectType: 'SSAO',
-            params: {
-              samples: ssaoSamples,
-              radius: ssaoRadius,
-              intensity: ssaoIntensity,
-              luminanceInfluence: ssaoLuminanceInfluence,
-            },
-          }}
-        />
-        <group
-          name="Bloom"
-          userData={{
-            isEffect: true,
-            effectType: 'Bloom',
-            params: {
-              luminanceThreshold: bloomLuminanceThreshold,
-              luminanceSmoothing: bloomLuminanceSmoothing,
-              intensity: bloomIntensityOverride,
-              radius: bloomRadius,
-            },
-          }}
-        />
+        <EffectInspectorMarkers />
       </group>
 
       {/* ── Scene Config group (fog, tone-mapping, shadow, sky — inspector markers) ── */}
@@ -1094,6 +1439,8 @@ function SceneContent({
               enabled: fog?.enabled ?? true,
               color: fog?.color ?? '#f0ece0',
               density: fog?.density ?? 0.0002,
+              near: fog?.near ?? 50,
+              far: fog?.far ?? 800,
             },
           }}
         />
@@ -1138,27 +1485,9 @@ function SceneContent({
           (Group → MeshAdapter → LineAdapter) preserving transforms.
           Now receives reactive props for hover/selection/scanner. */}
       <EffectComposer enableNormalPass>
-        <SSAO
-          samples={ssaoSamples}
-          rings={ssaoRings}
-          radius={ssaoRadius}
-          intensity={ssaoIntensity}
-          bias={ssaoBias}
-          luminanceInfluence={ssaoLuminanceInfluence}
-          color={ssaoColor ? (ssaoColor as any) : undefined}
-          worldDistanceThreshold={200}
-          worldDistanceFalloff={100}
-          worldProximityThreshold={20}
-          worldProximityFalloff={20}
-        />
-        <Bloom
-          luminanceThreshold={bloomLuminanceThreshold}
-          luminanceSmoothing={bloomLuminanceSmoothing}
-          intensity={bloomIntensity}
-          radius={bloomRadius}
-          levels={bloomLevels}
-          mipmapBlur={bloomMipmapBlur}
-        />
+        {/* SSAO + Bloom selectors are isolated in their own component so the
+            day/night animation only re-renders this leaf, not all of SceneContent. */}
+        <SsaoBloomPasses />
         {}
         <group attach={undefined as any}>
           {(sceneObjects ?? []).map(obj => (
@@ -1195,6 +1524,7 @@ export const ThreeRenderer: FC<ThreeRendererProps> = props => {
 
   return (
     <Canvas
+      frameloop="demand"
       shadows="basic"
       camera={{ position: [800, 600, 800], fov: 45, near: 1, far: 1000000 }}
       gl={{

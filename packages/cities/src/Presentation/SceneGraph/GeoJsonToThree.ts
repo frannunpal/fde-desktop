@@ -14,6 +14,13 @@ export function polygonToShapeGeometry(coordinates: number[][][]): THREE.ShapeGe
   const outerRing = coordinates[0];
   if (!outerRing || outerRing.length < 3) return new THREE.ShapeGeometry(new THREE.Shape());
 
+  // Guard: skip rings with NaN / Infinity coordinates
+  for (const coord of outerRing) {
+    if (!isFinite(coord[0]) || !isFinite(coord[1])) {
+      return new THREE.ShapeGeometry(new THREE.Shape());
+    }
+  }
+
   // Move to first point
   shape.moveTo(outerRing[0][0], -outerRing[0][1]);
 
@@ -58,6 +65,13 @@ export function polygonToExtrudeGeometry(
   const outerRing = coordinates[0];
   if (!outerRing || outerRing.length < 3)
     return new THREE.ExtrudeGeometry(new THREE.Shape(), { depth: 1 });
+
+  // Guard: skip rings with NaN / Infinity coordinates
+  for (const coord of outerRing) {
+    if (!isFinite(coord[0]) || !isFinite(coord[1])) {
+      return new THREE.ExtrudeGeometry(new THREE.Shape(), { depth: 1 });
+    }
+  }
 
   shape.moveTo(outerRing[0][0], -outerRing[0][1]);
   for (let i = 1; i < outerRing.length; i++) {

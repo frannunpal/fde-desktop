@@ -114,7 +114,8 @@
     "publish:npm": "./scripts/publish-npm.sh",
     "sync-version": "node scripts/sync-package-version.js",
     "build:core": "bun run --cwd packages/core build",
-    "ci:check": "bun install && bunx tsc --noEmit && bun run test:unit && bun run build:core && cd packages/core && bun run test"
+    "ci:check": "bun install && bunx tsc --noEmit && bun run test:unit && bun run build:core && cd packages/core && bun run test",
+    "doctor": "react-doctor"
   },
   "dependencies": {
     "@deck.gl/mesh-layers": "^9.3.2",
@@ -177,6 +178,7 @@
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.0",
     "vite-plugin-css-injected-by-js": "^4.0.1",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.0",
+    "react-doctor": "^0.2.6"
   }
 }

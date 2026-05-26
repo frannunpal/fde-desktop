@@ -155,6 +155,8 @@ export interface CitiesState {
   sunElevation: number;
   /** Sun light color (hex) derived from altitude via SunCalc — defaults must match theatreSchema.getDefaultValues() */
   sunColor: string;
+  /** Ambient light color (hex) — sky/shadow tint driven by day-night cycle */
+  ambientColor: string;
   /** Ambient light intensity (0-3) — defaults must match theatreSchema.getDefaultValues() */
   ambientIntensity: number;
   /** Directional (sun) light intensity (0-3) — defaults must match theatreSchema.getDefaultValues() */
@@ -273,6 +275,33 @@ export interface CitiesState {
   seaOpacity: number;
   buildingsOpacity: number;
 
+  // Building material (Theatre-controlled)
+  buildingTint: string;
+  buildingShininess: number;
+  buildingWireframe: boolean;
+
+  // Mesh colours (Theatre-controlled)
+  roadColor: string;
+  riverColor: string;
+  seaColor: string;
+  parkColor: string;
+
+  // Window uniforms (Theatre-controlled, for procedural window shader)
+  windowEmissiveIntensity: number;
+  windowLitFraction: number;
+  windowReflectionIntensity: number;
+  windowGridScale: number;
+  windowEmissiveColor: string;
+  floorHeight: number;
+
+  // Scanner (Theatre-controlled)
+  scannerEnabled: boolean;
+  scanColor: string;
+  scanSpeed: number;
+  dotColor: string;
+  dotDensity: number;
+  dotOpacity: number;
+
   // Runtime state
   generation: GenerationState;
   mapData: GeneratedMapData | null;
@@ -291,6 +320,9 @@ export interface CitiesState {
   sceneObjectMap: Record<string, THREE.Object3D>;
   /** Currently selected object uuid in the SceneGraphTree outliner */
   selectedObjectUuid: string | null;
+
+  // --- Property Group Selection (Theatre) ---
+  selectedPropertyGroup: string | null;
 }
 
 /**
@@ -340,6 +372,7 @@ export interface CitiesActions {
   setSunAngle: (angle: number) => void;
   setSunElevation: (elevation: number) => void;
   setSunColor: (color: string) => void;
+  setAmbientColor: (color: string) => void;
   setAmbientIntensity: (intensity: number) => void;
   setDirectionalIntensity: (intensity: number) => void;
 
@@ -431,6 +464,19 @@ export interface CitiesActions {
   setSeaOpacity: (v: number) => void;
   setBuildingsOpacity: (v: number) => void;
 
+  // --- Building Material (Theatre-controlled) ---
+  setBuildingTint: (v: string) => void;
+  setBuildingShininess: (v: number) => void;
+  setBuildingWireframe: (v: boolean) => void;
+
+  // --- Scanner (Theatre-controlled) ---
+  setScannerEnabled: (v: boolean) => void;
+  setScanColor: (v: string) => void;
+  setScanSpeed: (v: number) => void;
+  setDotColor: (v: string) => void;
+  setDotDensity: (v: number) => void;
+  setDotOpacity: (v: number) => void;
+
   // History
   // Reset
   reset: () => void;
@@ -457,6 +503,8 @@ export interface CitiesActions {
   ) => void;
   /** Select an object in the scene graph by uuid (null = deselect) */
   setSelectedObjectUuid: (uuid: string | null) => void;
+  /** Select a property group (Buildings, Roads, etc.) in the outliner */
+  setSelectedPropertyGroup: (groupName: string | null) => void;
   /** Reset a node's values to its schema defaults */
   resetNodeValues: (id: string) => void;
   /** Replace all scene nodes (for snapshot restore) */
@@ -489,6 +537,7 @@ const DEFAULT_STATE: CitiesState = {
   sunAngle: 135, // Southeast (135°), mid-morning lighting
   sunElevation: 35, // ~35° elevation = 9:30am, balanced shadows
   sunColor: '#fcf7e7', // warm white mid-morning (synced with elevation)
+  ambientColor: '#99bbdd', // sky blue mid-morning — driven by day/night cycle
   ambientIntensity: 0.2, // Baja para no aplanar (research: 0.05-0.2)
   directionalIntensity: 1.5, // Más contraste = más drama (research: 0.5-2.0)
   baseAmbientIntensity: 0.05,
@@ -552,7 +601,7 @@ const DEFAULT_STATE: CitiesState = {
   toneMappingExposure: 1.2,
   toneMappingContrast: 1.0,
   toneMappingSaturation: 1.0,
-  shadowMapType: 1, // 1 = THREE.PCFShadowMap
+  shadowMapType: 2, // 2 = THREE.PCFSoftShadowMap
   shadowNormalBias: 0,
   ssaoSamples: 16,
   ssaoRings: 4,
@@ -588,6 +637,33 @@ const DEFAULT_STATE: CitiesState = {
   seaOpacity: 1,
   buildingsOpacity: 1,
 
+  // Building material (Theatre-controlled)
+  buildingTint: '#ffffff',
+  buildingShininess: 0,
+  buildingWireframe: false,
+
+  // Mesh colours (Theatre-controlled)
+  roadColor: '#aaaaaa',
+  riverColor: '#1e78c8',
+  seaColor: '#1a6ea0',
+  parkColor: '#50a050',
+
+  // Window uniforms (Theatre-controlled, for procedural window shader)
+  windowEmissiveIntensity: 0,
+  windowLitFraction: 0.5,
+  windowReflectionIntensity: 0.45,
+  windowGridScale: 0.5,
+  windowEmissiveColor: '#ffcc88',
+  floorHeight: 3.5,
+
+  // Scanner (Theatre-controlled)
+  scannerEnabled: false,
+  scanColor: '#00ccff',
+  scanSpeed: 0.7,
+  dotColor: '#436e84',
+  dotDensity: 12,
+  dotOpacity: 0.4,
+
   // Runtime
   generation: DEFAULT_GENERATION,
   mapData: null,
@@ -599,6 +675,9 @@ const DEFAULT_STATE: CitiesState = {
   sceneGraphTree: null,
   sceneObjectMap: {},
   selectedObjectUuid: null,
+
+  // Property Group Selection
+  selectedPropertyGroup: null,
 };
 
 // ── Per-section defaults (exported for inspector reset buttons) ───────────────
@@ -745,6 +824,15 @@ const NUMERIC_SETTER_KEYS = [
   'roadsOpacity',
   'seaOpacity',
   'buildingsOpacity',
+  'buildingShininess',
+  'windowEmissiveIntensity',
+  'windowLitFraction',
+  'windowReflectionIntensity',
+  'windowGridScale',
+  'floorHeight',
+  'scanSpeed',
+  'dotDensity',
+  'dotOpacity',
   'ambientBoostFactor',
   'hemiLightIntensity',
 ] as const;
@@ -760,16 +848,27 @@ const BOOLEAN_SETTER_KEYS = [
   'parksEnabled',
   'riverEnabled',
   'seaEnabled',
+  'buildingWireframe',
+  'scannerEnabled',
 ] as const;
 
 /** Keys for simple string setters generated via factory */
 const STRING_SETTER_KEYS = [
   'sunColor',
+  'ambientColor',
   'fogColor',
   'wireframeColor',
   'ssaoColor',
   'hemiLightSkyColor',
   'hemiLightGroundColor',
+  'buildingTint',
+  'roadColor',
+  'riverColor',
+  'seaColor',
+  'parkColor',
+  'windowEmissiveColor',
+  'scanColor',
+  'dotColor',
 ] as const;
 
 export const useCitiesStore = create<CitiesState & CitiesActions>()(
@@ -1069,10 +1168,13 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           set({ sceneGraphTree: tree, sceneObjectMap: map }),
 
         setSelectedObjectUuid: (uuid) => set({ selectedObjectUuid: uuid }),
+
+        setSelectedPropertyGroup: (groupName: string | null) =>
+          set({ selectedPropertyGroup: groupName, selectedObjectUuid: null }),
       }) as CitiesState & CitiesActions,
     {
       name: 'cities-store',
-      version: 5,
+      version: 9,
       migrate: (persistedState: unknown, version: number) => {
         if (version < 1) {
           // Ensure manual mode + early morning after default changes
@@ -1119,6 +1221,42 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             toneMappingExposure: 1.2,
           } as unknown as CitiesState & CitiesActions;
         }
+        if (version < 6) {
+          // v6: reduce windowGridScale from 40 to 0.8 for sane window density
+          return {
+            ...(persistedState as Record<string, unknown>),
+            windowGridScale: 0.8,
+          } as unknown as CitiesState & CitiesActions;
+        }
+        if (version < 7) {
+          // v7: increase windowGridScale for denser Shadertoy-like window pattern
+          return {
+            ...(persistedState as Record<string, unknown>),
+            windowGridScale: 2.0,
+          } as unknown as CitiesState & CitiesActions;
+        }
+        if (version < 8) {
+          // v8: fix window shader — correct scale (metres), reduce reflection, add floorHeight
+          return {
+            ...(persistedState as Record<string, unknown>),
+            windowGridScale: 0.5,
+            windowReflectionIntensity: 0.15,
+            floorHeight: 3.5,
+          } as unknown as CitiesState & CitiesActions;
+        }
+        if (version < 9) {
+          // v9: expose scanner params in Theatre + increase reflection default
+          return {
+            ...(persistedState as Record<string, unknown>),
+            windowReflectionIntensity: 0.45,
+            scannerEnabled: false,
+            scanColor: '#00ccff',
+            scanSpeed: 0.7,
+            dotColor: '#436e84',
+            dotDensity: 12,
+            dotOpacity: 0.4,
+          } as unknown as CitiesState & CitiesActions;
+        }
         return persistedState as CitiesState & CitiesActions;
       },
       storage: createJSONStorage(() => {
@@ -1134,6 +1272,10 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         return localStorage;
       }),
       // Only persist UI preferences and generation params, not runtime data
+      // ⚠️ Exclude all ANIMATED_FIELDS (driven by useDayNightCycle rAF at ~60Hz)
+      // and sceneNodes (also rewritten each rAF tick by FIELD_TO_NODE sync) —
+      // otherwise every transition triggers ~50–60 localStorage writes serializing
+      // the entire store.
       partialize: ({
         generation: _g,
         mapData: _md,
@@ -1143,6 +1285,32 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         sceneGraphTree: _sgt,
         sceneObjectMap: _som,
         selectedObjectUuid: _sou,
+        // Animated fields (useDayNightCycle.ts:ANIMATED_FIELDS)
+        sunAngle: _sa,
+        sunElevation: _se,
+        sunColor: _sc,
+        fogDensity: _fd,
+        fogNear: _fn,
+        fogFar: _ff,
+        fogColor: _fc,
+        vignetteIntensity: _vi,
+        toneMappingExposure: _tme,
+        ambientIntensity: _ai,
+        directionalIntensity: _di,
+        windowEmissiveIntensity: _wei,
+        windowLitFraction: _wlf,
+        windowEmissiveColor: _wec,
+        bloomIntensityOverride: _bio,
+        bloomRadius: _br,
+        bloomLuminanceThreshold: _blt,
+        ambientColor: _ac,
+        hemiLightSkyColor: _hlsc,
+        hemiLightGroundColor: _hlgc,
+        hemiLightIntensity: _hli,
+        skyTurbidity: _st,
+        skyRayleigh: _sr,
+        // sceneNodes mutates each rAF tick via FIELD_TO_NODE
+        sceneNodes: _sn,
         ...persisted
       }) => persisted,
     },

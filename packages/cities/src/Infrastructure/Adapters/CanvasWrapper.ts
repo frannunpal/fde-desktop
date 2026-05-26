@@ -132,6 +132,22 @@ export class CanvasWrapper {
     this.ctx.globalAlpha = alpha;
   }
 
+  /**
+   * Set the line dash pattern for strokes.
+   *
+   * @param segments - Array of dash/gap lengths (e.g., [10, 5] for 10px dash, 5px gap)
+   */
+  setLineDash(segments: number[]): void {
+    this.ctx.setLineDash(segments);
+  }
+
+  /**
+   * Reset line dash to solid.
+   */
+  resetLineDash(): void {
+    this.ctx.setLineDash([]);
+  }
+
   // ============================================================================
   // Drawing Methods
   // ============================================================================

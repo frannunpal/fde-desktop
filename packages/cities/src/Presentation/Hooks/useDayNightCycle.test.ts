@@ -381,16 +381,24 @@ describe('DayNightCycleService', () => {
     });
   });
 
-  describe('fogNear and fogFar are fixed (not interpolated)', () => {
-    it('fogNear is always 50', () => {
-      for (const hour of [0, 6, 12, 19, 23]) {
-        expect(DayNightCycleService.getAtmosphereParams(hour).fogNear).toBe(50);
-      }
+  describe('fogNear and fogFar are interpolated per phase', () => {
+    it('fogNear is closer at night than at midday', () => {
+      const night = DayNightCycleService.getAtmosphereParams(0);
+      const noon = DayNightCycleService.getAtmosphereParams(12);
+      expect(night.fogNear).toBeLessThan(noon.fogNear);
     });
 
-    it('fogFar is always 800', () => {
-      for (const hour of [0, 6, 12, 19, 23]) {
-        expect(DayNightCycleService.getAtmosphereParams(hour).fogFar).toBe(800);
+    it('fogFar is shorter at night than at midday', () => {
+      const night = DayNightCycleService.getAtmosphereParams(0);
+      const noon = DayNightCycleService.getAtmosphereParams(12);
+      expect(night.fogFar).toBeLessThan(noon.fogFar);
+    });
+
+    it('fogNear and fogFar are positive at all hours', () => {
+      for (const hour of [0, 6, 9, 12, 17, 19, 20, 23]) {
+        const p = DayNightCycleService.getAtmosphereParams(hour);
+        expect(p.fogNear).toBeGreaterThan(0);
+        expect(p.fogFar).toBeGreaterThan(p.fogNear);
       }
     });
   });

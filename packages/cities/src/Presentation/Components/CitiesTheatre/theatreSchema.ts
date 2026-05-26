@@ -93,6 +93,40 @@ export const THEATRE_GROUPS = {
     terrainEnabled: boolConfig(true, 'setTerrainEnabled'),
     terrainExaggeration: numberConfig(0, 2, 1.0, 'setTerrainExaggeration'),
   },
+  Buildings: {
+    buildingsOpacity: numberConfig(0, 1, 1, 'setBuildingsOpacity'),
+    buildingTint: colorConfig('#ffffff', 'setBuildingTint'),
+    buildingShininess: numberConfig(0, 1, 0, 'setBuildingShininess'),
+    buildingWireframe: boolConfig(false, 'setBuildingWireframe'),
+    windowEmissiveIntensity: numberConfig(0, 5, 0, 'setWindowEmissiveIntensity'),
+    windowLitFraction: numberConfig(0, 1, 0.5, 'setWindowLitFraction'),
+    windowReflectionIntensity: numberConfig(0, 1, 0.45, 'setWindowReflectionIntensity'),
+    windowGridScale: numberConfig(0.1, 2, 0.5, 'setWindowGridScale'),
+    floorHeight: numberConfig(2, 6, 3.5, 'setFloorHeight'),
+    windowEmissiveColor: colorConfig('#ffcc88', 'setWindowEmissiveColor'),
+  },
+  Scanner: {
+    scannerEnabled: boolConfig(false, 'setScannerEnabled'),
+    scanColor:      colorConfig('#00ccff', 'setScanColor'),
+    scanSpeed:      numberConfig(0.1, 3, 0.7, 'setScanSpeed', 0.1),
+    dotColor:       colorConfig('#436e84', 'setDotColor'),
+    dotDensity:     numberConfig(2, 24, 12, 'setDotDensity', 1),
+    dotOpacity:     numberConfig(0, 1, 0.4, 'setDotOpacity'),
+  },
+  Roads: {
+    roadsOpacity: numberConfig(0, 1, 1, 'setRoadsOpacity'),
+    roadColor: colorConfig('#aaaaaa', 'setRoadColor'),
+  },
+  Water: {
+    riverOpacity: numberConfig(0, 1, 1, 'setRiverOpacity'),
+    riverColor: colorConfig('#1e78c8', 'setRiverColor'),
+    seaOpacity: numberConfig(0, 1, 1, 'setSeaOpacity'),
+    seaColor: colorConfig('#1a6ea0', 'setSeaColor'),
+  },
+  Parks: {
+    parksOpacity: numberConfig(0, 1, 1, 'setParksOpacity'),
+    parkColor: colorConfig('#50a050', 'setParkColor'),
+  },
   Calendar: {
     simulationDate: dateConfig('setSimulationDate'),
   },
@@ -170,6 +204,13 @@ export const SCENE_TREE: SceneTreeNode[] = [
         icon: '🏢',
         visibility: { getter: 'buildingsEnabled', setter: 'setBuildingsEnabled' },
         properties: ['buildingsOpacity', 'wireframeColor'],
+      },
+      {
+        id: 'scanner',
+        label: 'Scanner',
+        type: 'effect',
+        icon: '📡',
+        properties: ['scannerEnabled', 'scanColor', 'scanSpeed', 'dotColor', 'dotDensity', 'dotOpacity'],
       },
       {
         id: 'roads',
@@ -312,6 +353,36 @@ export interface TheatreValues {
   vignetteIntensity: number;
   vignetteOffset: number;
   toneMappingExposure: number;
+  // Buildings
+  buildingsOpacity: number;
+  buildingTint: string;
+  buildingShininess: number;
+  buildingWireframe: boolean;
+  // Window uniforms
+  windowEmissiveIntensity: number;
+  windowLitFraction: number;
+  windowReflectionIntensity: number;
+  windowGridScale: number;
+  floorHeight: number;
+  windowEmissiveColor: string;
+  // Scanner
+  scannerEnabled: boolean;
+  scanColor: string;
+  scanSpeed: number;
+  dotColor: string;
+  dotDensity: number;
+  dotOpacity: number;
+  // Roads
+  roadsOpacity: number;
+  roadColor: string;
+  // Water
+  riverOpacity: number;
+  riverColor: string;
+  seaOpacity: number;
+  seaColor: string;
+  // Parks
+  parksOpacity: number;
+  parkColor: string;
   // Camera
   // Debug
   mapStyle: string;

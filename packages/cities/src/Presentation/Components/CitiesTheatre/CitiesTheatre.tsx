@@ -14,6 +14,7 @@ import { type FC, useState, useMemo } from 'react';
 import { Box, Text, Tabs, UnstyledButton } from '@mantine/core';
 import { useSkin } from '@fde-desktop/fde-core';
 import { TheatreToolbar } from './TheatreToolbar';
+import { TheatreSection } from './TheatreSection';
 import { SceneOutliner } from './SceneOutliner';
 import { SceneGraphTree } from './SceneGraphTree';
 import { SceneGraphProperties } from './SceneGraphProperties';
@@ -35,6 +36,7 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
   const skin = useSkin();
   const viewMode = useCitiesStore(s => s.viewMode);
   const selectedObjectUuid = useCitiesStore(s => s.selectedObjectUuid);
+  const selectedPropertyGroup = useCitiesStore(s => s.selectedPropertyGroup);
 
   // Derive skin-aware CSS vars that cascade to all children
   const cssVars = useMemo(() => {
@@ -140,7 +142,15 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
               </Tabs.List>
 
               <Tabs.Panel value="scene" style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
-                {selectedObjectUuid ? <SceneGraphProperties /> : <EmptyDetail />}
+                {selectedPropertyGroup ? (
+                  <Box style={{ flex: 1, overflow: 'auto', padding: 8 }}>
+                    <TheatreSection groupName={selectedPropertyGroup as any} defaultOpen />
+                  </Box>
+                ) : selectedObjectUuid ? (
+                  <SceneGraphProperties />
+                ) : (
+                  <EmptyDetail />
+                )}
               </Tabs.Panel>
 
               <Tabs.Panel value="city" style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>

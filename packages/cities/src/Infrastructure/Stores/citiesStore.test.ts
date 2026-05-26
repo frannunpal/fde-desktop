@@ -326,4 +326,119 @@ describe('citiesStore', () => {
       expect(g).toBeGreaterThanOrEqual(200);
     });
   });
+
+  // ==========================================================================
+  // Scanner state — Theatre-controlled scanner uniforms
+  // ==========================================================================
+
+  describe('scanner state', () => {
+    it('scannerEnabled defaults to false', () => {
+      expect(useCitiesStore.getState().scannerEnabled).toBe(false);
+    });
+
+    it('scanColor defaults to bright cyan', () => {
+      expect(useCitiesStore.getState().scanColor).toBe('#00ccff');
+    });
+
+    it('scanSpeed defaults to 0.7', () => {
+      expect(useCitiesStore.getState().scanSpeed).toBe(0.7);
+    });
+
+    it('dotColor defaults to muted blue', () => {
+      expect(useCitiesStore.getState().dotColor).toBe('#436e84');
+    });
+
+    it('dotDensity defaults to 12', () => {
+      expect(useCitiesStore.getState().dotDensity).toBe(12);
+    });
+
+    it('dotOpacity defaults to 0.4', () => {
+      expect(useCitiesStore.getState().dotOpacity).toBe(0.4);
+    });
+
+    it('setScannerEnabled toggles the scanner', () => {
+      useCitiesStore.getState().setScannerEnabled(true);
+      expect(useCitiesStore.getState().scannerEnabled).toBe(true);
+      useCitiesStore.getState().setScannerEnabled(false);
+      expect(useCitiesStore.getState().scannerEnabled).toBe(false);
+    });
+
+    it('setScanColor updates scan color', () => {
+      useCitiesStore.getState().setScanColor('#ff0000');
+      expect(useCitiesStore.getState().scanColor).toBe('#ff0000');
+    });
+
+    it('setScanSpeed updates scan speed', () => {
+      useCitiesStore.getState().setScanSpeed(1.5);
+      expect(useCitiesStore.getState().scanSpeed).toBe(1.5);
+    });
+
+    it('setDotColor updates dot color', () => {
+      useCitiesStore.getState().setDotColor('#00ff00');
+      expect(useCitiesStore.getState().dotColor).toBe('#00ff00');
+    });
+
+    it('setDotDensity updates dot density', () => {
+      useCitiesStore.getState().setDotDensity(20);
+      expect(useCitiesStore.getState().dotDensity).toBe(20);
+    });
+
+    it('setDotOpacity updates dot opacity', () => {
+      useCitiesStore.getState().setDotOpacity(0.8);
+      expect(useCitiesStore.getState().dotOpacity).toBe(0.8);
+    });
+
+    it('reset restores all scanner fields to defaults', () => {
+      useCitiesStore.getState().setScannerEnabled(true);
+      useCitiesStore.getState().setScanColor('#ffffff');
+      useCitiesStore.getState().setScanSpeed(2.5);
+      useCitiesStore.getState().reset();
+      const s = useCitiesStore.getState();
+      expect(s.scannerEnabled).toBe(false);
+      expect(s.scanColor).toBe('#00ccff');
+      expect(s.scanSpeed).toBe(0.7);
+    });
+  });
+
+  // ==========================================================================
+  // Window reflection intensity — bumped default from 0.15 → 0.45
+  // ==========================================================================
+
+  describe('window material defaults', () => {
+    it('windowReflectionIntensity defaults to 0.45', () => {
+      expect(useCitiesStore.getState().windowReflectionIntensity).toBe(0.45);
+    });
+  });
+
+  // ==========================================================================
+  // selectedPropertyGroup — Theatre panel property group selection
+  // ==========================================================================
+
+  describe('selectedPropertyGroup', () => {
+    it('defaults to null', () => {
+      expect(useCitiesStore.getState().selectedPropertyGroup).toBeNull();
+    });
+
+    it('setSelectedPropertyGroup sets the group', () => {
+      useCitiesStore.getState().setSelectedPropertyGroup('Buildings');
+      expect(useCitiesStore.getState().selectedPropertyGroup).toBe('Buildings');
+    });
+
+    it('setSelectedPropertyGroup can be set to Scanner', () => {
+      useCitiesStore.getState().setSelectedPropertyGroup('Scanner');
+      expect(useCitiesStore.getState().selectedPropertyGroup).toBe('Scanner');
+    });
+
+    it('setSelectedPropertyGroup(null) clears the selection', () => {
+      useCitiesStore.getState().setSelectedPropertyGroup('Scanner');
+      useCitiesStore.getState().setSelectedPropertyGroup(null);
+      expect(useCitiesStore.getState().selectedPropertyGroup).toBeNull();
+    });
+
+    it('reset clears selectedPropertyGroup', () => {
+      useCitiesStore.getState().setSelectedPropertyGroup('Roads');
+      useCitiesStore.getState().reset();
+      expect(useCitiesStore.getState().selectedPropertyGroup).toBeNull();
+    });
+  });
 });

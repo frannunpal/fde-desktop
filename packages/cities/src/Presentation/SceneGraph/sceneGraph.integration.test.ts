@@ -164,8 +164,8 @@ function makeNode(schemaType: string, overrides: Partial<SceneNode> = {}): Scene
 // ============================================================================
 
 describe('1. Schema Registry', () => {
-  it('has 19 schemas defined', () => {
-    expect(ALL_SCHEMA_TYPES).toHaveLength(19);
+  it('has 23 schemas defined', () => {
+    expect(ALL_SCHEMA_TYPES).toHaveLength(23);
   });
 
   it('every schema has all required fields', () => {
@@ -184,11 +184,17 @@ describe('1. Schema Registry', () => {
       'ambient-light',
       'directional-light',
       'point-light',
+      'camera-light',
+      'sun-light',
+      'spot-light',
+      'rect-area-light',
+      'hemisphere-light',
       'building-mesh',
       'road-mesh',
       'park-mesh',
       'river-mesh',
       'sea-mesh',
+      'primitive-mesh',
       'terrain',
       'fog',
       'shadow-settings',
@@ -238,17 +244,23 @@ describe('2. Schema Categories', () => {
     expect(types).toContain('fog');
   });
 
-  it('has 4 light schemas', () => {
+  it('has 9 light schemas including new types', () => {
     const types = getSchemasByCategory('light').map(s => s.type);
     expect(types).toContain('ambient-light');
     expect(types).toContain('directional-light');
     expect(types).toContain('point-light');
     expect(types).toContain('shadow-settings');
+    expect(types).toContain('camera-light');
+    expect(types).toContain('sun-light');
+    expect(types).toContain('spot-light');
+    expect(types).toContain('rect-area-light');
+    expect(types).toContain('hemisphere-light');
+    expect(types).toHaveLength(9);
   });
 
-  it('has 5 mesh schemas', () => {
+  it('has 6 mesh schemas', () => {
     const types = getSchemasByCategory('mesh').map(s => s.type);
-    expect(types).toEqual(['building-mesh', 'road-mesh', 'park-mesh', 'river-mesh', 'sea-mesh']);
+    expect(types).toEqual(['building-mesh', 'road-mesh', 'park-mesh', 'river-mesh', 'sea-mesh', 'primitive-mesh']);
   });
 
   it('has 4 effect schemas (vignette, tone-mapping, time-controls, map-style)', () => {

@@ -167,7 +167,7 @@ export function useMapControls(options: UseMapControlsOptions): UseMapControlsRe
     map.jumpTo?.({
       center: [camLon, camLat],
       zoom: camZoom,
-      pitch: camPitch,
+      pitch: Math.min(85, Math.max(0, camPitch)),
       bearing: camBearing,
     });
 
@@ -351,7 +351,14 @@ export function useMapControls(options: UseMapControlsOptions): UseMapControlsRe
 
   // --- onMove handler: syncs viewState from Mapbox move events ---
   const onMove = useCallback((evt: ViewStateChangeEvent) => {
-    setViewState(evt.viewState);
+    const vs = evt.viewState;
+    // Clamp pitch so the camera cannot go below ground level.
+    // Mapbox allows up to 85° but does not enforce a minimum when driven programmatically.
+    if (vs.pitch < 0 || vs.pitch > 85) {
+      setViewState({ ...vs, pitch: Math.min(85, Math.max(0, vs.pitch)) });
+    } else {
+      setViewState(vs);
+    }
   }, []);
 
   // --- onClick handler: building deselection (when clicking empty space) ---

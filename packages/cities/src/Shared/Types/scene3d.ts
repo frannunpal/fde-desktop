@@ -52,6 +52,10 @@ export interface AtmosphereParams {
   windowEmissiveColor: string;
   windowEmissiveIntensity: number;
   windowLitFraction: number;
+
+  // Sky (Three.js Sky shader)
+  skyTurbidity: number;
+  skyRayleigh: number;
 }
 
 /** Window light pattern for procedural building windows */
@@ -141,7 +145,11 @@ export interface AtmospherePreset {
   toneMappingWhitePoint: number;
   fogColor: string;
   fogDensity: number;
+  fogNear: number;
+  fogFar: number;
   windowEmissiveColor: string;
   windowEmissiveIntensity: number;
   windowLitFraction: number;
+  skyTurbidity: number;
+  skyRayleigh: number;
 }

@@ -133,7 +133,7 @@ describe('SceneGraphTree', () => {
     expect(screen.getAllByText('DirectionalLight').length).toBeGreaterThanOrEqual(1);
 
     // Scene category should have meshes
-    expect(screen.getByText('Buildings')).toBeTruthy();
+    expect(screen.getAllByText('Buildings').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Ground')).toBeTruthy();
   });
 
@@ -167,7 +167,7 @@ describe('SceneGraphTree', () => {
     );
 
     // Click on Buildings node
-    fireEvent.click(screen.getByText('Buildings'));
+    fireEvent.click(screen.getAllByText('Buildings')[0]);
     const state = useCitiesStore.getState();
     expect(state.selectedObjectUuid).toBe('mesh-uuid');
   });
@@ -185,9 +185,64 @@ describe('SceneGraphTree', () => {
       </Wrapper>,
     );
 
-    fireEvent.click(screen.getByText('Buildings'));
+    fireEvent.click(screen.getAllByText('Buildings')[0]);
     const state = useCitiesStore.getState();
     expect(state.selectedObjectUuid).toBeNull();
+  });
+
+  it('renders City property group section with Buildings, Scanner, Roads, Water, Parks', () => {
+    setStoreState({
+      sceneGraphTree: mockSceneGraphTree,
+      sceneObjectMap: mockObjectMap,
+    });
+
+    render(
+      <Wrapper>
+        <SceneGraphTree />
+      </Wrapper>,
+    );
+
+    expect(screen.getByText('City')).toBeTruthy();
+    // All five groups must be present as clickable items under City
+    expect(screen.getAllByText('Buildings').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Scanner')).toBeTruthy();
+    expect(screen.getByText('Roads')).toBeTruthy();
+    expect(screen.getByText('Water')).toBeTruthy();
+    expect(screen.getByText('Parks')).toBeTruthy();
+  });
+
+  it('clicking a property group item sets selectedPropertyGroup in store', () => {
+    setStoreState({
+      sceneGraphTree: mockSceneGraphTree,
+      sceneObjectMap: mockObjectMap,
+      selectedPropertyGroup: null,
+    });
+
+    render(
+      <Wrapper>
+        <SceneGraphTree />
+      </Wrapper>,
+    );
+
+    fireEvent.click(screen.getByText('Scanner'));
+    expect(useCitiesStore.getState().selectedPropertyGroup).toBe('Scanner');
+  });
+
+  it('clicking the selected property group deselects it', () => {
+    setStoreState({
+      sceneGraphTree: mockSceneGraphTree,
+      sceneObjectMap: mockObjectMap,
+      selectedPropertyGroup: 'Scanner',
+    });
+
+    render(
+      <Wrapper>
+        <SceneGraphTree />
+      </Wrapper>,
+    );
+
+    fireEvent.click(screen.getByText('Scanner'));
+    expect(useCitiesStore.getState().selectedPropertyGroup).toBeNull();
   });
 
   it('accepts external selectedUuid and onSelectObject props', () => {
@@ -207,7 +262,7 @@ describe('SceneGraphTree', () => {
       </Wrapper>,
     );
 
-    fireEvent.click(screen.getByText('Buildings'));
+    fireEvent.click(screen.getAllByText('Buildings')[0]);
     expect(onSelect).toHaveBeenCalledWith('mesh-uuid');
   });
 });

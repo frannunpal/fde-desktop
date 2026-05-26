@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildMergedBuildingGeometry } from './buildMergedBuildingGeometry';
 import type { Building } from '../../Domain/Entities/Building';
+import type { DetailedBuildingPart } from '../../Domain/Geometry/BuildingGeometryGenerator';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -222,5 +223,161 @@ describe('buildMergedBuildingGeometry', () => {
 
     // 3 buildings should have at least 2x the vertices of 1 building
     expect(multiCount).toBeGreaterThanOrEqual(singleCount * 2);
+  });
+
+  // ── Detailed mode (building.parts) ─────────────────────────────────────────
+
+  describe('detailed mode (building.parts)', () => {
+    function makeBuildingWithParts(
+      id: string,
+      parts: DetailedBuildingPart[],
+      height = 20,
+    ): Building {
+      return makeBuilding(id, { height, parts });
+    }
+
+    it('uses parts when building.parts is provided (non-empty)', () => {
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+      ];
+      const result = buildMergedBuildingGeometry([makeBuildingWithParts('b-detailed', parts)]);
+      expect(result.buildingCount).toBeGreaterThan(0);
+      expect(result.geometry.getAttribute('position')).toBeTruthy();
+    });
+
+    it('main body part produces geometry from footprint extrusion', () => {
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+      ];
+      const result = buildMergedBuildingGeometry([makeBuildingWithParts('b-main', parts)]);
+      const posAttr = result.geometry.getAttribute('position')!;
+      expect(posAttr.count).toBeGreaterThan(0);
+    });
+
+    it('setback part produces additional geometry above the main body', () => {
+      const mainOnly: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+      ];
+      const withSetback: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+        { type: 'setback', cx: 5, cy: 5, heightOffset: 22, width: 7, height: 4, depth: 7 },
+      ];
+
+      const rMain = buildMergedBuildingGeometry([makeBuildingWithParts('b-main', mainOnly)]);
+      const rSetback = buildMergedBuildingGeometry([makeBuildingWithParts('b-setback', withSetback)]);
+
+      const mainVertices = rMain.geometry.getAttribute('position')!.count;
+      const setbackVertices = rSetback.geometry.getAttribute('position')!.count;
+
+      // Adding a setback must produce more vertices
+      expect(setbackVertices).toBeGreaterThan(mainVertices);
+    });
+
+    it('cylinder part creates valid geometry', () => {
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+        { type: 'cylinder', cx: 5, cy: 5, heightOffset: 22, width: 4, height: 4, depth: 4 },
+      ];
+      const result = buildMergedBuildingGeometry([makeBuildingWithParts('b-cyl', parts)]);
+      const posAttr = result.geometry.getAttribute('position')!;
+      expect(posAttr.count).toBeGreaterThan(0);
+      expect(result.idMap).toContain('b-cyl');
+    });
+
+    it('dome part creates valid geometry', () => {
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+        { type: 'dome', cx: 5, cy: 5, heightOffset: 20, width: 6, height: 3, depth: 6 },
+      ];
+      const result = buildMergedBuildingGeometry([makeBuildingWithParts('b-dome', parts)]);
+      const posAttr = result.geometry.getAttribute('position')!;
+      expect(posAttr.count).toBeGreaterThan(0);
+    });
+
+    it('building with setback + cylinder has more vertices than simple mode', () => {
+      const simple = buildMergedBuildingGeometry([makeBuilding('b-simple', { height: 20 })]);
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+        { type: 'setback', cx: 5, cy: 5, heightOffset: 23, width: 6, height: 6, depth: 6 },
+        { type: 'cylinder', cx: 5, cy: 5, heightOffset: 27, width: 3, height: 4, depth: 3 },
+      ];
+      const detailed = buildMergedBuildingGeometry([makeBuildingWithParts('b-multi', parts)]);
+
+      const simpleCount = simple.geometry.getAttribute('position')!.count;
+      const detailedCount = detailed.geometry.getAttribute('position')!.count;
+      expect(detailedCount).toBeGreaterThan(simpleCount);
+    });
+
+    it('all part geometries share the same buildingId attribute value', () => {
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+        { type: 'setback', cx: 5, cy: 5, heightOffset: 22, width: 7, height: 4, depth: 7 },
+        { type: 'cylinder', cx: 5, cy: 5, heightOffset: 26, width: 3, height: 3, depth: 3 },
+      ];
+      const result = buildMergedBuildingGeometry([makeBuildingWithParts('b-id-check', parts)]);
+      const idAttr = result.geometry.getAttribute('buildingId')!;
+      const idArray = idAttr.array as Float32Array;
+
+      // All vertices belong to building index 0 (single building)
+      for (let i = 0; i < idAttr.count; i++) {
+        expect(idArray[i]).toBe(0);
+      }
+    });
+
+    it('buildingHeight attribute is consistently the building total height across all parts', () => {
+      const expectedHeight = 30;
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 15, width: 10, height: 30, depth: 10 },
+        { type: 'setback', cx: 5, cy: 5, heightOffset: 32, width: 6, height: 4, depth: 6 },
+      ];
+      const result = buildMergedBuildingGeometry([
+        makeBuildingWithParts('b-height-check', parts, expectedHeight),
+      ]);
+      const heightAttr = result.geometry.getAttribute('buildingHeight')!;
+      const heightArray = heightAttr.array as Float32Array;
+
+      for (let i = 0; i < heightAttr.count; i++) {
+        expect(heightArray[i]).toBe(expectedHeight);
+      }
+    });
+
+    it('color attribute is in valid [0,1] range for all part vertices', () => {
+      const parts: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+        { type: 'dome', cx: 5, cy: 5, heightOffset: 20, width: 5, height: 2.5, depth: 5 },
+      ];
+      const result = buildMergedBuildingGeometry([makeBuildingWithParts('b-color', parts)]);
+      const colorAttr = result.geometry.getAttribute('color')!;
+      const colors = colorAttr.array as Float32Array;
+
+      for (let i = 0; i < colors.length; i++) {
+        expect(colors[i]).toBeGreaterThanOrEqual(0);
+        expect(colors[i]).toBeLessThanOrEqual(1);
+      }
+    });
+
+    it('two buildings in detailed mode produce sequential buildingId values', () => {
+      const parts0: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 10, width: 10, height: 20, depth: 10 },
+      ];
+      const parts1: DetailedBuildingPart[] = [
+        { type: 'main', cx: 5, cy: 5, heightOffset: 15, width: 10, height: 30, depth: 10 },
+        { type: 'setback', cx: 5, cy: 5, heightOffset: 32, width: 6, height: 4, depth: 6 },
+      ];
+      const result = buildMergedBuildingGeometry([
+        makeBuildingWithParts('b-0', parts0, 20),
+        makeBuildingWithParts('b-1', parts1, 30),
+      ]);
+
+      const idAttr = result.geometry.getAttribute('buildingId')!;
+      const idArray = idAttr.array as Float32Array;
+      const uniqueIds = new Set<number>();
+      for (let i = 0; i < idAttr.count; i++) uniqueIds.add(idArray[i]);
+
+      // Must contain exactly 0 and 1
+      expect(uniqueIds).toContain(0);
+      expect(uniqueIds).toContain(1);
+      expect(uniqueIds.size).toBe(2);
+    });
   });
 });

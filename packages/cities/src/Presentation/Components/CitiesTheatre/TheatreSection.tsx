@@ -20,6 +20,7 @@ import {
   Stack,
   Group,
   ActionIcon,
+  ColorInput,
 } from '@mantine/core';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
@@ -95,16 +96,18 @@ interface StandardGroupContentProps {
 
 const StandardGroupContent: FC<StandardGroupContentProps> = ({ open, groupProps }) => {
   if (!open) return null;
+  const entries = groupProps ? Object.entries(groupProps) : [];
+  if (entries.length === 0) return null;
 
   return (
     <Box p="xs" bd="1px solid var(--cities-border, var(--mantine-color-default-border))">
       <Stack gap={6}>
-        {Object.entries(groupProps).map(([key, config]) => {
+        {entries.map(([key, config]) => {
           if (config.kind === 'boolean') {
             return <BooleanRow key={key} propKey={key} config={config} />;
           }
           if (config.kind === 'color') {
-            return <StringRow key={key} propKey={key} />;
+            return <ColorRow key={key} propKey={key} config={config} />;
           }
           if (config.kind === 'select') {
             return <SelectRow key={key} propKey={key} config={config} />;
@@ -141,6 +144,36 @@ const BooleanRow: FC<BooleanRowProps> = ({ propKey, config }) => {
         onChange={e => setter(e.currentTarget.checked)}
         color="blue"
         label={value ? 'On' : 'Off'}
+      />
+    </Group>
+  );
+};
+
+interface ColorRowProps {
+  propKey: string;
+  config: Extract<TheatrePropertyConfig, { kind: 'color' }>;
+}
+
+const ColorRow: FC<ColorRowProps> = ({ propKey, config }) => {
+  const value = useTheatreStoreValue(propKey) as string;
+  const setter = useStoreSetter(config.storeSetter) as (v: string) => void;
+
+  return (
+    <Group justify="space-between" gap="xs">
+      <Text size="xs" c="dimmed" lineClamp={1}>
+        {propKey}
+      </Text>
+      <ColorInput
+        size="xs"
+        format="hex"
+        value={value}
+        onChange={v => setter(v)}
+        swatches={[
+          '#ffee88', '#ffdd44', '#ffaa00', '#ffffff',
+          '#ff8844', '#ff6666', '#66ccff', '#88dd88',
+        ]}
+        swatchesPerRow={4}
+        w={130}
       />
     </Group>
   );

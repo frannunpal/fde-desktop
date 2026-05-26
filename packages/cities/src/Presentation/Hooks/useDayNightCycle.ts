@@ -38,17 +38,61 @@ const CAMERA_SETTLE_MS = 300;
 /** Duration of the rAF lighting transition (ms) */
 const LIGHTING_TRANSITION_MS = 800;
 
+/**
+ * Throttle interval for syncing animated store fields back to sceneNode.values.
+ * The SceneOutliner only needs to look "live" — ~4Hz is enough. Throttling
+ * avoids cloning the sceneNodes array on every rAF tick, which would invalidate
+ * downstream memos (e.g. nodeMap in ThreeScene3D) at 60Hz.
+ */
+const SCENE_NODE_SYNC_THROTTLE_MS = 200;
+
+/**
+ * Map animated store fields to sceneNode (schemaType, valuesKey) so the
+ * SceneOutliner / Theatre panel shows live values during the day/night cycle.
+ */
+const FIELD_TO_NODE: Record<string, [string, string]> = {
+  fogColor: ['fog', 'color'],
+  fogDensity: ['fog', 'density'],
+  fogNear: ['fog', 'near'],
+  fogFar: ['fog', 'far'],
+  vignetteIntensity: ['vignette', 'intensity'],
+  toneMappingExposure: ['tone-mapping', 'exposure'],
+  ambientColor: ['ambient-light', 'color'],
+  ambientIntensity: ['ambient-light', 'intensity'],
+  sunColor: ['directional-light', 'color'],
+  directionalIntensity: ['directional-light', 'intensity'],
+};
+
 /** Fields that get animated when SunCalc recalculates */
 const ANIMATED_FIELDS = [
   'sunAngle',
   'sunElevation',
   'sunColor',
   'fogDensity',
+  'fogNear',
+  'fogFar',
   'fogColor',
   'vignetteIntensity',
   'toneMappingExposure',
   'ambientIntensity',
   'directionalIntensity',
+  // Window emissive — driven by DayNightCycleService keyframes
+  'windowEmissiveIntensity',
+  'windowLitFraction',
+  'windowEmissiveColor',
+  // Bloom — driven by DayNightCycleService keyframes
+  'bloomIntensityOverride',
+  'bloomRadius',
+  'bloomLuminanceThreshold',
+  // Ambient light color — sky tint (from hemisphere skyColor)
+  'ambientColor',
+  // Hemisphere light colors — driven by DayNightCycleService keyframes
+  'hemiLightSkyColor',
+  'hemiLightGroundColor',
+  'hemiLightIntensity',
+  // Sky shader params — driven by DayNightCycleService keyframes
+  'skyTurbidity',
+  'skyRayleigh',
 ] as const;
 
 // ============================================================================
@@ -184,11 +228,30 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
       sunElevation: elevation,
       sunColor: thisSunColor,
       fogDensity: apFogDensity,
+      fogNear: atmosphereParams.fogNear,
+      fogFar: atmosphereParams.fogFar,
       fogColor: apFogColor,
       vignetteIntensity,
       toneMappingExposure,
       ambientIntensity: thisAmbientIntensity,
       directionalIntensity: thisDirectionalIntensity,
+      // Window emissive
+      windowEmissiveIntensity: atmosphereParams.windowEmissiveIntensity,
+      windowLitFraction: atmosphereParams.windowLitFraction,
+      windowEmissiveColor: atmosphereParams.windowEmissiveColor,
+      // Bloom
+      bloomIntensityOverride: atmosphereParams.bloomIntensity,
+      bloomRadius: atmosphereParams.bloomRadius,
+      bloomLuminanceThreshold: atmosphereParams.bloomThreshold,
+      // Ambient light color (sky tint for shadow fill)
+      ambientColor: atmosphereParams.skyColor,
+      // Hemisphere light
+      hemiLightSkyColor: atmosphereParams.skyColor,
+      hemiLightGroundColor: atmosphereParams.groundColor,
+      hemiLightIntensity: atmosphereParams.hemisphereIntensity,
+      // Sky shader
+      skyTurbidity: atmosphereParams.skyTurbidity,
+      skyRayleigh: atmosphereParams.skyRayleigh,
     };
 
     // Capture current store values as animation start
@@ -208,6 +271,7 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
 
     let rafId: number;
+    let lastSyncAt = 0;
 
     const animate = (now: number) => {
       const progress = Math.min(1, (now - startTime) / duration);
@@ -235,33 +299,39 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
         }
       }
 
-      useCitiesStore.setState(updates);
-
-      // Sync animated store fields back to scene node values so the SceneOutliner
-      // reflects the current state (e.g. fogColor → env-fog.values.color).
-      const storeState = useCitiesStore.getState();
-      const sceneNodes = storeState.sceneNodes;
-      const newSceneNodes = [...sceneNodes];
-      let changed = false;
-      // Map: store field → [schemaType, nodePropertyKey]
-      const FIELD_TO_NODE: Record<string, [string, string]> = {
-        fogColor: ['fog', 'color'],
-        vignetteIntensity: ['vignette', 'intensity'],
-        ambientIntensity: ['ambient-light', 'intensity'],
-        directionalIntensity: ['directional-light', 'intensity'],
-      };
-      for (const [field, [schemaType, propKey]] of Object.entries(FIELD_TO_NODE)) {
-        if (!(field in updates)) continue;
-        const idx = newSceneNodes.findIndex(n => n.schemaType === schemaType);
-        if (idx === -1) continue;
-        const node = newSceneNodes[idx];
-        if (node.values[propKey] !== updates[field]) {
-          newSceneNodes[idx] = { ...node, values: { ...node.values, [propKey]: updates[field] } };
-          changed = true;
+      // Paso 2: throttle the sceneNodes sync. Outliner only needs ~5Hz to look live.
+      // Always sync on the final tick (progress === 1) so end-state is exact.
+      const shouldSync = progress === 1 || now - lastSyncAt >= SCENE_NODE_SYNC_THROTTLE_MS;
+      let nextSceneNodes: ReturnType<typeof useCitiesStore.getState>['sceneNodes'] | undefined;
+      if (shouldSync) {
+        const storeSceneNodes = useCitiesStore.getState().sceneNodes;
+        const newSceneNodes = [...storeSceneNodes];
+        let changed = false;
+        for (const [field, [schemaType, propKey]] of Object.entries(FIELD_TO_NODE)) {
+          if (!(field in updates)) continue;
+          const idx = newSceneNodes.findIndex(n => n.schemaType === schemaType);
+          if (idx === -1) continue;
+          const node = newSceneNodes[idx];
+          if (node.values[propKey] !== updates[field]) {
+            newSceneNodes[idx] = {
+              ...node,
+              values: { ...node.values, [propKey]: updates[field] },
+            };
+            changed = true;
+          }
+        }
+        if (changed) {
+          nextSceneNodes = newSceneNodes;
+          lastSyncAt = now;
         }
       }
-      if (changed) {
-        useCitiesStore.setState({ sceneNodes: newSceneNodes });
+
+      // Paso 1: single setState per tick, coalescing the animated fields and
+      // (when throttle permits) the sceneNodes mirror in one Zustand notification.
+      if (nextSceneNodes) {
+        useCitiesStore.setState({ ...updates, sceneNodes: nextSceneNodes });
+      } else {
+        useCitiesStore.setState(updates);
       }
 
       if (progress < 1) {
@@ -276,11 +346,10 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     settledLat,
     settledLon,
     simulationDate,
-    // Atmosphere params — primitive values from useMemo, stable
-    apFogColor,
-    apFogDensity,
-    vignetteIntensity,
-    toneMappingExposure,
+    // atmosphereParams is a useMemo result that only changes when timeOfDay changes.
+    // Listing it directly (instead of individual fields) covers all new fields added
+    // to the target block without needing to update this dep array for each addition.
+    atmosphereParams,
   ]);
 
   return {

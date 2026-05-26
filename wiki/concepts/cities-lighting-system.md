@@ -1,7 +1,7 @@
 ---
 title: Cities — Lighting & Shadow System
 created: 2026-05-17
-updated: 2026-06-17
+updated: 2026-05-26
 type: concept
 tags: [cities, lighting, suncalc, deckgl, shadows, settings, coordinates]
 sources:
@@ -528,6 +528,72 @@ The `applySnapshot()` function maps known keys to store setters (35+ fields).
 1. **`_addDefaultShaderModule` not called** — The shadow module must be registered in `ShadowMapEffect.setup()` before any shadow-casting layer renders
 2. **Uniform block mismatch** — The `cityshadow` uniforms in the VS and FS must match `ShadowMapEffect`'s `getShaderModuleProps()` output exactly. Mismatch = shader link error
 3. **Depth texture format** — The FBO must use `depth32float` (not `depth16` or `depth24`). RGBA packing assumes 32-bit float depth. With lower precision, `unpackDepth()` returns garbage
+
+---
+
+## Day/Night Cycle — Three.js Atmosphere Presets
+
+> Source: `DayNightCycleService.ts` — 9 keyframe presets interpolated with `easeInOutCubic`.  
+> Consumed by `useDayNightCycle` hook → Zustand flat fields → `ThreeScene3D` → `ThreeRenderer`.
+
+### Fog calibration (linear `THREE.Fog`, near/far in world units)
+
+The fog uses **linear** `THREE.Fog` (not `FogExp2`). `near` = distance where fog begins, `far` = fully opaque. The building shader uses manual GLSL `smoothstep(fogNear, fogFar, dist)` with `fog: false` on the `ShaderMaterial` to avoid Three.js overwriting custom uniforms.
+
+**Rule of thumb**: night fog is ~5–8× shorter than midday but must still let the city be visible (150–1200m, not 30–250m).
+
+| Phase | Hour | `fogNear` | `fogFar` | `fogColor` | Note |
+|---|---|---|---|---|---|
+| night | 0 | 150 | 1200 | `#080814` | Dark blue-black; city visible in distance |
+| astronomical-dawn | 5 | 120 | 1000 | `#0a0a18` | Slightly lighter than night |
+| blue-hour | 6 | 80 | 700 | `#0d1228` | Dawn transition, moody but open |
+| golden-hour | 7 | 60 | 600 | `#ffbb77` | Warm haze, short but realistic |
+| morning | 9 | 100 | 1500 | `#cce5ff` | Light blue sky haze |
+| midday | 12 | 200 | 3000 | `#aaddff` | Clear day, longest visibility |
+| afternoon | 17 | 100 | 1500 | `#dde8f5` | Same as morning |
+| golden-hour-evening | 19 | 60 | 600 | `#ffaa66` | Warm evening haze |
+| dusk | 20 | 100 | 900 | `#12082a` | Deep purple, city still readable |
+
+### Key lighting params per phase
+
+| Phase | `toneMappingExposure` | `bloomIntensity` | `vignetteIntensity` | `windowEmissiveIntensity` |
+|---|---|---|---|---|
+| night | 0.5 | 1.5 | 0.6 | 2.0 |
+| astronomical-dawn | 0.55 | 1.0 | 0.6 | 1.8 |
+| blue-hour | 0.85 | 0.6 | 0.5 | 1.4 |
+| golden-hour | 0.95 | 0.4 | 0.35 | 0.4 |
+| morning | 1.0 | 0.3 | 0.25 | 0.0 |
+| midday | 1.0 | 0.2 | 0.2 | 0.0 |
+| afternoon | 1.0 | 0.3 | 0.25 | 0.0 |
+| golden-hour-evening | 0.95 | 0.5 | 0.35 | 0.5 |
+| dusk | 0.85 | 1.0 | 0.5 | 1.2 |
+
+### Architecture
+
+```
+DayNightCycleService.getAtmosphereParams(timeOfDay)
+  └── interpolates between 9 ATMOSPHERE_PRESETS (easeInOutCubic)
+        └── returns AtmosphereParams { fogColor, fogNear, fogFar, ... }
+
+useDayNightCycle (rAF loop, ~800ms Theatre sync)
+  └── ANIMATED_FIELDS → setFogNear, setFogFar, setFogColor, ...
+        └── FIELD_TO_NODE → syncs sceneNode.values for Theatre display
+
+ThreeScene3D
+  └── reads fogNear/fogFar/fogColor from flat store (NOT sceneNodes)
+        → fog useMemo → SceneFog → scene.fog = new THREE.Fog(...)
+        └── also updates MergedBuildingMaterial uniforms directly
+```
+
+### Troubleshooting fog
+
+**City invisible at night**: `fogFar` too short. Minimum recommended: `fogFar ≥ 800` for night, `≥ 500` for dusk. Values of 250–350m will obscure everything beyond 2–3 blocks.
+
+**Fog not animating with time of day**: check that the field is in `ANIMATED_FIELDS` array and `FIELD_TO_NODE` in `useDayNightCycle.ts`. Both `fogNear` and `fogFar` must be present.
+
+**Runtime crash `Cannot set properties of undefined (setting 'value')`**: Three.js tries to set `fogNear`/`fogFar` uniforms on a material that doesn't have them. Fix: set `fog: false` on the `ShaderMaterial` and handle fog manually in GLSL.
+
+**Near/far sliders in Theatre panel have no effect**: the sceneNode values are the source of truth only when the flat store fields are null. If `useDayNightCycle` is running, it continuously overwrites the store. Pause the cycle or stop the rAF loop to manually test Theatre values.
 
 ---
 

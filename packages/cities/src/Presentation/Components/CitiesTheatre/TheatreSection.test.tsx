@@ -134,11 +134,11 @@ describe('TheatreSection', () => {
   // Color properties (sunColor)
   // ---------------------------------------------------------------------------
 
-  it('renders color swatch for sunColor', () => {
+  it('renders color picker for sunColor', () => {
     renderSection('Lighting', true);
     expect(screen.getByText('sunColor')).toBeTruthy();
-    // The hex value should be displayed
-    expect(screen.getByText('#fcf7e7')).toBeTruthy();
+    // The hex value should be displayed in the ColorInput
+    expect(screen.getByDisplayValue('#fcf7e7')).toBeTruthy();
   });
 
   // ---------------------------------------------------------------------------
@@ -168,6 +168,37 @@ describe('TheatreSection', () => {
   // All groups render without crashing
   // ---------------------------------------------------------------------------
 
+  // ---------------------------------------------------------------------------
+  // Scanner group
+  // ---------------------------------------------------------------------------
+
+  it('renders Scanner group with boolean and color and number properties', () => {
+    renderSection('Scanner', true);
+    expect(screen.getByText('scannerEnabled')).toBeTruthy();
+    expect(screen.getByText('scanColor')).toBeTruthy();
+    expect(screen.getByText('scanSpeed')).toBeTruthy();
+    expect(screen.getByText('dotColor')).toBeTruthy();
+    expect(screen.getByText('dotDensity')).toBeTruthy();
+    expect(screen.getByText('dotOpacity')).toBeTruthy();
+  });
+
+  it('Scanner group has a boolean switch for scannerEnabled', () => {
+    renderSection('Scanner', true);
+    const switches = screen.getAllByRole('switch');
+    expect(switches.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Scanner group has sliders for numeric params', () => {
+    renderSection('Scanner', true);
+    const sliders = screen.getAllByRole('slider');
+    // scanSpeed, dotDensity, dotOpacity = 3 numbers
+    expect(sliders.length).toBeGreaterThanOrEqual(3);
+  });
+
+  // ---------------------------------------------------------------------------
+  // All groups render without crashing
+  // ---------------------------------------------------------------------------
+
   const ALL_GROUPS = [
     'Lighting',
     'Fog',
@@ -175,6 +206,11 @@ describe('TheatreSection', () => {
     'Post-processing',
     'Camera',
     'Atmosphere',
+    'Buildings',
+    'Scanner',
+    'Roads',
+    'Water',
+    'Parks',
     'Calendar',
     'Debug',
   ];

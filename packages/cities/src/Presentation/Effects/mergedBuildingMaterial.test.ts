@@ -25,7 +25,7 @@ describe('createMergedBuildingMaterial', () => {
     expect(mat.vertexColors).toBe(true);
   });
 
-  it('is transparent', () => {
+  it('is transparent (shader needs it for blending)', () => {
     const mat = createMergedBuildingMaterial();
     expect(mat.transparent).toBe(true);
   });
@@ -33,6 +33,28 @@ describe('createMergedBuildingMaterial', () => {
   it('has double-sided rendering', () => {
     const mat = createMergedBuildingMaterial();
     expect(mat.side).toBe(THREE.DoubleSide);
+  });
+
+  it('has lights: true so directional shadow uniforms are auto-populated', () => {
+    const mat = createMergedBuildingMaterial();
+    // ShaderMaterial.lights is a public field used by WebGLRenderer to inject
+    // the standard light/shadow uniforms (directionalShadowMap[], etc).
+    expect((mat as unknown as { lights: boolean }).lights).toBe(true);
+  });
+
+  it('has fog: false so Three.js does not touch our custom fog uniforms', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fog).toBe(false);
+  });
+
+  it('declares shadow uniforms from UniformsLib.lights so getShadow() can read them', () => {
+    const mat = createMergedBuildingMaterial();
+    // Populated by THREE.UniformsLib.lights and consumed by the
+    // shadowmap_pars_fragment include + getShadow() in the fragment shader.
+    // (directionalShadowMap is created on-demand by WebGLRenderer at compile time.)
+    expect(mat.uniforms.directionalShadowMatrix).toBeDefined();
+    expect(mat.uniforms.directionalLightShadows).toBeDefined();
+    expect(mat.uniforms.directionalLights).toBeDefined();
   });
 });
 
@@ -73,6 +95,140 @@ describe('mergedBuildingMaterial uniforms', () => {
     const u = mat.uniforms as unknown as MergedBuildingUniforms;
     const color = u.uScanColor.value;
     expect(color.getHex()).toBe(0x00ccff);
+  });
+});
+
+describe('mergedBuildingMaterial window uniforms', () => {
+  it('has uFloorHeight with default 3.5', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uFloorHeight.value).toBe(3.5);
+  });
+
+  it('has uWindowEmissiveIntensity with default 0', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uWindowEmissiveIntensity.value).toBe(0);
+  });
+
+  it('has uWindowLitFraction with default 0.5', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uWindowLitFraction.value).toBe(0.5);
+  });
+
+  it('has uWindowReflectionIntensity with default 0.45', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uWindowReflectionIntensity.value).toBe(0.45);
+  });
+
+  it('has uWindowGridScale with default 0.5', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uWindowGridScale.value).toBe(0.5);
+  });
+
+  it('has uWindowEmissiveColor with default warm orange', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uWindowEmissiveColor.value.getHex()).toBe(0xffcc88);
+  });
+
+  it('fragment shader contains computeWindowPattern function', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('computeWindowPattern');
+  });
+
+  it('fragment shader uses floor bands for window pattern (like original CalcWindows)', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('floorBand');
+  });
+
+  it('fragment shader uses column lines for window pattern', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('colBand');
+  });
+
+  it('fragment shader contains window hash for stochastic lighting', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('windowHash');
+  });
+
+  it('fragment shader contains simple sky reflection for windows', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('uWindowReflectionIntensity');
+  });
+
+  it('fragment shader window code darkens glass areas', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('glassDarken');
+  });
+
+  it('fragment shader window code uses uFloorHeight', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('uFloorHeight');
+  });
+
+  it('fragment shader uses uWindowGridScale for window UV', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('colUV');
+  });
+
+  it('fragment shader has per-building hue variation via buildingHue', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('buildingHue');
+  });
+
+  it('fragment shader uses ExtrudeGeometry coord convention (Z=up)', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('pos.z');
+  });
+
+  it('fragment shader contains computeCementTexture function', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('computeCementTexture');
+  });
+
+  it('fragment shader cement texture uses joint darkening', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('jointWidth');
+  });
+
+  it('fragment shader cement texture applied to tintedColor', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('cementFactor');
+  });
+
+  it('fragment shader envMap skyline reflection uses GetEnvMapSkyline', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('GetEnvMapSkyline');
+  });
+
+  it('fragment shader contains sun-tinted fog calculation', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('sunAlignment');
+    expect(mat.fragmentShader).toContain('tintedFog');
+  });
+
+  it('creates material with fog:false (manual fog in shader)', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fog).toBe(false);
+  });
+
+  it('fog uniforms exist on the material object', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.uniforms.fogColor).toBeDefined();
+    expect(mat.uniforms.fogNear).toBeDefined();
+    expect(mat.uniforms.fogFar).toBeDefined();
+    expect(mat.uniforms.fogColor.value).toBeInstanceOf(THREE.Color);
+    expect(typeof mat.uniforms.fogNear.value).toBe('number');
+    expect(typeof mat.uniforms.fogFar.value).toBe('number');
+  });
+
+  it('fragment shader uses world normal to detect top/bottom faces (post-bake: Y=up)', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('abs(norm.y) > 0.7');
   });
 });
 
@@ -136,6 +292,65 @@ describe('updateMergedSelection', () => {
     expect(u.uSelectedBuildingId.value).toBe(0);
     expect(u.uHoveredBuildingId.value).toBe(2);
     expect(u.uUnselectedOpacity.value).toBeCloseTo(0.3);
+  });
+});
+
+describe('scanner / material mutual exclusion', () => {
+  it('fragment shader enters scanner branch before the litBase / window path', () => {
+    const mat = createMergedBuildingMaterial();
+    const src = mat.fragmentShader;
+    // The scanner branch must appear before litBase (which is in the non-scanner path)
+    const scannerBranchIdx = src.indexOf('uEnabled > 0.5');
+    const litBaseIdx = src.indexOf('vec3 litBase');
+    expect(scannerBranchIdx).toBeGreaterThanOrEqual(0);
+    expect(litBaseIdx).toBeGreaterThanOrEqual(0);
+    expect(scannerBranchIdx).toBeLessThan(litBaseIdx);
+  });
+
+  it('fragment shader scanner branch returns early (does not fall through to window/lighting code)', () => {
+    const mat = createMergedBuildingMaterial();
+    const src = mat.fragmentShader;
+    // There must be a "return;" inside the scanner branch, before the lighting code
+    const scannerBranchStart = src.indexOf('uEnabled > 0.5');
+    const firstReturn = src.indexOf('return;', scannerBranchStart);
+    const litBaseIdx = src.indexOf('litBase', scannerBranchStart);
+    // The return must come before litBase is computed
+    expect(firstReturn).toBeGreaterThanOrEqual(0);
+    expect(firstReturn).toBeLessThan(litBaseIdx);
+  });
+
+  it('fragment shader scanner branch uses flat dark base colour (not litBase)', () => {
+    const mat = createMergedBuildingMaterial();
+    const src = mat.fragmentShader;
+    expect(src).toContain('darkBase');
+  });
+
+  it('fragment shader lighting (computeLit) is NOT called inside scanner branch', () => {
+    const mat = createMergedBuildingMaterial();
+    const src = mat.fragmentShader;
+    const scannerBranchStart = src.indexOf('uEnabled > 0.5');
+    const earlyReturn = src.indexOf('return;', scannerBranchStart);
+    // computeLit must not appear between scanner branch start and its early return
+    const computeLitInBranch = src.indexOf('computeLit', scannerBranchStart);
+    expect(computeLitInBranch === -1 || computeLitInBranch > earlyReturn).toBe(true);
+  });
+
+  it('fragment shader computeWindowPattern is NOT called inside scanner branch', () => {
+    const mat = createMergedBuildingMaterial();
+    const src = mat.fragmentShader;
+    const scannerBranchStart = src.indexOf('uEnabled > 0.5');
+    const earlyReturn = src.indexOf('return;', scannerBranchStart);
+    const windowInBranch = src.indexOf('computeWindowPattern', scannerBranchStart);
+    expect(windowInBranch === -1 || windowInBranch > earlyReturn).toBe(true);
+  });
+
+  it('fragment shader computeCementTexture is NOT called inside scanner branch', () => {
+    const mat = createMergedBuildingMaterial();
+    const src = mat.fragmentShader;
+    const scannerBranchStart = src.indexOf('uEnabled > 0.5');
+    const earlyReturn = src.indexOf('return;', scannerBranchStart);
+    const cementInBranch = src.indexOf('computeCementTexture', scannerBranchStart);
+    expect(cementInBranch === -1 || cementInBranch > earlyReturn).toBe(true);
   });
 });
 

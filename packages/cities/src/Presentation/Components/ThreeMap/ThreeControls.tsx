@@ -4,7 +4,7 @@
  * Parallel to DeckGlControls but works with OrbitControls instead of Mapbox.
  */
 import { type FC, useCallback, useEffect, useRef, useState } from 'react';
-import { ActionIcon, Tooltip } from '@mantine/core';
+import { ActionIcon, Popover, Tooltip } from '@mantine/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -23,10 +23,22 @@ const BTN_STYLE: React.CSSProperties = {
 };
 
 // ============================================================================
-// Component: FPS counter (reused from DeckGlControls)
+// Component: FPS counter with dropdown (Three.js Stats widget)
 // ============================================================================
 
-const FpsCounter: FC = () => {
+interface FpsCounterProps {
+  statsContainerRef: React.RefObject<HTMLDivElement | null>;
+  statsOpen: boolean;
+  onToggleStats: () => void;
+  onCloseStats: () => void;
+}
+
+const FpsCounter: FC<FpsCounterProps> = ({
+  statsContainerRef,
+  statsOpen,
+  onToggleStats,
+  onCloseStats,
+}) => {
   const [fps, setFps] = useState(0);
   const lastTime = useRef(0);
   const frameCount = useRef(0);
@@ -50,25 +62,42 @@ const FpsCounter: FC = () => {
   }, []);
 
   return (
-    <div
-      style={{
-        width: 28,
-        height: 24,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 10,
-        fontWeight: 700,
-        fontFamily: 'monospace',
-        color: 'var(--mantine-color-dimmed)',
-        background: 'var(--mantine-color-default)',
-        border: '1px solid var(--mantine-color-default-border)',
-        borderRadius: 'var(--mantine-radius-sm)',
-        lineHeight: 1,
-      }}
+    <Popover
+      opened={statsOpen}
+      onClose={onCloseStats}
+      position="bottom-start"
+      withArrow
+      shadow="md"
+      trapFocus={false}
     >
-      {fps}
-    </div>
+      <Popover.Target>
+        <div
+          onClick={onToggleStats}
+          style={{
+            cursor: 'pointer',
+            width: 28,
+            height: 24,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 10,
+            fontWeight: 700,
+            fontFamily: 'monospace',
+            color: 'var(--mantine-color-dimmed)',
+            background: 'var(--mantine-color-default)',
+            border: '1px solid var(--mantine-color-default-border)',
+            borderRadius: 'var(--mantine-radius-sm)',
+            lineHeight: 1,
+            userSelect: 'none',
+          }}
+        >
+          {fps}
+        </div>
+      </Popover.Target>
+      <Popover.Dropdown p={0} style={{ overflow: 'hidden' }}>
+        <div ref={statsContainerRef} style={{ width: 80, height: 48 }} />
+      </Popover.Dropdown>
+    </Popover>
   );
 };
 
@@ -87,7 +116,7 @@ const ZoomControls: FC<ZoomControlsProps> = ({ controlsRef }) => {
     const camera = controls.object as THREE.PerspectiveCamera;
     const dir = new THREE.Vector3();
     camera.getWorldDirection(dir);
-    camera.position.addScaledVector(dir, 50); // Move forward
+    camera.position.addScaledVector(dir, 50);
     controls.update();
   }, [controlsRef]);
 
@@ -97,7 +126,7 @@ const ZoomControls: FC<ZoomControlsProps> = ({ controlsRef }) => {
     const camera = controls.object as THREE.PerspectiveCamera;
     const dir = new THREE.Vector3();
     camera.getWorldDirection(dir);
-    camera.position.addScaledVector(dir, -50); // Move backward
+    camera.position.addScaledVector(dir, -50);
     controls.update();
   }, [controlsRef]);
 
@@ -124,7 +153,6 @@ const ZoomControls: FC<ZoomControlsProps> = ({ controlsRef }) => {
           ⌂
         </ActionIcon>
       </Tooltip>
-      <FpsCounter />
     </>
   );
 };
@@ -156,12 +184,23 @@ const TheatreToggle: FC<TheatreToggleProps> = ({ onTheatreToggle }) => {
 export interface ThreeControlsProps {
   controlsRef: React.RefObject<OrbitControls | null>;
   onTheatreToggle?: () => void;
+  statsContainerRef: React.RefObject<HTMLDivElement | null>;
+  statsOpen: boolean;
+  onToggleStats: () => void;
+  onCloseStats: () => void;
 }
 
-export const ThreeControls: FC<ThreeControlsProps> = ({ controlsRef, onTheatreToggle }) => {
+export const ThreeControls: FC<ThreeControlsProps> = ({
+  controlsRef,
+  onTheatreToggle,
+  statsContainerRef,
+  statsOpen,
+  onToggleStats,
+  onCloseStats,
+}) => {
   return (
     <>
-      {/* Zoom controls column */}
+      {/* Zoom + FPS column */}
       <div
         style={{
           position: 'absolute',
@@ -175,6 +214,12 @@ export const ThreeControls: FC<ThreeControlsProps> = ({ controlsRef, onTheatreTo
         }}
       >
         <ZoomControls controlsRef={controlsRef} />
+        <FpsCounter
+          statsContainerRef={statsContainerRef}
+          statsOpen={statsOpen}
+          onToggleStats={onToggleStats}
+          onCloseStats={onCloseStats}
+        />
       </div>
 
       {/* Theatre toggle */}

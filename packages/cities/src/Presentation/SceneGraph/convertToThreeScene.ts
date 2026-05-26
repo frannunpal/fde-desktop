@@ -19,6 +19,8 @@ import { buildMergedBuildingGeometry } from './buildMergedBuildingGeometry';
 // ── Materials ────────────────────────────────────────────────────────────────
 
 const DEFAULT_ROAD_COLOR = 0xaaaaaa;
+// Road ribbon widths in world units (wide enough for visible lane markings)
+const ROAD_WIDTHS = { main: 8, major: 5, minor: 3 };
 const DEFAULT_PARK_COLOR = 0x50a050;
 const DEFAULT_RIVER_COLOR = 0x1e78c8;
 const DEFAULT_SEA_COLOR = 0x1a6ea0;
@@ -81,6 +83,27 @@ function roadsToMesh(
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
+
+  // UVs for procedural road markings: U = along the road, V = across (0=center, ±1=edge)
+  // Used by RoadMarkingsMaterial when rendered in ThreeRenderer.
+  const uvs: number[] = [];
+  for (const road of roads) {
+    if (road.length < 2) continue;
+    let cumDist = 0;
+    for (let i = 0; i < road.length - 1; i++) {
+      const p1 = road[i];
+      const p2 = road[i + 1];
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 0.001) continue;
+      // 4 vertices per segment: across-V = +1, -1, +1, -1
+      uvs.push(cumDist, 1, cumDist, -1, cumDist + len, 1, cumDist + len, -1);
+      cumDist += len;
+    }
+  }
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+
   geometry.computeVertexNormals();
 
   const material = new THREE.MeshBasicMaterial({
@@ -88,11 +111,14 @@ function roadsToMesh(
     side: THREE.DoubleSide,
   });
 
-  return new THREE.Mesh(geometry, material);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData.meshType = 'road';
+  return mesh;
 }
 
 /**
  * Convert a polygon (Vector2[]) to a flat shape mesh
+ * @param meshType — optional type tag for Theatre bridge ('park'/'river'/'sea')
  */
 function polygonToShapeMesh(
   polygon: Vector2[],
@@ -178,21 +204,21 @@ export function convertToThreeScene(
   // ── Roads ────────────────────────────────────────────────────────────────
   const roadColor = options.roadColor ?? DEFAULT_ROAD_COLOR;
 
-  const mainRoads = roadsToMesh(mapData.roads.main, roadColor, 3);
+  const mainRoads = roadsToMesh(mapData.roads.main, roadColor, ROAD_WIDTHS.main);
   if (mainRoads) {
     mainRoads.name = 'Roads_Main';
     group.add(mainRoads);
     totalRoads += mapData.roads.main.length;
   }
 
-  const majorRoads = roadsToMesh(mapData.roads.major, roadColor, 2);
+  const majorRoads = roadsToMesh(mapData.roads.major, roadColor, ROAD_WIDTHS.major);
   if (majorRoads) {
     majorRoads.name = 'Roads_Major';
     group.add(majorRoads);
     totalRoads += mapData.roads.major.length;
   }
 
-  const minorRoads = roadsToMesh(mapData.roads.minor, roadColor, 1.5);
+  const minorRoads = roadsToMesh(mapData.roads.minor, roadColor, ROAD_WIDTHS.minor);
   if (minorRoads) {
     minorRoads.name = 'Roads_Minor';
     group.add(minorRoads);
@@ -212,6 +238,7 @@ export function convertToThreeScene(
   let parkIdx = 0;
   for (const m of parkMeshes) {
     m.name = `Park_${parkIdx++}`;
+    m.userData.meshType = 'park';
     group.add(m);
     totalParks++;
   }
@@ -225,6 +252,7 @@ export function convertToThreeScene(
     );
     if (riverMesh) {
       riverMesh.name = 'River';
+      riverMesh.userData.meshType = 'river';
       group.add(riverMesh);
     }
   }
@@ -238,6 +266,7 @@ export function convertToThreeScene(
     );
     if (seaMesh) {
       seaMesh.name = 'Sea';
+      seaMesh.userData.meshType = 'sea';
       group.add(seaMesh);
     }
   }

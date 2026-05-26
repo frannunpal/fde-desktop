@@ -103,3 +103,105 @@ describe('timeOfDay → light propagation', () => {
     expect(updatedShadow!.values.opacity).toBe(0.8);
   });
 });
+
+// ── Scanner Theatre → store integration ──────────────────────────────────────
+
+describe('scanner Theatre → store integration', () => {
+  beforeEach(() => {
+    act(() => {
+      useCitiesStore.getState().reset();
+    });
+  });
+
+  it('setScannerEnabled propagates to store and can be read back', () => {
+    act(() => { useCitiesStore.getState().setScannerEnabled(true); });
+    expect(useCitiesStore.getState().scannerEnabled).toBe(true);
+
+    act(() => { useCitiesStore.getState().setScannerEnabled(false); });
+    expect(useCitiesStore.getState().scannerEnabled).toBe(false);
+  });
+
+  it('setScanColor round-trips correctly', () => {
+    act(() => { useCitiesStore.getState().setScanColor('#ff4400'); });
+    expect(useCitiesStore.getState().scanColor).toBe('#ff4400');
+  });
+
+  it('setScanSpeed round-trips correctly', () => {
+    act(() => { useCitiesStore.getState().setScanSpeed(2.5); });
+    expect(useCitiesStore.getState().scanSpeed).toBe(2.5);
+  });
+
+  it('setDotColor round-trips correctly', () => {
+    act(() => { useCitiesStore.getState().setDotColor('#001133'); });
+    expect(useCitiesStore.getState().dotColor).toBe('#001133');
+  });
+
+  it('setDotDensity round-trips correctly', () => {
+    act(() => { useCitiesStore.getState().setDotDensity(18); });
+    expect(useCitiesStore.getState().dotDensity).toBe(18);
+  });
+
+  it('setDotOpacity round-trips correctly', () => {
+    act(() => { useCitiesStore.getState().setDotOpacity(0.8); });
+    expect(useCitiesStore.getState().dotOpacity).toBe(0.8);
+  });
+
+  it('all 6 scanner setters applied sequentially are each reflected in state', () => {
+    act(() => {
+      useCitiesStore.getState().setScannerEnabled(true);
+      useCitiesStore.getState().setScanColor('#aabbcc');
+      useCitiesStore.getState().setScanSpeed(1.2);
+      useCitiesStore.getState().setDotColor('#112233');
+      useCitiesStore.getState().setDotDensity(8);
+      useCitiesStore.getState().setDotOpacity(0.3);
+    });
+
+    const state = useCitiesStore.getState();
+    expect(state.scannerEnabled).toBe(true);
+    expect(state.scanColor).toBe('#aabbcc');
+    expect(state.scanSpeed).toBe(1.2);
+    expect(state.dotColor).toBe('#112233');
+    expect(state.dotDensity).toBe(8);
+    expect(state.dotOpacity).toBe(0.3);
+  });
+
+  it('reset restores all scanner defaults simultaneously', () => {
+    // Mutate everything first
+    act(() => {
+      useCitiesStore.getState().setScannerEnabled(true);
+      useCitiesStore.getState().setScanColor('#ffffff');
+      useCitiesStore.getState().setScanSpeed(3.0);
+      useCitiesStore.getState().setDotColor('#ffffff');
+      useCitiesStore.getState().setDotDensity(24);
+      useCitiesStore.getState().setDotOpacity(1.0);
+    });
+
+    // Reset
+    act(() => { useCitiesStore.getState().reset(); });
+
+    const state = useCitiesStore.getState();
+    expect(state.scannerEnabled).toBe(false);
+    expect(state.scanColor).toBe('#00ccff');
+    expect(state.scanSpeed).toBe(0.7);
+    expect(state.dotColor).toBe('#436e84');
+    expect(state.dotDensity).toBe(12);
+    expect(state.dotOpacity).toBe(0.4);
+  });
+
+  it('scanner state is independent from other Theatre properties', () => {
+    // Change scanner values
+    act(() => {
+      useCitiesStore.getState().setScannerEnabled(true);
+      useCitiesStore.getState().setScanColor('#ff0000');
+    });
+
+    // Changing unrelated state should not affect scanner
+    act(() => {
+      useCitiesStore.getState().setSunAngle(180);
+      useCitiesStore.getState().setFogEnabled(true);
+    });
+
+    expect(useCitiesStore.getState().scannerEnabled).toBe(true);
+    expect(useCitiesStore.getState().scanColor).toBe('#ff0000');
+  });
+});

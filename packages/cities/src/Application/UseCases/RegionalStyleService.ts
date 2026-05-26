@@ -156,11 +156,18 @@ export class RegionalStyleService {
     rng: SeededRandom,
   ): { height: number; roofType: 'flat' | 'gabled' | 'hipped' | 'mansard' } {
     // Generate height based on distribution
-    const height = rng.distribution(
+    let height = rng.distribution(
       profile.height.distribution,
       profile.height.min,
       profile.height.max,
     );
+
+    // Quantize to discrete floor units when enabled
+    if (profile.discreteFloors) {
+      const floorH = profile.floorHeight ?? 3.5;
+      height = Math.round(height / floorH) * floorH;
+      height = Math.max(height, profile.height.min);
+    }
 
     // Choose roof type based on weights
     const roofTypes: Array<'flat' | 'gabled' | 'hipped' | 'mansard'> = [
