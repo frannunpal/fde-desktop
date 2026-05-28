@@ -169,8 +169,14 @@ const ColorRow: FC<ColorRowProps> = ({ propKey, config }) => {
         value={value}
         onChange={v => setter(v)}
         swatches={[
-          '#ffee88', '#ffdd44', '#ffaa00', '#ffffff',
-          '#ff8844', '#ff6666', '#66ccff', '#88dd88',
+          '#ffee88',
+          '#ffdd44',
+          '#ffaa00',
+          '#ffffff',
+          '#ff8844',
+          '#ff6666',
+          '#66ccff',
+          '#88dd88',
         ]}
         swatchesPerRow={4}
         w={130}
@@ -179,50 +185,7 @@ const ColorRow: FC<ColorRowProps> = ({ propKey, config }) => {
   );
 };
 
-interface StringRowProps {
-  propKey: string;
-}
-
-const StringRow: FC<StringRowProps> = ({ propKey }) => {
-  const value = useTheatreStoreValue(propKey) as string;
-
-  // Special color swatch for sunColor
-  if (propKey === 'sunColor') {
-    return (
-      <Group justify="space-between" gap="xs">
-        <Text size="xs" c="dimmed" lineClamp={1}>
-          {propKey}
-        </Text>
-        <Group gap={6}>
-          <Box
-            style={{
-              width: 20,
-              height: 14,
-              borderRadius: 3,
-              backgroundColor: value,
-              border: '1px solid var(--mantine-color-default-border)',
-              flexShrink: 0,
-            }}
-          />
-          <Text size="xs" c="dimmed">
-            {value}
-          </Text>
-        </Group>
-      </Group>
-    );
-  }
-
-  return (
-    <Group justify="space-between" gap="xs">
-      <Text size="xs" c="dimmed" lineClamp={1}>
-        {propKey}
-      </Text>
-      <Text size="xs" c="dimmed">
-        {String(value)}
-      </Text>
-    </Group>
-  );
-};
+// ── Action row: SceneAction or selected-object action ────────────────────────
 
 interface SelectRowProps {
   propKey: string;

@@ -27,7 +27,8 @@ vi.mock('../../Infrastructure/Stores/citiesStore', () => ({
 }));
 
 vi.mock('../../Infrastructure/Stores/citiesUIStore', () => ({
-  useCitiesUIStore: (selector: any) => selector({ setSelectedBuildingId: mockSetSelectedBuildingId }),
+  useCitiesUIStore: (selector: any) =>
+    selector({ setSelectedBuildingId: mockSetSelectedBuildingId }),
 }));
 
 // ============================================================================

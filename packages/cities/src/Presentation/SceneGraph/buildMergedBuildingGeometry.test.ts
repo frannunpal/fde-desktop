@@ -52,8 +52,13 @@ describe('buildMergedBuildingGeometry', () => {
 
   it('returns empty geometry for degenerate buildings (< 3 footprint vertices)', () => {
     const buildings = [
-      makeBuilding('b-1', { footprint: [{ x: 0, y: 0 }, { x: 10, y: 0 }] }), // 2 vertices
-      makeBuilding('b-2', { footprint: [{ x: 0, y: 0 }] }),                  // 1 vertex
+      makeBuilding('b-1', {
+        footprint: [
+          { x: 0, y: 0 },
+          { x: 10, y: 0 },
+        ],
+      }), // 2 vertices
+      makeBuilding('b-2', { footprint: [{ x: 0, y: 0 }] }), // 1 vertex
     ];
     const result = buildMergedBuildingGeometry(buildings);
     expect(result.buildingCount).toBe(0);
@@ -119,10 +124,7 @@ describe('buildMergedBuildingGeometry', () => {
   });
 
   it('preserves buildingHeight per building in merged geometry', () => {
-    const buildings = [
-      makeBuilding('b-0', { height: 5 }),
-      makeBuilding('b-1', { height: 10 }),
-    ];
+    const buildings = [makeBuilding('b-0', { height: 5 }), makeBuilding('b-1', { height: 10 })];
     const result = buildMergedBuildingGeometry(buildings);
     const heightAttr = result.geometry.getAttribute('buildingHeight')!;
     const idAttr = result.geometry.getAttribute('buildingId')!;
@@ -140,10 +142,7 @@ describe('buildMergedBuildingGeometry', () => {
   });
 
   it('assigns color attribute with correct component count', () => {
-    const buildings = [
-      makeBuilding('b-0'),
-      makeBuilding('b-1'),
-    ];
+    const buildings = [makeBuilding('b-0'), makeBuilding('b-1')];
     const result = buildMergedBuildingGeometry(buildings);
     const colorAttr = result.geometry.getAttribute('color')!;
     expect(colorAttr.itemSize).toBe(3); // r, g, b
@@ -199,11 +198,7 @@ describe('buildMergedBuildingGeometry', () => {
   });
 
   it('produces a valid geometry (may or may not be indexed)', () => {
-    const buildings = [
-      makeBuilding('b-0'),
-      makeBuilding('b-1'),
-      makeBuilding('b-2'),
-    ];
+    const buildings = [makeBuilding('b-0'), makeBuilding('b-1'), makeBuilding('b-2')];
     const result = buildMergedBuildingGeometry(buildings);
     // The geometry is valid as long as position attribute exists
     expect(result.geometry.getAttribute('position')).toBeTruthy();
@@ -264,7 +259,9 @@ describe('buildMergedBuildingGeometry', () => {
       ];
 
       const rMain = buildMergedBuildingGeometry([makeBuildingWithParts('b-main', mainOnly)]);
-      const rSetback = buildMergedBuildingGeometry([makeBuildingWithParts('b-setback', withSetback)]);
+      const rSetback = buildMergedBuildingGeometry([
+        makeBuildingWithParts('b-setback', withSetback),
+      ]);
 
       const mainVertices = rMain.geometry.getAttribute('position')!.count;
       const setbackVertices = rSetback.geometry.getAttribute('position')!.count;

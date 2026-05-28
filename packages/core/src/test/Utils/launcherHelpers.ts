@@ -42,7 +42,8 @@ export async function openAppFromLauncher(page: Page, appName: string): Promise<
   // Get display name(s) for the app, fallback to appName
   const displayName = APP_DISPLAY_NAMES[appName] || appName;
 
-  const searchInput = page.getByPlaceholder(/search/i);
+  const searchInput = page.getByRole('textbox', { name: 'Search apps' });
+  await searchInput.waitFor({ state: 'visible', timeout: 5000 });
   await searchInput.fill(appName);
   await page.waitForTimeout(200);
 

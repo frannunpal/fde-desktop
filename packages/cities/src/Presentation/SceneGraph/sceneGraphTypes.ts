@@ -39,10 +39,7 @@ export interface SceneGraphState {
   selectedObjectUuid: string | null;
 
   /** Set the full scene graph from a snapshot */
-  setSceneGraphTree: (
-    tree: SceneGraphNode,
-    map: Record<string, THREE.Object3D>,
-  ) => void;
+  setSceneGraphTree: (tree: SceneGraphNode, map: Record<string, THREE.Object3D>) => void;
   /** Select an object by uuid (null = deselect) */
   setSelectedObjectUuid: (uuid: string | null) => void;
 }

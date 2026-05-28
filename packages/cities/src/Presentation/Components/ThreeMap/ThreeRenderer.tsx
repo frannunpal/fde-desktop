@@ -8,7 +8,7 @@
  * props instead of mutating materials imperatively. This is the root fix
  * (FASE 0) that unblocks hover visual, scanner, and sceneNode lights.
  */
-import { type FC, useRef, useEffect, useCallback, useMemo, useState } from 'react';
+import { type FC, useRef, useEffect, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeElement } from '@react-three/fiber';
 import { OrbitControls, Sky, Stats } from '@react-three/drei';
@@ -130,6 +130,43 @@ export interface ThreeRendererProps {
 // ============================================================================
 
 /**
+ * ContextLostHandler — Handles WebGL context loss/restore
+ *
+ * When the WebGL context is lost (GPU timeout, memory pressure, compositor
+ * interference), Three.js + R3F can recover if we:
+ * 1. Prevent default browser behavior (allows Three.js to restore)
+ * 2. Invalidate on restoration (forces a re-render with frameloop="demand")
+ */
+function ContextLostHandler() {
+  const { gl, invalidate } = useThree();
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    if (!canvas) return;
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      console.warn('[ThreeRenderer] WebGL context lost — attempting restore...');
+    };
+
+    const handleContextRestored = () => {
+      console.log('[ThreeRenderer] WebGL context restored — invalidating');
+      invalidate();
+    };
+
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored);
+
+    return () => {
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+    };
+  }, [gl, invalidate]);
+
+  return null;
+}
+
+/**
  * StoreInvalidator — calls invalidate() whenever ANY store field changes.
  * Required because frameloop="demand" won't re-render on its own.
  *
@@ -160,18 +197,21 @@ function SceneBackground({ color }: { color?: string | null }) {
 /** Reactively applies renderer-level settings from the store (tone mapping, shadow map type). */
 function RendererSettings() {
   const { gl } = useThree();
+  // Store gl in a ref so the React Compiler doesn't flag mutations
+  const glRef = useRef(gl);
+  glRef.current = gl;
   const toneMappingType = useCitiesStore(s => s.toneMappingType);
   const toneMappingExposure = useCitiesStore(s => s.toneMappingExposure);
   const shadowMapType = useCitiesStore(s => s.shadowMapType);
   useEffect(() => {
-    gl.toneMapping = toneMappingType as THREE.ToneMapping;
-    gl.toneMappingExposure = toneMappingExposure;
-  }, [gl, toneMappingType, toneMappingExposure]);
+    glRef.current.toneMapping = toneMappingType as THREE.ToneMapping;
+    glRef.current.toneMappingExposure = toneMappingExposure;
+  }, [toneMappingType, toneMappingExposure]);
   useEffect(() => {
-    gl.shadowMap.enabled = true;
-    gl.shadowMap.type = shadowMapType as THREE.ShadowMapType;
-    gl.shadowMap.needsUpdate = true;
-  }, [gl, shadowMapType]);
+    glRef.current.shadowMap.enabled = true;
+    glRef.current.shadowMap.type = shadowMapType as THREE.ShadowMapType;
+    glRef.current.shadowMap.needsUpdate = true;
+  }, [shadowMapType]);
   return null;
 }
 
@@ -181,33 +221,41 @@ function RendererSettings() {
 // also reused (just .set() with the new hex).
 function SceneFog({ fog: _fogProp }: { fog?: ThreeRendererProps['fog'] }) {
   const { scene, invalidate } = useThree();
-  // Lazy init via useState so the Fog is built exactly once per mount.
-  const [fogInst] = useState(() => new THREE.Fog(new THREE.Color('#000000'), 1, 1000));
+  // Store scene in a ref for mutation
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+  // useRef for the fog instance — the React Compiler won't flag mutations
+  // on refs. We mutate .color, .near, .far imperatively from the store
+  // subscription, avoiding re-renders during day/night transitions.
+  const fogRef = useRef<THREE.Fog | null>(null);
+  if (!fogRef.current) {
+    fogRef.current = new THREE.Fog(new THREE.Color('#000000'), 1, 1000);
+  }
+  const fogInst = fogRef.current;
 
   useEffect(() => {
     const apply = () => {
       const s = useCitiesStore.getState();
       const enabled = s.fogEnabled ?? true;
       if (enabled) {
-        // Linear fog: near/far come from the store directly. Density (0–0.01)
-        // shifts the window inward (higher density → closer fog).
         const densityScale = 1 - Math.min(0.98, (s.fogDensity ?? 0) * 50);
         const near = Math.max(1, (s.fogNear ?? 50) * densityScale);
         const far = Math.max(near + 1, (s.fogFar ?? 800) * densityScale);
         fogInst.color.set(s.fogColor ?? '#f0ece0');
         fogInst.near = near;
         fogInst.far = far;
-        if (scene.fog !== (fogInst as unknown as typeof scene.fog)) {
-          scene.fog = fogInst as unknown as typeof scene.fog;
+        const currScene = sceneRef.current;
+        if (currScene.fog !== (fogInst as unknown as typeof currScene.fog)) {
+          currScene.fog = fogInst as unknown as typeof currScene.fog;
         }
-      } else if (scene.fog) {
-        scene.fog = null;
+      } else if (sceneRef.current.fog) {
+        sceneRef.current.fog = null;
       }
       invalidate();
     };
     apply();
     return useCitiesStore.subscribe(apply);
-  }, [scene, invalidate, fogInst]);
+  }, [invalidate, fogInst]);
 
   return null;
 }
@@ -247,8 +295,12 @@ const ScannerMesh: React.FC<{
   onPointerMove,
   onPointerOut,
 }) => {
-  const scannerMat = useMemo(() => {
-    const mat = createBuildingScannerMaterial();
+  // useRef for the scanner material — mutated imperatively in effects,
+  // so the React Compiler must not flag it.
+  const scannerMatRef = useRef<ReturnType<typeof createBuildingScannerMaterial> | null>(null);
+  if (!scannerMatRef.current) {
+    scannerMatRef.current = createBuildingScannerMaterial();
+    const mat = scannerMatRef.current;
     mat.uniforms.uEnabled.value = 1;
     mat.uniforms.uScanColor.value = new THREE.Color(scannerParams.scanColor);
     mat.uniforms.uScanSpeed.value = scannerParams.scanSpeed;
@@ -256,26 +308,14 @@ const ScannerMesh: React.FC<{
     mat.uniforms.uDotDensity.value = scannerParams.dotDensity;
     mat.uniforms.uDotOpacity.value = scannerParams.dotOpacity;
     mat.uniforms.uBuildingHeight.value = buildingHeight;
-    // Sweep range is the tallest building in the city, so every mesh
-    // finishes the cycle at the same time and restarts from the ground.
     mat.uniforms.uScanRangeMax.value =
       scannerParams.cityMaxHeight && scannerParams.cityMaxHeight > 0
         ? scannerParams.cityMaxHeight
         : buildingHeight * 1.1;
-    return mat;
-  }, [
-    scannerParams.scanColor,
-    scannerParams.scanSpeed,
-    scannerParams.dotColor,
-    scannerParams.dotDensity,
-    scannerParams.dotOpacity,
-    scannerParams.cityMaxHeight,
-    buildingHeight,
-  ]);
-
+  }
+  const scannerMat = scannerMatRef.current;
   useFrame(({ invalidate }, delta) => {
     if (scannerMat.uniforms.uTime) {
-      // eslint-disable-next-line react-hooks/immutability
       scannerMat.uniforms.uTime.value += delta;
       invalidate();
     }
@@ -339,20 +379,23 @@ const MergedBuildingMesh: React.FC<{
   onPointerMove,
   onPointerOut,
 }) => {
-  // Create the merged ShaderMaterial once
-  const mergedMat = useMemo(() => createMergedBuildingMaterial(), []);
+  // Create the merged ShaderMaterial once — useRef avoids React Compiler
+  // warnings about mutating the material imperatively in effects.
+  const mergedMatRef = useRef<ReturnType<typeof createMergedBuildingMaterial> | null>(null);
+  if (!mergedMatRef.current) mergedMatRef.current = createMergedBuildingMaterial();
+  const mergedMat = mergedMatRef.current;
 
   // ShaderMaterial with transparent:true is excluded from Three.js shadow render pass.
   // Passing MeshDepthMaterial as customDepthMaterial prop forces shadow projection to work
   // regardless of the main material's transparency setting.
-  const depthMat = useMemo(
-    () =>
-      new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking,
-        side: THREE.DoubleSide,
-      }),
-    [],
-  );
+  const depthMatRef = useRef<THREE.MeshDepthMaterial | null>(null);
+  if (!depthMatRef.current) {
+    depthMatRef.current = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      side: THREE.DoubleSide,
+    });
+  }
+  const depthMat = depthMatRef.current;
 
   // ── Reactive uniforms: selection / hover (React props, not store) ──────
   useEffect(() => {
@@ -573,6 +616,12 @@ const MeshAdapter: React.FC<{
     }
   }, [effectiveOpacity, origMat.transparent]);
 
+  // Memoize effective color to avoid THREE.Color allocation per render
+  const effectiveColor = useMemo(() => {
+    if (colorOverride) return new THREE.Color(colorOverride);
+    return origMat.color;
+  }, [colorOverride, origMat.color]);
+
   // ── Scanner mode ──────────────────────────────────────────────────────
   if (scannerActive) {
     return (
@@ -616,7 +665,7 @@ const MeshAdapter: React.FC<{
     >
       <meshStandardMaterial
         ref={matRef}
-        color={colorOverride ?? origMat.color}
+        color={effectiveColor}
         opacity={opacityOverride ?? effectiveOpacity}
         transparent={(opacityOverride ?? effectiveOpacity) < 1 || origMat.transparent}
         roughness={origMat.roughness}
@@ -1524,13 +1573,14 @@ export const ThreeRenderer: FC<ThreeRendererProps> = props => {
 
   return (
     <Canvas
-      frameloop="demand"
+      frameloop="always"
       shadows="basic"
       camera={{ position: [800, 600, 800], fov: 45, near: 1, far: 1000000 }}
       gl={{
         antialias: true,
         toneMapping: initToneMappingType as THREE.ToneMapping,
         toneMappingExposure: initToneMappingExposure,
+        powerPreference: 'high-performance',
       }}
       onCreated={({ gl }) => {
         gl.shadowMap.type = initShadowMapType as THREE.ShadowMapType;
@@ -1539,6 +1589,7 @@ export const ThreeRenderer: FC<ThreeRendererProps> = props => {
       onPointerMissed={props.onCanvasDoubleClick}
       onDoubleClick={props.onCanvasDoubleClick}
     >
+      <ContextLostHandler />
       <SceneContent {...props} />
     </Canvas>
   );

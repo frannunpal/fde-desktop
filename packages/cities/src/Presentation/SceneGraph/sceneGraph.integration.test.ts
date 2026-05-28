@@ -260,7 +260,14 @@ describe('2. Schema Categories', () => {
 
   it('has 6 mesh schemas', () => {
     const types = getSchemasByCategory('mesh').map(s => s.type);
-    expect(types).toEqual(['building-mesh', 'road-mesh', 'park-mesh', 'river-mesh', 'sea-mesh', 'primitive-mesh']);
+    expect(types).toEqual([
+      'building-mesh',
+      'road-mesh',
+      'park-mesh',
+      'river-mesh',
+      'sea-mesh',
+      'primitive-mesh',
+    ]);
   });
 
   it('has 4 effect schemas (vignette, tone-mapping, time-controls, map-style)', () => {

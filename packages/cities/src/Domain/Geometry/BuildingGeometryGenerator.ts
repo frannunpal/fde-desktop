@@ -17,10 +17,10 @@ import { SeededRandom } from '../../Application/UseCases/SeededRandom';
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export type BuildingPartType =
-  | 'main'        // Main extruded body (from footprint)
-  | 'setback'     // Stepped-back section on top
-  | 'cylinder'    // Cylindrical top section
-  | 'dome';       // Hemispherical dome roof
+  | 'main' // Main extruded body (from footprint)
+  | 'setback' // Stepped-back section on top
+  | 'cylinder' // Cylindrical top section
+  | 'dome'; // Hemispherical dome roof
 
 /**
  * A single structural part of a procedurally detailed building.
@@ -114,7 +114,10 @@ export function generateBuildingParts(
   // Guard: degenerate footprint
   if (!footprint || footprint.length < 3 || totalHeight <= 0) {
     // Fall back to a single main body at minimum height
-    const bounds = footprint && footprint.length >= 3 ? getBounds(footprint) : { minX: -5, maxX: 5, minY: -5, maxY: 5 };
+    const bounds =
+      footprint && footprint.length >= 3
+        ? getBounds(footprint)
+        : { minX: -5, maxX: 5, minY: -5, maxY: 5 };
     const w = bounds.maxX - bounds.minX;
     const d = bounds.maxY - bounds.minY;
     const cx = (bounds.minX + bounds.maxX) / 2;
@@ -192,7 +195,6 @@ export function generateBuildingParts(
       height: domeRadius,
       depth: domeRadius * 2,
     });
-    currentHeight += domeRadius * 0.5;
   } else if (roofRoll < 0.34) {
     // Cylindrical top (≈30% chance)
     const cylRadius = Math.min(currentWidth, currentDepth) * rng.nextFloat(0.3, 0.45);
@@ -206,7 +208,6 @@ export function generateBuildingParts(
       height: cylHeight,
       depth: cylRadius * 2,
     });
-    currentHeight += cylHeight;
   }
 
   return parts;

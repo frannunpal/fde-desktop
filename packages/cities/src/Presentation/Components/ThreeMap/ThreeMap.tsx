@@ -70,7 +70,9 @@ export const ThreeMap: FC<ThreeMapProps> = ({
     style.id = id;
     style.textContent = `.three-stats-override{position:relative!important;top:auto!important;left:auto!important;z-index:auto!important}`;
     document.head.appendChild(style);
-    return () => { document.getElementById(id)?.remove(); };
+    return () => {
+      document.getElementById(id)?.remove();
+    };
   }, []);
 
   return (

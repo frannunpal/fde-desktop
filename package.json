@@ -171,6 +171,7 @@
     "globals": "^17.4.0",
     "husky": "^9.1.7",
     "jsdom": "^28.1.0",
+    "mapbox-gl": "^3.0.0",
     "prettier": "^3.8.1",
     "puppeteer": "^23.0.0",
     "storybook": "10.3.3",
@@ -180,5 +181,10 @@
     "vite-plugin-css-injected-by-js": "^4.0.1",
     "vitest": "^4.1.0",
     "react-doctor": "^0.2.6"
+  },
+  "overrides": {
+    "mapbox-gl": "3.24.0",
+    "three": "0.184.0",
+    "@types/three": "0.184.0"
   }
 }

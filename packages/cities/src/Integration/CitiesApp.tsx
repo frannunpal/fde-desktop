@@ -15,29 +15,10 @@ import { useCitiesUIStore } from '../Infrastructure/Stores/citiesUIStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
-import { DeckGLScene3D } from '../Presentation/Components/DeckGLMap';
 import { ThreeScene3D } from '../Presentation/Components/ThreeMap';
 
 // ============================================================================
-// Component — 3D via Deck.gl
-// ============================================================================
-
-const Deck3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
-  const openApp = useOpenApp();
-
-  const handleTheatreToggle = useCallback(() => {
-    openApp('cities-theatre', { parentId: parentWindowId });
-  }, [openApp, parentWindowId]);
-
-  return (
-    <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <DeckGLScene3D onTheatreToggle={handleTheatreToggle} />
-    </Box>
-  );
-};
-
-// ============================================================================
-// Component — 3D via Three.js
+// Component — 3D via Three.js (replaces DeckGL)
 // ============================================================================
 
 const Three3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
@@ -126,8 +107,7 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
     useCitiesUIStore.getState().setHoveredBuildingId(id);
   }, []);
 
-  if (viewMode === '3d') return <Deck3DWrapper parentWindowId={win?.id} />;
-  if (viewMode === '3d-three') return <Three3DWrapper parentWindowId={win?.id} />;
+  if (viewMode === '3d' || viewMode === '3d-three') return <Three3DWrapper parentWindowId={win?.id} />;
 
   return (
     <Box

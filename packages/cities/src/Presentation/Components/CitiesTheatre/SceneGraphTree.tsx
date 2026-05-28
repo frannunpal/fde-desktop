@@ -644,7 +644,14 @@ export const SceneGraphTree: FC<SceneGraphTreeProps> = ({
             }}
           >
             <Chevron open={propOpen} />
-            <Text span size="xs" fw={600} tt="uppercase" c="dimmed" style={{ letterSpacing: '0.06em' }}>
+            <Text
+              span
+              size="xs"
+              fw={600}
+              tt="uppercase"
+              c="dimmed"
+              style={{ letterSpacing: '0.06em' }}
+            >
               City
             </Text>
           </UnstyledButton>
@@ -670,22 +677,14 @@ export const SceneGraphTree: FC<SceneGraphTreeProps> = ({
                     width: '100%',
                     borderRadius: 3,
                     cursor: 'pointer',
-                    background: isSelected
-                      ? 'var(--mantine-primary-color-light)'
-                      : 'transparent',
-                    color: isSelected
-                      ? 'var(--mantine-primary-color-filled)'
-                      : undefined,
+                    background: isSelected ? 'var(--mantine-primary-color-light)' : 'transparent',
+                    color: isSelected ? 'var(--mantine-primary-color-filled)' : undefined,
                   }}
                 >
                   <Text span size="xs" style={{ flexShrink: 0 }}>
                     {icon}
                   </Text>
-                  <Text
-                    size="xs"
-                    lineClamp={1}
-                    style={{ flex: 1, minWidth: 0 }}
-                  >
+                  <Text size="xs" lineClamp={1} style={{ flex: 1, minWidth: 0 }}>
                     {group.label}
                   </Text>
                 </Box>

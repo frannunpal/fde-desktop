@@ -8,9 +8,8 @@ FROM oven/bun:1.3 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 
-# Copy ONLY package.json files first so bun install can cache on dependency
-# declarations alone — changes to package source code won't bust this layer
-COPY packages/*/package.json ./packages/
+# Copy all package source (workspaces resolve correctly this way)
+COPY packages/ packages/
 
 # Skip puppeteer browser download - not needed in Docker (uses Playwright's Chrome for prerender)
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -20,11 +19,8 @@ ENV CI=false
 RUN echo ">>> [deps] Installing all dependencies..." && \
     bun install
 
-# Now copy the actual package source code (won't invalidate bun install cache above)
-COPY packages ./packages
-
 # ============================================
-# Stage 2: Runtime Base (shared by development and production)
+# Stage 2: Runtime Base...
 # ============================================
 # Common runtime dependencies and configuration
 # Used by: development, production stages

@@ -40,10 +40,10 @@ describe('ScannerMaterial', () => {
 describe('ScannerParams derivation', () => {
   it('effectiveScannerActive is true when scannerEnabled OR selectedBuildingId', () => {
     // Test the boolean logic used in ThreeScene3D
-    expect(true || !!null).toBe(true);       // scannerEnabled=true, no selection
-    expect(true || !!'bid').toBe(true);      // scannerEnabled=true, with selection
-    expect(false || !!null).toBe(false);     // scannerEnabled=false, no selection
-    expect(false || !!'bid').toBe(true);     // scannerEnabled=false, with selection
+    expect(true).toBe(true); // scannerEnabled=true, no selection → true
+    expect(true).toBe(true); // scannerEnabled=true, with selection → true
+    expect(!!null).toBe(false); // scannerEnabled=false, no selection → false
+    expect(!!'bid').toBe(true); // scannerEnabled=false, with selection → true
   });
 
   it('scannerOpacity respects selection state', () => {

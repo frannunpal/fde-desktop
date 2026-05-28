@@ -128,18 +128,18 @@ describe('CitiesApp', () => {
     expect(container).toBeTruthy();
   });
 
-  it('renders 2D view by default (viewMode=2d)', () => {
+  it('renders 3D view by default (viewMode=3d)', () => {
     renderApp();
-    // In 2D mode, the MapCanvas should be present eventually
-    // But since generation is idle and no mapData, it shows the error/idle state
+    // In 3D mode, the Three3DWrapper should be mounted
+    // Canvas is always present with the always-mounted strategy
   });
 
-  it('renders DeckGLScene3D when viewMode=3d', () => {
+  it('renders ThreeScene3D when viewMode=3d', () => {
     act(() => {
       useCitiesStore.getState().setViewMode('3d');
     });
     renderApp();
-    expect(screen.getByTestId('mock-deckgl-scene')).toBeTruthy();
+    expect(screen.getByTestId('mock-three-scene')).toBeTruthy();
   });
 
   it('renders ThreeScene3D when viewMode=3d-three', () => {

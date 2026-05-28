@@ -22,11 +22,12 @@ import {
   convertToThreeScene,
   getBuildingColorByHeight,
 } from '../../SceneGraph/convertToThreeScene';
-import { exportSceneToGLTF, loadGLTFFromBuffer } from '../../SceneGraph/gltfUtils';
+import { exportSceneToGLTF } from '../../SceneGraph/gltfUtils';
 import { IndexedDBCityCache } from '../../../Infrastructure/Adapters/IndexedDBCityCache';
 import { SunCalculationService } from '../../../Application/UseCases/SunCalculationService';
 import { useDayNightCycle } from '../../Hooks/useDayNightCycle';
 import { getProcessingQueue } from '../../../Infrastructure/Services/ProcessingQueue';
+import { callGenerate } from '../../../Infrastructure/Stores/generateCallbackRef';
 import { buildThreeJsNonGeoObjects } from '../../SceneGraph/buildThreeJsScene';
 import type { Building } from '../../../Domain/Entities/Building';
 import type { GeneratedMapData } from '../../../Application/Ports/IMapGenerator';
@@ -79,9 +80,7 @@ function DynamicVignette() {
       if (!el) return;
       const sunElevation = useCitiesStore.getState().sunElevation;
       // t = 0 at day, 1 at night, smooth over 20° range around horizon
-      const t = sunElevation != null
-        ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20))
-        : 0;
+      const t = sunElevation != null ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20)) : 0;
       const intensity = 0.2 + t * 0.4; // 0.2 (day) → 0.6 (night)
       el.style.setProperty('--vignette-alpha', intensity.toFixed(2));
     };
@@ -133,6 +132,11 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   // 4. useRef – cache tracking
   const cacheRef = useRef<IndexedDBCityCache | null>(null);
   const gltfCachedRef = useRef(false);
+  // Guards against re-enqueuing the same task when the effect re-runs because
+  // of unrelated dep changes (sceneNodes, getCache) after generation already
+  // completed once. Reset by the seed-change effect.
+  const geometryEnqueuedRef = useRef(false);
+  const cacheLoadEnqueuedRef = useRef(false);
 
   // 5. useCallback – lazy cache accessor
   const getCache = useCallback(() => {
@@ -202,9 +206,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   const ambientEnabled = nodeMap['ambient-light']?.enabled ?? true;
   const dirEnabled = nodeMap['directional-light']?.enabled ?? true;
   const lightsConfig = useMemo(() => {
-    const ambient = ambientEnabled
-      ? { color: '#99bbdd', intensity: 0.3 }
-      : undefined;
+    const ambient = ambientEnabled ? { color: '#99bbdd', intensity: 0.3 } : undefined;
     const directional = dirEnabled
       ? {
           color: '#ffffff',
@@ -219,11 +221,11 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   // Theatre writes to the store; the sceneNode value (from the panel) takes
   // precedence when explicitly set, otherwise fall back to the store value.
   const storeScannerEnabled = useCitiesStore(s => s.scannerEnabled);
-  const storeScanColor      = useCitiesStore(s => s.scanColor);
-  const storeScanSpeed      = useCitiesStore(s => s.scanSpeed);
-  const storeDotColor       = useCitiesStore(s => s.dotColor);
-  const storeDotDensity     = useCitiesStore(s => s.dotDensity);
-  const storeDotOpacity     = useCitiesStore(s => s.dotOpacity);
+  const storeScanColor = useCitiesStore(s => s.scanColor);
+  const storeScanSpeed = useCitiesStore(s => s.scanSpeed);
+  const storeDotColor = useCitiesStore(s => s.dotColor);
+  const storeDotDensity = useCitiesStore(s => s.dotDensity);
+  const storeDotOpacity = useCitiesStore(s => s.dotOpacity);
 
   const scannerEnabled = useMemo(() => {
     const nodeVal = nodeMap['building-mesh']?.values?.scannerEnabled;
@@ -246,7 +248,15 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
       dotOpacity: (vals.dotOpacity as number) ?? storeDotOpacity,
       cityMaxHeight: cityMaxHeight > 0 ? cityMaxHeight * 1.05 : undefined,
     };
-  }, [nodeMap, buildings, storeScanColor, storeScanSpeed, storeDotColor, storeDotDensity, storeDotOpacity]);
+  }, [
+    nodeMap,
+    buildings,
+    storeScanColor,
+    storeScanSpeed,
+    storeDotColor,
+    storeDotDensity,
+    storeDotOpacity,
+  ]);
 
   // 12. Selected building ID + hovered building ID (from UI store)
   const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
@@ -269,8 +279,10 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     const data = mapData as GeneratedMapData;
     const blds = buildings as Building[];
 
-    // Skip if already loaded from cache
+    // Skip if already loaded from cache, or if this seed already enqueued.
     if (gltfCachedRef.current) return;
+    if (geometryEnqueuedRef.current) return;
+    geometryEnqueuedRef.current = true;
 
     const queue = getProcessingQueue();
 
@@ -278,63 +290,87 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
       name: 'geometry-generate',
       userFriendlyName: 'Building city geometry...',
       execute: async (onProgress, _signal) => {
-        // Build three.js city geometry
-        const { group: cityGroup } = convertToThreeScene(blds, data, {
-          getBuildingColor: getBuildingColorByHeight,
-        });
-        onProgress(30);
+        try {
+          // Build three.js city geometry
+          const { group: cityGroup } = convertToThreeScene(blds, data, {
+            getBuildingColor: getBuildingColorByHeight,
+          });
+          onProgress(30);
 
-        // Bake rotation into child geometry vertices
-        const bakeMatrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-        cityGroup.children.forEach(child => {
-          if ((child as THREE.Mesh).geometry) {
-            const mesh = child as THREE.Mesh;
-            mesh.geometry.applyMatrix4(bakeMatrix);
-            if (mesh.isMesh) mesh.geometry.computeVertexNormals();
-          }
-          child.position.set(0, 0, 0);
-          child.rotation.set(0, 0, 0);
-        });
-        cityGroup.rotation.set(0, 0, 0);
-        onProgress(60);
+          // Bake rotation into child geometry vertices
+          const bakeMatrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+          cityGroup.children.forEach(child => {
+            if ((child as THREE.Mesh).geometry) {
+              const mesh = child as THREE.Mesh;
+              mesh.geometry.applyMatrix4(bakeMatrix);
+              if (mesh.isMesh) mesh.geometry.computeVertexNormals();
+            }
+            child.position.set(0, 0, 0);
+            child.rotation.set(0, 0, 0);
+          });
+          cityGroup.rotation.set(0, 0, 0);
+          onProgress(60);
 
-        // Orange base square
-        const cityBaseSize = Math.max(generationWidth, generationHeight) * 1.2;
-        const baseGeo = new THREE.PlaneGeometry(cityBaseSize, cityBaseSize);
-        const baseMat = new THREE.MeshStandardMaterial({
-          color: 0xcc6633,
-          roughness: 0.6,
-          metalness: 0.1,
-        });
-        const basePlate = new THREE.Mesh(baseGeo, baseMat);
-        basePlate.name = 'Base';
-        basePlate.rotation.x = -Math.PI / 2;
-        basePlate.position.set(generationWidth / 2, -0.5, -generationHeight / 2);
-        basePlate.receiveShadow = true;
-        cityGroup.add(basePlate);
-        onProgress(80);
+          // Orange base square
+          const cityBaseSize = Math.max(generationWidth, generationHeight) * 1.2;
+          const baseGeo = new THREE.PlaneGeometry(cityBaseSize, cityBaseSize);
+          const baseMat = new THREE.MeshStandardMaterial({
+            color: 0xcc6633,
+            roughness: 0.6,
+            metalness: 0.1,
+          });
+          const basePlate = new THREE.Mesh(baseGeo, baseMat);
+          basePlate.name = 'Base';
+          basePlate.rotation.x = -Math.PI / 2;
+          basePlate.position.set(generationWidth / 2, -0.5, -generationHeight / 2);
+          basePlate.receiveShadow = true;
+          cityGroup.add(basePlate);
+          onProgress(80);
 
-        setSceneGroup(cityGroup);
-        onProgress(100);
+          setSceneGroup(cityGroup);
+          // Mark cached AFTER successful geometry build so the guard doesn't
+          // prevent retry if this task throws.
+          gltfCachedRef.current = true;
+          setGeometryError(null); // clear any previous error
+          onProgress(100);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Geometry generation failed';
+          console.error('[ThreeScene3D] Geometry generation error:', err);
+          setGeometryError(msg);
+          // Reset guard refs so a retry is possible (user can retry or next seed triggers reset)
+          geometryEnqueuedRef.current = false;
+          onProgress(100);
+        }
       },
     });
 
     // Background GLTF cache write (fire-and-forget)
-    gltfCachedRef.current = true;
-    const { group: cacheGroup } = convertToThreeScene(blds, data);
-    exportSceneToGLTF(cacheGroup)
-      .then(buffer => {
-        const cache = getCache();
-        return cache.get(seed).then(entry => {
-          if (entry) {
-            return cache.put({ ...entry, gltfBuffer: buffer });
-          }
+    // NB: This runs convertToThreeScene SYNCHRONOUSLY. If it throws
+    // (degenerate geometry, triangulation failure), queue.runAll() below
+    // would never run and the city would not render. Wrap in try/catch.
+    let cacheGroup: THREE.Group | null = null;
+    try {
+      const result = convertToThreeScene(blds, data);
+      cacheGroup = result.group;
+    } catch (err) {
+      console.warn('[ThreeScene3D] GLTF cache pre-processing failed:', err);
+      // Non-fatal — the geometry-generate task handles the actual geometry.
+      // We just can't save the GLTF cache this time.
+    }
+    if (cacheGroup) {
+      exportSceneToGLTF(cacheGroup)
+        .then(buffer => {
+          const cache = getCache();
+          return cache.get(seed).then(entry => {
+            if (entry) {
+              return cache.put({ ...entry, gltfBuffer: buffer });
+            }
+          });
+        })
+        .catch(err => {
+          console.warn('[ThreeScene3D] GLTF cache write failed:', err);
         });
-      })
-      .catch(err => {
-        console.warn('[ThreeScene3D] GLTF cache write failed:', err);
-        gltfCachedRef.current = false;
-      });
+    }
 
     queue.runAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -343,12 +379,17 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   // 18. useEffect – reset scene + cache flag on seed change
   useEffect(() => {
     gltfCachedRef.current = false;
+    geometryEnqueuedRef.current = false;
+    cacheLoadEnqueuedRef.current = false;
+    setGeometryError(null);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSceneGroup(null);
   }, [seed]);
 
   // 19. useEffect – load from IndexedDB cache via queue
   useEffect(() => {
+    if (cacheLoadEnqueuedRef.current) return;
+    cacheLoadEnqueuedRef.current = true;
     const queue = getProcessingQueue();
     let cancelled = false;
 
@@ -362,27 +403,12 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
         if (signal?.aborted || cancelled) return;
 
         if (entry?.gltfBuffer) {
-          onProgress(40);
-          const gltfGroup = await loadGLTFFromBuffer(entry.gltfBuffer);
-          if (signal?.aborted || cancelled) return;
-
-          // Bake rotation into children (same as pipeline baking)
-          const bakeMatrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-          gltfGroup.children.forEach(child => {
-            if ((child as THREE.Mesh).geometry) {
-              const mesh = child as THREE.Mesh;
-              mesh.geometry.applyMatrix4(bakeMatrix);
-              if (mesh.isMesh) mesh.geometry.computeVertexNormals();
-            }
-            child.position.set(0, 0, 0);
-            child.rotation.set(0, 0, 0);
-          });
-          gltfGroup.rotation.set(0, 0, 0);
-          onProgress(80);
-
-          setSceneGroup(gltfGroup);
-          gltfCachedRef.current = true;
+          // GLTF cache is currently disabled.
+          // Always rebuild geometry from scratch via the geometry-generate task.
+          onProgress(100);
+          return;
         }
+
         onProgress(100);
       },
     });
@@ -407,16 +433,13 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [storeFlyTo],
   );
-  const handleBuildingClick = useCallback(
-    (buildingId: string) => {
-      const currentSelected = useCitiesUIStore.getState().selectedBuildingId;
-      // Toggle: if same building clicked, deselect; otherwise select new one
-      useCitiesUIStore.getState().setSelectedBuildingId(
-        currentSelected === buildingId ? null : buildingId,
-      );
-    },
-    [],
-  );
+  const handleBuildingClick = useCallback((buildingId: string) => {
+    const currentSelected = useCitiesUIStore.getState().selectedBuildingId;
+    // Toggle: if same building clicked, deselect; otherwise select new one
+    useCitiesUIStore
+      .getState()
+      .setSelectedBuildingId(currentSelected === buildingId ? null : buildingId);
+  }, []);
 
   // 21b. useCallback – building double-click handler (select + fly-to)
   const handleBuildingDoubleClick = useCallback(
@@ -434,16 +457,19 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   // ║  NEW hooks (appended after original – safe to add more here)               ║
   // ╚══════════════════════════════════════════════════════════════════════════════╝
 
-  // a. useDayNightCycle – drives store sunAngle/sunElevation
+  // a. Geometry error state
+  const [geometryError, setGeometryError] = useState<string | null>(null);
+
+  // b. useDayNightCycle – drives store sunAngle/sunElevation
   useDayNightCycle();
 
-  // b. useCitiesStore – createDefaultScene action
+  // c. useCitiesStore – createDefaultScene action
   const createDefaultScene = useCitiesStore(s => s.createDefaultScene);
 
-  // c. useRef – guard against double creation
+  // d. useRef – guard against double creation
   const createDefaultSceneCalled = useRef(false);
 
-  // d. useEffect – create default scene nodes if empty
+  // e. useEffect – create default scene nodes if empty
   useEffect(() => {
     if (sceneNodes.length === 0 && !createDefaultSceneCalled.current) {
       createDefaultSceneCalled.current = true;
@@ -451,7 +477,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     }
   }, [sceneNodes.length, createDefaultScene]);
 
-  // e. useMemo – shadow config from nodeMap
+  // f. useMemo – shadow config from nodeMap
   const shadowConfig = useMemo(() => {
     const shadowNode = nodeMap['shadow-settings'];
     if (!shadowNode) return undefined;
@@ -505,14 +531,22 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   //
   // Structural fingerprint: "id:enabled" pairs for non-geo schema types only.
   const NON_GEO_TYPES = [
-    'point-light', 'camera-light', 'sun-light', 'custom-geojson',
-    'spot-light', 'rect-area-light', 'hemisphere-light', 'primitive-mesh',
+    'point-light',
+    'camera-light',
+    'sun-light',
+    'custom-geojson',
+    'spot-light',
+    'rect-area-light',
+    'hemisphere-light',
+    'primitive-mesh',
   ] as const;
   const nonGeoFingerprint = useMemo(() => {
     return sceneNodes
       .filter(n => (NON_GEO_TYPES as readonly string[]).includes(n.schemaType))
       .map(n => `${n.id}:${n.enabled}`)
       .join('|');
+    // NON_GEO_TYPES is a module-level constant — stable reference, not needed in deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sceneNodes]);
 
   const sceneNonGeoObjects = useMemo(() => {
@@ -570,7 +604,6 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     ground.receiveShadow = true;
     return ground;
     // generationWidth/Height intentionally omitted — ground is city-size-independent
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── Scene objects (ground + city from pipeline) ──────────────────────────
@@ -590,8 +623,14 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     return objects;
   }, [groundPlane, sceneGroup, sceneNonGeoObjects]);
 
-  // ── Loading state: show overlay only while actively waiting for geometry ──
-  const showLoadingOverlay = !sceneGroup && (queueIsRunning || status === 'generating');
+  // ── Readiness gate ──
+  // ThreeMap is ALWAYS mounted (Canvas R3F alive from the start) so the
+  // WebGL context is created once and doesn't get lost on re-generation.
+  // The LoadingOverlay covers the canvas until the city geometry is ready.
+  // This mirrors DeckGLMap's pattern: mount the renderer early, populate
+  // when data is ready.
+  const isCityReady = sceneGroup !== null && status === 'done';
+  const showLoadingOverlay = !isCityReady;
 
   return (
     <Box style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -602,7 +641,35 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
         loaderProps={{
           children: (
             <div style={{ textAlign: 'center', color: '#ccc', padding: 20 }}>
-              {queueIsRunning && queueCurrentTask ? (
+              {geometryError && !queueIsRunning ? (
+                <div>
+                  <div style={{ fontSize: 18, marginBottom: 8, color: '#f66' }}>
+                    Failed to build city view
+                  </div>
+                  <div style={{ fontSize: 12, marginBottom: 12, color: '#f99' }}>
+                    {geometryError}
+                  </div>
+                  <button
+                    onClick={() => {
+                      setGeometryError(null);
+                      gltfCachedRef.current = false;
+                      geometryEnqueuedRef.current = false;
+                      // Force re-generation via the global callback registered by CitiesApp
+                      callGenerate();
+                    }}
+                    style={{
+                      padding: '8px 16px',
+                      background: '#555',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 4,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : queueIsRunning && queueCurrentTask ? (
                 <>
                   <div style={{ fontSize: 18, marginBottom: 8 }}>
                     {queueCurrentTask.userFriendlyName}
@@ -634,6 +701,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
           ),
         }}
       />
+      {/* ThreeMap is ALWAYS rendered so the R3F Canvas is created once. */}
       <ThreeMap
         sceneObjects={sceneObjects}
         onBuildingHover={handleBuildingHover}
@@ -657,7 +725,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
       />
       {/* UI Overlays (rendered outside ThreeMap, positioned absolute) */}
       <MapOverlay
-        mapLoaded={true}
+        mapLoaded={isCityReady}
         generationStatus={status}
         generationPhase={phase}
         generationProgress={progress}

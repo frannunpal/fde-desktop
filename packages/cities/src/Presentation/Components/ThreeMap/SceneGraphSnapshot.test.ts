@@ -33,10 +33,7 @@ function serializeObject(obj: any): SceneGraphNode {
   };
 }
 
-function buildObjectMap(
-  obj: any,
-  map: Record<string, any> = {},
-): Record<string, any> {
+function buildObjectMap(obj: any, map: Record<string, any> = {}): Record<string, any> {
   map[obj.uuid] = obj;
   for (const child of obj.children ?? []) {
     buildObjectMap(child, map);

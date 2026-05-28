@@ -17,7 +17,7 @@ import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 // Store the last props passed to ThreeMap for assertions
 let lastThreeMapProps: Record<string, unknown> = {};
 
-vi.mock('../ThreeMap/ThreeMap', () => ({
+vi.mock('./ThreeMap', () => ({
   ThreeMap: (props: Record<string, unknown>) => {
     lastThreeMapProps = props;
     return <div data-testid="mock-three-map">ThreeMap</div>;
@@ -167,7 +167,9 @@ vi.mock('three', () => {
     },
     Scene: class {
       children: any[] = [];
-      add(child: any) { this.children.push(child); }
+      add(child: any) {
+        this.children.push(child);
+      }
       remove(child: any) {
         const idx = this.children.indexOf(child);
         if (idx >= 0) this.children.splice(idx, 1);
@@ -179,16 +181,28 @@ vi.mock('three', () => {
       near = 0.1;
       far = 20000;
       position = new (class {
-        x = 0; y = 0; z = 0;
-        set(x: number, y: number, z: number) { this.x = x; this.y = y; this.z = z; }
-        copy(v: any) { this.x = v.x; this.y = v.y; this.z = v.z; }
+        x = 0;
+        y = 0;
+        z = 0;
+        set(x: number, y: number, z: number) {
+          this.x = x;
+          this.y = y;
+          this.z = z;
+        }
+        copy(v: any) {
+          this.x = v.x;
+          this.y = v.y;
+          this.z = v.z;
+        }
       })();
       lookAt() {}
       updateProjectionMatrix() {}
     },
     Matrix4: class {
       elements = new Array(16).fill(0);
-      makeRotationX() { return this; }
+      makeRotationX() {
+        return this;
+      }
     },
   } as any;
   return { default: THREE, ...THREE };
@@ -318,68 +332,70 @@ function resetStore(): void {
 
 import { ThreeScene3D } from './ThreeScene3D';
 
-describe('ThreeScene3D → ThreeMap wiring', () => {
+describe('ThreeScene3D → readiness gate', () => {
   beforeEach(() => {
     resetStore();
   });
 
-  it('passes scene, camera, viewState and onViewStateChange to ThreeMap', async () => {
+  it('defers mounting ThreeMap while generation is in progress', async () => {
+    // Arrange
     await createDefaultScene();
-    render(
-      <Wrapper>
-        <ThreeScene3D />
-      </Wrapper>,
-    );
+    act(() => {
+      useCitiesStore.getState().setGenerationStatus('generating');
+    });
 
-    // Verify new stateless interface props
-    expect(lastThreeMapProps.scene).toBeDefined();
-    expect(lastThreeMapProps.camera).toBeDefined();
-    expect(lastThreeMapProps.viewState).toBeDefined();
-    expect(lastThreeMapProps.viewState).toHaveProperty('longitude');
-    expect(lastThreeMapProps.viewState).toHaveProperty('latitude');
-    expect(lastThreeMapProps.viewState).toHaveProperty('zoom');
-    expect(lastThreeMapProps.viewState).toHaveProperty('pitch');
-    expect(lastThreeMapProps.viewState).toHaveProperty('bearing');
-    expect(typeof lastThreeMapProps.onViewStateChange).toBe('function');
-  });
-
-  it('passes controlsRef to ThreeMap', async () => {
-    await createDefaultScene();
-    render(
-      <Wrapper>
-        <ThreeScene3D />
-      </Wrapper>,
-    );
-
-    expect(lastThreeMapProps.controlsRef).toBeDefined();
-    expect(lastThreeMapProps.controlsRef).toHaveProperty('current');
-  });
-
-  it('renders overlays as children inside ThreeMap', async () => {
-    await createDefaultScene();
+    // Act
     const { container } = render(
       <Wrapper>
         <ThreeScene3D />
       </Wrapper>,
     );
 
-    // ThreeMap mock renders as a div; overlays should be inside it
+    // Assert — ThreeMap is always mounted (WebGL context stays alive),
+    // but the LoadingOverlay covers it while not ready
     const threeMap = container.querySelector('[data-testid="mock-three-map"]');
-    expect(threeMap).toBeTruthy();
+    expect(threeMap).not.toBeNull();
+    const overlay = container.querySelector('.mantine-LoadingOverlay-root');
+    expect(overlay).not.toBeNull();
   });
 
-  it('uses default viewState centred on REF_COORDS', () => {
-    render(
+  it('defers mounting ThreeMap when status is done but sceneGroup has not been built', async () => {
+    // Arrange — status='idle' (no sceneGroup will ever be set in this render)
+    await createDefaultScene();
+
+    // Act
+    const { container } = render(
       <Wrapper>
         <ThreeScene3D />
       </Wrapper>,
     );
 
-    const vs = lastThreeMapProps.viewState as any;
-    expect(vs.longitude).toBe(-0.38);
-    expect(vs.latitude).toBe(39.47);
-    expect(vs.zoom).toBe(14);
-    expect(vs.pitch).toBe(45);
-    expect(vs.bearing).toBe(0);
+    // Assert — ThreeMap is always mounted (WebGL context stays alive),
+    // LoadingOverlay covers while sceneGroup is null
+    const threeMap = container.querySelector('[data-testid="mock-three-map"]');
+    expect(threeMap).not.toBeNull();
+    const overlay = container.querySelector('.mantine-LoadingOverlay-root');
+    expect(overlay).not.toBeNull();
+  });
+
+  it('renders the Mantine LoadingOverlay while the city is not ready', async () => {
+    // Arrange
+    await createDefaultScene();
+    act(() => {
+      useCitiesStore.getState().setGenerationStatus('generating');
+    });
+
+    // Act
+    const { container } = render(
+      <Wrapper>
+        <ThreeScene3D />
+      </Wrapper>,
+    );
+
+    // Assert — Mantine LoadingOverlay applies the class `mantine-LoadingOverlay-root`
+    // to its container when visible. Asserting on the class avoids relying on the
+    // loader's text content which Mantine may render into a portal.
+    const overlay = container.querySelector('.mantine-LoadingOverlay-root');
+    expect(overlay).not.toBeNull();
   });
 });

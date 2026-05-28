@@ -346,9 +346,10 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     settledLat,
     settledLon,
     simulationDate,
-    // atmosphereParams is a useMemo result that only changes when timeOfDay changes.
-    // Listing it directly (instead of individual fields) covers all new fields added
-    // to the target block without needing to update this dep array for each addition.
+    // atmosphereParams is a useMemo result that only changes when any of the
+    // individual fields (including apFogColor, apFogDensity, toneMappingExposure,
+    // vignetteIntensity) change. Using it as a proxy avoids listing each one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     atmosphereParams,
   ]);
 

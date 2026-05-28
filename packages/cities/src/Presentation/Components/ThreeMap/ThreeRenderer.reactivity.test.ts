@@ -415,9 +415,7 @@ describe('handlePointerMove — picks closest intersection', () => {
     const handler = makeHoverHandler(id => hovered.push(id), ref);
 
     // Act + Assert
-    expect(() =>
-      handler({ intersections: [], stopPropagation: () => {} }),
-    ).not.toThrow();
+    expect(() => handler({ intersections: [], stopPropagation: () => {} })).not.toThrow();
     expect(hovered).toEqual([null]);
   });
 });
@@ -475,9 +473,7 @@ describe('handleClick — picks closest intersection', () => {
     const handler = makeClickHandler(() => {});
 
     // Act + Assert
-    expect(() =>
-      handler({ intersections: [], stopPropagation: () => {} }),
-    ).not.toThrow();
+    expect(() => handler({ intersections: [], stopPropagation: () => {} })).not.toThrow();
   });
 });
 

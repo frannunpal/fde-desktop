@@ -116,6 +116,11 @@ uniform vec3  fogColor;
 uniform float fogNear;
 uniform float fogFar;
 
+// <common> defines PI, PI2, RECIPROCAL_PI, and helpers (interleavedGradientNoise,
+// vogelDiskSample) that <shadowmap_pars_fragment> references in three >= 0.180.
+// Must precede the shadow chunk.
+#include <common>
+
 // Shadow map parsing + getShadow()
 #include <shadowmap_pars_fragment>
 
@@ -426,8 +431,8 @@ export function updateMergedSelection(
 ): void {
   const u = material.uniforms as unknown as MergedBuildingUniforms;
   u.uSelectedBuildingId.value = selectedId != null ? findBuildingIndex(selectedId, idMap) : -1;
-  u.uHoveredBuildingId.value  = hoveredId  != null ? findBuildingIndex(hoveredId,  idMap) : -1;
-  u.uUnselectedOpacity.value  = unselectedOpacity;
+  u.uHoveredBuildingId.value = hoveredId != null ? findBuildingIndex(hoveredId, idMap) : -1;
+  u.uUnselectedOpacity.value = unselectedOpacity;
 }
 
 function findBuildingIndex(buildingId: string, idMap: string[]): number {

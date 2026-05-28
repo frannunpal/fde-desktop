@@ -16,7 +16,7 @@ describe('citiesStore', () => {
       const state = useCitiesStore.getState();
 
       expect(state.seed).toBe('default-city');
-      expect(state.viewMode).toBe('2d');
+      expect(state.viewMode).toBe('3d');
       expect(state.colorSchemeId).toBe('default');
       expect(state.generation.status).toBe('idle');
       expect(state.mapData).toBeNull();
@@ -122,7 +122,7 @@ describe('citiesStore', () => {
 
       const state = useCitiesStore.getState();
       expect(state.seed).toBe('default-city');
-      expect(state.viewMode).toBe('2d');
+      expect(state.viewMode).toBe('3d');
       expect(state.generation.status).toBe('idle');
       expect(state.sceneNodes).toEqual([]);
     });

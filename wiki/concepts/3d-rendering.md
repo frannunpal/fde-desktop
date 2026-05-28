@@ -1,17 +1,21 @@
 ---
-title: Cities — 3D Rendering [ARCHIVED]
+title: Cities — 3D Rendering [REDIRECT]
 created: 2026-04-24
-updated: 2026-05-09
+updated: 2026-07-25
 type: concept
-tags: [cities, 3d, rendering, archived]
-archived: true
-superseded-by: cities-deckgl-theatre
+tags: [cities, 3d, rendering, threejs, r3f]
+superseded-by: cities-threejs-rendering
 ---
 
-# Cities — 3D Rendering [ARCHIVED]
+# Cities — 3D Rendering [REDIRECT]
 
-> ⚠️ **This page has been archived.** The Three.js `MapCanvas3D` rendering system has been fully removed from the codebase.
+> ⚠️ **This page is a redirect.**
 >
-> The current rendering uses **Deck.gl v9 + MapLibre GL**. See [[cities-deckgl-theatre]] for the current architecture.
+> The old Three.js `MapCanvas3D` system was removed, then replaced by Deck.gl v9 (now archived), and now **Three.js R3F** is the current rendering system.
 >
-> Archived content at `_archive/concepts/3d-rendering.md`.
+> See:
+> - [[cities-threejs-rendering]] — Current Three.js rendering system (R3F)
+> - [[cities-threejs-architecture]] — Full architecture
+> - [[cities-deckgl-theatre]] — [ARCHIVED] Previous deck.gl system
+>
+> Archived historical content at `_archive/concepts/3d-rendering.md`.

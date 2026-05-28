@@ -1,7 +1,23 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-06-17 | Total pages: 93
+> Last updated: 2026-07-25 | Total pages: 96
+
+## 2026-07-25 — Three.js R3F Migration — Wiki Overhaul
+
+### Created
+- [[cities-threejs-architecture]] — Full Three.js R3F architecture (replaces cities-deckgl-theatre)
+- [[cities-threejs-rendering]] — Rendering + geometry systems (Three.js)
+- [[cities-threejs-scanner]] — Scanner ShaderMaterial (Three.js)
+- [[cities-processing-queue]] — Async singleton ProcessingQueue
+
+### Updated
+- [[cities-lighting-system]] — Full rewrite for Three.js/R3F
+- [[3d-rendering]] — Redirect to cities-threejs-rendering
+- [[cities-scanner-effect]] — Redirect to cities-threejs-scanner
+
+### Archived
+- [[cities-deckgl-theatre]] → `_archive/concepts/cities-deckgl-theatre.md`
 
 ## 2026-06-17
 

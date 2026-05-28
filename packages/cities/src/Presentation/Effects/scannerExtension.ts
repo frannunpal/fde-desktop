@@ -172,13 +172,12 @@ export class ScannerExtension extends LayerExtension<ScannerExtensionOptions> {
       this.props.scannerDotColor ?? (defaultProps.scannerDotColor.value as string);
     const scanColor: string =
       this.props.scannerScanColor ?? (defaultProps.scannerScanColor.value as string);
-    const speed: number =
-      this.props.scannerSpeed ?? (defaultProps.scannerSpeed.value as number);
+    const speed: number = this.props.scannerSpeed ?? (defaultProps.scannerSpeed.value as number);
     const lineWidth: number =
       this.props.scannerLineWidth ?? (defaultProps.scannerLineWidth.value as number);
 
     // Animate scanY: oscillate between -10 and 50 world units
-    const scanY = enabled ? (Math.sin(now * speed) * 30 + 20) : -999;
+    const scanY = enabled ? Math.sin(now * speed) * 30 + 20 : -999;
 
     const rgbDot = hexToRgb(dotColor).map(c => c / 255) as [number, number, number];
     const rgbScan = hexToRgb(scanColor).map(c => c / 255) as [number, number, number];

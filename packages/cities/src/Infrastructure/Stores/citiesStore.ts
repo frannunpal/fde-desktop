@@ -497,10 +497,7 @@ export interface CitiesActions {
 
   // ── Scene Graph Inspector (Needle-style) ──────────────────────────────
   /** Set the scene graph tree and object map from a SceneGraphSnapshot */
-  setSceneGraphTree: (
-    tree: SceneGraphNode,
-    map: Record<string, THREE.Object3D>,
-  ) => void;
+  setSceneGraphTree: (tree: SceneGraphNode, map: Record<string, THREE.Object3D>) => void;
   /** Select an object in the scene graph by uuid (null = deselect) */
   setSelectedObjectUuid: (uuid: string | null) => void;
   /** Select a property group (Buildings, Roads, etc.) in the outliner */
@@ -525,7 +522,7 @@ const DEFAULT_GENERATION: GenerationState = {
 const DEFAULT_STATE: CitiesState = {
   // Persisted
   seed: 'default-city',
-  viewMode: '2d',
+  viewMode: '3d',
   colorSchemeId: 'default',
   useRandomSeed: false,
   seedDerivedFromParams: false,
@@ -879,7 +876,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
 
         // Persisted state setters
         setSeed: (seed: string) => set({ seed, seedDerivedFromParams: false }),
-        setViewMode: (viewMode: '2d' | '3d') => set({ viewMode }),
+        setViewMode: (viewMode: ViewMode) => set({ viewMode }),
         setColorSchemeId: (colorSchemeId: string) => set({ colorSchemeId }),
         setUseRandomSeed: (useRandomSeed: boolean) => set({ useRandomSeed }),
 
@@ -1164,10 +1161,9 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
         setSceneNodes: (nodes: SceneNode[]) => set({ sceneNodes: nodes }),
 
         // ── Scene Graph Inspector (Needle-style) ───────────────────────
-        setSceneGraphTree: (tree, map) =>
-          set({ sceneGraphTree: tree, sceneObjectMap: map }),
+        setSceneGraphTree: (tree, map) => set({ sceneGraphTree: tree, sceneObjectMap: map }),
 
-        setSelectedObjectUuid: (uuid) => set({ selectedObjectUuid: uuid }),
+        setSelectedObjectUuid: uuid => set({ selectedObjectUuid: uuid }),
 
         setSelectedPropertyGroup: (groupName: string | null) =>
           set({ selectedPropertyGroup: groupName, selectedObjectUuid: null }),

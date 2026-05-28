@@ -230,8 +230,7 @@ export const SceneGraphProperties: FC = () => {
 
     // If this object has a linked schema node, reset its values to schema defaults
     const schemaNodeId: string | undefined =
-      o.userData?.schemaNodeId ??
-      store.sceneNodes.find(n => n.id === o.userData?.nodeId)?.id;
+      o.userData?.schemaNodeId ?? store.sceneNodes.find(n => n.id === o.userData?.nodeId)?.id;
     if (schemaNodeId) {
       store.resetNodeValues(schemaNodeId);
     } else if (o.userData?.fromSchema) {
@@ -261,8 +260,7 @@ export const SceneGraphProperties: FC = () => {
     const o = getLiveObj(store.selectedObjectUuid);
     if (!o) return;
     const schemaNodeId: string | undefined =
-      o.userData?.schemaNodeId ??
-      store.sceneNodes.find(n => n.id === o.userData?.nodeId)?.id;
+      o.userData?.schemaNodeId ?? store.sceneNodes.find(n => n.id === o.userData?.nodeId)?.id;
     if (schemaNodeId) {
       store.resetNodeValues(schemaNodeId);
       bump();
@@ -429,14 +427,17 @@ export const SceneGraphProperties: FC = () => {
           {/* Hidden for AmbientLight / HemisphereLight (no meaningful position) */}
           {obj.position && !ambientOrHemi && (
             <>
-              <SectionTitle title="Transform" onReset={() => {
-                const o = getLiveObj(useCitiesStore.getState().selectedObjectUuid);
-                if (!o) return;
-                o.position?.set(0, 0, 0);
-                o.rotation?.set(0, 0, 0);
-                o.scale?.set(1, 1, 1);
-                bump();
-              }} />
+              <SectionTitle
+                title="Transform"
+                onReset={() => {
+                  const o = getLiveObj(useCitiesStore.getState().selectedObjectUuid);
+                  if (!o) return;
+                  o.position?.set(0, 0, 0);
+                  o.rotation?.set(0, 0, 0);
+                  o.scale?.set(1, 1, 1);
+                  bump();
+                }}
+              />
 
               {dirLight ? (
                 // DirectionalLight: position is used as the light direction vector
@@ -495,14 +496,17 @@ export const SceneGraphProperties: FC = () => {
           {/* ── Material (Mesh) ────────────────────────────────────────── */}
           {mesh && obj.material && (
             <>
-              <SectionTitle title="Material" onReset={() => {
-                const o = getLiveObj(useCitiesStore.getState().selectedObjectUuid);
-                if (!o?.isMesh) return;
-                const old = o.material as THREE.Material;
-                o.material = new THREE.MeshStandardMaterial({ color: 0xcccccc });
-                old.dispose();
-                bump();
-              }} />
+              <SectionTitle
+                title="Material"
+                onReset={() => {
+                  const o = getLiveObj(useCitiesStore.getState().selectedObjectUuid);
+                  if (!o?.isMesh) return;
+                  const old = o.material as THREE.Material;
+                  o.material = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+                  old.dispose();
+                  bump();
+                }}
+              />
 
               <PropSelect
                 label="Type"
@@ -716,7 +720,8 @@ export const SceneGraphProperties: FC = () => {
                     o.intensity = v;
                     // Bidirectional: keep the matching store field in sync.
                     if (o.isAmbientLight) useCitiesStore.setState({ ambientIntensity: v });
-                    else if (o.isDirectionalLight) useCitiesStore.setState({ directionalIntensity: v });
+                    else if (o.isDirectionalLight)
+                      useCitiesStore.setState({ directionalIntensity: v });
                     bump();
                   }}
                 />
@@ -835,7 +840,9 @@ export const SceneGraphProperties: FC = () => {
 
           {/* ── Effect ─────────────────────────────────────────────────── */}
           {effect && <EffectEditor effectType={obj.userData.effectType} />}
-          {config && <ConfigEditor configType={obj.userData.configType} params={obj.userData.params} />}
+          {config && (
+            <ConfigEditor configType={obj.userData.configType} params={obj.userData.params} />
+          )}
 
           {/* ── Camera ─────────────────────────────────────────────────── */}
           {camera && (
@@ -937,13 +944,59 @@ const EffectEditor: FC<{ effectType: string }> = ({ effectType }) => {
     return (
       <>
         <SectionTitle title="SSAO" onReset={() => useCitiesStore.setState({ ...DEFAULT_SSAO })} />
-        <PropSlider label="Samples" value={ssaoSamples} min={4} max={64} step={1} onChange={v => store.setSsaoSamples(v)} />
-        <PropSlider label="Rings" value={ssaoRings} min={1} max={8} step={1} onChange={v => store.setSsaoRings(v)} />
-        <PropSlider label="Radius" value={ssaoRadius} min={0.01} max={2} step={0.01} onChange={v => store.setSsaoRadius(v)} />
-        <PropSlider label="Intensity" value={ssaoIntensity} min={0} max={50} step={0.5} onChange={v => store.setSsaoIntensity(v)} />
-        <PropSlider label="Bias" value={ssaoBias} min={0} max={1} step={0.01} onChange={v => store.setSsaoBias(v)} />
-        <PropSlider label="Lum. Influence" value={ssaoLuminanceInfluence} min={0} max={1} step={0.01} onChange={v => store.setSsaoLuminanceInfluence(v)} />
-        <PropColor label="AO Color" value={ssaoColor || '#000000'} onChange={v => store.setSsaoColor(v === '#000000' ? '' : v)} />
+        <PropSlider
+          label="Samples"
+          value={ssaoSamples}
+          min={4}
+          max={64}
+          step={1}
+          onChange={v => store.setSsaoSamples(v)}
+        />
+        <PropSlider
+          label="Rings"
+          value={ssaoRings}
+          min={1}
+          max={8}
+          step={1}
+          onChange={v => store.setSsaoRings(v)}
+        />
+        <PropSlider
+          label="Radius"
+          value={ssaoRadius}
+          min={0.01}
+          max={2}
+          step={0.01}
+          onChange={v => store.setSsaoRadius(v)}
+        />
+        <PropSlider
+          label="Intensity"
+          value={ssaoIntensity}
+          min={0}
+          max={50}
+          step={0.5}
+          onChange={v => store.setSsaoIntensity(v)}
+        />
+        <PropSlider
+          label="Bias"
+          value={ssaoBias}
+          min={0}
+          max={1}
+          step={0.01}
+          onChange={v => store.setSsaoBias(v)}
+        />
+        <PropSlider
+          label="Lum. Influence"
+          value={ssaoLuminanceInfluence}
+          min={0}
+          max={1}
+          step={0.01}
+          onChange={v => store.setSsaoLuminanceInfluence(v)}
+        />
+        <PropColor
+          label="AO Color"
+          value={ssaoColor || '#000000'}
+          onChange={v => store.setSsaoColor(v === '#000000' ? '' : v)}
+        />
       </>
     );
   }
@@ -952,12 +1005,51 @@ const EffectEditor: FC<{ effectType: string }> = ({ effectType }) => {
     return (
       <>
         <SectionTitle title="Bloom" onReset={() => useCitiesStore.setState({ ...DEFAULT_BLOOM })} />
-        <PropSlider label="Lum. Threshold" value={bloomLuminanceThreshold} min={0} max={2} step={0.01} onChange={v => store.setBloomLuminanceThreshold(v)} />
-        <PropSlider label="Lum. Smoothing" value={bloomLuminanceSmoothing} min={0} max={1} step={0.01} onChange={v => store.setBloomLuminanceSmoothing(v)} />
-        <PropSlider label="Intensity" value={bloomIntensityOverride} min={0} max={5} step={0.05} onChange={v => store.setBloomIntensityOverride(v)} />
-        <PropSlider label="Radius" value={bloomRadius} min={0} max={2} step={0.01} onChange={v => store.setBloomRadius(v)} />
-        <PropSlider label="Levels" value={bloomLevels} min={1} max={16} step={1} onChange={v => store.setBloomLevels(v)} />
-        <PropSwitch label="Mipmap Blur" value={bloomMipmapBlur} onChange={v => store.setBloomMipmapBlur(v)} />
+        <PropSlider
+          label="Lum. Threshold"
+          value={bloomLuminanceThreshold}
+          min={0}
+          max={2}
+          step={0.01}
+          onChange={v => store.setBloomLuminanceThreshold(v)}
+        />
+        <PropSlider
+          label="Lum. Smoothing"
+          value={bloomLuminanceSmoothing}
+          min={0}
+          max={1}
+          step={0.01}
+          onChange={v => store.setBloomLuminanceSmoothing(v)}
+        />
+        <PropSlider
+          label="Intensity"
+          value={bloomIntensityOverride}
+          min={0}
+          max={5}
+          step={0.05}
+          onChange={v => store.setBloomIntensityOverride(v)}
+        />
+        <PropSlider
+          label="Radius"
+          value={bloomRadius}
+          min={0}
+          max={2}
+          step={0.01}
+          onChange={v => store.setBloomRadius(v)}
+        />
+        <PropSlider
+          label="Levels"
+          value={bloomLevels}
+          min={1}
+          max={16}
+          step={1}
+          onChange={v => store.setBloomLevels(v)}
+        />
+        <PropSwitch
+          label="Mipmap Blur"
+          value={bloomMipmapBlur}
+          onChange={v => store.setBloomMipmapBlur(v)}
+        />
       </>
     );
   }
@@ -1003,8 +1095,19 @@ const BaseLightEditor: FC = () => {
     <>
       <SectionTitle title="Hemisphere Light" onReset={handleReset} />
       <PropColor label="Sky Color" value={skyColor} onChange={v => store.setHemiLightSkyColor(v)} />
-      <PropColor label="Ground Color" value={groundColor} onChange={v => store.setHemiLightGroundColor(v)} />
-      <PropSlider label="Intensity" value={intensity} min={0} max={5} step={0.05} onChange={v => store.setHemiLightIntensity(v)} />
+      <PropColor
+        label="Ground Color"
+        value={groundColor}
+        onChange={v => store.setHemiLightGroundColor(v)}
+      />
+      <PropSlider
+        label="Intensity"
+        value={intensity}
+        min={0}
+        max={5}
+        step={0.05}
+        onChange={v => store.setHemiLightIntensity(v)}
+      />
       <SectionTitle title="Ambient Boost" />
       <PropSlider
         label="Boost Factor"
@@ -1049,11 +1152,40 @@ const ConfigEditorFog: FC = () => {
   return (
     <>
       <SectionTitle title="Fog" onReset={handleReset} />
-      <PropSwitch label="Enabled" value={fogEnabled} onChange={v => setSchemaNodeProp('fog', 'enabled', v)} />
-      <PropColor label="Color" value={fogColor} onChange={v => setSchemaNodeProp('fog', 'color', v)} />
-      <PropSlider label="Density" value={fogDensity} min={0} max={0.01} step={0.0001} onChange={v => setSchemaNodeProp('fog', 'density', v)} />
-      <PropSlider label="Near" value={fogNear} min={0} max={500} step={10} onChange={v => setSchemaNodeProp('fog', 'near', v)} />
-      <PropSlider label="Far" value={fogFar} min={100} max={2000} step={10} onChange={v => setSchemaNodeProp('fog', 'far', v)} />
+      <PropSwitch
+        label="Enabled"
+        value={fogEnabled}
+        onChange={v => setSchemaNodeProp('fog', 'enabled', v)}
+      />
+      <PropColor
+        label="Color"
+        value={fogColor}
+        onChange={v => setSchemaNodeProp('fog', 'color', v)}
+      />
+      <PropSlider
+        label="Density"
+        value={fogDensity}
+        min={0}
+        max={0.01}
+        step={0.0001}
+        onChange={v => setSchemaNodeProp('fog', 'density', v)}
+      />
+      <PropSlider
+        label="Near"
+        value={fogNear}
+        min={0}
+        max={500}
+        step={10}
+        onChange={v => setSchemaNodeProp('fog', 'near', v)}
+      />
+      <PropSlider
+        label="Far"
+        value={fogFar}
+        min={100}
+        max={2000}
+        step={10}
+        onChange={v => setSchemaNodeProp('fog', 'far', v)}
+      />
     </>
   );
 };
@@ -1076,11 +1208,40 @@ const ConfigEditorToneMapping: FC = () => {
   const store = useCitiesStore.getState();
   return (
     <>
-      <SectionTitle title="Tone Mapping" onReset={() => useCitiesStore.setState({ ...DEFAULT_TONE_MAPPING })} />
-      <PropSelect label="Algorithm" value={String(tmType)} options={TM_TYPES} onChange={v => store.setToneMappingType(Number(v))} />
-      <PropSlider label="Exposure" value={exposure} min={0.1} max={5} step={0.05} onChange={v => store.setToneMappingExposure(v)} />
-      <PropSlider label="Contrast" value={contrast} min={0} max={3} step={0.05} onChange={v => store.setToneMappingContrast(v)} />
-      <PropSlider label="Saturation" value={saturation} min={0} max={3} step={0.05} onChange={v => store.setToneMappingSaturation(v)} />
+      <SectionTitle
+        title="Tone Mapping"
+        onReset={() => useCitiesStore.setState({ ...DEFAULT_TONE_MAPPING })}
+      />
+      <PropSelect
+        label="Algorithm"
+        value={String(tmType)}
+        options={TM_TYPES}
+        onChange={v => store.setToneMappingType(Number(v))}
+      />
+      <PropSlider
+        label="Exposure"
+        value={exposure}
+        min={0.1}
+        max={5}
+        step={0.05}
+        onChange={v => store.setToneMappingExposure(v)}
+      />
+      <PropSlider
+        label="Contrast"
+        value={contrast}
+        min={0}
+        max={3}
+        step={0.05}
+        onChange={v => store.setToneMappingContrast(v)}
+      />
+      <PropSlider
+        label="Saturation"
+        value={saturation}
+        min={0}
+        max={3}
+        step={0.05}
+        onChange={v => store.setToneMappingSaturation(v)}
+      />
     </>
   );
 };
@@ -1102,22 +1263,57 @@ const ConfigEditorShadow: FC = () => {
   const store = useCitiesStore.getState();
   return (
     <>
-      <SectionTitle title="Shadow Settings" onReset={() => {
-        const node = useCitiesStore.getState().sceneNodes.find(n => n.schemaType === 'shadow-settings');
-        if (node) useCitiesStore.getState().resetNodeValues(node.id);
-        useCitiesStore.setState({ ...DEFAULT_SHADOW_RENDERER });
-      }} />
-      <PropSwitch label="Enabled" value={enabled} onChange={v => setSchemaNodeProp('shadow-settings', 'enabled', v)} />
-      <PropSelect label="Map Type" value={String(shadowMapType)} options={SHADOW_MAP_TYPES} onChange={v => store.setShadowMapType(Number(v))} />
+      <SectionTitle
+        title="Shadow Settings"
+        onReset={() => {
+          const node = useCitiesStore
+            .getState()
+            .sceneNodes.find(n => n.schemaType === 'shadow-settings');
+          if (node) useCitiesStore.getState().resetNodeValues(node.id);
+          useCitiesStore.setState({ ...DEFAULT_SHADOW_RENDERER });
+        }}
+      />
+      <PropSwitch
+        label="Enabled"
+        value={enabled}
+        onChange={v => setSchemaNodeProp('shadow-settings', 'enabled', v)}
+      />
+      <PropSelect
+        label="Map Type"
+        value={String(shadowMapType)}
+        options={SHADOW_MAP_TYPES}
+        onChange={v => store.setShadowMapType(Number(v))}
+      />
       <PropSelect
         label="Map Size"
         value={String(mapSize)}
         options={['256', '512', '1024', '2048', '4096'].map(v => ({ value: v, label: v }))}
         onChange={v => setSchemaNodeProp('shadow-settings', 'mapSize', Number(v))}
       />
-      <PropSlider label="Bias" value={bias} min={-0.01} max={0.01} step={0.0001} onChange={v => setSchemaNodeProp('shadow-settings', 'bias', v)} />
-      <PropSlider label="Normal Bias" value={normalBias} min={0} max={0.1} step={0.001} onChange={v => store.setShadowNormalBias(v)} />
-      <PropSlider label="PCF Radius" value={radius} min={0} max={16} step={1} onChange={v => setSchemaNodeProp('shadow-settings', 'pcfRadius', v)} />
+      <PropSlider
+        label="Bias"
+        value={bias}
+        min={-0.01}
+        max={0.01}
+        step={0.0001}
+        onChange={v => setSchemaNodeProp('shadow-settings', 'bias', v)}
+      />
+      <PropSlider
+        label="Normal Bias"
+        value={normalBias}
+        min={0}
+        max={0.1}
+        step={0.001}
+        onChange={v => store.setShadowNormalBias(v)}
+      />
+      <PropSlider
+        label="PCF Radius"
+        value={radius}
+        min={0}
+        max={16}
+        step={1}
+        onChange={v => setSchemaNodeProp('shadow-settings', 'pcfRadius', v)}
+      />
     </>
   );
 };
@@ -1131,10 +1327,38 @@ const ConfigEditorSky: FC = () => {
   return (
     <>
       <SectionTitle title="Sky" onReset={() => useCitiesStore.setState({ ...DEFAULT_SKY })} />
-      <PropSlider label="Turbidity" value={turbidity} min={0} max={20} step={0.1} onChange={v => store.setSkyTurbidity(v)} />
-      <PropSlider label="Rayleigh" value={rayleigh} min={0} max={4} step={0.05} onChange={v => store.setSkyRayleigh(v)} />
-      <PropSlider label="Mie Coeff" value={mieCoeff} min={0} max={0.1} step={0.001} onChange={v => store.setSkyMieCoefficient(v)} />
-      <PropSlider label="Mie Dir G" value={mieDirG} min={0} max={1} step={0.01} onChange={v => store.setSkyMieDirectionalG(v)} />
+      <PropSlider
+        label="Turbidity"
+        value={turbidity}
+        min={0}
+        max={20}
+        step={0.1}
+        onChange={v => store.setSkyTurbidity(v)}
+      />
+      <PropSlider
+        label="Rayleigh"
+        value={rayleigh}
+        min={0}
+        max={4}
+        step={0.05}
+        onChange={v => store.setSkyRayleigh(v)}
+      />
+      <PropSlider
+        label="Mie Coeff"
+        value={mieCoeff}
+        min={0}
+        max={0.1}
+        step={0.001}
+        onChange={v => store.setSkyMieCoefficient(v)}
+      />
+      <PropSlider
+        label="Mie Dir G"
+        value={mieDirG}
+        min={0}
+        max={1}
+        step={0.01}
+        onChange={v => store.setSkyMieDirectionalG(v)}
+      />
     </>
   );
 };

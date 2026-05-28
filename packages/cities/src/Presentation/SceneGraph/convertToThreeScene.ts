@@ -57,6 +57,9 @@ function roadsToMesh(
       const p1 = road[i];
       const p2 = road[i + 1];
 
+      // Guard NaN / Infinity coordinates — skip this segment
+      if (!isFinite(p1.x) || !isFinite(p1.y) || !isFinite(p2.x) || !isFinite(p2.y)) continue;
+
       const dx = p2.x - p1.x;
       const dy = p2.y - p1.y;
       const len = Math.sqrt(dx * dx + dy * dy);
@@ -93,6 +96,8 @@ function roadsToMesh(
     for (let i = 0; i < road.length - 1; i++) {
       const p1 = road[i];
       const p2 = road[i + 1];
+      // Guard NaN — skip this segment
+      if (!isFinite(p1.x) || !isFinite(p1.y) || !isFinite(p2.x) || !isFinite(p2.y)) continue;
       const dx = p2.x - p1.x;
       const dy = p2.y - p1.y;
       const len = Math.sqrt(dx * dx + dy * dy);
@@ -126,6 +131,11 @@ function polygonToShapeMesh(
   opacity: number = 1,
 ): THREE.Mesh | null {
   if (polygon.length < 3) return null;
+
+  // Guard NaN / Infinity coordinates
+  for (const v of polygon) {
+    if (!isFinite(v.x) || !isFinite(v.y)) return null;
+  }
 
   const shape = new THREE.Shape();
   shape.moveTo(polygon[0].x, polygon[0].y);

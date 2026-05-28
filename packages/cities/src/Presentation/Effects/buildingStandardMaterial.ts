@@ -21,18 +21,18 @@ import * as THREE from 'three';
 // ── Fragment injection snippets (ported from mergedBuildingMaterial.ts) ──
 // These are injected into the MeshStandardMaterial's compiled fragment shader.
 
-const FRAG_WINDOW_PATCH = `
+const _FRAG_WINDOW_PATCH = `
 // --- merged: window / cement / hue (after vertex colour is applied) ---
 // Compute window pattern procedurally from world position.
 // diffuseColor.rgb = vertex color from Three.js; we'll darken for glass,
 // add cement joint pattern, and per-building hue variation.
 `;
 
-const FRAG_NORMAL_PATCH = `
+const _FRAG_NORMAL_PATCH = `
 // --- merged: normal perturbation for window frame relief ---
 `;
 
-const FRAG_REFLECT_PATCH = `
+const _FRAG_REFLECT_PATCH = `
 // --- merged: envMap skyline reflection on windows ---
 `;
 

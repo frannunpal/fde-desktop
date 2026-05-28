@@ -1,305 +1,309 @@
 ---
-title: Cities — Lighting & Shadow System
+title: Cities — Lighting & Shadow System (Three.js / R3F)
 created: 2026-05-17
-updated: 2026-05-26
+updated: 2026-07-25
 type: concept
-tags: [cities, lighting, suncalc, deckgl, shadows, settings, coordinates]
+tags: [cities, lighting, suncalc, threejs, r3f, shadows, shaders, coordinates]
 sources:
   [
-    packages/cities/src/Presentation/Components/DeckGLMap/DeckGLMap.tsx,
-    packages/cities/src/Presentation/Effects/sunLightingExtension.ts,
-    packages/cities/src/Presentation/SceneGraph/sceneElementSchemas.ts,
-    packages/cities/src/Presentation/Components/CitiesTheatre/SettingsPanel.tsx,
+    packages/cities/src/Presentation/Components/ThreeMap/ThreeRenderer.tsx,
+    packages/cities/src/Presentation/Effects/mergedBuildingMaterial.ts,
     packages/cities/src/Application/UseCases/SunCalculationService.ts,
-    packages/cities/src/Presentation/Utils/mapboxLighting.ts,
+    packages/cities/src/Presentation/Hooks/useDayNightCycle.ts,
     packages/cities/src/Infrastructure/Stores/citiesStore.ts,
-    packages/cities/src/Presentation/SceneGraph/shadowModule.ts,
-    packages/cities/src/Presentation/SceneGraph/ShadowMapEffect.ts,
-    packages/cities/src/Presentation/SceneGraph/buildSceneGraphPipeline.ts,
+    packages/cities/src/Presentation/Components/CitiesTheatre/SettingsPanel.tsx,
   ]
 ---
 
-# Cities — Lighting & Shadow System
+# Cities — Lighting & Shadow System (Three.js / R3F)
 
-Rendering pipeline for 3D city lighting using **deck.gl built-in materials**, **SunCalc** astronomical calculations, and a **Scene Graph pipeline** for dynamic directional lighting + **custom ShadowMapEffect** with PCSS.
+Rendering pipeline for 3D city lighting using **Three.js R3F**, **SunCalc** astronomical calculations, and **reactive light wrappers** + **native shadow maps** via directional light.
 
 ![[cities-lighting-architecture.svg|697]]
 
-> **Note**: The previous system used `SunLightingExtension` (custom GLSL vertex shader injection) for face-based directional shading. This was replaced with deck.gl's native `material` system + `LightingEffect` for stability and correctness. The extension is preserved in the codebase (`sunLightingExtension.ts`) but is no longer wired to any layer.
+> **Note**: The previous deck.gl system used `LightingEffect`, `ShadowMapEffect` (custom FBO + PCSS), and `SunLightingExtension`. The current Three.js R3F system uses **reactive light wrappers** (Zustand subscriptions in-place), **native Three.js shadow maps** via `ShadowDirLight`, and **mergedBuildingMaterial** shader. See [[cities-threejs-architecture]] for full migration context.
 
 ---
 
-## Coordinate System — CRITICAL (2026-06-17)
+## Coordinate System — CRITICAL (2026-06-17, valid for BOTH backends)
 
-Deck.gl uses **Z-up** common space: `[East=X, South=Y, Up=Z]`.
+Three.js R3F uses **Y-up**: `[X=right, Y=up, Z=forward]`.
 `SunCalculationService.getSunDirection()` returns **Y-up** (astronomical convention): `[East=X, Up=Y, North=Z]`.
 
-**Without Y↔Z swap, the sun at noon appears below ground** — the shadow camera's Up component ends up in the South axis (Z≈-0.259 instead of Z≈+0.966).
+Since both Three.js and SunCalc use Y-up, **no Y↔Z swap is needed** for the Three.js consumer. The `ShadowDirLight` component computes sun position directly:
 
-**All consumers of `getSunDirection()` must swap Y↔Z:**
-
-| Consumer | Where | Transform |
-|---|---|---|
-| `DirectionalLight.direction` | `sceneElementSchemas.ts:toDeckGlLights()` | `[-rawDir[0], -rawDir[2], -rawDir[1]]` |
-| `ShadowMapEffect.lightDirection` | `buildSceneGraphPipeline.ts` | `[rawDir[0], rawDir[2], rawDir[1]]` (Z-up, scene→sun) |
-| `ShadowMapEffect` initial fallback | `DeckGLMap.tsx:useRef` | `[0, 0, 1]` (Z-up "up") |
-
-**Static** DirectionalLight values (schema defaults like `directionX: 0.5, directionY: -1`) are ALREADY in Z-up — no swap needed. Only the dynamic `getSunDirection()` path is affected.
-
-**Verification (noon, az=180°, el=75°):**
-```
-getSunDirection(180°, 75°) = [0, 0.966, -0.259]      Y-up, scene→sun
-↓ Y↔Z swap
-DirectionalLight: [0, 0.259, -0.966]                  Z-up, light→scene
-Shader negates: [0, -0.259, 0.966]                     Z-up, scene→light
-dot(roof=[0,0,1], [0,-0.259,0.966]) = 0.966 > 0 → ROOF LIT ✅
+```ts
+const altRad = (sunElevation * Math.PI) / 180;
+const azRad = (sunAngle * Math.PI) / 180;
+l.position.set(
+  SUN_DIST * Math.cos(altRad) * Math.sin(azRad),  // X
+  SUN_DIST * Math.sin(altRad),                     // Y = up
+  SUN_DIST * Math.cos(altRad) * Math.cos(azRad),  // Z
+);
 ```
 
-See wiki: [[coordinate-system-audit-2026-06-17]] for full grimorio.
-
-**Fixed in commit `d1bdbd9`** (2026-06-17) — 6 files, 70 insertions, 24 deletions.
+The deck.gl consumers of `getSunDirection()` required Y↔Z swap (documented in commit `d1bdbd9`). This is irrelevant for the Three.js path.
 
 ---
 
-## Data Flow
+## Data Flow (Three.js / R3F)
 
 ```
-SettingsPanel                    SunCalc
-   │                               │
-   ├── timeOfDay ──────────────────┤
-   ├── simulationDate ─────────────┤
-   └── geoCoordinates (read-only)  │
-                                   │
-                          getSunAnglesFromTimeOfDayAndCoords()
-                                   │
-                                   ▼
-                            Cities Store
-                         (sunAngle, sunElevation)
-                                   │
-                    ┌──────────────┼──────────────┐
-                    ▼              ▼              ▼
-             DeckGLMap.tsx   sceneCtx        mapboxSetLights()
-                    │         (getSunDirection)    │
-                    │         (Y-up → Z-up         │
-                    │          at consumption)      ▼
-                    ▼              ▼          Mapbox terrain
-             LightingEffect   DirectionalLight  (setLights)
-             (AmbientLight)   (→ deck.gl)
-                    │              │
-                    ▼              ▼
-           ShadowMapEffect   SunLightingExtension
-           (custom Effect,   (NOT wired — preserved)
-            FBO + PCSS)
+SettingsPanel                         SunCalc
+   │                                     │
+   ├── timeOfDay ────────────────────────┤
+   ├── simulationDate ───────────────────┤
+   └── geoCoordinates (read-only)        │
+                                         │
+                                getSunAnglesFromTimeOfDayAndCoords()
+                                         │
+                                         ▼
+                                  Cities Store
+                               (sunAngle, sunElevation)
+                                         │
+                    ┌────────────────────┼────────────────────┐
+                    ▼                    ▼                    ▼
+           useDayNightCycle      ShadowDirLight         MergedBuildingMaterial
+           (rAF loop)            (ThreeRenderer)       (ShaderMaterial)
+                    │                    │                    │
+                    ▼                    ▼                    ▼
+            ANIMATED_FIELDS     l.position.set(x,y,z)  u.uSunDir.value.set()
+            → sunColor          l.color.set()          u.uSunColor.value.set()
+            → ambientIntensity  l.intensity =          u.uAmbientStrength.value
+            → directionalIntensity  shadowsEnabled
+            → fog*
+                    │
+                    ▼
+             ReactiveSky / ReactiveAmbientLight
+             (subscription → uniform/light mutation in-place)
 ```
 
 ---
 
-## Shadow System (Custom ShadowMapEffect)
+## Reactive Lights (Three.js / R3F)
 
-Replaces deck.gl's buggy built-in `_shadow: true` (incompatible with GeoJsonLayer/SolidPolygonLayer, issue #6924/#1937). Uses a custom `Effect` + `LayersPass` subclass:
+Three types of lights, each using **Zustand subscription in-place** to avoid React re-renders on every frame of the day/night cycle:
+
+### ShadowDirLight (Directional Light + Shadows)
+
+```tsx
+const ShadowDirLight: React.FC<ShadowConfig> = (props) => {
+  const lightRef = useRef<THREE.DirectionalLight>(null!);
+
+  // Animated color/intensity/position from store — imperative update
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      const l = lightRef.current;
+      if (s.sunColor) l.color.set(s.sunColor);
+      const isNight = (s.sunElevation ?? 35) < 0;
+      l.intensity = isNight ? 0 : (s.directionalIntensity ?? 0.8);
+      // Sun position from sunAngle + sunElevation
+      l.position.set(
+        SUN_DIST * Math.cos(altRad) * Math.sin(azRad),
+        SUN_DIST * Math.sin(altRad),
+        SUN_DIST * Math.cos(altRad) * Math.cos(azRad),
+      );
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+
+  // Shadow camera sync — update projection matrix when position changes
+  useFrame(() => {
+    if (positionChanged) {
+      lightRef.current.target.updateMatrixWorld();
+      lightRef.current.shadow.camera.updateProjectionMatrix();
+    }
+  });
+
+  return (
+    <directionalLight ref={lightRef}
+      castShadow={shadowsEnabled}
+      shadow-mapSize-width={2048}
+      shadow-bias={0.005}
+      shadow-radius={3}
+      shadow-camera-right={1000} shadow-camera-left={-1000}
+      shadow-camera-top={1000} shadow-camera-bottom={-1000}
+    />
+  );
+};
+```
+
+### ReactiveAmbientLight
+
+```tsx
+const ReactiveAmbientLight: React.FC = () => {
+  const ref = useRef<THREE.AmbientLight>(null!);
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      ref.current.color.set(s.ambientColor ?? '#99bbdd');
+      ref.current.intensity = (s.ambientIntensity ?? 0.3) * (s.ambientBoostFactor ?? 1);
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+  return <ambientLight ref={ref} />;
+};
+```
+
+### ReactiveHemisphereLight
+
+```tsx
+const ReactiveHemisphereLight: React.FC = () => {
+  const ref = useRef<THREE.HemisphereLight>(null!);
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      ref.current.color.set(s.hemiLightSkyColor ?? '#88ccff');
+      ref.current.groundColor.set(s.hemiLightGroundColor ?? '#332211');
+      ref.current.intensity = s.hemiLightIntensity ?? 0.4;
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+  return <hemisphereLight ref={ref} />;
+};
+```
+
+### ReactiveSky (Preetham via drei)
+
+```tsx
+const ReactiveSky: React.FC<SkyConfig> = (props) => {
+  const groupRef = useRef<THREE.Group>(null!);
+  const initialSunPosition = computeSunXYZ(initialAngle, initialElevation);
+
+  // After mount, mutate sky shader's sunPosition uniform in-place
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      const [x, y, z] = computeSunXYZ(s.sunAngle ?? 135, s.sunElevation ?? 35);
+      const skyMesh = groupRef.current?.children[0] as THREE.Mesh;
+      const mat = skyMesh?.material as THREE.ShaderMaterial;
+      const u = mat?.uniforms?.sunPosition;
+      if (u) u.value.set(x, y, z);
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+
+  return (
+    <group ref={groupRef}>
+      <Sky distance={450000} sunPosition={initialSunPosition}
+           turbidity={2} rayleigh={1} />
+    </group>
+  );
+};
+```
+
+---
+
+## Shadow System (Native Three.js)
+
+In Three.js R3F, shadows are handled **natively** by the renderer. No custom Effect, FBO, or shader module needed.
 
 ### Pipeline
 
-1. **ShadowMapEffect.preRender()** — computes light-space VP matrix from viewport + sun direction (Z-up), renders all shadow-casting layers to offscreen depth32float FBO
-2. **shadowModule.ts** — custom GLSL shader module registered via `_addDefaultShaderModule()`:
-   - Out-of-frustum UV guard (no black wedges on camera rotation)
-   - RGBA depth packing/unpacking (8-bit per channel, 32-bit total):
-     ```glsl
-     // Pack float depth into RGBA (4×8-bit channels for 32-bit precision)
-     vec4 packDepth(float depth) {
-       const vec4 bitShift = vec4(1.0, 255.0, 65025.0, 16581375.0);
-       const vec4 bitMask  = vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0);
-       vec4 packed = fract(depth * bitShift);
-       packed -= packed.xxyz * bitMask;
-       return packed;
-     }
-     float unpackDepth(vec4 packed) {
-       const vec4 bitShift = vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0);
-       return dot(packed, bitShift);
-     }
-     ```
-   - Poisson disk PCF 16 samples with rotated kernel (anti-banding):
-     ```glsl
-     // Rotated Poisson disk samples — 16 samples, pre-rotated per pixel
-     // using screen-space derivative to break banding patterns
-     vec2 poissonDisk[16] = vec2[](
-       vec2(-0.942016, -0.399062), vec2( 0.945586, -0.768907),
-       vec2(-0.094184, -0.929388), vec2( 0.344959,  0.293877),
-       vec2(-0.915885,  0.457714), vec2(-0.815442, -0.879124),
-       vec2(-0.382775,  0.276768), vec2( 0.974843,  0.756483),
-       vec2( 0.443233, -0.975115), vec2( 0.537429, -0.473734),
-       vec2(-0.264969, -0.418930), vec2( 0.791975,  0.190901),
-       vec2(-0.241888,  0.997065), vec2(-0.814099,  0.914376),
-       vec2( 0.199841,  0.786413), vec2( 0.143831, -0.141008)
-     );
-     ```
-   - Slope-scaled bias (shadow acne prevention): `bias = max(SHADOW_BIAS * (1.0 + slope), MIN_BIAS)`
-   - PCSS blocker search + penumbra estimation (variable-radius filtering, see PCSS section)
+1. **`ShadowDirLight`** — directional light with `castShadow`, `shadow-mapSize`, `shadow-bias`, `shadow-radius`
+2. **Canvas** — `shadows="basic"` enables shadow map
+3. **Meshes** — `castShadow` on buildings, `receiveShadow` on ground/base
+4. **MergedBuildingMesh** — `customDepthMaterial={depthMat}` ensures ShaderMaterial buildings participate in shadow pass
 
-### Shadow Map Settings (Schema Parameters)
+### Shadow Settings
 
-Controlled via the `shadow-settings` scene node in `sceneElementSchemas.ts`:
+| Parameter | Default | Store field | Location |
+|-----------|---------|-------------|----------|
+| `shadowsEnabled` | true | via `shadow-settings` sceneNode | ShadowDirLight |
+| `mapSize` | 2048 | `shadow-settings` sceneNode | ShadowDirLight |
+| `bias` | 0.005 | `shadow-settings` sceneNode | ShadowDirLight shadow-bias |
+| `shadowNormalBias` | 0 | `shadowNormalBias` | ShadowDirLight |
+| `shadowMapType` | PCFSoft | `shadowMapType` | RendererSettings |
+| `pcfRadius` | 3 | `shadow-settings` sceneNode | ShadowDirLight shadow-radius |
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `bias` | number | 0.005 | Depth bias for shadow acne. Slope-scaled |
-| `mapSize` | number | 4096 | Shadow map resolution (width=height) |
-| `pcfRadius` | number | 1 | PCF kernel base radius (texels, scaled by penumbra in PCSS) |
-| `enabled` | boolean | true | Master shadow toggle |
-| `lightSize` | number | 1.0 | Light size for penumbra estimation (PCSS) |
-| `pcfSamples` | number | 16 | Poisson disk samples (fixed at 16, not yet configurable) |
-
-### Architecture
-
-```
-ShadowMapEffect (Effect)
-├── preRender()
-│   ├── _buildLightVP()    ← light-space VP from viewport + Z-up sun direction
-│   └── ShadowPass.render()
-│       └── LayersPass subclass → offscreen FBO (depth32float)
-├── getShaderModuleProps() ← passes FBO texture + matrices to cityshadow module
-└── cleanup()
-
-shadowModule (shader module)
-├── VS: DECKGL_FILTER_GL_POSITION
-│   └── gl_Position = lightVP × position_commonspace
-├── FS: DECKGL_FILTER_COLOR
-│   ├── drawShadowMap=true → pack gl_FragCoord.z → RGBA
-│   └── useShadowMap=true  → PCSS (blocker search → penumbra → variable PCF)
-```
-
-### PCSS (Percentage-Closer Soft Shadows) — IN PROGRESS
-
-Replaces fixed-radius PCF with geometry-aware variable filtering. The shadow module's fragment shader implements three sequential passes per fragment:
-
-#### Step 1: Blocker Search — `cityshadow_findBlockerAvg()`
-
-Searches within a disk of `PCF_SEARCH_RADIUS` (typically `lightSize / 2` in shadow-map texels) for occluders whose depth is closer to the light than the receiver:
-
-```glsl
-float cityshadow_findBlockerAvg(sampler2D shadowMap, vec2 uv, float z_recv) {
-  float avgBlockerDepth = 0.0;
-  int blockerCount = 0;
-  for (int i = 0; i < BLOCKER_SEARCH_SAMPLES; i++) {
-    vec2 offset = poissonDisk[i] * searchRadius;
-    float depth = unpackDepth(texture2D(shadowMap, uv + offset));
-    if (depth < z_recv) {  // occluder is closer to light
-      avgBlockerDepth += depth;
-      blockerCount++;
-    }
-  }
-  return blockerCount > 0 ? avgBlockerDepth / float(blockerCount) : -1.0;
-}
-```
-
-#### Step 2: Penumbra Estimation — `cityshadow_estimatePenumbra()`
-
-Computes the variable filter radius from blocker distance:
-
-```glsl
-float cityshadow_estimatePenumbra(float z_recv, float z_blocker, float lightSize) {
-  // (z_recv - z_blocker) / z_blocker × lightSize
-  // Closer blockers → larger penumbra → softer shadows
-  return (z_recv - z_blocker) / z_blocker * lightSize;
-}
-```
-
-When no blocker is found (z_blocker < 0), falls back to a minimum penumbra radius of `0.5` texels.
-
-#### Step 3: Variable PCF — `cityshadow_pcf()`
-
-```glsl
-float cityshadow_pcf(sampler2D shadowMap, vec2 uv, float z_recv, float radius) {
-  float shadow = 0.0;
-  for (int i = 0; i < PCF_SAMPLES; i++) {
-    vec2 offset = poissonDisk[i] * radius;
-    float depth = unpackDepth(texture2D(shadowMap, uv + offset));
-    shadow += (depth < z_recv - SHADOW_BIAS) ? 0.0 : 1.0;
-  }
-  return shadow / float(PCF_SAMPLES);
-}
-```
-
-#### Current Limitations
-
-- **PCF_SAMPLES = 16** (Poisson disk). Increasing to 32+ would reduce banding but costs 2× fill rate
-- **Out-of-frustum guard**: `gl_FragCoord.z` outside light frustum → full shadow (black), not lit (wrong). Fixed in shadowModule via UV bounds check
-- **Slope-scaled bias**: `max(SHADOW_BIAS * (1.0 + slope), MIN_BIAS)` prevents shadow acne on steep slopes
-- **PCSS search radius** is hardcoded as a fraction of light size — not yet exposed as a schema parameter
+**Unlike deck.gl**, there is NO PCSS blocker search / penumbra estimation. Three.js uses built-in PCF (Percentage-Closer Filtering) with `shadow-radius` controlling softness.
 
 ---
 
-## Scanner Pipeline Conflict (CRITICAL)
+## Scanner — No Shadow Conflict
 
-The [[cities-scanner-effect]] (`ScannerBuildingExtension`) **cannot coexist** with the shadow pipeline. When the scanner is active:
+In Three.js, the scanner ShaderMaterial (`mergedBuildingMaterial`) sets `transparent: true` and provides a `customDepthMaterial` (`MeshDepthMaterial`) for the shadow pass. **No conflict between scanner and shadows** — they coexist:
 
-- `shadowEnabled` must be `false` on the layer
-- `material` must be neutralized: `{ ambient: 1, diffuse: 0, shininess: 0 }`
-
-### Why
-
-The scanner's `fs:DECKGL_FILTER_COLOR` injection directly manipulates `color.rgb` with its own Lambert lighting. If deck.gl's Phong shader also applies lighting (via `material`), the two computations fight on the same fragment:
-
-| Pipeline | Effect on `color.rgb` | Conflict |
-|----------|----------------------|----------|
-| Scanner | Full replacement: `base + dots + glow + Lambert` | Overwrites Phong |
-| Shadow | Multiplies by shadow factor after Phong | Scanner's Lambert is shadowed again |
-| Phong (material) | Applies ambient+diffuse to surface color | Scanner neutralizes to `ambient:1` |
-
-The shadow pass also renders geometry to an offscreen FBO. With the scanner's custom color logic, the depth values can be incorrect, leading to the scanner's colored fragments casting wrong shadows.
-
-### Safe Deployment
-
-```ts
-const scannerActive = sceneNode?.values?.scannerEnabled;
-
-const layer = new GeoJsonLayer({
-  // ...
-  shadowEnabled: !scannerActive,
-  material: scannerActive
-    ? { ambient: 1, diffuse: 0, shininess: 0 }  // ← scanner mode
-    : { ambient: 0.3, diffuse: 0.7, shininess: 0 },  // ← normal mode
-  extensions: scannerActive
-    ? [new ScannerBuildingExtension(options)]
-    : [new ShadowLayerExtension()],  // ← only when no scanner
+```tsx
+const depthMat = new THREE.MeshDepthMaterial({
+  depthPacking: THREE.RGBADepthPacking,
+  side: THREE.DoubleSide,
 });
+
+<mesh customDepthMaterial={depthMat}>
+  <primitive object={mergedMat} attach="material" />
+</mesh>
 ```
 
-This is wired automatically in `DeckGLMap.tsx` via the `building-mesh` scene node's `scannerEnabled` property.
+The `customDepthMaterial` ensures the shadow camera renders correct depth values even when the main material has transparency/custom color logic.
 
 ---
 
-## Lighting Formula
+## SceneFog
 
-The final pixel color for buildings is computed by deck.gl's fragment shader:
+```tsx
+function SceneFog() {
+  const sceneRef = useRef(useThree().scene);
+  const fogRef = useRef(new THREE.Fog(new THREE.Color('#000'), 1, 1000));
 
+  useEffect(() => {
+    const apply = () => {
+      const s = useCitiesStore.getState();
+      const enabled = s.fogEnabled ?? true;
+      if (enabled) {
+        fogRef.current.color.set(s.fogColor ?? '#f0ece0');
+        fogRef.current.near = s.fogNear ?? 50;
+        fogRef.current.far = s.fogFar ?? 800;
+        sceneRef.current.fog = fogRef.current;
+      } else {
+        sceneRef.current.fog = null;
+      }
+      invalidate();
+    };
+    apply();
+    return useCitiesStore.subscribe(apply);
+  }, []);
+
+  return null;
+}
 ```
-finalColor = surfaceColor × (material.ambient × ambientIntensity
-                            + material.diffuse × directionalIntensity × dot(normal, -lightDir))
+
+**CRITICAL:** The `mergedBuildingMaterial` shader has `fog: false` on the ShaderMaterial because it implements fog manually in GLSL (`smoothstep(fogNear, fogFar, dist)`). This prevents Three.js from overwriting the custom fog uniform.
+
+---
+
+## Post-Processing (SSAO + Bloom)
+
+```tsx
+<EffectComposer enableNormalPass>
+  <SSAO
+    samples={ssaoSamples} rings={ssaoRings}
+    radius={ssaoRadius} intensity={ssaoIntensity}
+    bias={ssaoBias} luminanceInfluence={ssaoLuminanceInfluence}
+  />
+  <Bloom
+    luminanceThreshold={bloomLuminanceThreshold}
+    luminanceSmoothing={bloomLuminanceSmoothing}
+    intensity={bloomIntensity} radius={bloomRadius}
+  />
+</EffectComposer>
 ```
 
-### Parameters
+Isolated in `<SsaoBloomPasses />` so param updates don't re-render SceneContent.
 
-| Parameter              | Default         | Schema Source                                | Description                         |
-| ---------------------- | --------------- | -------------------------------------------- | ----------------------------------- |
-| `material.ambient`     | `0.3`           | Hardcoded in `DeckGLMap.tsx`                 | Base brightness in shadows          |
-| `material.diffuse`     | `0.7`           | Hardcoded in `DeckGLMap.tsx`                 | Directional face variation          |
-| `ambientIntensity`     | `0.5`           | `sceneElementSchemas.ts` → ambient-light     | Light intensity from scene node     |
-| `directionalIntensity` | `1.5`           | `sceneElementSchemas.ts` → directional-light | Sun light intensity from scene node |
-| `lightDirection`       | SunCalc-derived | `ctx.getSunDirection()` → Y↔Z swapped        | Dynamic, follows time/location/date |
-| `shadowBias`           | `0.005`         | `shadow-settings` → bias                     | Depth bias for shadow acne          |
-| `shadowMapSize`        | `2048`          | `shadow-settings` → mapSize                  | Shadow map resolution               |
-| `pcfRadius`            | `1`             | `shadow-settings` → pcfRadius                | PCF kernel base radius              |
-| `getLineWidth`         | `2`             | Hardcoded                                    | Wireframe line thickness (pixels)   |
-| `lineWidthUnits`       | `'pixels'`      | Hardcoded                                    | Wireframe unit mode                 |
+---
 
-### Result per face
+## Scene Graph Lights vs Flat Store (Three.js)
 
-| Face orientation    | `ndotl` | Final brightness             |
-| ------------------- | ------- | ---------------------------- |
-| Facing the sun      | 1.0     | **~100%** (clamped from 1.2) |
-| 45° from sun        | 0.5     | **~68%**                     |
-| Shadowed (opposite) | 0.0     | **15%**                      |
+| System | Source | Used by | Notes |
+|--------|--------|---------|-------|
+| **Flat Store** | `ambientIntensity`, `directionalIntensity`, `sunColor`, etc. | ReactiveAmbientLight, ShadowDirLight | Animated by useDayNightCycle rAF loop + FIELD_TO_NODE for Theatre display |
+| **SceneNodes** | `sceneNodes` values | SceneOutliner display only (Theatre) | Read-only in ThreeRenderer; the flat store fields are the source of truth for rendering |
 
 ---
 
@@ -321,98 +325,30 @@ SunCalculationService.getSunAnglesFromTimeOfDayAndCoords(timeOfDay, coords, date
         └── azimuth (radians → degrees, +180° normalization) → **sunAngle**
 ```
 
-### Direction Convention
+### Direction Convention (Three.js)
 
-`getSunDirection(azimuth, elevation)` returns **FROM-scene-TO-sun** (points toward the sky) in **Y-up**: `[East, Up, North]`.  
-Deck.gl common space is **Z-up**: `[East, South, Up]`.  
-`DirectionalLight` expects **FROM-light-TO-scene** (negated again internally by the Phong shader).
-
-**Conversion at consumption point (sceneElementSchemas.ts):**
-```ts
-const rawDir = ctx.getSunDirection?.();         // Y-up [0, 0.966, -0.259]
-const direction = rawDir
-  ? [-rawDir[0], -rawDir[2], -rawDir[1]]        // swap Y↔Z + negate → Z-up light→scene
-  : [node.values.directionX,                    // static values already Z-up
-     node.values.directionY,
-     node.values.directionZ];
-```
-
-**See** [[#Coordinate System — CRITICAL (2026-06-17)]] for full audit.
+`getSunDirection(azimuth, elevation)` returns **FROM-scene-TO-sun** in **Y-up**: `[East, Up, North]`.  
+Three.js R3F also uses **Y-up**: `[X=right, Y=up, Z=forward]`.  
+No swap needed — the `ShadowDirLight` computes position directly from `sunAngle`/`sunElevation`.
 
 ---
 
-## Wireframe System
+## Wireframe System (Three.js)
 
-### Controls
+Wireframe is controlled via `mergedBuildingMaterial` shader:
 
-| Property         | Type    | Default   | Location                        |
-| ---------------- | ------- | --------- | ------------------------------- |
-| `wireframe`      | boolean | `false`   | Scene Outliner → Buildings node |
-| `wireframeColor` | color   | `#4a4a55` | Scene group / Scene Outliner    |
+| Property | Type | Default | Store field |
+|----------|------|---------|-------------|
+| `wireframe` | boolean | `false` | `buildingWireframe` |
+| `wireframeColor` | color | `#4a4a55` | `wireframeColor` |
 
-### Behavior
-
-```ts
-getLineColor: () => {
-  if (wireframe) {
-    return [wfColor[0], wfColor[1], wfColor[2], 255]; // solid wireframeColor
-  }
-  return [tint[0], tint[1], tint[2], Math.round(255 * opacity)]; // normal fill
-};
-```
-
-- `getLineColor` **must always be a function** (deck.gl 9.3.2 crashes if undefined/null)
-- When `wireframe=false`, edges are not rendered
-- `getLineWidth: 2` and `lineWidthUnits: 'pixels'` for visible line thickness
-
----
-
-## Scene Graph Lights vs Flat Store
-
-There are two parallel lighting systems:
-
-| System          | Source                                          | Used by                                        | Editable via                   |
-| --------------- | ----------------------------------------------- | ---------------------------------------------- | ------------------------------ |
-| **Scene Graph** | `sceneNodes` (ambient-light, directional-light) | `buildSceneGraphPipeline()` → `LightingEffect` | Scene Outliner node properties |
-| **Flat Store**  | `ambientIntensity`, `directionalIntensity`      | `mapboxSetLights()` (Mapbox native)            | SettingsPanel / TheatreSection |
-
-The scene graph lights control **deck.gl rendering** (buildings, roads, parks).  
-The flat store values control **Mapbox native rendering** (terrain, basemap).
-
----
-
-## Mapbox Native Lighting
-
-```tsx
-mapboxSetLights(map, {
-  sunAngle,
-  sunElevation,
-  enableShadows,
-  ambientIntensity,
-  directionalIntensity,
-});
-```
-
-Uses `map.setLights()` with:
-
-1. **Ambient light**: `intensity` smoothly transitions from `0.02` (night) to user value (day) using `smoothstep(0, 10, elevation)`
-2. **Directional light**: `intensity` transitions from `0.08` (night moonlight) to user value (day)
-3. **Shadows**: Enabled only when `sunElevation > 5°`
-4. **Shadow intensity**: Fades from `0` to `0.6 × dayFactor` during twilight
-
-### Night transition
-
-| Elevation | Day factor | Ambient    | Directional | Shadows  |
-| --------- | ---------- | ---------- | ----------- | -------- |
-| `≤ 0°`    | 0.0        | 0.02       | 0.08        | disabled |
-| `5°`      | 0.5        | 0.21       | 0.44        | disabled |
-| `10°`     | 1.0        | user value | user value  | enabled  |
+The `mergedBuildingMaterial` sets `mergedMat.wireframe = buildingWireframe` imperatively from the store subscription.
 
 ---
 
 ## SettingsPanel
 
-Mini-app inside the Theatre ⚙️ button:
+Mini-app inside the Theatre ⚙️ button. Unchanged from pre-migration:
 
 ### Sections
 
@@ -492,114 +428,28 @@ The `applySnapshot()` function maps known keys to store setters (35+ fields).
 
 ### Shadow acne / Peter Panning
 
-1. **Increase bias**: `shadow-settings.bias` in scene schema. Default 0.005. Try 0.01-0.02 for steep terrain
-2. **Slope-scaled bias**: already implemented — `max(bias * (1.0 + slope), MIN_BIAS)`. If slope is extreme, bias may not scale enough
-3. **Map size**: 4096 recommended. 2048 causes visible texel-scale artifacts on close-up views
+### Shadows not appearing (Three.js)
 
-### Black wedges on screen edges
-
-**Out-of-frustum UV guard not working.** The shadow module checks `uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1`. If this check is not reached (early return in shader), the fallback `0.0` (shadow) paints black. Check that the UV guard is applied BEFORE the PCF/PCSS sampling, not after.
+1. **`castShadow` not set on meshes** — buildings need `castShadow=true`, ground/base need `receiveShadow=true`
+2. **Canvas `shadows="basic"`** — must be set on the R3F Canvas
+3. **Sun elevation too low** — `ShadowDirLight` sets `intensity=0` when `sunElevation < 0`
+4. **ShadowMapType** — `PCFSoftShadowMap` deprecated, falls back to `PCFShadowMap` automatically
 
 ### Buildings too dark / no directional variation
 
-1. **Material diffuse too low**: `material.diffuse` should be ≥ 0.5 for visible face variation. At 0.3, all faces look the same brightness
-2. **Ambient too high**: `ambientIntensity > 0.5` washes out directional shading. Research range: 0.05-0.2
-3. **Directional intensity too low**: `directionalIntensity < 0.5` makes the sun contribution negligible. Research range: 0.8-2.0
-4. **Normal vectors are zero**: check that `geometry.normal` is populated by SolidPolygonLayer. Normal interpolation requires flat shading (no smooth normals for extruded polygons)
+1. **`ShadowDirLight.intensity`** set to 0 at night — check `sunElevation`. Daytime should be `directionalIntensity` (1.5 default)
+2. **Ambient too low** — `ambientIntensity` should be ≥ 0.2 for visible fill light
+3. **ShaderMaterial uniforms** — `uSunDir`, `uSunColor`, `uAmbientStrength` must be set from store subscription
 
-### Night/day transition too abrupt
+### Fog
 
-1. **Smoothstep range**: Mapbox `mapboxLighting.ts` uses `smoothstep(0, 10, elevation)` for day factor. The 0-10° window is only ~20 minutes of real time. Extend to `smoothstep(0, 20, elevation)` for longer twilight
-2. **Ambient floor at night**: `0.02` for Mapbox, `×0.15` for deck.gl. Adjust via `ambientIntensity` night multiplier in `citiesStore`
-
-### Sun position wrong at noon
-
-**Y-up → Z-up swap missing.** See [[#Coordinate System — CRITICAL (2026-06-17)]]. All consumers of `getSunDirection()` must swap Y↔Z:
-
-```ts
-// Y-up → Z-up swap table
-// Consumer                         Transform
-// DirectionalLight.direction      [-rawDir[0], -rawDir[2], -rawDir[1]]
-// ShadowMapEffect.lightDirection  [ rawDir[0],  rawDir[2],  rawDir[1]]
-```
-
-### GLSL compile errors from shadowModule
-
-1. **`_addDefaultShaderModule` not called** — The shadow module must be registered in `ShadowMapEffect.setup()` before any shadow-casting layer renders
-2. **Uniform block mismatch** — The `cityshadow` uniforms in the VS and FS must match `ShadowMapEffect`'s `getShaderModuleProps()` output exactly. Mismatch = shader link error
-3. **Depth texture format** — The FBO must use `depth32float` (not `depth16` or `depth24`). RGBA packing assumes 32-bit float depth. With lower precision, `unpackDepth()` returns garbage
-
----
-
-## Day/Night Cycle — Three.js Atmosphere Presets
-
-> Source: `DayNightCycleService.ts` — 9 keyframe presets interpolated with `easeInOutCubic`.  
-> Consumed by `useDayNightCycle` hook → Zustand flat fields → `ThreeScene3D` → `ThreeRenderer`.
-
-### Fog calibration (linear `THREE.Fog`, near/far in world units)
-
-The fog uses **linear** `THREE.Fog` (not `FogExp2`). `near` = distance where fog begins, `far` = fully opaque. The building shader uses manual GLSL `smoothstep(fogNear, fogFar, dist)` with `fog: false` on the `ShaderMaterial` to avoid Three.js overwriting custom uniforms.
-
-**Rule of thumb**: night fog is ~5–8× shorter than midday but must still let the city be visible (150–1200m, not 30–250m).
-
-| Phase | Hour | `fogNear` | `fogFar` | `fogColor` | Note |
-|---|---|---|---|---|---|
-| night | 0 | 150 | 1200 | `#080814` | Dark blue-black; city visible in distance |
-| astronomical-dawn | 5 | 120 | 1000 | `#0a0a18` | Slightly lighter than night |
-| blue-hour | 6 | 80 | 700 | `#0d1228` | Dawn transition, moody but open |
-| golden-hour | 7 | 60 | 600 | `#ffbb77` | Warm haze, short but realistic |
-| morning | 9 | 100 | 1500 | `#cce5ff` | Light blue sky haze |
-| midday | 12 | 200 | 3000 | `#aaddff` | Clear day, longest visibility |
-| afternoon | 17 | 100 | 1500 | `#dde8f5` | Same as morning |
-| golden-hour-evening | 19 | 60 | 600 | `#ffaa66` | Warm evening haze |
-| dusk | 20 | 100 | 900 | `#12082a` | Deep purple, city still readable |
-
-### Key lighting params per phase
-
-| Phase | `toneMappingExposure` | `bloomIntensity` | `vignetteIntensity` | `windowEmissiveIntensity` |
-|---|---|---|---|---|
-| night | 0.5 | 1.5 | 0.6 | 2.0 |
-| astronomical-dawn | 0.55 | 1.0 | 0.6 | 1.8 |
-| blue-hour | 0.85 | 0.6 | 0.5 | 1.4 |
-| golden-hour | 0.95 | 0.4 | 0.35 | 0.4 |
-| morning | 1.0 | 0.3 | 0.25 | 0.0 |
-| midday | 1.0 | 0.2 | 0.2 | 0.0 |
-| afternoon | 1.0 | 0.3 | 0.25 | 0.0 |
-| golden-hour-evening | 0.95 | 0.5 | 0.35 | 0.5 |
-| dusk | 0.85 | 1.0 | 0.5 | 1.2 |
-
-### Architecture
-
-```
-DayNightCycleService.getAtmosphereParams(timeOfDay)
-  └── interpolates between 9 ATMOSPHERE_PRESETS (easeInOutCubic)
-        └── returns AtmosphereParams { fogColor, fogNear, fogFar, ... }
-
-useDayNightCycle (rAF loop, ~800ms Theatre sync)
-  └── ANIMATED_FIELDS → setFogNear, setFogFar, setFogColor, ...
-        └── FIELD_TO_NODE → syncs sceneNode.values for Theatre display
-
-ThreeScene3D
-  └── reads fogNear/fogFar/fogColor from flat store (NOT sceneNodes)
-        → fog useMemo → SceneFog → scene.fog = new THREE.Fog(...)
-        └── also updates MergedBuildingMaterial uniforms directly
-```
-
-### Troubleshooting fog
-
-**City invisible at night**: `fogFar` too short. Minimum recommended: `fogFar ≥ 800` for night, `≥ 500` for dusk. Values of 250–350m will obscure everything beyond 2–3 blocks.
-
-**Fog not animating with time of day**: check that the field is in `ANIMATED_FIELDS` array and `FIELD_TO_NODE` in `useDayNightCycle.ts`. Both `fogNear` and `fogFar` must be present.
-
-**Runtime crash `Cannot set properties of undefined (setting 'value')`**: Three.js tries to set `fogNear`/`fogFar` uniforms on a material that doesn't have them. Fix: set `fog: false` on the `ShaderMaterial` and handle fog manually in GLSL.
-
-**Near/far sliders in Theatre panel have no effect**: the sceneNode values are the source of truth only when the flat store fields are null. If `useDayNightCycle` is running, it continuously overwrites the store. Pause the cycle or stop the rAF loop to manually test Theatre values.
-
----
+**City invisible at night**: `fogFar` too short. Minimum: `fogFar ≥ 800` for night, `≥ 500` for dusk.
+**Runtime crash**: set `fog: false` on ShaderMaterial and handle fog manually in GLSL (`smoothstep(fogNear, fogFar, dist)`).
 
 ## Related
 
-- [[cities-deckgl-theatre]] — Overall architecture
-- [[cities-react-architecture]] — React integration
-- [[state-management]] — Zustand patterns
+- [[cities-threejs-architecture]] — Full Three.js R3F architecture
+- [[cities-threejs-rendering]] — Geometry + shader systems
+- [[cities-threejs-scanner]] — Scanner ShaderMaterial
+- [[cities-deckgl-theatre]] — [ARCHIVED] Previous deck.gl system
 - [[coordinate-system-audit-2026-06-17]] — Full grimorio in Obsidian

@@ -107,11 +107,11 @@ export const THEATRE_GROUPS = {
   },
   Scanner: {
     scannerEnabled: boolConfig(false, 'setScannerEnabled'),
-    scanColor:      colorConfig('#00ccff', 'setScanColor'),
-    scanSpeed:      numberConfig(0.1, 3, 0.7, 'setScanSpeed', 0.1),
-    dotColor:       colorConfig('#436e84', 'setDotColor'),
-    dotDensity:     numberConfig(2, 24, 12, 'setDotDensity', 1),
-    dotOpacity:     numberConfig(0, 1, 0.4, 'setDotOpacity'),
+    scanColor: colorConfig('#00ccff', 'setScanColor'),
+    scanSpeed: numberConfig(0.1, 3, 0.7, 'setScanSpeed', 0.1),
+    dotColor: colorConfig('#436e84', 'setDotColor'),
+    dotDensity: numberConfig(2, 24, 12, 'setDotDensity', 1),
+    dotOpacity: numberConfig(0, 1, 0.4, 'setDotOpacity'),
   },
   Roads: {
     roadsOpacity: numberConfig(0, 1, 1, 'setRoadsOpacity'),
@@ -210,7 +210,14 @@ export const SCENE_TREE: SceneTreeNode[] = [
         label: 'Scanner',
         type: 'effect',
         icon: '📡',
-        properties: ['scannerEnabled', 'scanColor', 'scanSpeed', 'dotColor', 'dotDensity', 'dotOpacity'],
+        properties: [
+          'scannerEnabled',
+          'scanColor',
+          'scanSpeed',
+          'dotColor',
+          'dotDensity',
+          'dotOpacity',
+        ],
       },
       {
         id: 'roads',

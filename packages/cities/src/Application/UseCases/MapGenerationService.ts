@@ -30,8 +30,11 @@ import {
 import { DRAW_INFLATE_AMOUNT } from '../../Shared/Constants';
 import { createBuilding } from '../../Domain/Entities';
 import type { Building } from '../../Domain/Entities';
-import { generateBuildingParts, hashBuildingSeed } from '../../Domain/Geometry/BuildingGeometryGenerator';
-import { SeededRandom } from './SeededRandom';
+import {
+  generateBuildingParts,
+  hashBuildingSeed,
+} from '../../Domain/Geometry/BuildingGeometryGenerator';
+import { SeededRandom, murmurHash3 } from './SeededRandom';
 import { AttributeRegistry, PREDEFINED_SCHEMAS } from './AttributeGenerator';
 import { RegionalStyleService } from './RegionalStyleService';
 import { yieldToMain } from './yield';
@@ -400,12 +403,25 @@ export class MapGenerationService implements IMapGenerator {
 
       // Compute building seed from footprint centroid + city seed + profile
       const centroid = getCentroid(assignment.footprint);
-      const buildingSeed = hashBuildingSeed(centroid.x, centroid.y, params.seed, assignment.profile.id);
+      const buildingSeed = hashBuildingSeed(
+        centroid.x,
+        centroid.y,
+        typeof params.seed === 'string' ? murmurHash3(params.seed) : params.seed,
+        assignment.profile.id,
+      );
 
       // Generate procedural detailing parts from the final (scaled) height
       const parts = generateBuildingParts(assignment.footprint, finalHeight, buildingSeed);
 
-      return createBuilding(buildingId, assignment.footprint, finalHeight, roofType, attributes, parts, buildingSeed);
+      return createBuilding(
+        buildingId,
+        assignment.footprint,
+        finalHeight,
+        roofType,
+        attributes,
+        parts,
+        buildingSeed,
+      );
     });
 
     // Phase: Complete

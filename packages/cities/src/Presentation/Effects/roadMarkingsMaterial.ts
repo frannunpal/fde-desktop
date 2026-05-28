@@ -69,12 +69,12 @@ void main() {
 export function createRoadMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uRoadColor:   { value: new THREE.Color(0x444444) },
+      uRoadColor: { value: new THREE.Color(0x444444) },
       uCenterColor: { value: new THREE.Color(0xffcc00) },
-      uLaneColor:   { value: new THREE.Color(0xcccccc) },
-      uDashLen:     { value: 3.0 },
-      uGapLen:      { value: 5.0 },
-      uLaneWidth:   { value: 0.35 },
+      uLaneColor: { value: new THREE.Color(0xcccccc) },
+      uDashLen: { value: 3.0 },
+      uGapLen: { value: 5.0 },
+      uLaneWidth: { value: 0.35 },
     },
     vertexShader,
     fragmentShader,

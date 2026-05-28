@@ -21,12 +21,7 @@ import {
 /** Simple square footprint at origin */
 function squareFootprint(size = 10): Vector2[] {
   const h = size / 2;
-  return [
-    new Vector2(-h, -h),
-    new Vector2(h, -h),
-    new Vector2(h, h),
-    new Vector2(-h, h),
-  ];
+  return [new Vector2(-h, -h), new Vector2(h, -h), new Vector2(h, h), new Vector2(-h, h)];
 }
 
 /** L-shaped footprint for variety testing */
@@ -39,11 +34,6 @@ function lShapedFootprint(): Vector2[] {
     new Vector2(4, 10),
     new Vector2(0, 10),
   ];
-}
-
-function centroidOf(parts: DetailedBuildingPart[]): { cx: number; cy: number } {
-  const main = parts.find(p => p.type === 'main')!;
-  return { cx: main.cx, cy: main.cy };
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -104,20 +94,31 @@ describe('BuildingGeometryGenerator', () => {
     it('variety: different seeds produce different parts', () => {
       const footprint = squareFootprint(12);
       // Try multiple seed pairs to find one where non-main parts differ
-      const seedPairs = [[11111, 22222], [33333, 44444], [55555, 66666], [77777, 88888]];
+      const seedPairs = [
+        [11111, 22222],
+        [33333, 44444],
+        [55555, 66666],
+        [77777, 88888],
+      ];
       let foundDifference = false;
       for (const [s1, s2] of seedPairs) {
         const a = generateBuildingParts(footprint, 35, s1);
         const b = generateBuildingParts(footprint, 35, s2);
         const detailsA = a.filter(p => p.type !== 'main');
         const detailsB = b.filter(p => p.type !== 'main');
-        if (detailsA.length !== detailsB.length) { foundDifference = true; break; }
+        if (detailsA.length !== detailsB.length) {
+          foundDifference = true;
+          break;
+        }
         if (detailsA.length === 0) continue;
         const allSame = detailsA.every((pa, i) => {
           const pb = detailsB[i];
           return pb && pa.type === pb.type && pa.width === pb.width && pa.height === pb.height;
         });
-        if (!allSame) { foundDifference = true; break; }
+        if (!allSame) {
+          foundDifference = true;
+          break;
+        }
       }
       expect(foundDifference).toBe(true);
     });
@@ -143,8 +144,8 @@ describe('BuildingGeometryGenerator', () => {
     it('includes a parapet in every building', () => {
       const parts = generateBuildingParts(squareFootprint(10), 20, 44444);
       const parapet = parts.find(p => p.type === 'parapet');
-    expect(parapet).toBeUndefined();
-  });
+      expect(parapet).toBeUndefined();
+    });
 
     it('can produce setbacks (0-3)', () => {
       // Run multiple seeds to verify we get various setback counts

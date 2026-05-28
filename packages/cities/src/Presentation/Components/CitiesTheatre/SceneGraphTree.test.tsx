@@ -74,7 +74,12 @@ const mockSceneGraphTree = {
 const mockObjectMap: Record<string, any> = {
   'root-uuid': { uuid: 'root-uuid', name: 'Scene', type: 'Scene', visible: true },
   'light-uuid': { uuid: 'light-uuid', name: 'AmbientLight', type: 'AmbientLight', visible: true },
-  'dir-light-uuid': { uuid: 'dir-light-uuid', name: 'DirectionalLight', type: 'DirectionalLight', visible: true },
+  'dir-light-uuid': {
+    uuid: 'dir-light-uuid',
+    name: 'DirectionalLight',
+    type: 'DirectionalLight',
+    visible: true,
+  },
   'mesh-uuid': { uuid: 'mesh-uuid', name: 'Buildings', type: 'Mesh', visible: true },
   'ground-uuid': { uuid: 'ground-uuid', name: 'Ground', type: 'Mesh', visible: true },
   'hidden-uuid': { uuid: 'hidden-uuid', name: 'HiddenNode', type: 'Mesh', visible: false },
@@ -255,10 +260,7 @@ describe('SceneGraphTree', () => {
 
     render(
       <Wrapper>
-        <SceneGraphTree
-          selectedObjectUuid="light-uuid"
-          onSelectObject={onSelect}
-        />
+        <SceneGraphTree selectedObjectUuid="light-uuid" onSelectObject={onSelect} />
       </Wrapper>,
     );
 

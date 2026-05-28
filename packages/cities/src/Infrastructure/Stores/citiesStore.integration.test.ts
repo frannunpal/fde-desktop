@@ -114,35 +114,49 @@ describe('scanner Theatre → store integration', () => {
   });
 
   it('setScannerEnabled propagates to store and can be read back', () => {
-    act(() => { useCitiesStore.getState().setScannerEnabled(true); });
+    act(() => {
+      useCitiesStore.getState().setScannerEnabled(true);
+    });
     expect(useCitiesStore.getState().scannerEnabled).toBe(true);
 
-    act(() => { useCitiesStore.getState().setScannerEnabled(false); });
+    act(() => {
+      useCitiesStore.getState().setScannerEnabled(false);
+    });
     expect(useCitiesStore.getState().scannerEnabled).toBe(false);
   });
 
   it('setScanColor round-trips correctly', () => {
-    act(() => { useCitiesStore.getState().setScanColor('#ff4400'); });
+    act(() => {
+      useCitiesStore.getState().setScanColor('#ff4400');
+    });
     expect(useCitiesStore.getState().scanColor).toBe('#ff4400');
   });
 
   it('setScanSpeed round-trips correctly', () => {
-    act(() => { useCitiesStore.getState().setScanSpeed(2.5); });
+    act(() => {
+      useCitiesStore.getState().setScanSpeed(2.5);
+    });
     expect(useCitiesStore.getState().scanSpeed).toBe(2.5);
   });
 
   it('setDotColor round-trips correctly', () => {
-    act(() => { useCitiesStore.getState().setDotColor('#001133'); });
+    act(() => {
+      useCitiesStore.getState().setDotColor('#001133');
+    });
     expect(useCitiesStore.getState().dotColor).toBe('#001133');
   });
 
   it('setDotDensity round-trips correctly', () => {
-    act(() => { useCitiesStore.getState().setDotDensity(18); });
+    act(() => {
+      useCitiesStore.getState().setDotDensity(18);
+    });
     expect(useCitiesStore.getState().dotDensity).toBe(18);
   });
 
   it('setDotOpacity round-trips correctly', () => {
-    act(() => { useCitiesStore.getState().setDotOpacity(0.8); });
+    act(() => {
+      useCitiesStore.getState().setDotOpacity(0.8);
+    });
     expect(useCitiesStore.getState().dotOpacity).toBe(0.8);
   });
 
@@ -177,7 +191,9 @@ describe('scanner Theatre → store integration', () => {
     });
 
     // Reset
-    act(() => { useCitiesStore.getState().reset(); });
+    act(() => {
+      useCitiesStore.getState().reset();
+    });
 
     const state = useCitiesStore.getState();
     expect(state.scannerEnabled).toBe(false);
