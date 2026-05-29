@@ -7,7 +7,15 @@
  * MeshAdapter is now REACTIVE — accepts hovered/selected/scannerActive as
  * props instead of mutating materials imperatively. This is the root fix
  * (FASE 0) that unblocks hover visual, scanner, and sceneNode lights.
+ *
+ * @eslint-disable react-hooks/refs, react-hooks/immutability
+ * Three.js materials, Fog, and ShaderMaterial uniforms are inherently mutable
+ * objects. The component uses useRef + lazy init (lazy init is the documented
+ * R3F pattern for one-time GL object creation) and imperative uniform updates
+ * inside store subscriptions / useFrame callbacks, which is the only way to
+ * drive Three.js uniforms at 60fps without re-rendering React.
  */
+/* eslint-disable react-hooks/refs */
 import { type FC, useRef, useEffect, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeElement } from '@react-three/fiber';

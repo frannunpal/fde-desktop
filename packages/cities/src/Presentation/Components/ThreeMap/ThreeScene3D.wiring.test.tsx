@@ -15,11 +15,11 @@ import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 // =============================================================================
 
 // Store the last props passed to ThreeMap for assertions
-let lastThreeMapProps: Record<string, unknown> = {};
+let _lastThreeMapProps: Record<string, unknown> = {};
 
 vi.mock('./ThreeMap', () => ({
   ThreeMap: (props: Record<string, unknown>) => {
-    lastThreeMapProps = props;
+    _lastThreeMapProps = props;
     return <div data-testid="mock-three-map">ThreeMap</div>;
   },
 }));
@@ -323,7 +323,7 @@ function resetStore(): void {
   act(() => {
     useCitiesStore.getState().reset();
   });
-  lastThreeMapProps = {};
+  _lastThreeMapProps = {};
 }
 
 // =============================================================================

@@ -28,7 +28,9 @@ export async function closeDefaultWelcomeWindow(page: Page): Promise<void> {
   // Wait briefly for any stragglers to detach (guard against closed page)
   try {
     if (!page.isClosed()) await page.waitForTimeout(150);
-  } catch { /* page gone, nothing to do */ }
+  } catch {
+    /* page gone, nothing to do */
+  }
 }
 
 /**

@@ -4,7 +4,7 @@
  * Covers: sequential execution, error handling, nested runAll
  * (race condition from the singleton queue), cancellation, and retry.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { ProcessingQueue, resetProcessingQueue } from './ProcessingQueue';
 import { useLoadingQueueStore } from '../Stores/loadingQueueStore';
 
@@ -15,10 +15,7 @@ function delayTask(name: string, ms = 0): ReturnType<typeof makeTask> {
   });
 }
 
-function makeTask(
-  name: string,
-  execute: (onProgress: (p: number) => void) => Promise<void>,
-) {
+function makeTask(name: string, execute: (onProgress: (p: number) => void) => Promise<void>) {
   return {
     name,
     userFriendlyName: name,

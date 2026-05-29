@@ -48,7 +48,7 @@ test.describe('Cities Three.js View — Reliability', () => {
 
     // Get the canvas element reference
     const canvasHandle = await canvas.elementHandle();
-    const initialDescription = await canvasHandle?.getAttribute('style');
+    void canvasHandle?.getAttribute('style');
 
     // Click the generate button (triggers new generation)
     const generateBtn = win.locator('button:not([disabled])').first();
@@ -75,7 +75,10 @@ test.describe('Cities Three.js View — Reliability', () => {
     // Check for the Mantine LoadingOverlay by looking for its specific class
     // The overlay appears when isCityReady is false (generation in progress)
     const overlay = win.locator('.mantine-LoadingOverlay-root');
-    const overlayExists = await overlay.count().then(c => c > 0).catch(() => false);
+    const overlayExists = await overlay
+      .count()
+      .then(c => c > 0)
+      .catch(() => false);
 
     if (overlayExists) {
       // The overlay should contain the loading text

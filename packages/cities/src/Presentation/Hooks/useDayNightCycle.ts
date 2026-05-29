@@ -341,6 +341,7 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
 
     rafId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(rafId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     timeOfDay,
     settledLat,
@@ -349,7 +350,7 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     // atmosphereParams is a useMemo result that only changes when any of the
     // individual fields (including apFogColor, apFogDensity, toneMappingExposure,
     // vignetteIntensity) change. Using it as a proxy avoids listing each one.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
     atmosphereParams,
   ]);
 

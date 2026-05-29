@@ -10,11 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { Vector2 } from 'three';
-import {
-  generateBuildingParts,
-  hashBuildingSeed,
-  type DetailedBuildingPart,
-} from './BuildingGeometryGenerator';
+import { generateBuildingParts, hashBuildingSeed } from './BuildingGeometryGenerator';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

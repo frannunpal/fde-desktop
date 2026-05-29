@@ -266,6 +266,9 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   // When a building is selected, ALL buildings render with the scanner effect.
   const effectiveScannerActive = scannerEnabled || !!selectedBuildingId;
 
+  // a. Geometry error state (declared early — used by generation useEffect below)
+  const [geometryError, setGeometryError] = useState<string | null>(null);
+
   // Clear selection on mount so we don't inherit stale state from deck.gl view
   useEffect(() => {
     useCitiesUIStore.getState().setSelectedBuildingId(null);
@@ -377,14 +380,15 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   }, [status, mapData, buildings, seed, getCache, sceneNodes]);
 
   // 18. useEffect – reset scene + cache flag on seed change
+  /* eslint-disable react-hooks/set-state-in-effect -- deliberate reset on seed change */
   useEffect(() => {
     gltfCachedRef.current = false;
     geometryEnqueuedRef.current = false;
     cacheLoadEnqueuedRef.current = false;
     setGeometryError(null);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSceneGroup(null);
   }, [seed]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // 19. useEffect – load from IndexedDB cache via queue
   useEffect(() => {
@@ -456,9 +460,6 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   // ╔══════════════════════════════════════════════════════════════════════════════╗
   // ║  NEW hooks (appended after original – safe to add more here)               ║
   // ╚══════════════════════════════════════════════════════════════════════════════╝
-
-  // a. Geometry error state
-  const [geometryError, setGeometryError] = useState<string | null>(null);
 
   // b. useDayNightCycle – drives store sunAngle/sunElevation
   useDayNightCycle();

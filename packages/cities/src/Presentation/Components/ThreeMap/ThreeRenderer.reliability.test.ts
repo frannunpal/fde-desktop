@@ -6,7 +6,7 @@
  * - Geometry error: state transitions and retry
  * - Always-mounted Canvas: readiness gate logic
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 // =============================================================================
 // Pure function replicas of ThreeScene3D computations (no DOM/CDP needed)
@@ -107,7 +107,7 @@ describe('ContextLostHandler logic', () => {
     setupContextLostHandlers(canvas, invalidate);
 
     // Extract the handler and test it
-    const handler = addListener.mock.calls.find(
+    const _handler = addListener.mock.calls.find(
       ([event]) => event === 'webglcontextlost',
     )?.[1] as EventListener;
 

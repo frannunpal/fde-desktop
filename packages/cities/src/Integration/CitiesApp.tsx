@@ -107,7 +107,8 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
     useCitiesUIStore.getState().setHoveredBuildingId(id);
   }, []);
 
-  if (viewMode === '3d' || viewMode === '3d-three') return <Three3DWrapper parentWindowId={win?.id} />;
+  if (viewMode === '3d' || viewMode === '3d-three')
+    return <Three3DWrapper parentWindowId={win?.id} />;
 
   return (
     <Box

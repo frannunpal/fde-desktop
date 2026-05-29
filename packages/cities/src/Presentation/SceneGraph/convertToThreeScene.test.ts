@@ -41,9 +41,24 @@ describe('convertToThreeScene NaN guards', () => {
   });
 
   it('skips buildings with NaN footprints', () => {
-    const validFootprint = [new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10)];
-    const nanFootprint = [new Vector2(NaN, 0), new Vector2(10, NaN), new Vector2(10, 10), new Vector2(0, 10)];
-    const infFootprint = [new Vector2(Infinity, 0), new Vector2(10, 10), new Vector2(0, 10), new Vector2(0, 0)];
+    const validFootprint = [
+      new Vector2(0, 0),
+      new Vector2(10, 0),
+      new Vector2(10, 10),
+      new Vector2(0, 10),
+    ];
+    const nanFootprint = [
+      new Vector2(NaN, 0),
+      new Vector2(10, NaN),
+      new Vector2(10, 10),
+      new Vector2(0, 10),
+    ];
+    const infFootprint = [
+      new Vector2(Infinity, 0),
+      new Vector2(10, 10),
+      new Vector2(0, 10),
+      new Vector2(0, 0),
+    ];
 
     const buildings: Building[] = [
       makeBuilding('valid', validFootprint, 20),
