@@ -94,7 +94,10 @@ export function DeckGLOverlay({
     const container = canvas.parentElement;
     if (!container) return;
     container.style.margin = '0';
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // Mount-only: we only need to fix the initial container margin.
+    // Deps omitted intentionally — the canvas ref is stable and we don't re-run on container changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return null;
 }

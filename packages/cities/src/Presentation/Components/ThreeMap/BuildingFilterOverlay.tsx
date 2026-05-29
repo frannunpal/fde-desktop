@@ -44,6 +44,7 @@ export function BuildingFilterOverlay() {
   // --- Stable callbacks ---
   const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
     useCitiesUIStore.getState().setBuildingFilter(key, value);
+    // getState() is stable — no store re-render dependency needed
   }, []);
 
   const onResetFilters = useCallback(() => {

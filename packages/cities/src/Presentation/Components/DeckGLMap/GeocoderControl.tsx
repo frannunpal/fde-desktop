@@ -58,6 +58,7 @@ export function GeocoderControl({ mapInstance, mapLoaded }: GeocoderControlProps
     return () => {
       cancelled = true;
       if (geocoderRef.current) {
+        geocoderRef.current.off('result');
         try {
           map?.removeControl(geocoderRef.current);
         } catch {

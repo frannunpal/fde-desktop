@@ -53,6 +53,7 @@ export function FilterPanelApp() {
   // ── Stable callbacks using getState() to avoid cascading re-renders ──────
   const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
     useCitiesUIStore.getState().setBuildingFilter(key, value);
+    // getState() is stable — no store re-render dependency needed
   }, []);
 
   // ── Field definitions (derived from domain types) ────────────────────────

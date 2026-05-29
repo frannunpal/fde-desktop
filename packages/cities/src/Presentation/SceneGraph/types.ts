@@ -1,3 +1,5 @@
+import type { FeatureCollection } from 'geojson';
+
 /**
  * SceneNode — a single node in the scene graph
  *
@@ -41,11 +43,11 @@ export interface SceneContext {
 
   /** Pre-converted GeoJSON data for mesh layers */
   geoJsonData?: {
-    buildings?: unknown;
-    roads?: unknown;
-    parks?: unknown;
-    river?: unknown;
-    seaPolygon?: unknown;
+    buildings?: FeatureCollection;
+    roads?: FeatureCollection;
+    parks?: FeatureCollection;
+    river?: FeatureCollection;
+    seaPolygon?: FeatureCollection;
   };
   /** Currently selected building ID (for dimming non-selected buildings) */
   selectedBuildingId?: string | null;

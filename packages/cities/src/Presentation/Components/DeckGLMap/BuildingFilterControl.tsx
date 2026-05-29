@@ -102,6 +102,7 @@ export function BuildingFilterControl() {
       queueMicrotask(() => setContainerEl(el));
       return el;
     };
+    // Stable: FilterControlImpl is a class, getState() is store-stable, callback ref is passed to useControl
     return ctrl;
   }, []);
 
@@ -117,6 +118,7 @@ export function BuildingFilterControl() {
   // --- Stable callbacks using getState() to avoid re-renders ---
   const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
     useCitiesUIStore.getState().setBuildingFilter(key, value);
+    // getState() is stable — no store re-render dependency needed
   }, []);
 
   // onResetFilters defined but not used in current UI — kept for future reset button

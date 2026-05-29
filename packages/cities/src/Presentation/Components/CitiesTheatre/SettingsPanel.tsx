@@ -152,6 +152,7 @@ export const SettingsPanel: FC = () => {
         message: `Failed to save: ${err instanceof Error ? err.message : String(err)}`,
       });
     }
+    // buildSnapshot uses getState() (stable), setStatus is useState setter (stable)
   }, []);
 
   // ── Load via FileInput ─────────────────────────────────────────────────
@@ -179,6 +180,7 @@ export const SettingsPanel: FC = () => {
     };
 
     reader.readAsText(file);
+    // applySnapshot is module-level, setStatus is useState setter (stable)
   }, []);
 
   // ── Load via drag & drop ───────────────────────────────────────────────
@@ -189,12 +191,14 @@ export const SettingsPanel: FC = () => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(true);
+    // setIsDragging is useState setter (stable)
   }, []);
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
+    // setIsDragging is useState setter (stable)
   }, []);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -227,6 +231,7 @@ export const SettingsPanel: FC = () => {
     };
     reader.onerror = () => setStatus({ type: 'error', message: 'Failed to read file' });
     reader.readAsText(file);
+    // applySnapshot is module-level, setStatus is useState setter (stable)
   }, []);
 
   // ── Render ─────────────────────────────────────────────────────────────

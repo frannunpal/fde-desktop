@@ -223,6 +223,12 @@ export function useCameraControl(
   useEffect(() => {
     return () => {
       if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
+      if (controlsRef.current && listenersAttachedRef.current) {
+        controlsRef.current.removeEventListener('start', abort);
+        listenersAttachedRef.current = false;
+      }
     };
+    // Mount-only cleanup: refs stay current without being in the dep array.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

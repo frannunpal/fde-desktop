@@ -235,6 +235,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           // frustum calculation (_buildLightVP samples the whole scene).
           // The built-in _shadow:true produces a frustum too small for
           // the cities scene (shadows only visible with low camera).
+          // _shadow intentionally omitted — handled by custom ShadowMapEffect
         } as any),
       ];
     },
@@ -551,7 +552,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
     toDeckGlLayers(node, ctx) {
       const geoJson = ctx.geoJsonData?.buildings;
       if (!geoJson) return [];
-      const features = (geoJson as any).features ?? [];
+      const features = geoJson?.features ?? [];
       const opacity = (node.values.opacity as number) ?? 1;
       const tint = hexToRgb((node.values.color as string) ?? '#888899');
       const wireframe = (node.values.wireframe as boolean) ?? false;
@@ -576,7 +577,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       ];
 
       const scannerEnabled = (node.values.scannerEnabled as boolean) ?? false;
-      const effectiveScannerEnabled = !!(scannerEnabled || (ctx as any)?.scannerActive);
+      const effectiveScannerEnabled = !!(scannerEnabled || ctx.scannerActive);
 
       // ── GPU filtering via DataFilterExtension ─────────────────────────────
       // getFilterValue is called once per feature when buildingFilters changes
@@ -767,9 +768,10 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       const litVisible = !effectiveScannerEnabled;
 
       const scanRangeMax = (() => {
-        const tallest = features.reduce((max: number, f: any) =>
-          Math.max(max, f.properties?.height ?? 0),
-        );
+        let tallest = 0;
+        for (const f of features as any[]) {
+          tallest = Math.max(tallest, f.properties?.height ?? 0);
+        }
         return tallest > 0 ? tallest * 1.1 : 80;
       })();
 
@@ -808,7 +810,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       return layers;
     },
     toThreeJsObjects(node, ctx) {
-      const geoJson = ctx.geoJsonData?.buildings as any;
+      const geoJson = ctx.geoJsonData?.buildings;
       if (!geoJson?.features) return [];
       const color = (node.values.color as string) ?? '#888899';
       const opacity = (node.values.opacity as number) ?? 1;
@@ -817,7 +819,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       for (const feature of geoJson.features) {
         const props = feature.properties ?? {};
         const height = (props.height as number) ?? 10;
-        const coords = feature.geometry?.coordinates;
+        const coords = (feature.geometry as any)?.coordinates;
         if (!coords) continue;
 
         const material = new THREE.MeshStandardMaterial({
@@ -885,7 +887,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       },
     },
     toDeckGlLayers(node, ctx) {
-      const data = ctx.geoJsonData?.roads as any;
+      const data = ctx.geoJsonData?.roads;
       if (!data) return [];
       const opacity = (node.values.opacity as number) ?? 1;
       const color = hexToRgb((node.values.color as string) ?? '#aaaaaa');
@@ -914,14 +916,14 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       ];
     },
     toThreeJsObjects(node, ctx) {
-      const data = ctx.geoJsonData?.roads as any;
+      const data = ctx.geoJsonData?.roads;
       if (!data?.features) return [];
       const color = (node.values.color as string) ?? '#aaaaaa';
       const opacity = (node.values.opacity as number) ?? 1;
       const objects: import('three').Object3D[] = [];
 
       for (const feature of data.features) {
-        const coords = feature.geometry?.coordinates;
+        const coords = (feature.geometry as any)?.coordinates;
         if (!coords) continue;
 
         if (feature.geometry.type === 'LineString') {
@@ -1000,7 +1002,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       },
     },
     toDeckGlLayers(node, ctx) {
-      const data = ctx.geoJsonData?.parks as any;
+      const data = ctx.geoJsonData?.parks;
       if (!data) return [];
       const opacity = (node.values.opacity as number) ?? 1;
       const color = hexToRgb((node.values.color as string) ?? '#50a050');
@@ -1039,7 +1041,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       ];
     },
     toThreeJsObjects(node, ctx) {
-      const data = ctx.geoJsonData?.parks as any;
+      const data = ctx.geoJsonData?.parks;
       if (!data?.features) return [];
       const color = (node.values.color as string) ?? '#50a050';
       const opacity = (node.values.opacity as number) ?? 1;
@@ -1047,7 +1049,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       const objects: import('three').Object3D[] = [];
 
       for (const feature of data.features) {
-        const coords = feature.geometry?.coordinates;
+        const coords = (feature.geometry as any)?.coordinates;
         if (!coords) continue;
 
         const mat = new THREE.MeshStandardMaterial({
@@ -1138,7 +1140,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       },
     },
     toDeckGlLayers(node, ctx) {
-      const data = ctx.geoJsonData?.river as any;
+      const data = ctx.geoJsonData?.river;
       if (!data) return [];
       const opacity = (node.values.opacity as number) ?? 1;
       const color = hexToRgb((node.values.color as string) ?? '#1e78c8');
@@ -1177,7 +1179,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       ];
     },
     toThreeJsObjects(node, ctx) {
-      const data = ctx.geoJsonData?.river as any;
+      const data = ctx.geoJsonData?.river;
       if (!data?.features) return [];
       const color = (node.values.color as string) ?? '#1e78c8';
       const opacity = (node.values.opacity as number) ?? 1;
@@ -1185,7 +1187,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       const objects: import('three').Object3D[] = [];
 
       for (const feature of data.features) {
-        const coords = feature.geometry?.coordinates;
+        const coords = (feature.geometry as any)?.coordinates;
         if (!coords) continue;
 
         const mat = new THREE.MeshStandardMaterial({
@@ -1277,7 +1279,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       },
     },
     toDeckGlLayers(node, ctx) {
-      const data = ctx.geoJsonData?.seaPolygon as any;
+      const data = ctx.geoJsonData?.seaPolygon;
       if (!data) return [];
       const opacity = (node.values.opacity as number) ?? 1;
       const color = hexToRgb((node.values.color as string) ?? '#1a6ea0');
@@ -1316,7 +1318,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       ];
     },
     toThreeJsObjects(node, ctx) {
-      const data = ctx.geoJsonData?.seaPolygon as any;
+      const data = ctx.geoJsonData?.seaPolygon;
       if (!data?.features) return [];
       const color = (node.values.color as string) ?? '#1a6ea0';
       const opacity = (node.values.opacity as number) ?? 1;
@@ -1324,7 +1326,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       const objects: import('three').Object3D[] = [];
 
       for (const feature of data.features) {
-        const coords = feature.geometry?.coordinates;
+        const coords = (feature.geometry as any)?.coordinates;
         if (!coords) continue;
 
         const mat = new THREE.MeshStandardMaterial({

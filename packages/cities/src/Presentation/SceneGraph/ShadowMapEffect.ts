@@ -111,7 +111,7 @@ class ShadowPass extends LayersPass {
       clearColor: [1, 1, 1, 1],
       target: this.fbo,
       pass: 'cityshadow',
-    } as any);
+    } as any); // as any: super.render() params are Record<string, unknown>; we pass structured data from deck.gl
   }
 
   protected getLayerParameters(layer: Layer): Record<string, unknown> {
@@ -124,6 +124,7 @@ class ShadowPass extends LayersPass {
   }
 
   shouldDrawLayer(layer: Layer): boolean {
+    // shadowEnabled is a custom layer prop — not part of deck.gl public types
     return (layer.props as any).shadowEnabled !== false;
   }
 
@@ -184,6 +185,7 @@ export class ShadowMapEffect implements Effect {
     // built-in shadow module handles the actual visual shadow rendering.
     // The cityshadow module's filter is a pass-through (useShadowMap: false
     // in getShaderModuleProps) to avoid double-applying shadows.
+    // _addDefaultShaderModule is deck.gl internal API — not in public Deck type
     (ctx.deck as any)._addDefaultShaderModule(cityshadowModule);
   }
 
@@ -326,11 +328,11 @@ export class ShadowMapEffect implements Effect {
    * via manual mat4 × pixel multiplication to stay in common space.
    */
   private _buildLightVP(viewport: Viewport, maxBuildingHeight = 500): Matrix4 | null {
-    const pixelUnprojMat: number[] | undefined = (viewport as any).pixelUnprojectionMatrix;
+    const pixelUnprojMat: number[] | undefined = viewport.pixelUnprojectionMatrix;
     if (!pixelUnprojMat) return null;
 
-    const vpCenter: number[] = (viewport as any).center ?? [0, 0, 0];
-    const unitsPerMeter: number = (viewport as any).distanceScales?.unitsPerMeter?.[2] ?? 1;
+    const vpCenter: number[] = viewport.center ?? [0, 0, 0];
+    const unitsPerMeter: number = viewport.distanceScales?.unitsPerMeter?.[2] ?? 1;
     const buildingHeightCommon = maxBuildingHeight * unitsPerMeter;
 
     // Step 1 — collect scene points in common space (centered at vpCenter).

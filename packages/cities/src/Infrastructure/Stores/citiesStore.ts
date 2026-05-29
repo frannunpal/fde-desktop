@@ -4,6 +4,11 @@
  * Uses persist middleware to save UI state to localStorage.
  * Generation state is not persisted (runtime only).
  *
+ * NOTE: This store intentionally spans multiple domains (generation, selection,
+ * UI, scene, day/night cycle). Actions frequently modify several domains
+ * atomically; splitting would require cross-store subscriptions and add
+ * complexity. Keep as-is unless a clear domain boundary emerges.
+ *
  * @see ACTION_PLAN.md - Fase 9
  * @see packages/core/src/stores/desktopStore.ts for pattern reference
  */
