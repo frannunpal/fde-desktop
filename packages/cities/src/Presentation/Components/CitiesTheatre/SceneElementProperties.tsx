@@ -126,7 +126,7 @@ export const SceneElementProperties: FC<SceneElementPropertiesProps> = ({ nodeId
   }
 
   return (
-    <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
       {/* Header */}
       <Group gap={6} mb={4} justify="space-between">
         <Group gap={6}>

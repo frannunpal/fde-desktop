@@ -5,6 +5,7 @@
  * absolutely over the ThreeMap canvas. Same filter UI, no Mapbox IControl.
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Box } from '@mantine/core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 import { useCitiesUIStore } from '../../../Infrastructure/Stores/citiesUIStore';
 import { useCitiesInteractions } from '../../Hooks/useCitiesInteractions';
@@ -22,6 +23,8 @@ import type {
   TextFilterValue,
 } from '../../../Infrastructure/Adapters/applyBuildingFilters';
 import { BuildingFilterPanel } from '../DeckGLMap/BuildingFilterControl';
+import '../DeckGLMap/buildingFilterControl.css';
+import classes from './BuildingFilterOverlay.module.css';
 
 /**
  * Standalone filter overlay — renders the filter panel in a positioned div.
@@ -40,6 +43,7 @@ export function BuildingFilterOverlay() {
   const buildingFilters = useCitiesUIStore(s => s.buildingFilters);
   const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
   const { handleBuildingSelect } = useCitiesInteractions();
+  const fieldRangesRef = useRef<Record<string, { min: number; max: number }>>({});
 
   // --- Stable callbacks ---
   const onSetFilter = useCallback((key: string, value: BuildingFilterValue) => {
@@ -80,19 +84,31 @@ export function BuildingFilterOverlay() {
     () => applyBuildingFilters(buildings, buildingFilters),
     [buildings, buildingFilters],
   );
+  
+  // Sync filtered indices to store so ThreeScene3D can filter buildings
+  useEffect(() => {
+    // Use recalculateFilters which handles Web Worker + fallback
+    useCitiesUIStore.getState().recalculateFilters(buildings);
+  }, [buildings, buildingFilters]);
 
   const activeCount = useMemo(() => countActiveFilters(buildingFilters), [buildingFilters]);
 
-  // --- Compute unique values ---
+  // --- Compute unique values (using same dot-path resolver as filter engine) ---
   const fieldValues = useMemo<Record<string, string[]>>(() => {
     const result: Record<string, string[]> = {};
     for (const field of fields) {
       const values = new Set<string>();
       for (const b of buildings) {
-        const val = (b as any)[field.key] ?? b.attributes?.[field.key as keyof typeof b.attributes];
+        const parts = field.key.split('.');
+        let val: unknown = b;
+        for (const part of parts) {
+          if (val == null || typeof val !== 'object') { val = undefined; break; }
+          val = (val as Record<string, unknown>)[part];
+        }
         if (val != null && val !== '') values.add(String(val));
       }
       if (field.type === 'categorical') {
+        // Merge with predefined options to keep ordering
         const all = new Set<string>();
         for (const opt of field.options ?? []) all.add(opt);
         for (const v of values) all.add(v);
@@ -103,6 +119,59 @@ export function BuildingFilterOverlay() {
     }
     return result;
   }, [fields, buildings]);
+
+  // --- Compute dynamic numeric ranges from actual building data ---
+  const dynamicRanges = useMemo<Record<string, { min: number; max: number }>>(() => {
+    const ranges: Record<string, { min: number; max: number }> = {};
+    for (const field of fields) {
+      if (field.type !== 'numeric') continue;
+      let dataMin = Infinity;
+      let dataMax = -Infinity;
+      for (const b of buildings) {
+        const parts = field.key.split('.');
+        let val: unknown = b;
+        for (const part of parts) {
+          if (val == null || typeof val !== 'object') { val = undefined; break; }
+          val = (val as Record<string, unknown>)[part];
+        }
+        if (typeof val === 'number' && isFinite(val)) {
+          if (val < dataMin) dataMin = val;
+          if (val > dataMax) dataMax = val;
+        }
+      }
+      const hint = field.range;
+      ranges[field.key] = {
+        min: dataMin === Infinity ? (hint?.min ?? 0) : dataMin,
+        max: dataMax === -Infinity ? (hint?.max ?? 1000) : dataMax,
+      };
+    }
+    return ranges;
+  }, [fields, buildings]);
+
+  // --- Merge dynamic ranges into fields before passing to panel ---
+  const fieldsWithRanges = useMemo(() => fields.map(f => ({
+    ...f,
+    range: dynamicRanges[f.key] ?? f.range,
+  })), [fields, dynamicRanges]);
+
+  // --- Re-initialize filter defaults with dynamic ranges ---
+  useEffect(() => {
+    if (buildings.length === 0 || !initializedRef.current) return;
+    const defaults = createDefaultFilterState(fieldsWithRanges);
+    for (const [key, value] of Object.entries(defaults)) {
+      const current = buildingFilters[key];
+      // Only update if this field's range changed (first-time dynamic init)
+      if (current && 'min' in current && 'max' in value) {
+        const oldHint = fieldRangesRef.current[key];
+        if (oldHint === undefined) {
+          fieldRangesRef.current[key] = { min: current.min, max: current.max };
+          if (current.min !== value.min || current.max !== value.max) {
+            useCitiesUIStore.getState().setBuildingFilter(key, value);
+          }
+        }
+      }
+    }
+  }, [fieldsWithRanges, buildings, buildingFilters]);
 
   // --- Filter value helpers ---
   const getCategorical = useCallback(
@@ -144,20 +213,12 @@ export function BuildingFilterOverlay() {
   }, [clearAllDraftFilters]);
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 8,
-        right: 8,
-        zIndex: 10,
-        pointerEvents: 'auto',
-      }}
-    >
+    <Box className={classes.root}>
       <BuildingFilterPanel
         open={filterPanelOpen}
         onToggle={toggleFilterPanel}
         activeCount={activeCount}
-        fields={fields}
+        fields={fieldsWithRanges}
         fieldValues={fieldValues}
         buildings={buildings}
         filteredBuildings={filteredBuildings}
@@ -174,6 +235,6 @@ export function BuildingFilterOverlay() {
         onReset={onReset}
         onSelectBuilding={handleBuildingSelect}
       />
-    </div>
+    </Box>
   );
 }

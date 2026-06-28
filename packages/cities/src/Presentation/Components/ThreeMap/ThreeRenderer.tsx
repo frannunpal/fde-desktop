@@ -16,17 +16,24 @@
  * drive Three.js uniforms at 60fps without re-rendering React.
  */
 /* eslint-disable react-hooks/refs */
-import { type FC, useRef, useEffect, useCallback, useMemo } from 'react';
+import { type FC, useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeElement } from '@react-three/fiber';
 import { OrbitControls, Sky, Stats } from '@react-three/drei';
-import { EffectComposer, SSAO, Bloom } from '@react-three/postprocessing';
+import {
+  EffectComposer,
+  SSAO,
+  Bloom,
+  BrightnessContrast,
+  HueSaturation,
+} from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createBuildingScannerMaterial } from '../../Effects/buildingScannerMaterial';
 import {
   createMergedBuildingMaterial,
   updateMergedSelection,
   setMergedScannerParams,
+  setMergedOpacity,
 } from '../../Effects/mergedBuildingMaterial';
 import { createRoadMaterial } from '../../Effects/roadMarkingsMaterial';
 import { useCameraControl } from '../../Hooks/useCameraControl';
@@ -271,12 +278,41 @@ function SceneFog({ fog: _fogProp }: { fog?: ThreeRendererProps['fog'] }) {
 /**
  * CameraController — Calls useCameraControl hook (must be inside <Canvas>).
  * Handles fly-to, orbit, cooldown, and user interruption.
+ * Also bridges Theatre camera sliders (camPitch, camBearing, camZoom) to OrbitControls.
  */
 function CameraController({ flyToTarget }: { flyToTarget?: THREE.Vector3 | null }) {
   useCameraControl(flyToTarget ?? null, {
     cooldownMs: 4000,
     enableOrbitAfterFlyto: false,
   });
+
+  // ── Theatre camera sliders → OrbitControls ──────────────────────────────
+  const { camera, invalidate } = useThree();
+  const controls = useThree(s => (s as any).controls) as
+    | import('three/examples/jsm/controls/OrbitControls.js').OrbitControls
+    | null;
+  const camPitch = useCitiesStore(s => s.camPitch);
+  const camBearing = useCitiesStore(s => s.camBearing);
+  const camZoom = useCitiesStore(s => s.camZoom);
+
+  useEffect(() => {
+    if (!controls) return;
+    // Convert pitch (0-85°) to polar angle (0 = top, PI = bottom) → we want 85° pitch = near-horizon
+    const polarAngle = THREE.MathUtils.degToRad(90 - camPitch);
+    // Bearing as azimuth
+    const azimuth = THREE.MathUtils.degToRad(camBearing);
+    // Zoom level 0-22 → exponential distance: level 22 = close, level 0 = far
+    const distance = 5000 * Math.pow(0.5, camZoom / 3);
+
+    // Position camera at computed spherical coords around current target
+    const target = controls.target;
+    camera.position.x = target.x + distance * Math.sin(polarAngle) * Math.sin(azimuth);
+    camera.position.y = target.y + distance * Math.cos(polarAngle);
+    camera.position.z = target.z + distance * Math.sin(polarAngle) * Math.cos(azimuth);
+    controls.update();
+    invalidate();
+  }, [camPitch, camBearing, camZoom, controls, camera, invalidate]);
+
   return null;
 }
 
@@ -434,6 +470,7 @@ const MergedBuildingMesh: React.FC<{
       u.uSunDir.value.set(sx, sy, sz);
       if (s.sunColor) u.uSunColor.value.set(s.sunColor);
       u.uAmbientStrength.value = s.ambientIntensity ?? 0.3;
+      setMergedOpacity(mergedMat, s.buildingsOpacity ?? 1);
       // Tint / shininess / wireframe
       if (u.uTintColor) {
         u.uTintColor.value.set(s.buildingTint ?? '#ffffff');
@@ -448,12 +485,15 @@ const MergedBuildingMesh: React.FC<{
         u.uWindowGridScale.value = s.windowGridScale ?? 0.5;
         u.uWindowEmissiveColor.value.set(s.windowEmissiveColor ?? '#ffcc88');
         u.uFloorHeight.value = s.floorHeight ?? 3.5;
+        u.uNormalStrength.value = s.normalStrength ?? 0.2;
+        u.uCementRelief.value = s.cementRelief ?? 0.15;
+        u.uAoCavityStrength.value = s.aoCavityStrength ?? 0.2;
       }
       // Fog
       if (u.fogColor) {
         u.fogColor.value.set(s.fogColor ?? '#f0ece0');
-        u.fogNear.value = s.fogNear ?? 100;
-        u.fogFar.value = s.fogFar ?? 1500;
+        u.fogNear.value = s.fogNear ?? 50;
+        u.fogFar.value = s.fogFar ?? 800;
       }
     };
     apply();
@@ -778,11 +818,11 @@ const DirectionalLightAdapter: React.FC<{ dl: THREE.DirectionalLight }> = ({ dl 
       shadow-bias={shadowBias}
       shadow-radius={pcfRadius}
       shadow-camera-near={1}
-      shadow-camera-far={500}
-      shadow-camera-left={-150}
-      shadow-camera-right={150}
-      shadow-camera-top={150}
-      shadow-camera-bottom={-150}
+      shadow-camera-far={2000}
+      shadow-camera-left={-400}
+      shadow-camera-right={400}
+      shadow-camera-top={400}
+      shadow-camera-bottom={-400}
     />
   );
 };
@@ -993,6 +1033,36 @@ function SceneObjectAdapter({
 }
 
 /**
+ * SceneVisibilityToggles — reads buildingsEnabled/roadsEnabled/etc from store
+ * and toggles child.visible on the sceneGroup's named children.
+ */
+function SceneVisibilityToggles() {
+  const { scene } = useThree();
+  const buildingsEnabled = useCitiesStore(s => s.buildingsEnabled);
+  const roadsEnabled = useCitiesStore(s => s.roadsEnabled);
+  const parksEnabled = useCitiesStore(s => s.parksEnabled);
+  const riverEnabled = useCitiesStore(s => s.riverEnabled);
+  const seaEnabled = useCitiesStore(s => s.seaEnabled);
+
+  useEffect(() => {
+    const toggle = (name: string, on: boolean) => {
+      const obj = scene.getObjectByName(name);
+      if (obj) obj.visible = on;
+    };
+    toggle('Buildings', buildingsEnabled ?? true);
+    // Roads (Roads_Main, Roads_Major, Roads_Minor, Roads_Coast) — find by prefix
+    scene.traverse(child => {
+      if (child.name.startsWith('Roads_')) child.visible = roadsEnabled ?? true;
+      if (child.name.startsWith('Park_')) child.visible = parksEnabled ?? true;
+    });
+    toggle('River', riverEnabled ?? true);
+    toggle('Sea', seaEnabled ?? true);
+  }, [buildingsEnabled, roadsEnabled, parksEnabled, riverEnabled, seaEnabled, scene]);
+
+  return null;
+}
+
+/**
  * ControlsBridge — creates OrbitControls and bridges the ref to the parent
  */
 function ControlsBridge({
@@ -1039,6 +1109,15 @@ function ControlsBridge({
 
 const ReactiveAmbientLight: React.FC = () => {
   const ref = useRef<THREE.AmbientLight>(null!);
+  // Also subscribe to ambientLightEnabled toggling; when disabled,
+  // we could remove the light, but simpler: just hide the stored instance.
+  const [enabled, setEnabled] = useState(true);
+  useEffect(() => {
+    setEnabled(useCitiesStore.getState().ambientLightEnabled ?? true);
+    return useCitiesStore.subscribe(() => {
+      setEnabled(useCitiesStore.getState().ambientLightEnabled ?? true);
+    });
+  }, []);
   useEffect(() => {
     const apply = () => {
       const s = useCitiesStore.getState();
@@ -1049,6 +1128,7 @@ const ReactiveAmbientLight: React.FC = () => {
     apply();
     return useCitiesStore.subscribe(apply);
   }, []);
+  if (!enabled) return null;
   return <ambientLight ref={ref} />;
 };
 
@@ -1131,6 +1211,8 @@ const SsaoBloomPasses: React.FC = () => {
   const bloomRadius = useCitiesStore(s => s.bloomRadius);
   const bloomLevels = useCitiesStore(s => s.bloomLevels);
   const bloomMipmapBlur = useCitiesStore(s => s.bloomMipmapBlur);
+  const toneMappingContrast = useCitiesStore(s => s.toneMappingContrast);
+  const toneMappingSaturation = useCitiesStore(s => s.toneMappingSaturation);
   // Memoize the Color so we only allocate when the hex string actually changes.
   // SSAO expects a THREE.Color via its prop; we cast through unknown because
   // duplicate @types/three resolutions (this package vs workspace root) don't
@@ -1163,6 +1245,10 @@ const SsaoBloomPasses: React.FC = () => {
         levels={bloomLevels}
         mipmapBlur={bloomMipmapBlur}
       />
+      {/* BrightnessContrast: contrast 0-2 remapped to -1..1 (1.0=no change → 0) */}
+      <BrightnessContrast brightness={0} contrast={toneMappingContrast - 1} />
+      {/* HueSaturation: saturation 0-2 remapped to -1..1 (1.0=no change → 0) */}
+      <HueSaturation saturation={toneMappingSaturation - 1} hue={0} />
     </>
   );
 };
@@ -1345,6 +1431,7 @@ function SceneContent({
 }: ThreeRendererProps) {
   const lastHoveredRef = useRef<string | null>(null);
   const shadowNormalBias = useCitiesStore(s => s.shadowNormalBias);
+  const sceneNodes = useCitiesStore(s => s.sceneNodes);
 
   // Ambient & hemisphere light values are read from the store imperatively
   // inside ReactiveAmbientLight / ReactiveHemisphereLight wrappers.
@@ -1429,6 +1516,7 @@ function SceneContent({
       {/* Reactive effects */}
       <StoreInvalidator />
       <RendererSettings />
+      <SceneVisibilityToggles />
       <SceneBackground color={sceneBackground} />
       <SceneFog fog={fog} />
       <CameraController flyToTarget={flyToTarget} />
@@ -1474,8 +1562,11 @@ function SceneContent({
         />
       )}
 
-      {/* Hemisphere light — sky/ground colors and intensity from store */}
-      <ReactiveHemisphereLight />
+      {/* Hemisphere light — sky/ground colors and intensity from store.
+          Only mounted when no hemisphere-light sceneNode exists, to avoid
+          duplicating the light (buildThreeJsNonGeoObjects creates one from
+          the scene graph when a hemisphere-light node is added via Theatre). */}
+      {!sceneNodes.some(n => n.schemaType === 'hemisphere-light') && <ReactiveHemisphereLight />}
 
       {/* ── Effects group (scene graph markers for inspector) ──────────────
           SSAO/Bloom params are read inside EffectInspectorMarkers so the

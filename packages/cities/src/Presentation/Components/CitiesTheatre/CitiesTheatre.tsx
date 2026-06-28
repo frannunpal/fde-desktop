@@ -10,7 +10,7 @@
  * or rendered as a standalone app.
  */
 
-import { type FC, useState, useMemo } from 'react';
+import { type FC, useState, useMemo, useEffect } from 'react';
 import { Box, Text, Tabs, UnstyledButton } from '@mantine/core';
 import { useSkin } from '@fde-desktop/fde-core';
 import { TheatreToolbar } from './TheatreToolbar';
@@ -59,6 +59,13 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
     if (tool) setSelectedNodeId(null);
   };
 
+  const [viewportHeight, setViewportHeight] = useState(window.innerHeight);
+  useEffect(() => {
+    const handler = () => setViewportHeight(window.innerHeight);
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
+  }, []);
+
   const handleNavigateToScene = (nodeName: string) => {
     setSelectedNodeId(nodeName);
     setActiveTab('scene');
@@ -81,7 +88,7 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
             background: 'var(--cities-bg, var(--mantine-color-default))',
           }}
         >
-          {viewMode === '3d-three' ? (
+          {viewMode === '3d' || viewMode === '3d-three' ? (
             <>
               <UnstyledButton
                 onClick={() => handleSelectTool(selectedTool === 'settings' ? null : 'settings')}
@@ -143,20 +150,34 @@ export const CitiesTheatre: FC<CitiesTheatreProps> = ({ fullScreen = false }) =>
         >
           {selectedTool === 'settings' ? (
             <SettingsPanel />
-          ) : viewMode === '3d-three' ? (
+          ) : viewMode === '3d' || viewMode === '3d-three' ? (
             <Tabs
               value={activeTab}
               onChange={setActiveTab}
-              style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+                overflow: 'hidden',
+              }}
             >
               <Tabs.List>
                 <Tabs.Tab value="scene">Scene</Tabs.Tab>
                 <Tabs.Tab value="city">City</Tabs.Tab>
               </Tabs.List>
 
-              <Tabs.Panel value="scene" style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
+              <Tabs.Panel
+                value="scene"
+                style={{
+                  flex: 1,
+                  overflow: 'auto',
+                  minHeight: 0,
+                  maxHeight: viewportHeight - 120,
+                }}
+              >
                 {selectedPropertyGroup ? (
-                  <Box style={{ flex: 1, overflow: 'auto', padding: 8 }}>
+                  <Box style={{ padding: 8 }}>
                     <TheatreSection groupName={selectedPropertyGroup as any} defaultOpen />
                   </Box>
                 ) : selectedObjectUuid ? (

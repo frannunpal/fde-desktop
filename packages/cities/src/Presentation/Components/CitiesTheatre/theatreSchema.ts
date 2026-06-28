@@ -78,9 +78,12 @@ export const THEATRE_GROUPS = {
     wireframeColor: colorConfig('#4a4a55', 'setWireframeColor'),
   },
   'Post-processing': {
-    vignetteIntensity: numberConfig(0, 1, 0.3, 'setVignetteIntensity'),
+    vignetteEnabled: boolConfig(true, 'setVignetteEnabled'),
+    vignetteIntensity: numberConfig(0, 0.5, 0.0425, 'setVignetteIntensity'),
     vignetteOffset: numberConfig(0, 1, 0.3, 'setVignetteOffset'),
     toneMappingExposure: numberConfig(0.1, 3, 1.0, 'setToneMappingExposure'),
+    toneMappingContrast: numberConfig(0, 2, 1.0, 'setToneMappingContrast'),
+    toneMappingSaturation: numberConfig(0, 2, 1.0, 'setToneMappingSaturation'),
   },
   Camera: {
     camLat: numberConfig(-90, 90, 39.17, 'setCamLat'),
@@ -104,6 +107,11 @@ export const THEATRE_GROUPS = {
     windowGridScale: numberConfig(0.1, 2, 0.5, 'setWindowGridScale'),
     floorHeight: numberConfig(2, 6, 3.5, 'setFloorHeight'),
     windowEmissiveColor: colorConfig('#ffcc88', 'setWindowEmissiveColor'),
+    // Normal perturbation
+    normalStrength: numberConfig(0, 1, 0.2, 'setNormalStrength'),
+    cementRelief: numberConfig(0, 0.5, 0.15, 'setCementRelief'),
+    // Curvature AO
+    aoCavityStrength: numberConfig(0, 0.5, 0.2, 'setAoCavityStrength'),
   },
   Scanner: {
     scannerEnabled: boolConfig(false, 'setScannerEnabled'),
@@ -264,6 +272,7 @@ export const SCENE_TREE: SceneTreeNode[] = [
         label: 'Ambient Light',
         type: 'light',
         icon: '💡',
+        visibility: { getter: 'ambientLightEnabled', setter: 'setAmbientLightEnabled' },
         properties: ['ambientIntensity'],
       },
       {
@@ -294,7 +303,7 @@ export const SCENE_TREE: SceneTreeNode[] = [
         label: 'Vignette',
         type: 'effect',
         icon: '🎨',
-        properties: ['vignetteIntensity', 'vignetteOffset'],
+        properties: ['vignetteEnabled', 'vignetteIntensity', 'vignetteOffset'],
       },
       {
         id: 'tone-mapping',
@@ -357,10 +366,13 @@ export interface TheatreValues {
   terrainExaggeration: number;
 
   // Post-processing
+  vignetteEnabled: boolean;
   vignetteIntensity: number;
   vignetteOffset: number;
   toneMappingExposure: number;
-  // Buildings
+    toneMappingContrast: number;
+    toneMappingSaturation: number;
+    // Effect markers
   buildingsOpacity: number;
   buildingTint: string;
   buildingShininess: number;
@@ -372,6 +384,11 @@ export interface TheatreValues {
   windowGridScale: number;
   floorHeight: number;
   windowEmissiveColor: string;
+  // Normal perturbation
+  normalStrength: number;
+  cementRelief: number;
+  // Curvature AO
+  aoCavityStrength: number;
   // Scanner
   scannerEnabled: boolean;
   scanColor: string;

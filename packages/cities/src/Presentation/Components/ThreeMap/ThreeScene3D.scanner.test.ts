@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { createBuildingScannerMaterial } from '../../Effects/buildingScannerMaterial';
+import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
 describe('ScannerMaterial', () => {
   it('creates a ShaderMaterial with correct uniforms', () => {
@@ -34,6 +35,45 @@ describe('ScannerMaterial', () => {
     expect(mat.uniforms.uEnabled.value).toBe(0);
     mat.uniforms.uEnabled.value = 1;
     expect(mat.uniforms.uEnabled.value).toBe(1);
+  });
+});
+
+describe('ScannerEnabled — store reads (ThreeScene3D logic)', () => {
+  beforeEach(() => {
+    useCitiesStore.getState().reset();
+  });
+
+  it('defaults to false (no scanner)', () => {
+    const scannerEnabled = useCitiesStore.getState().scannerEnabled;
+    expect(scannerEnabled).toBe(false);
+  });
+
+  it('reads true after setScannerEnabled(true)', () => {
+    useCitiesStore.getState().setScannerEnabled(true);
+    expect(useCitiesStore.getState().scannerEnabled).toBe(true);
+  });
+
+  it('reads false after toggling back', () => {
+    useCitiesStore.getState().setScannerEnabled(true);
+    useCitiesStore.getState().setScannerEnabled(false);
+    expect(useCitiesStore.getState().scannerEnabled).toBe(false);
+  });
+
+  it('is NOT shadowed by building-mesh sceneNode default (false)', () => {
+    // Simulate the scenario: Theatre slider set to true, but building-mesh
+    // sceneNode has scannerEnabled=false (deck.gl pipeline default).
+    useCitiesStore.getState().createDefaultScene();
+    useCitiesStore.getState().setScannerEnabled(true);
+
+    // The store value must take precedence
+    expect(useCitiesStore.getState().scannerEnabled).toBe(true);
+
+    // The building-mesh sceneNode still has its default (false) — unrelated
+    const bmNode = useCitiesStore.getState().sceneNodes.find(
+      n => n.schemaType === 'building-mesh',
+    );
+    expect(bmNode).toBeDefined();
+    expect((bmNode!.values as Record<string, unknown>).scannerEnabled).toBe(false);
   });
 });
 

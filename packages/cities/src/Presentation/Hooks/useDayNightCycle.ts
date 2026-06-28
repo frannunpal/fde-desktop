@@ -55,7 +55,6 @@ const FIELD_TO_NODE: Record<string, [string, string]> = {
   fogDensity: ['fog', 'density'],
   fogNear: ['fog', 'near'],
   fogFar: ['fog', 'far'],
-  vignetteIntensity: ['vignette', 'intensity'],
   toneMappingExposure: ['tone-mapping', 'exposure'],
   ambientColor: ['ambient-light', 'color'],
   ambientIntensity: ['ambient-light', 'intensity'],
@@ -72,7 +71,6 @@ const ANIMATED_FIELDS = [
   'fogNear',
   'fogFar',
   'fogColor',
-  'vignetteIntensity',
   'toneMappingExposure',
   'ambientIntensity',
   'directionalIntensity',
@@ -177,7 +175,6 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
     phase,
     fogColor: apFogColor,
     fogDensity: apFogDensity,
-    vignetteIntensity,
     toneMappingExposure,
   } = atmosphereParams;
   const sunPosition = SunCalculationService.getSunPositionFromTimeOfDay(timeOfDay);
@@ -231,7 +228,6 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
       fogNear: atmosphereParams.fogNear,
       fogFar: atmosphereParams.fogFar,
       fogColor: apFogColor,
-      vignetteIntensity,
       toneMappingExposure,
       ambientIntensity: thisAmbientIntensity,
       directionalIntensity: thisDirectionalIntensity,

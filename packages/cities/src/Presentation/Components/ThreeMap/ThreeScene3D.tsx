@@ -64,29 +64,60 @@ function findBuildingCenter(group: THREE.Group, buildingId: string): THREE.Vecto
 }
 
 /**
- * Dynamic vignette overlay that varies intensity with day/night cycle.
- * Day (sun > 10°):  0.2 intensity  — subtle
- * Night (sun < -10°): 0.6 intensity — dramatic
+ * Dynamic vignette overlay that respects the Theatre vignetteIntensity and
+ * vignetteOffset controls, while also modulating intensity by day/night.
  *
- * The intensity is driven via a CSS custom property updated imperatively from
- * a store subscription, so React doesn't re-render this component (and rebuild
- * the gradient string) ~60×/s during the day/night transition.
+ * Both the alpha and the stop positions are driven via CSS custom properties
+ * updated imperatively from a store subscription, so React doesn't re-render
+ * this component (and rebuild the gradient string) ~60×/s during transitions.
+ *
+ * Alpha formula (replicated from ThreeRenderer.effects.test):
+ *   t = lerp(day→night) over 20° band around horizon
+ *   dayNightFactor = 1 + t  → 1 (day) to 2 (night)
+ *   finalAlpha = clamp(vignetteIntensity * dayNightFactor, 0, 1)
+ *
+ * Offset maps to gradient stops:
+ *   innerStop = vignetteOffset * 50   (0→0%, 0.3→15%, 1→50%)
+ *   outerStop = vignetteOffset * 50 + 50 (0→50%, 0.3→65%, 1→100%)
  */
 function DynamicVignette() {
   const ref = useRef<HTMLDivElement>(null);
+  const [enabled, setEnabled] = useState(true);
+  useEffect(() => {
+    setEnabled(useCitiesStore.getState().vignetteEnabled ?? true);
+    return useCitiesStore.subscribe(() => {
+      setEnabled(useCitiesStore.getState().vignetteEnabled ?? true);
+    });
+  }, []);
   useEffect(() => {
     const apply = () => {
       const el = ref.current;
       if (!el) return;
-      const sunElevation = useCitiesStore.getState().sunElevation;
-      // t = 0 at day, 1 at night, smooth over 20° range around horizon
-      const t = sunElevation != null ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20)) : 0;
-      const intensity = 0.2 + t * 0.4; // 0.2 (day) → 0.6 (night)
-      el.style.setProperty('--vignette-alpha', intensity.toFixed(2));
+      const s = useCitiesStore.getState();
+      const sunElevation = s.sunElevation;
+      const vignetteIntensity = s.vignetteIntensity ?? 0.0425;
+      const vignetteOffset = s.vignetteOffset ?? 0.3;
+
+      // Alpha: Theatre intensity × day/night modulation
+      const t =
+        sunElevation != null
+          ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20))
+          : 0;
+      const dayNightFactor = 1 + t;
+      const alpha = Math.min(1, Math.max(0, vignetteIntensity * dayNightFactor));
+
+      // Stops: vignetteOffset controls where the darkening starts/ends
+      const innerStop = Math.min(100, Math.max(0, vignetteOffset * 50));
+      const outerStop = Math.min(100, Math.max(0, vignetteOffset * 50 + 50));
+
+      el.style.setProperty('--vignette-alpha', alpha.toFixed(3));
+      el.style.setProperty('--vignette-inner', `${innerStop.toFixed(0)}%`);
+      el.style.setProperty('--vignette-outer', `${outerStop.toFixed(0)}%`);
     };
     apply();
     return useCitiesStore.subscribe(apply);
   }, []);
+  if (!enabled) return null;
   return (
     <div
       ref={ref}
@@ -95,10 +126,10 @@ function DynamicVignette() {
         inset: 0,
         pointerEvents: 'none',
         zIndex: 10,
-        // The CSS variable is updated imperatively above; the gradient string
+        // The CSS variables are updated imperatively above; the gradient string
         // itself never changes so the browser keeps it composited.
         background:
-          'radial-gradient(ellipse at center, transparent 15%, rgba(0,0,0,var(--vignette-alpha, 0.2)) 65%)',
+          'radial-gradient(ellipse at center, transparent var(--vignette-inner, 15%), rgba(0,0,0,var(--vignette-alpha, 0.2)) var(--vignette-outer, 65%))',
       }}
     />
   );
@@ -128,6 +159,8 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
 
   // 3. useState – scene group (from buildThreeJsScene pipeline)
   const [sceneGroup, setSceneGroup] = useState<THREE.Group | null>(null);
+  // Filter version counter — bumped when filter changes to trigger geometry regeneration
+  const [filterVersion, setFilterVersion] = useState(0);
 
   // 4. useRef – cache tracking
   const cacheRef = useRef<IndexedDBCityCache | null>(null);
@@ -218,8 +251,10 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   }, [ambientEnabled, dirEnabled]);
 
   // 10. useMemo – scanner enabled flag
-  // Theatre writes to the store; the sceneNode value (from the panel) takes
-  // precedence when explicitly set, otherwise fall back to the store value.
+  // Theatre writes to the store (citiesStore.scannerEnabled). The
+  // building-mesh sceneNode also carries scannerEnabled for the deck.gl
+  // pipeline, but Three.js reads the store directly — the sceneNode default
+  // (false) would otherwise shadow the Theatre value.
   const storeScannerEnabled = useCitiesStore(s => s.scannerEnabled);
   const storeScanColor = useCitiesStore(s => s.scanColor);
   const storeScanSpeed = useCitiesStore(s => s.scanSpeed);
@@ -227,29 +262,27 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
   const storeDotDensity = useCitiesStore(s => s.dotDensity);
   const storeDotOpacity = useCitiesStore(s => s.dotOpacity);
 
-  const scannerEnabled = useMemo(() => {
-    const nodeVal = nodeMap['building-mesh']?.values?.scannerEnabled;
-    return nodeVal !== undefined ? (nodeVal as boolean) : storeScannerEnabled;
-  }, [nodeMap, storeScannerEnabled]);
+  const scannerEnabled = storeScannerEnabled;
 
   // 11. useMemo – scanner params (includes city-wide max height so every
-  // building's sweep finishes at the same time and restarts in sync)
+  // building's sweep finishes at the same time and restarts in sync).
+  // Reads from the flat store directly (Theatre writes here), not from the
+  // building-mesh sceneNode (which carries deck.gl defaults).
   const scannerParams = useMemo(() => {
-    const vals = nodeMap['building-mesh']?.values ?? {};
     const cityMaxHeight = buildings.reduce((max, b) => (b.height > max ? b.height : max), 0);
     return {
-      scanColor: (vals.scanColor as string) ?? storeScanColor,
-      scanSpeed: (vals.scanSpeed as number) ?? storeScanSpeed,
-      dotColor: (vals.dotColor as string) ?? storeDotColor,
+      scanColor: storeScanColor,
+      scanSpeed: storeScanSpeed,
+      dotColor: storeDotColor,
       // Slider exposes 2-24 (per-cell density from the old deck.gl extension);
       // the new shader reads dotDensity as dots-per-world-unit, so divide by 48
       // → slider mid-range (~12) maps to 0.25 dots/m, readable at default zoom.
-      dotDensity: ((vals.dotDensity as number) ?? storeDotDensity) / 48,
-      dotOpacity: (vals.dotOpacity as number) ?? storeDotOpacity,
+      dotDensity: storeDotDensity / 48,
+      dotOpacity: storeDotOpacity,
       cityMaxHeight: cityMaxHeight > 0 ? cityMaxHeight * 1.05 : undefined,
     };
   }, [
-    nodeMap,
+    buildings,
     buildings,
     storeScanColor,
     storeScanSpeed,
@@ -282,6 +315,13 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     const data = mapData as GeneratedMapData;
     const blds = buildings as Building[];
 
+    // Apply active filter indices so only visible buildings are merged
+    const filteredIndices = useCitiesUIStore.getState().filteredBuildingIndices;
+    const effectiveBlds =
+      filteredIndices.length > 0
+        ? blds.filter((_, i) => filteredIndices.includes(i))
+        : blds;
+
     // Skip if already loaded from cache, or if this seed already enqueued.
     if (gltfCachedRef.current) return;
     if (geometryEnqueuedRef.current) return;
@@ -294,8 +334,8 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
       userFriendlyName: 'Building city geometry...',
       execute: async (onProgress, _signal) => {
         try {
-          // Build three.js city geometry
-          const { group: cityGroup } = convertToThreeScene(blds, data, {
+          // Build three.js city geometry (filtered)
+          const { group: cityGroup } = convertToThreeScene(effectiveBlds, data, {
             getBuildingColor: getBuildingColorByHeight,
           });
           onProgress(30);
@@ -353,7 +393,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     // would never run and the city would not render. Wrap in try/catch.
     let cacheGroup: THREE.Group | null = null;
     try {
-      const result = convertToThreeScene(blds, data);
+      const result = convertToThreeScene(effectiveBlds, data);
       cacheGroup = result.group;
     } catch (err) {
       console.warn('[ThreeScene3D] GLTF cache pre-processing failed:', err);
@@ -377,7 +417,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
 
     queue.runAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, mapData, buildings, seed, getCache, sceneNodes]);
+  }, [status, mapData, buildings, seed, getCache, sceneNodes, filterVersion]);
 
   // 18. useEffect – reset scene + cache flag on seed change
   /* eslint-disable react-hooks/set-state-in-effect -- deliberate reset on seed change */
@@ -389,6 +429,27 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     setSceneGroup(null);
   }, [seed]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // 18b. useEffect – reset scene + cache when filter indices change
+  const filteredIndices = useCitiesUIStore(s => s.filteredBuildingIndices);
+  const filterInitializedRef = useRef(false);
+  useEffect(() => {
+    // Skip initial mount: filteredIndices starts empty, filled by recalculateFilters
+    if (!filterInitializedRef.current) {
+      if (filteredIndices.length === 0) return;
+      filterInitializedRef.current = true;
+      // First fill: indices match building count, no real filter change
+      if (filteredIndices.length === buildings.length && buildings.length > 0) return;
+    }
+
+    // Invalidate cache flags so geometry regenerates with filtered/unfiltered buildings
+    gltfCachedRef.current = false;
+    geometryEnqueuedRef.current = false;
+    cacheLoadEnqueuedRef.current = false;
+    setGeometryError(null);
+    setSceneGroup(null);
+    setFilterVersion(v => v + 1);
+  }, [filteredIndices, buildings.length]);
 
   // 19. useEffect – load from IndexedDB cache via queue
   useEffect(() => {

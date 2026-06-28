@@ -57,6 +57,11 @@ export function useCitiesInteractions(): BuildingInteractionHandlers {
       ]);
       const height = building.height ?? 20;
       store.setFlyToTarget(computeBuildingFlyTarget(coords, height, { bearing: store.camBearing }));
+      // Also set threeFlyToTarget for Three.js: compute local-space centroid from footprint
+      const cx = building.footprint.reduce((s, p) => s + p.x, 0) / building.footprint.length;
+      const cy = building.footprint.reduce((s, p) => s + p.y, 0) / building.footprint.length;
+      const localHeight = height * 1.5;
+      store.setThreeFlyToTarget({ x: cx, y: localHeight, z: -cy });
     }
   }, []);
 

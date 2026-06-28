@@ -20,10 +20,6 @@ import { useThree } from '@react-three/fiber';
 import type { SceneGraphNode } from '../../SceneGraph/sceneGraphTypes';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
-// Refresh interval in ms — keeps the scene graph tree in sync with live
-// changes (sun movement, light position, visibility toggles, etc.)
-const REFRESH_INTERVAL_MS = 3000;
-
 // ── Helpers (use `any` casts to bypass three.js type mismatch between
 //    @react-three/fiber and the package's three version) ───────────────────
 
@@ -78,14 +74,19 @@ export function SceneGraphSnapshot({ snapshotVersion = 0 }: SceneGraphSnapshotPr
 
   // Periodic refresh to keep the tree in sync with live changes
   // (sun movement, light position, visibility toggles via eye toggle, etc.)
-  useEffect(() => {
-    const id = setInterval(() => {
-      const tree = serializeObject(scene);
-      const objectMap = buildObjectMap(scene);
-      setSceneGraphTree(tree as unknown as SceneGraphNode, objectMap);
-    }, REFRESH_INTERVAL_MS);
-    return () => clearInterval(id);
-  }, [scene, setSceneGraphTree]);
+  // NOTE: Disabled because serializing the full scene graph recursively at 3s
+  // intervals blocks the main thread and causes the ~2s freeze. The structural
+  // effect above (snapshotVersion) already re-snapshots when scene objects
+  // change structurally. Live param updates (light colors, visibility) are
+  // visible through the property panel's store subscriptions instead.
+  // useEffect(() => {
+  //   const id = setInterval(() => {
+  //     const tree = serializeObject(scene);
+  //     const objectMap = buildObjectMap(scene);
+  //     setSceneGraphTree(tree as unknown as SceneGraphNode, objectMap);
+  //   }, REFRESH_INTERVAL_MS);
+  //   return () => clearInterval(id);
+  // }, [scene, setSceneGraphTree]);
 
   // This component renders nothing — it's a data-only bridge
   return null;

@@ -168,6 +168,8 @@ export interface CitiesState {
   directionalIntensity: number;
   /** Base ambient light intensity for <ambientLight> (0-1) */
   baseAmbientIntensity: number;
+  /** Whether the ambient light is visible (toggle in Scene Tree) */
+  ambientLightEnabled: boolean;
   /** Base map style */
   mapStyle:
     | 'openfree'
@@ -218,6 +220,8 @@ export interface CitiesState {
   vignetteIntensity: number;
   /** Vignette darkening offset at edges (0-1) */
   vignetteOffset: number;
+  /** Whether the vignette overlay is enabled */
+  vignetteEnabled: boolean;
   /** Three.js tone mapping algorithm: 0=None,1=Linear,2=Reinhard,3=Cineon,4=ACESFilmic,6=AgX,7=Neutral */
   toneMappingType: number;
   toneMappingExposure: number;
@@ -298,6 +302,11 @@ export interface CitiesState {
   windowGridScale: number;
   windowEmissiveColor: string;
   floorHeight: number;
+
+  // Building normal/relief (Theatre-controlled)
+  normalStrength: number;
+  cementRelief: number;
+  aoCavityStrength: number;
 
   // Scanner (Theatre-controlled)
   scannerEnabled: boolean;
@@ -543,6 +552,7 @@ const DEFAULT_STATE: CitiesState = {
   ambientIntensity: 0.2, // Baja para no aplanar (research: 0.05-0.2)
   directionalIntensity: 1.5, // Más contraste = más drama (research: 0.5-2.0)
   baseAmbientIntensity: 0.05,
+  ambientLightEnabled: true,
   mapStyle: 'game',
 
   // Day/Night Cycle
@@ -597,8 +607,9 @@ const DEFAULT_STATE: CitiesState = {
   seaEnabled: true,
   wireframeColor: '#4a4a55',
   // --- Post-processing (Theatre.js overrides) ---
-  vignetteIntensity: 0.2,
+  vignetteIntensity: 0.0425,
   vignetteOffset: 0.3,
+  vignetteEnabled: true,
   toneMappingType: 4, // 4 = THREE.ACESFilmicToneMapping
   toneMappingExposure: 1.2,
   toneMappingContrast: 1.0,
@@ -607,10 +618,10 @@ const DEFAULT_STATE: CitiesState = {
   shadowNormalBias: 0,
   ssaoSamples: 16,
   ssaoRings: 4,
-  ssaoRadius: 0.2,
-  ssaoIntensity: 15,
-  ssaoBias: 0.5,
-  ssaoLuminanceInfluence: 0.4,
+  ssaoRadius: 1.5,
+  ssaoIntensity: 25,
+  ssaoBias: 0.025,
+  ssaoLuminanceInfluence: 0.6,
   ssaoColor: '',
   bloomLuminanceThreshold: 0.6,
   bloomLuminanceSmoothing: 0.9,
@@ -657,6 +668,11 @@ const DEFAULT_STATE: CitiesState = {
   windowGridScale: 0.5,
   windowEmissiveColor: '#ffcc88',
   floorHeight: 3.5,
+
+  // Building normal/relief (Theatre-controlled)
+  normalStrength: 0.2,
+  cementRelief: 0.15,
+  aoCavityStrength: 0.2,
 
   // Scanner (Theatre-controlled)
   scannerEnabled: false,
@@ -832,6 +848,9 @@ const NUMERIC_SETTER_KEYS = [
   'windowReflectionIntensity',
   'windowGridScale',
   'floorHeight',
+  'normalStrength',
+  'cementRelief',
+  'aoCavityStrength',
   'scanSpeed',
   'dotDensity',
   'dotOpacity',
@@ -852,6 +871,8 @@ const BOOLEAN_SETTER_KEYS = [
   'seaEnabled',
   'buildingWireframe',
   'scannerEnabled',
+  'ambientLightEnabled',
+  'vignetteEnabled',
 ] as const;
 
 /** Keys for simple string setters generated via factory */
@@ -1218,7 +1239,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
             directionalIntensity: 1.5,
             timeOfDay: 9.5,
             fogColor: '#f0ece0',
-            vignetteIntensity: 0.2,
+            vignetteIntensity: 0.0425,
             toneMappingExposure: 1.2,
           } as unknown as CitiesState & CitiesActions;
         }

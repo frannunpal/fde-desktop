@@ -1479,7 +1479,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
       mapSize: {
         kind: 'select',
         label: 'Shadow Map Resolution',
-        default: '2048',
+        default: '4096',
         options: ['512', '1024', '2048', '4096', '8192'] as const,
       },
       // ── Depth Bias ────────────────────────────────────────────────────────

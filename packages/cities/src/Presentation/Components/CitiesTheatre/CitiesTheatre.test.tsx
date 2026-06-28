@@ -34,6 +34,8 @@ const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
 describe('CitiesTheatre', () => {
   beforeEach(() => {
     useCitiesStore.getState().reset();
+    // Set viewMode to '2d' so tests exercise the SceneOutliner (deck.gl) path
+    useCitiesStore.getState().setViewMode('2d');
   });
 
   it('renders without crashing', () => {

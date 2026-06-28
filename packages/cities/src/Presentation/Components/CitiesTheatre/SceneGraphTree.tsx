@@ -31,6 +31,7 @@ const PROPERTY_GROUPS = [
   { name: 'Roads', label: 'Roads', icon: '🛣️' },
   { name: 'Water', label: 'Water', icon: '🌊' },
   { name: 'Parks', label: 'Parks', icon: '🌳' },
+  { name: 'Post-processing', label: 'Effects', icon: '✨' },
 ] as const;
 
 // ============================================================================

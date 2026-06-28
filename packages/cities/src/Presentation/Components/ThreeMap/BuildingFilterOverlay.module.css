@@ -1,0 +1,12 @@
+/* BuildingFilterOverlay.module.css — positioned over ThreeMap canvas */
+.root {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  pointer-events: auto;
+  background: var(--cities-bg, var(--mantine-color-body));
+  border: 1px solid var(--cities-border, var(--mantine-color-default-border));
+  border-radius: 8px;
+  overflow: hidden;
+}

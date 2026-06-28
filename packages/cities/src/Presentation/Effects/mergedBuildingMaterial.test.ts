@@ -11,6 +11,7 @@ import {
   createMergedBuildingMaterial,
   updateMergedSelection,
   setMergedScannerParams,
+  setMergedOpacity,
 } from './mergedBuildingMaterial';
 import type { MergedBuildingUniforms } from './mergedBuildingMaterial';
 
@@ -70,7 +71,7 @@ describe('mergedBuildingMaterial uniforms', () => {
     expect(u.uHoveredBuildingId.value).toBe(-1);
     expect(u.uUnselectedOpacity.value).toBe(0.15);
 
-    // Color uniforms
+    // Colour uniforms
     expect(u.uDotColor.value).toBeInstanceOf(THREE.Color);
     expect(u.uScanColor.value).toBeInstanceOf(THREE.Color);
 
@@ -95,6 +96,17 @@ describe('mergedBuildingMaterial uniforms', () => {
     const u = mat.uniforms as unknown as MergedBuildingUniforms;
     const color = u.uScanColor.value;
     expect(color.getHex()).toBe(0x00ccff);
+  });
+
+  it('uOpacity can be mutated from its default 1.0 to any opacity value', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    u.uOpacity.value = 0.5;
+    expect(u.uOpacity.value).toBe(0.5);
+    u.uOpacity.value = 0;
+    expect(u.uOpacity.value).toBe(0);
+    u.uOpacity.value = 1;
+    expect(u.uOpacity.value).toBe(1);
   });
 });
 
@@ -413,5 +425,40 @@ describe('setMergedScannerParams', () => {
     expect(u.uScanColor.value.getHex()).toBe(0xff6600);
     // Other params should still be defaults
     expect(u.uDotDensity.value).toBe(0.25);
+  });
+});
+
+describe('setMergedOpacity', () => {
+  it('sets opacity to 0.5', () => {
+    const mat = createMergedBuildingMaterial();
+    setMergedOpacity(mat, 0.5);
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uOpacity.value).toBe(0.5);
+  });
+
+  it('sets opacity to 0 (fully transparent)', () => {
+    const mat = createMergedBuildingMaterial();
+    setMergedOpacity(mat, 0);
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uOpacity.value).toBe(0);
+  });
+
+  it('sets opacity back to 1 (fully opaque) from any value', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    setMergedOpacity(mat, 0.3);
+    expect(u.uOpacity.value).toBe(0.3);
+    setMergedOpacity(mat, 1);
+    expect(u.uOpacity.value).toBe(1);
+  });
+
+  it('clamps or accepts values outside 0-1 (float uniform — shader handles boundaries)', () => {
+    // The shader multiplies uOpacity with the fragment colour, so values > 1
+    // over-brighten and values < 0 are undefined. The helper passes through
+    // whatever the caller sends — validation is the caller's responsibility.
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    setMergedOpacity(mat, 1.5);
+    expect(u.uOpacity.value).toBe(1.5);
   });
 });

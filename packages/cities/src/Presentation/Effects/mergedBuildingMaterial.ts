@@ -43,6 +43,9 @@ export interface MergedBuildingUniforms {
   uFloorHeight: { value: number };
   uWindowEmissiveColor: { value: THREE.Color };
   uCameraPosition: { value: THREE.Vector3 };
+  uNormalStrength: { value: number };
+  uCementRelief: { value: number };
+  uAoCavityStrength: { value: number };
   fogColor: { value: THREE.Color };
   fogNear: { value: number };
   fogFar: { value: number };
@@ -110,6 +113,9 @@ uniform float uWindowGridScale;
 uniform float uFloorHeight;
 uniform vec3  uWindowEmissiveColor;
 uniform vec3  uCameraPosition;
+uniform float uNormalStrength;
+uniform float uCementRelief;
+uniform float uAoCavityStrength;
 
 // Fog uniforms — manual
 uniform vec3  fogColor;
@@ -146,15 +152,65 @@ vec3 buildingHue() {
 
 // ── Lighting ──────────────────────────────────────────────────────────────────
 
+// Window frame normal perturbation (ported from ejemplo.glsl)
+// Post-bake convention: Y = height, X/Z = footprint
+vec3 perturbNormal(vec3 norm, vec3 pos) {
+  vec3 result = norm;
+
+  // Window frame relief — post-bake coordinates (Y=height, X/Z=footprint)
+  if (abs(norm.y) < 0.7 && uNormalStrength > 0.0) {
+    float wave = floor(sin((pos.y * uWindowGridScale * 40.0 - 0.1) * PI) * 0.505 - 0.5) + 1.0;
+    float horizCoord = abs(norm.x) > abs(norm.z) ? pos.z : pos.x;
+    float pits = min(1.0, abs(sin((horizCoord * 80.0) * PI)) * 4.0) - 1.0;
+    vec3 perturb = vec3(0.0);
+    if (abs(norm.x) > abs(norm.z)) perturb.z += pits * 0.25;
+    else perturb.x += pits * 0.25;
+    perturb.y -= max(-1.0, min(1.0, -wave * 0.5));
+    result = normalize(result + perturb * uNormalStrength);
+  }
+
+  // Cement tile joint micro-relief
+  if (uCementRelief > 0.0) {
+    float tileScale = 0.5;
+    vec2 tileUV;
+    if (abs(norm.y) > 0.7) {
+      tileUV = pos.xz * tileScale;
+    } else {
+      float horizCoord = abs(norm.x) > abs(norm.z) ? pos.z : pos.x;
+      tileUV = vec2(horizCoord, pos.y) * tileScale;
+    }
+    vec2 tileFract = fract(tileUV);
+    float jointWidth = 0.04;
+    float jx = step(1.0 - jointWidth, tileFract.x) + step(tileFract.x, jointWidth);
+    float jz = step(1.0 - jointWidth, tileFract.y) + step(tileFract.y, jointWidth);
+    float joint = clamp(jx + jz, 0.0, 1.0);
+    float cementFactor = joint * 0.18;
+    result = normalize(result + vec3(cementFactor * uCementRelief * 2.0));
+  }
+
+  return result;
+}
+
 vec3 computeLit(vec3 baseColor, float shadowFactor) {
-  vec3 n = normalize(vNormal);
+  vec3 n = normalize(perturbNormal(vNormal, vPosition));
   vec3 L = normalize(uSunDir);
   float diff = max(dot(n, L), 0.0);
 
   // Sky ambient — not shadowed
   vec3 skyCol = vec3(0.3, 0.5, 0.95);
   float skyFactor = n.y * 0.5 + 0.5;
-  vec3 ambient = baseColor * mix(vec3(1.0), skyCol, 0.4) * uAmbientStrength * skyFactor;
+
+  // Screen-space curvature AO
+  float localAO = 1.0;
+  if (uAoCavityStrength > 0.0) {
+    vec3 dPosX = dFdx(vWorldPosition);
+    vec3 dPosY = dFdy(vWorldPosition);
+    vec3 faceNormal = normalize(cross(dPosX, dPosY));
+    float curvature = 1.0 - abs(dot(faceNormal, n));
+    localAO = mix(1.0, 1.0 - uAoCavityStrength, curvature * 3.0);
+  }
+
+  vec3 ambient = baseColor * mix(vec3(1.0), skyCol, 0.4) * uAmbientStrength * skyFactor * localAO;
 
   // Directional sun — shadowed
   vec3 diffuse = baseColor * uSunColor * diff * (1.0 - uAmbientStrength * 0.5) * shadowFactor;
@@ -222,12 +278,20 @@ void computeWindowPattern(
   float isLit      = step(windowHash, uWindowLitFraction);
   windowGlow      += uWindowEmissiveColor * uWindowEmissiveIntensity * isLit * isGlass;
 
-  // ── Sky reflection on glass — horizon warm → sky blue (shadertoy GetEnvMapSkyline) ──
+  // ── Sky reflection on glass — procedural skyline (ported from ejemplo.glsl GetEnvMapSkyline) ──
   if (uWindowReflectionIntensity > 0.0 && isGlass > 0.5) {
-    float skyGrad = clamp(pos.y / max(vBuildingHeight, 1.0), 0.0, 1.0);
-    vec3 horizRef = uSunColor * 0.7 + vec3(0.08, 0.06, 0.03);
-    vec3 skyRef   = mix(horizRef, vec3(0.35, 0.5, 0.85), pow(skyGrad, 0.5));
-    windowGlow   += skyRef * uWindowReflectionIntensity;
+    vec3 refDir = reflect(-normalize(uCameraPosition - vWorldPosition), vNormal);
+    float radial = atan(refDir.z, refDir.x) * 4.0;
+    float skyline = floor((sin(5.3456 * radial) + sin(1.234 * radial) + sin(2.177 * radial)) * 0.6);
+    radial *= 4.0;
+    skyline += floor((sin(5.0 * radial) + sin(1.234 * radial) + sin(2.177 * radial)) * 0.6) * 0.1;
+    float heightNorm = clamp(pos.y / max(vBuildingHeight, 1.0), 0.0, 1.0);
+    float mask = clamp((refDir.z * 8.0 - skyline - 2.5 + heightNorm * 10.0) * 24.0, 0.0, 1.0);
+
+    vec3 horizonRef = uSunColor * 0.7 + vec3(0.08, 0.06, 0.03);
+    vec3 skyRef = mix(horizonRef, vec3(0.35, 0.5, 0.85), pow(heightNorm, 0.5));
+
+    windowGlow += mix(skyRef * vec3(0.1, 0.07, 0.05), skyRef, mask) * uWindowReflectionIntensity;
   }
 }
 
@@ -394,6 +458,9 @@ export function createMergedBuildingMaterial(): THREE.ShaderMaterial {
     uFloorHeight: { value: 3.5 },
     uWindowEmissiveColor: { value: new THREE.Color('#ffcc88') },
     uCameraPosition: { value: new THREE.Vector3(0, 10, 10) },
+    uNormalStrength: { value: 0.2 },
+    uCementRelief: { value: 0.15 },
+    uAoCavityStrength: { value: 0.2 },
 
     // Fog — manual (material.fog=false keeps Three.js out)
     fogColor: { value: new THREE.Color(0xf0ece0) },
@@ -470,4 +537,17 @@ export function setMergedScannerParams(
   if (params.dotDensity != null) u.uDotDensity.value = params.dotDensity;
   if (params.dotOpacity != null) u.uDotOpacity.value = params.dotOpacity;
   if (params.cityMaxHeight != null) u.uScanRangeMax.value = params.cityMaxHeight;
+}
+
+/**
+ * Set the global building opacity on a merged building material.
+ * 1.0 = fully opaque, 0.0 = fully transparent.
+ * This is multiplied per-fragment with the building's base colour in the shader.
+ */
+export function setMergedOpacity(
+  material: THREE.ShaderMaterial,
+  opacity: number,
+): void {
+  const u = material.uniforms as unknown as MergedBuildingUniforms;
+  u.uOpacity.value = opacity;
 }
