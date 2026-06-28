@@ -84,7 +84,7 @@ export function BuildingFilterOverlay() {
     () => applyBuildingFilters(buildings, buildingFilters),
     [buildings, buildingFilters],
   );
-  
+
   // Sync filtered indices to store so ThreeScene3D can filter buildings
   useEffect(() => {
     // Use recalculateFilters which handles Web Worker + fallback
@@ -102,7 +102,10 @@ export function BuildingFilterOverlay() {
         const parts = field.key.split('.');
         let val: unknown = b;
         for (const part of parts) {
-          if (val == null || typeof val !== 'object') { val = undefined; break; }
+          if (val == null || typeof val !== 'object') {
+            val = undefined;
+            break;
+          }
           val = (val as Record<string, unknown>)[part];
         }
         if (val != null && val !== '') values.add(String(val));
@@ -131,7 +134,10 @@ export function BuildingFilterOverlay() {
         const parts = field.key.split('.');
         let val: unknown = b;
         for (const part of parts) {
-          if (val == null || typeof val !== 'object') { val = undefined; break; }
+          if (val == null || typeof val !== 'object') {
+            val = undefined;
+            break;
+          }
           val = (val as Record<string, unknown>)[part];
         }
         if (typeof val === 'number' && isFinite(val)) {
@@ -149,10 +155,14 @@ export function BuildingFilterOverlay() {
   }, [fields, buildings]);
 
   // --- Merge dynamic ranges into fields before passing to panel ---
-  const fieldsWithRanges = useMemo(() => fields.map(f => ({
-    ...f,
-    range: dynamicRanges[f.key] ?? f.range,
-  })), [fields, dynamicRanges]);
+  const fieldsWithRanges = useMemo(
+    () =>
+      fields.map(f => ({
+        ...f,
+        range: dynamicRanges[f.key] ?? f.range,
+      })),
+    [fields, dynamicRanges],
+  );
 
   // --- Re-initialize filter defaults with dynamic ranges ---
   useEffect(() => {

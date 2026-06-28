@@ -207,9 +207,9 @@ describe('theatreSchema', () => {
       expect(d.dotOpacity).toBe(0.4);
     });
 
-    it('windowReflectionIntensity default is 0.45', () => {
+    it('windowReflectionIntensity default is 0 (disabled)', () => {
       const d = getDefaultValues();
-      expect(d.windowReflectionIntensity).toBe(0.45);
+      expect(d.windowReflectionIntensity).toBe(0);
     });
   });
 

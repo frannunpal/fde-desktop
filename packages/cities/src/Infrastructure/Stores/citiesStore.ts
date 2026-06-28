@@ -664,7 +664,7 @@ const DEFAULT_STATE: CitiesState = {
   // Window uniforms (Theatre-controlled, for procedural window shader)
   windowEmissiveIntensity: 0,
   windowLitFraction: 0.5,
-  windowReflectionIntensity: 0.45,
+  windowReflectionIntensity: 0,
   windowGridScale: 0.5,
   windowEmissiveColor: '#ffcc88',
   floorHeight: 3.5,
@@ -1262,7 +1262,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           return {
             ...(persistedState as Record<string, unknown>),
             windowGridScale: 0.5,
-            windowReflectionIntensity: 0.15,
+            windowReflectionIntensity: 0,
             floorHeight: 3.5,
           } as unknown as CitiesState & CitiesActions;
         }
@@ -1270,7 +1270,7 @@ export const useCitiesStore = create<CitiesState & CitiesActions>()(
           // v9: expose scanner params in Theatre + increase reflection default
           return {
             ...(persistedState as Record<string, unknown>),
-            windowReflectionIntensity: 0.45,
+            windowReflectionIntensity: 0,
             scannerEnabled: false,
             scanColor: '#00ccff',
             scanSpeed: 0.7,

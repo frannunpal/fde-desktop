@@ -67,10 +67,7 @@ function computeVignetteAlpha(
   vignetteIntensity: number,
   sunElevation: number | null | undefined,
 ): number {
-  const t =
-    sunElevation != null
-      ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20))
-      : 0;
+  const t = sunElevation != null ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20)) : 0;
   const dayNightFactor = 1 + t; // 1 (day) → 2 (night)
   return Math.min(1, Math.max(0, vignetteIntensity * dayNightFactor));
 }

@@ -129,10 +129,10 @@ describe('mergedBuildingMaterial window uniforms', () => {
     expect(u.uWindowLitFraction.value).toBe(0.5);
   });
 
-  it('has uWindowReflectionIntensity with default 0.45', () => {
+  it('has uWindowReflectionIntensity with default 0 (reflections disabled)', () => {
     const mat = createMergedBuildingMaterial();
     const u = mat.uniforms as unknown as MergedBuildingUniforms;
-    expect(u.uWindowReflectionIntensity.value).toBe(0.45);
+    expect(u.uWindowReflectionIntensity.value).toBe(0);
   });
 
   it('has uWindowGridScale with default 0.5', () => {
@@ -162,9 +162,15 @@ describe('mergedBuildingMaterial window uniforms', () => {
     expect(mat.fragmentShader).toContain('colBand');
   });
 
-  it('fragment shader contains window hash for stochastic lighting', () => {
+  it('fragment shader contains stochastic seed for progressive window fill', () => {
     const mat = createMergedBuildingMaterial();
-    expect(mat.fragmentShader).toContain('windowHash');
+    expect(mat.fragmentShader).toContain('colSeed');
+  });
+
+  it('fragment shader uses progressive fill order (floor-based, not all-at-once)', () => {
+    const mat = createMergedBuildingMaterial();
+    expect(mat.fragmentShader).toContain('fillOrder');
+    expect(mat.fragmentShader).toContain('maxFloors');
   });
 
   it('fragment shader contains simple sky reflection for windows', () => {
@@ -460,5 +466,34 @@ describe('setMergedOpacity', () => {
     const u = mat.uniforms as unknown as MergedBuildingUniforms;
     setMergedOpacity(mat, 1.5);
     expect(u.uOpacity.value).toBe(1.5);
+  });
+});
+
+describe('wireframe uniforms', () => {
+  it('has uWireframeColor with default #4a4a55', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uWireframeColor.value).toBeInstanceOf(THREE.Color);
+    expect(u.uWireframeColor.value.getHex()).toBe(0x4a4a55);
+  });
+
+  it('has uWireframeEnabled with default 0', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    expect(u.uWireframeEnabled.value).toBe(0);
+  });
+
+  it('can set uWireframeColor to a different colour', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    u.uWireframeColor.value.set('#ff0000');
+    expect(u.uWireframeColor.value.getHex()).toBe(0xff0000);
+  });
+
+  it('can enable wireframe via uWireframeEnabled', () => {
+    const mat = createMergedBuildingMaterial();
+    const u = mat.uniforms as unknown as MergedBuildingUniforms;
+    u.uWireframeEnabled.value = 1;
+    expect(u.uWireframeEnabled.value).toBe(1);
   });
 });

@@ -46,6 +46,8 @@ export interface MergedBuildingUniforms {
   uNormalStrength: { value: number };
   uCementRelief: { value: number };
   uAoCavityStrength: { value: number };
+  uWireframeColor: { value: THREE.Color };
+  uWireframeEnabled: { value: number };
   fogColor: { value: THREE.Color };
   fogNear: { value: number };
   fogFar: { value: number };
@@ -60,6 +62,7 @@ attribute float buildingHeight;
 // Post-bake world space: Y = height, X/Z = footprint
 varying vec3  vPosition;
 varying vec3  vNormal;
+varying vec3  vWorldNormal;
 varying float vBuildingId;
 varying float vBuildingHeight;
 varying vec3  vColor;
@@ -73,6 +76,7 @@ void main() {
   vWorldPosition    = worldPos.xyz;
   vPosition         = position;
   vNormal           = normalize(normalMatrix * normal);
+  vWorldNormal      = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
   vBuildingId       = buildingId;
   vBuildingHeight   = buildingHeight;
   vColor            = color;
@@ -116,6 +120,8 @@ uniform vec3  uCameraPosition;
 uniform float uNormalStrength;
 uniform float uCementRelief;
 uniform float uAoCavityStrength;
+uniform vec3  uWireframeColor;
+uniform float uWireframeEnabled;
 
 // Fog uniforms — manual
 uniform vec3  fogColor;
@@ -132,6 +138,7 @@ uniform float fogFar;
 
 varying vec3  vPosition;
 varying vec3  vNormal;
+varying vec3  vWorldNormal;
 varying float vBuildingId;
 varying float vBuildingHeight;
 varying vec3  vColor;
@@ -272,10 +279,15 @@ void computeWindowPattern(
   windowRef   = isGlass;
   glassDarken = 0.35 * isGlass;
 
-  // ── Stochastic lit windows ────────────────────────────────────────────────
+  // ── Stochastic lit windows — progressive fill from bottom up ────────────
   vec2 cellId      = floor(vec2(colUV, floorUV));
-  float windowHash = fract(cellId.x * 12.9898 + cellId.y * 78.233);
-  float isLit      = step(windowHash, uWindowLitFraction);
+  float floorLevel = floor(floorUV);
+  float colSeed    = fract(cellId.x * 12.9898 + cellId.y * 78.233);
+  // Fill order: first by floor (bottom-up), then random within floor.
+  // This creates a glass-filling effect rather than all-at-once.
+  float maxFloors  = max(vBuildingHeight / uFloorHeight, 1.0) + 1.0;
+  float fillOrder  = (floorLevel + colSeed * 0.99) / maxFloors;
+  float isLit      = step(fillOrder, uWindowLitFraction);
   windowGlow      += uWindowEmissiveColor * uWindowEmissiveIntensity * isLit * isGlass;
 
   // ── Sky reflection on glass — procedural skyline (ported from ejemplo.glsl GetEnvMapSkyline) ──
@@ -346,10 +358,10 @@ void main() {
   // ── Scanner enabled — bypass material shader, render dark base + scanner only ──
   if (uEnabled > 0.5) {
     // Flat dark colour so scanner emissives pop on a near-black surface
-    vec3 darkBase = vColor * 0.06;
+    vec3 darkBase = vColor * selTint * 0.06;
 
-    // ── Face-normal UV for scanner dot grid ────────────────────────────────
-    vec3 absN = abs(vNormal);
+    // ── Face-normal UV for scanner dot grid (world-space normal, view-independent) ──
+    vec3 absN = abs(vWorldNormal);
     vec2 surfaceUV;
     if (absN.y > absN.x && absN.y > absN.z) {
       surfaceUV = vPosition.xz;
@@ -387,6 +399,12 @@ void main() {
     return;
   }
 
+  // ── Wireframe mode — solid color bypasses lighting / windows / fog ──────
+  if (uWireframeEnabled > 0.5) {
+    gl_FragColor = vec4(uWireframeColor, opacity);
+    return;
+  }
+
   // ── Base colour: regional + subtle per-building hue + cement texture ────
   vec3 tintedColor  = vColor * uTintColor * selTint + buildingHue() * 0.05;
   float cementFactor = computeCementTexture(vPosition, vNormal);
@@ -412,7 +430,7 @@ void main() {
   float glassDarken = 0.0;
   vec3  windowGlow  = vec3(0.0);
   float windowRef   = 0.0;
-  computeWindowPattern(vPosition, vNormal, glassDarken, windowGlow, windowRef);
+  computeWindowPattern(vPosition, vWorldNormal, glassDarken, windowGlow, windowRef);
 
   vec3 finalColor = litBase * (1.0 - glassDarken) + windowGlow;
 
@@ -453,7 +471,7 @@ export function createMergedBuildingMaterial(): THREE.ShaderMaterial {
     uShininess: { value: 0 },
     uWindowEmissiveIntensity: { value: 0 },
     uWindowLitFraction: { value: 0.5 },
-    uWindowReflectionIntensity: { value: 0.45 },
+    uWindowReflectionIntensity: { value: 0 },
     uWindowGridScale: { value: 0.5 },
     uFloorHeight: { value: 3.5 },
     uWindowEmissiveColor: { value: new THREE.Color('#ffcc88') },
@@ -461,6 +479,10 @@ export function createMergedBuildingMaterial(): THREE.ShaderMaterial {
     uNormalStrength: { value: 0.2 },
     uCementRelief: { value: 0.15 },
     uAoCavityStrength: { value: 0.2 },
+
+    // Wireframe colour override
+    uWireframeColor: { value: new THREE.Color('#4a4a55') },
+    uWireframeEnabled: { value: 0 },
 
     // Fog — manual (material.fog=false keeps Three.js out)
     fogColor: { value: new THREE.Color(0xf0ece0) },
@@ -544,10 +566,7 @@ export function setMergedScannerParams(
  * 1.0 = fully opaque, 0.0 = fully transparent.
  * This is multiplied per-fragment with the building's base colour in the shader.
  */
-export function setMergedOpacity(
-  material: THREE.ShaderMaterial,
-  opacity: number,
-): void {
+export function setMergedOpacity(material: THREE.ShaderMaterial, opacity: number): void {
   const u = material.uniforms as unknown as MergedBuildingUniforms;
   u.uOpacity.value = opacity;
 }

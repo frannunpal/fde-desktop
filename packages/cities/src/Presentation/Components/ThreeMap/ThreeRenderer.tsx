@@ -306,9 +306,11 @@ function CameraController({ flyToTarget }: { flyToTarget?: THREE.Vector3 | null 
 
     // Position camera at computed spherical coords around current target
     const target = controls.target;
-    camera.position.x = target.x + distance * Math.sin(polarAngle) * Math.sin(azimuth);
-    camera.position.y = target.y + distance * Math.cos(polarAngle);
-    camera.position.z = target.z + distance * Math.sin(polarAngle) * Math.cos(azimuth);
+    camera.position.set(
+      target.x + distance * Math.sin(polarAngle) * Math.sin(azimuth),
+      target.y + distance * Math.cos(polarAngle),
+      target.z + distance * Math.sin(polarAngle) * Math.cos(azimuth),
+    );
     controls.update();
     invalidate();
   }, [camPitch, camBearing, camZoom, controls, camera, invalidate]);
@@ -477,11 +479,15 @@ const MergedBuildingMesh: React.FC<{
         u.uShininess.value = s.buildingShininess ?? 0;
         mergedMat.wireframe = s.buildingWireframe ?? false;
       }
+      if (u.uWireframeColor) {
+        u.uWireframeColor.value.set(s.wireframeColor ?? '#4a4a55');
+        u.uWireframeEnabled.value = s.buildingWireframe ? 1 : 0;
+      }
       // Window shader params
       if (u.uWindowEmissiveIntensity) {
         u.uWindowEmissiveIntensity.value = s.windowEmissiveIntensity ?? 0;
         u.uWindowLitFraction.value = s.windowLitFraction ?? 0.5;
-        u.uWindowReflectionIntensity.value = s.windowReflectionIntensity ?? 0.15;
+        u.uWindowReflectionIntensity.value = s.windowReflectionIntensity ?? 0;
         u.uWindowGridScale.value = s.windowGridScale ?? 0.5;
         u.uWindowEmissiveColor.value.set(s.windowEmissiveColor ?? '#ffcc88');
         u.uFloorHeight.value = s.floorHeight ?? 3.5;
@@ -1111,9 +1117,10 @@ const ReactiveAmbientLight: React.FC = () => {
   const ref = useRef<THREE.AmbientLight>(null!);
   // Also subscribe to ambientLightEnabled toggling; when disabled,
   // we could remove the light, but simpler: just hide the stored instance.
-  const [enabled, setEnabled] = useState(true);
+  const [enabled, setEnabled] = useState(
+    () => useCitiesStore.getState().ambientLightEnabled ?? true,
+  );
   useEffect(() => {
-    setEnabled(useCitiesStore.getState().ambientLightEnabled ?? true);
     return useCitiesStore.subscribe(() => {
       setEnabled(useCitiesStore.getState().ambientLightEnabled ?? true);
     });

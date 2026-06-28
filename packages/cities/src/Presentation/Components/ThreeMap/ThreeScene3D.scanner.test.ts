@@ -69,9 +69,7 @@ describe('ScannerEnabled — store reads (ThreeScene3D logic)', () => {
     expect(useCitiesStore.getState().scannerEnabled).toBe(true);
 
     // The building-mesh sceneNode still has its default (false) — unrelated
-    const bmNode = useCitiesStore.getState().sceneNodes.find(
-      n => n.schemaType === 'building-mesh',
-    );
+    const bmNode = useCitiesStore.getState().sceneNodes.find(n => n.schemaType === 'building-mesh');
     expect(bmNode).toBeDefined();
     expect((bmNode!.values as Record<string, unknown>).scannerEnabled).toBe(false);
   });

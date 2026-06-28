@@ -103,7 +103,7 @@ export const THEATRE_GROUPS = {
     buildingWireframe: boolConfig(false, 'setBuildingWireframe'),
     windowEmissiveIntensity: numberConfig(0, 5, 0, 'setWindowEmissiveIntensity'),
     windowLitFraction: numberConfig(0, 1, 0.5, 'setWindowLitFraction'),
-    windowReflectionIntensity: numberConfig(0, 1, 0.45, 'setWindowReflectionIntensity'),
+    windowReflectionIntensity: numberConfig(0, 1, 0, 'setWindowReflectionIntensity'),
     windowGridScale: numberConfig(0.1, 2, 0.5, 'setWindowGridScale'),
     floorHeight: numberConfig(2, 6, 3.5, 'setFloorHeight'),
     windowEmissiveColor: colorConfig('#ffcc88', 'setWindowEmissiveColor'),
@@ -370,9 +370,9 @@ export interface TheatreValues {
   vignetteIntensity: number;
   vignetteOffset: number;
   toneMappingExposure: number;
-    toneMappingContrast: number;
-    toneMappingSaturation: number;
-    // Effect markers
+  toneMappingContrast: number;
+  toneMappingSaturation: number;
+  // Effect markers
   buildingsOpacity: number;
   buildingTint: string;
   buildingShininess: number;

@@ -401,12 +401,12 @@ describe('citiesStore', () => {
   });
 
   // ==========================================================================
-  // Window reflection intensity — bumped default from 0.15 → 0.45
+  // Window reflection intensity — disabled by default (causes view-dependent shimmer)
   // ==========================================================================
 
   describe('window material defaults', () => {
-    it('windowReflectionIntensity defaults to 0.45', () => {
-      expect(useCitiesStore.getState().windowReflectionIntensity).toBe(0.45);
+    it('windowReflectionIntensity defaults to 0', () => {
+      expect(useCitiesStore.getState().windowReflectionIntensity).toBe(0);
     });
   });
 

@@ -82,9 +82,8 @@ function findBuildingCenter(group: THREE.Group, buildingId: string): THREE.Vecto
  */
 function DynamicVignette() {
   const ref = useRef<HTMLDivElement>(null);
-  const [enabled, setEnabled] = useState(true);
+  const [enabled, setEnabled] = useState(() => useCitiesStore.getState().vignetteEnabled ?? true);
   useEffect(() => {
-    setEnabled(useCitiesStore.getState().vignetteEnabled ?? true);
     return useCitiesStore.subscribe(() => {
       setEnabled(useCitiesStore.getState().vignetteEnabled ?? true);
     });
@@ -99,10 +98,7 @@ function DynamicVignette() {
       const vignetteOffset = s.vignetteOffset ?? 0.3;
 
       // Alpha: Theatre intensity × day/night modulation
-      const t =
-        sunElevation != null
-          ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20))
-          : 0;
+      const t = sunElevation != null ? 1 - Math.min(1, Math.max(0, (sunElevation + 10) / 20)) : 0;
       const dayNightFactor = 1 + t;
       const alpha = Math.min(1, Math.max(0, vignetteIntensity * dayNightFactor));
 
@@ -281,15 +277,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
       dotOpacity: storeDotOpacity,
       cityMaxHeight: cityMaxHeight > 0 ? cityMaxHeight * 1.05 : undefined,
     };
-  }, [
-    buildings,
-    buildings,
-    storeScanColor,
-    storeScanSpeed,
-    storeDotColor,
-    storeDotDensity,
-    storeDotOpacity,
-  ]);
+  }, [buildings, storeScanColor, storeScanSpeed, storeDotColor, storeDotDensity, storeDotOpacity]);
 
   // 12. Selected building ID + hovered building ID (from UI store)
   const selectedBuildingId = useCitiesUIStore(s => s.selectedBuildingId);
@@ -318,9 +306,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     // Apply active filter indices so only visible buildings are merged
     const filteredIndices = useCitiesUIStore.getState().filteredBuildingIndices;
     const effectiveBlds =
-      filteredIndices.length > 0
-        ? blds.filter((_, i) => filteredIndices.includes(i))
-        : blds;
+      filteredIndices.length > 0 ? blds.filter((_, i) => filteredIndices.includes(i)) : blds;
 
     // Skip if already loaded from cache, or if this seed already enqueued.
     if (gltfCachedRef.current) return;
