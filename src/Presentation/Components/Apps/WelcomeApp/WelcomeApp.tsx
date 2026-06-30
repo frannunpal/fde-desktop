@@ -34,8 +34,6 @@ const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
             <ExperienceDepthSelect experiences={EXPERIENCE} />
           </div>
 
-          <Divider />
-
           <div data-testid="skills-section">
             <Stack gap="md">
               <div className={classes.sectionHeader}>
@@ -44,8 +42,6 @@ const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
               <SkillsBar skills={SKILLS.technical} />
             </Stack>
           </div>
-
-          <Divider />
 
           <Group align="flex-start" style={{ display: 'grid', gridTemplateColumns: '1fr 3fr' }}>
             <div>
@@ -75,8 +71,6 @@ const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
               <SkillsBar skills={SKILLS.soft} />
             </div>
           </Group>
-
-          <Divider />
 
           <div>
             <div className={classes.sectionHeader}>
