@@ -12,6 +12,7 @@ import {
   DeviceInfoApp,
   CalendarApp,
   WikiApp,
+  CalculatorApp,
 } from './coreApps';
 export type { AppEntry };
 
@@ -27,6 +28,7 @@ export {
   DeviceInfoApp,
   CalendarApp,
   WikiApp,
+  CalculatorApp,
 };
 
 export { CORE_APPS, CORE_APP_IDS } from './coreApps';

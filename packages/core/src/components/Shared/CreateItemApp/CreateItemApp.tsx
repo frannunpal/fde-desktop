@@ -10,6 +10,7 @@ import {
   ActionIcon,
 } from '@mantine/core';
 import { useDesktopStore } from '../../../stores/desktopStore';
+import { useOpenApp } from '../../../hooks/useOpenApp';
 import { useFcIconElement } from '../../../hooks/useDynamicIcon';
 import { useVscIconElement } from '../../../hooks/useDynamicIcon';
 import IconColorPicker from '../IconColorPicker/IconColorPicker';
@@ -56,6 +57,7 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
   const createFolder = useDesktopStore(state => state.createFolder);
   const addNotification = useDesktopStore(state => state.addNotification);
   const fsNodes = useDesktopStore(state => state.fsNodes);
+  const openApp = useOpenApp();
   const windowWidth = useDesktopStore(
     state => state.windows.find(w => w.id === win?.id)?.width ?? 400,
   );
@@ -87,15 +89,21 @@ const CreateItemApp: FC<WindowContentProps> = ({ window }) => {
     closeWindow(win!.id);
 
     if (mode === 'folder') {
-      createFolder(itemName, itemParentId, itemIconName, itemIconColor).catch(error => {
-        console.error('Failed to create folder:', error);
-        addNotification({
-          id: `create-folder-error-${Date.now()}`,
-          title: 'Error',
-          message: `Failed to create folder: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          fcIcon: 'FcHighPriority',
+      createFolder(itemName, itemParentId, itemIconName, itemIconColor)
+        .then(folder => {
+          if (folder?.id) {
+            openApp('files', { contentData: { initialFolderId: folder.id } });
+          }
+        })
+        .catch(error => {
+          console.error('Failed to create folder:', error);
+          addNotification({
+            id: `create-folder-error-${Date.now()}`,
+            title: 'Error',
+            message: `Failed to create folder: ${error instanceof Error ? error.message : 'Unknown error'}`,
+            fcIcon: 'FcHighPriority',
+          });
         });
-      });
     } else {
       createFile(itemName, '', itemParentId).catch(error => {
         console.error('Failed to create file:', error);

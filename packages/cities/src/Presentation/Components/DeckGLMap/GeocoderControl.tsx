@@ -16,6 +16,7 @@ interface GeocoderControlProps {
 
 export function GeocoderControl({ mapInstance, mapLoaded }: GeocoderControlProps) {
   const geocoderRef = useRef<any>(null);
+  const resultHandlerRef = useRef<((evt: any) => void) | null>(null);
 
   useEffect(() => {
     const map = mapInstance;
@@ -37,7 +38,7 @@ export function GeocoderControl({ mapInstance, mapLoaded }: GeocoderControlProps
         flyTo: false,
       });
 
-      geocoder.on('result', (evt: { result: { geometry: { coordinates: [number, number] } } }) => {
+      const onResult = (evt: { result: { geometry: { coordinates: [number, number] } } }) => {
         const [lng, lat] = evt.result.geometry.coordinates;
         map.flyTo({
           center: [lng, lat],
@@ -47,7 +48,10 @@ export function GeocoderControl({ mapInstance, mapLoaded }: GeocoderControlProps
           duration: 4000,
           essential: true,
         });
-      });
+      };
+
+      resultHandlerRef.current = onResult;
+      geocoder.on('result', onResult);
 
       map.addControl(geocoder, 'top-right');
       geocoderRef.current = geocoder;
@@ -58,13 +62,17 @@ export function GeocoderControl({ mapInstance, mapLoaded }: GeocoderControlProps
     return () => {
       cancelled = true;
       if (geocoderRef.current) {
-        geocoderRef.current.off('result');
+        const handler = resultHandlerRef.current;
+        if (handler) {
+          geocoderRef.current.off('result', handler);
+        }
         try {
           map?.removeControl(geocoderRef.current);
         } catch {
           // ignore if already removed
         }
         geocoderRef.current = null;
+        resultHandlerRef.current = null;
       }
     };
   }, [mapInstance, mapLoaded]);

@@ -20,8 +20,10 @@ import LauncherSettings from './sections/LauncherSettings';
 import FontSettings from './sections/FontSettings';
 import LanguageSettings from './sections/LanguageSettings';
 import SoundSettings from './sections/SoundSettings';
+import UsersSettings from './sections/UsersSettings';
 import ResetSettings from './sections/ResetSettings';
 import { useSettingsAppStore } from './settingsAppStore';
+import { useUserStore } from '../../../stores/userStore';
 import classes from './SettingsApp.module.css';
 
 type SectionId = SettingsSection['id'];
@@ -34,6 +36,7 @@ const SECTION_COMPONENTS: Record<SectionId, FC> = {
   font: FontSettings,
   language: LanguageSettings,
   sound: SoundSettings,
+  users: UsersSettings,
   reset: ResetSettings,
 };
 
@@ -78,11 +81,22 @@ function buildSnapshot(
 
 const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const { t } = useTranslation('settings');
-  const [activeSectionId, setActiveSectionId] = useState<SectionId | null>(null);
+  const currentUser = useUserStore(state => state.currentUser);
+  const isAdmin = currentUser?.isAdmin ?? false;
+
+  const [activeSectionId, setActiveSectionId] = useState<SectionId | null>(() => {
+    const initial = (window?.contentData?.initialSection as SectionId) ?? null;
+    // Block non-admins from accessing users section directly
+    if (initial === 'users' && !isAdmin) return null;
+    return initial;
+  });
   const [isDirty, setIsDirty] = useState(false);
 
   const windows = useDesktopStore(state => state.windows);
   const windowId = window?.id ?? windows.find(w => w.content === 'settings')?.id;
+
+  // Filter sections: only show "users" if admin
+  const visibleSections = SETTINGS_SECTIONS.filter(s => s.id !== 'users' || isAdmin);
 
   const wallpaper = useSettingsStore(state => state.wallpaper);
   const wallpaperModule = useSettingsStore(state => state.wallpaperModule);
@@ -291,7 +305,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
               {t('all')}
             </Text>
           </button>
-          {SETTINGS_SECTIONS.map(section => (
+          {visibleSections.map(section => (
             <button
               key={section.id}
               className={classes.navItem}
@@ -321,7 +335,7 @@ const SettingsApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
                 {t('all')}
               </Text>
               <SimpleGrid cols={2} spacing="sm">
-                {SETTINGS_SECTIONS.map(section => (
+                {visibleSections.map(section => (
                   <Card
                     key={section.id}
                     withBorder

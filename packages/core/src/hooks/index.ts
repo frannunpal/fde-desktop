@@ -20,9 +20,11 @@ export {
   useFiIcon,
   useFcIcon,
   useVscIcon,
+  useTbIcon,
   useFiIconElement,
   useFcIconElement,
   useVscIconElement,
+  useTbIconElement,
 } from './useDynamicIcon';
 export { WindowButtonRegistryProvider, useWindowButtonRegistry } from './useWindowButtonRegistry';
 export {
@@ -32,12 +34,6 @@ export {
   getCloseInterceptor,
 } from './useCloseInterceptor';
 export type { UseCloseInterceptorOptions } from './useCloseInterceptor';
-export {
-  useWindowClose,
-  registerCloseHandler,
-  unregisterCloseHandler,
-  getCloseHandler,
-} from './useWindowClose';
 export { useAppName } from './useAppName';
 export { useTaskbarContextMenu } from './useTaskbarContextMenu';
 export type { TaskbarMenuType } from './useTaskbarContextMenu';
@@ -72,3 +68,5 @@ export type { UseSoundReturn, BuiltInSoundId } from './useSound';
 export { useSoundPreload } from './useSoundPreload';
 export { useStoreSelector, createStoreSelectorHook } from './useStoreSelector';
 export type { StoreApi, UseBoundStore } from './useStoreSelector';
+export { useRegisterOnboarding } from './useRegisterOnboarding';
+export { useHasOnboarding, useOnboardingSteps } from './useHasOnboarding';

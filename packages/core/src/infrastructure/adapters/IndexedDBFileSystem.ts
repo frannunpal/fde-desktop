@@ -11,6 +11,10 @@ const BLOBS_STORE = 'blobs';
 const METADATA_STORE = 'metadata';
 const DB_VERSION = 2;
 
+function getDbName(userId?: string): string {
+  return userId ? `${DB_NAME}-${userId}` : DB_NAME;
+}
+
 type PersistQueueItem =
   | { type: 'set'; key: string; value: FSNode }
   | { type: 'delete'; key: string };
@@ -23,22 +27,23 @@ export class IndexedDBFileSystem implements IFileSystem {
   private persistQueue: PersistQueueItem[] = [];
   private persistScheduled = false;
 
-  async initialize(): Promise<void> {
+  async initialize(userId?: string): Promise<void> {
     if (this.initPromise) return this.initPromise;
-    this.initPromise = this.doInitialize();
+    this.initPromise = this.doInitialize(userId);
     return this.initPromise;
   }
 
-  private async doInitialize(): Promise<void> {
-    await this.openDatabase();
+  private async doInitialize(userId?: string): Promise<void> {
+    await this.openDatabase(userId);
     await this.loadNodes();
     await this.migrateFromLocalStorage();
     this.ready = true;
   }
 
-  private openDatabase(): Promise<void> {
+  private openDatabase(userId?: string): Promise<void> {
+    const dbName = getDbName(userId);
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      const request = indexedDB.open(dbName, DB_VERSION);
 
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
@@ -119,9 +124,9 @@ export class IndexedDBFileSystem implements IFileSystem {
     return this.db!;
   }
 
-  async reinitialize(): Promise<void> {
+  async reinitialize(userId?: string): Promise<void> {
     if (!this.ready) {
-      await this.initialize();
+      await this.initialize(userId);
     }
   }
 

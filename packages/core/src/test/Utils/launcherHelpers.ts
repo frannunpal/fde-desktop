@@ -10,6 +10,7 @@ const APP_DISPLAY_NAMES: Record<string, string> = {
   uploader: 'Uploader|Subir archivo|Upload',
   menuedit: 'Edit Launcher|Editar lanzador',
   'filter-panel': 'Building Filters',
+  calculator: 'Calculator|Calculadora',
 };
 
 /**

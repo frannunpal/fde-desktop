@@ -23,10 +23,12 @@ export function useIsDirty<T>({
 }: UseIsDirtyOptions<T>): { isDirty: boolean; takeSnapshot: () => void; reset: () => void } {
   const [isDirty, setIsDirty] = useState(false);
   const onChangeRef = useRef(onChange);
+  const getCurrentStateRef = useRef(getCurrentState);
 
   useEffect(() => {
     onChangeRef.current = onChange;
-  }, [onChange]);
+    getCurrentStateRef.current = getCurrentState;
+  }, [onChange, getCurrentState]);
 
   // Load snapshot from the temporary memory store if an appId is supplied.
   useEffect(() => {
@@ -59,7 +61,7 @@ export function useIsDirty<T>({
 
   // Persist the current state as the new clean snapshot.
   const takeSnapshot = useCallback(() => {
-    const current = getCurrentState();
+    const current = getCurrentStateRef.current();
     snapshotRef.current = current;
     setIsDirty(false);
     if (appId) {
@@ -68,7 +70,7 @@ export function useIsDirty<T>({
     if (onChangeRef.current) {
       onChangeRef.current(false);
     }
-  }, [snapshotRef, getCurrentState, appId]);
+  }, [snapshotRef, appId]);
 
   // Reset dirty flag without changing the stored snapshot.
   const reset = useCallback(() => {

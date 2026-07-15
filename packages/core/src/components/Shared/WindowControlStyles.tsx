@@ -39,6 +39,12 @@ export const defaultWindowControls = {
         c="gray.4"
         aria-label={i18n.t('common:windowControls.minimize')}
         onClick={onClick}
+        onMouseDown={e => e.stopPropagation()}
+        onTouchEnd={e => {
+          e.preventDefault();
+          onClick();
+        }}
+        style={{ touchAction: 'manipulation' }}
       >
         <VscIcon name="VscChromeMinimize" />
       </ActionIcon>
@@ -52,6 +58,12 @@ export const defaultWindowControls = {
       c="gray.4"
       aria-label={isMaximized ? 'Restore' : 'Maximize'}
       onClick={onClick}
+      onMouseDown={e => e.stopPropagation()}
+      onTouchEnd={e => {
+        e.preventDefault();
+        onClick();
+      }}
+      style={{ touchAction: 'manipulation' }}
     >
       <VscIcon name={isMaximized ? 'VscChromeRestore' : 'VscChromeMaximize'} />
     </ActionIcon>
@@ -65,6 +77,12 @@ export const defaultWindowControls = {
         color="red"
         aria-label={i18n.t('common:windowControls.close')}
         onClick={onClick}
+        onMouseDown={e => e.stopPropagation()}
+        onTouchEnd={e => {
+          e.preventDefault();
+          onClick();
+        }}
+        style={{ touchAction: 'manipulation' }}
       >
         <VscIcon name="VscChromeClose" />
       </ActionIcon>
@@ -86,7 +104,16 @@ export const macosWindowControls = {
         variant="subtle"
         aria-label={i18n.t('common:windowControls.minimize')}
         onClick={onClick}
-        style={{ backgroundColor: MACOS_COLORS.minimize, borderRadius: '50%' }}
+        onMouseDown={e => e.stopPropagation()}
+        onTouchEnd={e => {
+          e.preventDefault();
+          onClick();
+        }}
+        style={{
+          backgroundColor: MACOS_COLORS.minimize,
+          borderRadius: '50%',
+          touchAction: 'manipulation',
+        }}
       >
         <span style={{ fontSize: 0 }}>−</span>
       </ActionIcon>
@@ -99,7 +126,16 @@ export const macosWindowControls = {
       variant="subtle"
       aria-label={isMaximized ? 'Restore' : 'Maximize'}
       onClick={onClick}
-      style={{ backgroundColor: MACOS_COLORS.maximize, borderRadius: '50%' }}
+      onMouseDown={e => e.stopPropagation()}
+      onTouchEnd={e => {
+        e.preventDefault();
+        onClick();
+      }}
+      style={{
+        backgroundColor: MACOS_COLORS.maximize,
+        borderRadius: '50%',
+        touchAction: 'manipulation',
+      }}
     >
       <span style={{ fontSize: 0 }}>{isMaximized ? '⤓' : '+'}</span>
     </ActionIcon>
@@ -112,7 +148,16 @@ export const macosWindowControls = {
         variant="subtle"
         aria-label={i18n.t('common:windowControls.close')}
         onClick={onClick}
-        style={{ backgroundColor: MACOS_COLORS.close, borderRadius: '50%' }}
+        onMouseDown={e => e.stopPropagation()}
+        onTouchEnd={e => {
+          e.preventDefault();
+          onClick();
+        }}
+        style={{
+          backgroundColor: MACOS_COLORS.close,
+          borderRadius: '50%',
+          touchAction: 'manipulation',
+        }}
       >
         <span style={{ fontSize: 0 }}>×</span>
       </ActionIcon>

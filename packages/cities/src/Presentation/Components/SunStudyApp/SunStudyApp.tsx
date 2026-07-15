@@ -7,7 +7,7 @@
  * Only StatsWidget from deck.gl (passive FPS counter).
  */
 
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
@@ -81,8 +81,8 @@ export function SunStudyApp() {
           },
         },
       ]);
-    } catch (_e) {
-      // setLights not supported on OpenFreeMap
+    } catch (e) {
+      console.warn('[SunStudyApp] setLights failed (may not be supported on this map style):', e);
     }
   }, [
     mapInstance,
@@ -98,6 +98,18 @@ export function SunStudyApp() {
   // Render
   // ==========================================================================
 
+  const handleMapLoad = useCallback(
+    (evt: any) => {
+      onLoad(evt);
+      // Disable terrain if the style has it (avoids "Couldn't find terrain source" errors)
+      const map = evt.target;
+      if (map.terrain) {
+        try { map.setTerrain(null); } catch { /* ignore */ }
+      }
+    },
+    [onLoad],
+  );
+
   return (
     <div ref={mapContainerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
       <Map
@@ -105,7 +117,7 @@ export function SunStudyApp() {
         onMove={(evt: ViewStateChangeEvent) => setViewState(evt.viewState)}
         mapStyle={MAP_STYLES.cool_custom}
         mapboxAccessToken={MAPBOX_TOKEN}
-        onLoad={onLoad}
+        onLoad={handleMapLoad}
         style={{ width: '100%', height: '100%' }}
       >
         <DeckGLOverlay widgets={widgets} />

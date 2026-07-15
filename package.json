@@ -69,7 +69,7 @@
     "prerender": "bun scripts/prerender.ts",
     "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd packages/cities typecheck",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
-    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
+    "lint": "NODE_OPTIONS=--max-old-space-size=8192 eslint . --cache --cache-location node_modules/.cache/eslint/",
     "lint:fix": "eslint . --fix --cache --cache-location node_modules/.cache/eslint/",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",

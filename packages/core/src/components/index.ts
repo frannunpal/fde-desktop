@@ -61,6 +61,10 @@ export { default as DynamicMenuBarRenderer } from './Window/DynamicMenuBarRender
 export { default as ContextMenu } from './ContextMenu/ContextMenu';
 export { default as CreateItemContextMenu } from './ContextMenu/CreateItemContextMenu';
 
+// OnboardingTour
+export { OnboardingTourRenderer } from './OnboardingTour';
+export type { OnboardingTourRendererProps } from './OnboardingTour';
+
 // Apps — only export types, menus, and non-lazy apps
 // Lazy-loaded apps are available via *Lazy exports above
 export {

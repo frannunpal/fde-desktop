@@ -50,8 +50,3 @@
   margin-bottom: 16px;
 }
 
-.readyContainer {
-  composes: flexColumnCenter from '../../Shared/common.module.css';
-  gap: 16px;
-  padding: 16px 0;
-}

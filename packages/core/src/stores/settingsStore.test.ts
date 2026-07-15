@@ -2,6 +2,59 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { act } from '@testing-library/react';
 import { useSettingsStore } from './settingsStore';
 
+describe('settingsStore - firstLaunchCompleted', () => {
+  beforeEach(() => {
+    useSettingsStore.setState({
+      firstLaunchCompleted: false,
+    });
+  });
+
+  it('should have false as default firstLaunchCompleted', () => {
+    const state = useSettingsStore.getState();
+    expect(state.firstLaunchCompleted).toBe(false);
+  });
+
+  it('should set firstLaunchCompleted to true with setFirstLaunchCompleted', () => {
+    const { setFirstLaunchCompleted } = useSettingsStore.getState();
+
+    act(() => {
+      setFirstLaunchCompleted();
+    });
+
+    const state = useSettingsStore.getState();
+    expect(state.firstLaunchCompleted).toBe(true);
+  });
+
+  it('should persist firstLaunchCompleted to localStorage', () => {
+    const { setFirstLaunchCompleted } = useSettingsStore.getState();
+
+    act(() => {
+      setFirstLaunchCompleted();
+    });
+
+    const storageContent = localStorage.getItem('fde-desktop:settings');
+    expect(storageContent).not.toBeNull();
+    expect(storageContent).toContain('firstLaunchCompleted');
+  });
+
+  it('should remain true after multiple calls to setFirstLaunchCompleted', () => {
+    const { setFirstLaunchCompleted } = useSettingsStore.getState();
+
+    act(() => {
+      setFirstLaunchCompleted();
+    });
+
+    expect(useSettingsStore.getState().firstLaunchCompleted).toBe(true);
+
+    // Call again — should stay true
+    act(() => {
+      setFirstLaunchCompleted();
+    });
+
+    expect(useSettingsStore.getState().firstLaunchCompleted).toBe(true);
+  });
+});
+
 describe('settingsStore - skin functionality', () => {
   beforeEach(() => {
     // Reset store before each test

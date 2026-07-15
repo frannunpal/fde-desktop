@@ -126,7 +126,12 @@
     "appLauncherLabel": "App launcher",
     "searchPlaceholder": "Search apps...",
     "searchLabel": "Search apps",
-    "selectedIcon": "Selected: {{icon}}"
+    "selectedIcon": "Selected: {{icon}}",
+    "noAppsMatch": "No apps match \"{{query}}\"",
+    "browseAll": "Browse all apps →",
+    "navigate": "Navigate",
+    "open": "Open",
+    "close": "Close"
   },
   "storybook": {
     "title": "Storybook",
@@ -146,5 +151,8 @@
     "pending": "Sending...",
     "attachFile": "Attach file",
     "sendMessage": "Send message"
+  },
+  "desktop": {
+    "doubleClickToOpen": "Double-click to open"
   }
 }

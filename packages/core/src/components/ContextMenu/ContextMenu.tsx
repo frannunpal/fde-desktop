@@ -32,6 +32,10 @@ const ContextMenu: FC<DesktopContextMenuProps> = ({
           </Menu.Item>
         ))}
         <Menu.Divider />
+        <Menu.Item onClick={() => onOpenApp('settings', { initialSection: 'wallpaper' })}>
+          Settings → Wallpaper
+        </Menu.Item>
+        <Menu.Divider />
         <Menu.Item onClick={onToggleTheme}>{t('contextMenu:app.toggleTheme')}</Menu.Item>
       </Menu.Dropdown>
     </Menu>

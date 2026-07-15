@@ -42,6 +42,8 @@ export interface DesktopState {
   icons: DesktopIconEntity[];
   addIcon: (input: DesktopIconInput) => void;
   removeIcon: (id: string) => void;
+  selectedIconId: string | null;
+  selectIcon: (id: string | null) => void;
 
   fsNodes: FSNode[];
   desktopFolderId: string | null;
@@ -58,7 +60,7 @@ export interface DesktopState {
     iconName?: string,
     iconColor?: string,
   ) => Promise<FolderNode>;
-  initFs: () => Promise<void>;
+  initFs: (userId?: string) => Promise<void>;
   updateFile: (id: string, content: string) => Promise<void>;
   deleteNode: (id: string) => Promise<void>;
   moveNode: (id: string, newParentId: string | null) => Promise<void>;
@@ -122,4 +124,10 @@ export interface DesktopState {
   ) => void;
   copyNode: (id: string, newParentId: string | null) => Promise<void>;
   updateWindowContentData: (windowId: string, contentData: Record<string, unknown>) => void;
+  lastCreatedNodeId: string | null;
+  setLastCreatedNodeId: (id: string | null) => void;
+
+  pinnedApps: string[];
+  pinApp: (appId: string) => void;
+  unpinApp: (appId: string) => void;
 }

@@ -13,6 +13,7 @@ export const DeviceInfoAppLazy = lazy(() => import('../Apps/DeviceInfoApp/Device
 export const CalendarAppLazy = lazy(() => import('../Apps/CalendarApp/CalendarApp'));
 export const CreateItemAppLazy = lazy(() => import('../Shared/CreateItemApp/CreateItemApp'));
 export const WikiAppLazy = lazy(() => import('../Apps/WikiApp/WikiApp'));
+export const CalculatorAppLazy = lazy(() => import('../Apps/CalculatorApp/CalculatorApp'));
 
 // Core menu bars — lazy loaded
 export const NotesMenuBarLazy = lazy(() =>

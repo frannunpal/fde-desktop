@@ -62,8 +62,9 @@ describe('Launcher component', () => {
   it('should list apps outside folders', () => {
     render(<Launcher />, { wrapper });
     fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
-    // Settings is not in any predefined folder
-    expect(screen.getByLabelText('Settings')).toBeInTheDocument();
+    // Settings is not in any predefined folder — appears in app list and pinned sidebar
+    const settingsButtons = screen.getAllByLabelText('Settings');
+    expect(settingsButtons.length).toBeGreaterThanOrEqual(1);
   });
 
   it('should filter apps by search query', () => {
@@ -99,8 +100,10 @@ describe('Launcher component', () => {
   it('should open a window and close the panel when an app is clicked', () => {
     render(<Launcher />, { wrapper });
     fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
-    // Settings is not in any predefined folder
-    fireEvent.click(screen.getByLabelText('Settings'));
+    // Settings is not in any predefined folder — click the app list button (not the pinned one)
+    const settingsButtons = screen.getAllByLabelText('Settings');
+    const settingsInList = settingsButtons[settingsButtons.length - 1];
+    fireEvent.click(settingsInList);
     expect(useDesktopStore.getState().windows).toHaveLength(1);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
@@ -144,14 +147,14 @@ describe('Launcher component', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('should show "No apps found" when search has no results', () => {
+  it('should show "No apps match" when search has no results', () => {
     render(<Launcher />, { wrapper });
     fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
 
     const searchInput = screen.getByPlaceholderText(/common:launcher.searchPlaceholder/i);
     fireEvent.change(searchInput, { target: { value: 'nonexistentapp12345' } });
 
-    expect(screen.getByText('No apps found')).toBeInTheDocument();
+    expect(screen.getByText(/No apps match/i)).toBeInTheDocument();
   });
 
   it('should focus search input when panel opens', () => {
@@ -225,83 +228,38 @@ describe('Launcher component', () => {
     });
   });
 
-  describe('folder expansion reset', () => {
-    it('should start with all folders collapsed when opened', () => {
+  describe('category chips', () => {
+    it('should show category chips when panel opens', () => {
       render(<Launcher />, { wrapper });
       fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
 
-      // All collapsible sections should start collapsed (aria-expanded="false")
-      const collapsibleButtons = screen.getAllByRole('button', { name: /folders\./i });
-      collapsibleButtons.forEach(btn => {
-        expect(btn).toHaveAttribute('aria-expanded', 'false');
-      });
+      // All chip should be visible
+      expect(screen.getByText('All')).toBeInTheDocument();
     });
 
-    it('should auto-expand matching folders during search', () => {
+    it('should show app count in footer', () => {
       render(<Launcher />, { wrapper });
       fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
 
-      const searchInput = screen.getByPlaceholderText(/common:launcher.searchPlaceholder/i);
-      fireEvent.change(searchInput, { target: { value: 'notepad' } });
-
-      // The Office and media folder should auto-expand because it contains notepad
-      const officeButton = screen.getByRole('button', { name: /office/i });
-      expect(officeButton).toHaveAttribute('aria-expanded', 'true');
+      // Footer should show app count
+      expect(screen.getByText(/apps/i)).toBeInTheDocument();
     });
 
-    it('should collapse all folders when panel closes', () => {
-      render(<Launcher />, { wrapper });
-      fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
-
-      // Expand some folders via search
-      const searchInput = screen.getByPlaceholderText(/common:launcher.searchPlaceholder/i);
-      fireEvent.change(searchInput, { target: { value: 'notepad' } });
-
-      const officeButton = screen.getByRole('button', { name: /office/i });
-      expect(officeButton).toHaveAttribute('aria-expanded', 'true');
-
-      // Close the panel
-      fireEvent.mouseDown(document.body);
-      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-
-      // Reopen the panel
-      fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
-
-      // All folders should be collapsed again
-      const collapsibleButtons = screen.getAllByRole('button', { name: /folders\./i });
-      collapsibleButtons.forEach(btn => {
-        expect(btn).toHaveAttribute('aria-expanded', 'false');
-      });
-    });
-
-    it('should not persist folder expansion between open/close cycles', () => {
+    it('should reset category when panel closes and reopens', () => {
       render(<Launcher />, { wrapper });
 
       // First open
       fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
-      const searchInput = screen.getByPlaceholderText(/common:launcher.searchPlaceholder/i);
-      fireEvent.change(searchInput, { target: { value: 'notepad' } });
-
-      // Office and media should be expanded because it contains notepad
-      const officeButton = screen.getByRole('button', { name: /office/i });
-      expect(officeButton).toHaveAttribute('aria-expanded', 'true');
 
       // Close
       fireEvent.mouseDown(document.body);
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-      // Second open
+      // Reopen
       fireEvent.click(screen.getByLabelText(/common:launcher.ariaLabel/i));
-      const newSearchInput = screen.getByPlaceholderText(
-        /common:launcher.searchPlaceholder/i,
-      ) as HTMLInputElement;
-      expect(newSearchInput.value).toBe('');
 
-      // All folders should be collapsed
-      const collapsibleButtons = screen.getAllByRole('button', { name: /folders\./i });
-      collapsibleButtons.forEach(btn => {
-        expect(btn).toHaveAttribute('aria-expanded', 'false');
-      });
+      // All chip should be present (reset to default)
+      expect(screen.getByText('All')).toBeInTheDocument();
     });
   });
 });

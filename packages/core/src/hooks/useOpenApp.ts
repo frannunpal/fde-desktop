@@ -15,7 +15,6 @@ export type OpenHookOptions = {
 export const useOpenApp = () => {
   const openWindow = useDesktopStore(state => state.openWindow);
   const focusWindow = useDesktopStore(state => state.focusWindow);
-  const windows = useDesktopStore(state => state.windows);
   const customApps = useDesktopStore(state => state.customApps);
   const adaptiveDimensions = useAdaptiveDimensions();
 
@@ -32,6 +31,7 @@ export const useOpenApp = () => {
         registryEntry?.singleWindow === true;
 
       if (isSingleWindow) {
+        const { windows } = useDesktopStore.getState();
         const existingWindow = windows.find(w => w.content === appId);
         if (existingWindow) {
           focusWindow(existingWindow.id);
@@ -93,6 +93,6 @@ export const useOpenApp = () => {
         parentId,
       });
     },
-    [openWindow, focusWindow, windows, customApps, adaptiveDimensions],
+    [openWindow, focusWindow, customApps, adaptiveDimensions],
   );
 };

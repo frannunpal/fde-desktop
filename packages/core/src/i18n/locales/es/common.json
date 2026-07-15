@@ -126,7 +126,12 @@
     "appLauncherLabel": "Lanzador de aplicaciones",
     "searchPlaceholder": "Buscar aplicaciones...",
     "searchLabel": "Buscar aplicaciones",
-    "selectedIcon": "Seleccionado: {{icon}}"
+    "selectedIcon": "Seleccionado: {{icon}}",
+    "noAppsMatch": "Ninguna app coincide con \"{{query}}\"",
+    "browseAll": "Explorar todas →",
+    "navigate": "Navegar",
+    "open": "Abrir",
+    "close": "Cerrar"
   },
   "storybook": {
     "title": "Storybook",
@@ -146,5 +151,8 @@
     "pending": "Enviando...",
     "attachFile": "Adjuntar archivo",
     "sendMessage": "Enviar mensaje"
+  },
+  "desktop": {
+    "doubleClickToOpen": "Doble clic para abrir"
   }
 }

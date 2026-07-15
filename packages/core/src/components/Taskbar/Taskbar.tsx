@@ -1,5 +1,5 @@
-import { type FC, useState, useRef, useEffect, type ReactNode } from 'react';
-import { Text, Popover, Notification } from '@mantine/core';
+import { type FC, useState, useRef, useEffect, type ReactNode, useMemo } from 'react';
+import { Text, Popover, Notification, Tooltip } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
@@ -112,6 +112,16 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const closeWindow = useDesktopStore(state => state.closeWindow);
   const maximizeWindow = useDesktopStore(state => state.maximizeWindow);
   const time = useClock();
+  const todayDate = useMemo(
+    () =>
+      new Date().toLocaleDateString(i18n.language, {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }),
+    [],
+  );
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -142,13 +152,26 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   }, [notifications.length]);
 
   const openWindows = windows.filter(w => w.isOpen);
+  const { requestMinimize } = useWindowButtonRegistry();
 
   const handleClick = (id: string, state: string) => {
     if (state === 'minimized') {
       restoreWindow(id);
       focusWindow(id);
+      return;
+    }
+
+    // Find the window with the highest zIndex among non-minimized windows
+    const focusedWindow = windows
+      .filter(w => w.isOpen && w.state !== 'minimized')
+      .sort((a, b) => b.zIndex - a.zIndex)[0];
+
+    if (focusedWindow && focusedWindow.id === id) {
+      // Window is already focused → minimize it with animation
+      requestMinimize(id);
     } else {
-      minimizeWindow(id);
+      // Window is visible but not focused → focus it
+      focusWindow(id);
     }
   };
 
@@ -233,14 +256,16 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
             withArrow
           >
             <Popover.Target>
-              <button
-                className={classes.clock}
-                onClick={() => setCalendarOpen(o => !o)}
-                aria-label={t('taskbar.clock')}
-                aria-expanded={calendarOpen}
-              >
-                <Text size="xs">{time}</Text>
-              </button>
+              <Tooltip label={todayDate} openDelay={400}>
+                <button
+                  className={classes.clock}
+                  onClick={() => setCalendarOpen(o => !o)}
+                  aria-label={t('taskbar.clock')}
+                  aria-expanded={calendarOpen}
+                >
+                  <Text size="xs">{time}</Text>
+                </button>
+              </Tooltip>
             </Popover.Target>
             <Popover.Dropdown>{calendarSlot}</Popover.Dropdown>
           </Popover>

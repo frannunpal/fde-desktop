@@ -16,6 +16,7 @@
     "doom": "DOOM",
     "deviceInfo": "Info del dispositivo",
     "welcome": "Bienvenido",
+    "calculator": "Calculadora",
     "menuedit": "Editar lanzador",
     "codeServer": "VS Code"
   },
@@ -89,14 +90,11 @@
     "uploadProgress": "Progreso de subida",
     "uploadComplete": "¡Subida completada!",
     "uploadFailed": "La subida no fue exitosa por la siguiente razón",
-    "readyToUpload": "Listo para subir",
     "showFile": "Mostrar en Archivos",
     "openFile": "Abrir archivo",
     "upload": "Subir",
-    "stepSelect": "Seleccionar",
-    "stepDestination": "Destino",
-    "stepUpload": "Subir",
-    "stepDone": "Listo",
+    "stepConfig": "Configurar",
+    "stepProgress": "Progreso",
     "folderSelected": "Carpeta seleccionada",
     "uploadTo": "Destino",
     "uploadToRoot": "Subiendo a la carpeta raíz"
@@ -133,5 +131,17 @@
     "dockerRequired": "Por favor, ejecuta la aplicación en Docker para usar VS Code.",
     "starting": "Iniciando VS Code...",
     "failed": "Error al iniciar VS Code"
+  },
+  "files": {
+    "toolbar": {
+      "home": "Inicio",
+      "back": "Atrás",
+      "forward": "Adelante",
+      "up": "Subir",
+      "searchPlaceholder": "Buscar archivos...",
+      "noResults": "Ningún archivo coincide con la búsqueda",
+      "newFolder": "Nueva Carpeta",
+      "newFile": "Nuevo Archivo"
+    }
   }
 }

@@ -55,15 +55,18 @@ export class DockerFileSystemAdapter implements IFileSystem {
     this.pathToId.set('/', this.rootFolderId);
   }
 
-  async initialize(): Promise<void> {
+  async initialize(userId?: string): Promise<void> {
     if (this.initPromise) return this.initPromise;
-    this.initPromise = this.doInitialize();
+    this.initPromise = this.doInitialize(userId);
     return this.initPromise;
   }
 
-  private async doInitialize(): Promise<void> {
+  private async doInitialize(userId?: string): Promise<void> {
     try {
-      const response = await fetch(`${apiBaseUrl}?action=readdir&path=/`);
+      const url = userId
+        ? `${apiBaseUrl}?action=readdir&path=/&userId=${encodeURIComponent(userId)}`
+        : `${apiBaseUrl}?action=readdir&path=/`;
+      const response = await fetch(url);
       if (response.ok) {
         const entries: FSFileEntry[] = await response.json();
         await this.syncFromEntries(entries, null);
@@ -74,14 +77,14 @@ export class DockerFileSystemAdapter implements IFileSystem {
     this.ready = true;
   }
 
-  async reinitialize(): Promise<void> {
+  async reinitialize(userId?: string): Promise<void> {
     this.ready = false;
     this.nodes.clear();
     this.pathToId.clear();
     this.rootFolderId = generateUUID();
     this.pathToId.set('/', this.rootFolderId);
     this.initPromise = null;
-    await this.initialize();
+    await this.initialize(userId);
   }
 
   isReady(): boolean {

@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { type FC, useEffect } from 'react';
 import { Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { FileNode } from '../../../../interfaces/FileNode';
@@ -21,6 +21,7 @@ const FileListItem: FC<FileListItemProps> = ({
   onOpenFile,
   onContextMenu,
   currentFolderId,
+  isNewlyCreated,
 }) => {
   const isFile = node.type === 'file';
 
@@ -49,7 +50,7 @@ const FileListItem: FC<FileListItemProps> = ({
   return (
     <UnstyledButton
       ref={setNodeRef}
-      className={classes.item}
+      className={isNewlyCreated ? classes.itemPop : classes.item}
       style={style}
       {...(isFile ? { ...attributes, ...listeners } : {})}
       onDoubleClick={handleDoubleClick}
@@ -78,15 +79,38 @@ const FileList: FC<FileListProps> = ({
   onOpenFile,
   onNodeContextMenu,
   currentFolderId,
+  lastCreatedNodeId,
 }) => {
   const { t } = useTranslation('common');
   const filesSortMode = useDesktopStore(state => state.filesSortMode);
+  const setLastCreatedNodeId = useDesktopStore(state => state.setLastCreatedNodeId);
+
+  useEffect(() => {
+    if (lastCreatedNodeId) {
+      const timer = setTimeout(() => setLastCreatedNodeId(null), 500);
+      return () => clearTimeout(timer);
+    }
+  }, [lastCreatedNodeId, setLastCreatedNodeId]);
 
   if (nodes.length === 0) {
     return (
       <div className={classes.empty}>
-        <Text size="sm" c="dimmed">
-          This folder is empty
+        <div className={classes.emptyIcon}>
+          <svg
+            width="64"
+            height="64"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+        </div>
+        <Text size="sm" c="dimmed" ta="center">
+          You must add content to be able to see it in this folder
         </Text>
       </div>
     );
@@ -104,6 +128,7 @@ const FileList: FC<FileListProps> = ({
           onOpenFile={onOpenFile}
           onContextMenu={onNodeContextMenu}
           currentFolderId={currentFolderId}
+          isNewlyCreated={node.id === lastCreatedNodeId}
         />
       ))}
     </div>

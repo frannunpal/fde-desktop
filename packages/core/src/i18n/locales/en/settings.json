@@ -31,6 +31,10 @@
     "sound": {
       "label": "Sounds",
       "description": "Configure notification sounds."
+    },
+    "users": {
+      "label": "Users",
+      "description": "Manage user accounts and session preferences."
     }
   },
   "wallpaper": {

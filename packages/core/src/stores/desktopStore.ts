@@ -13,7 +13,8 @@
  * For new window-scoped state, use createWindowStateStore factory.
  */
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createUserScopedStorage } from '../utils/createUserScopedStorage';
 import { WindowManagerAdapter } from '../infrastructure/adapters/WindowManagerAdapter';
 import { IndexedDBFileSystem } from '../infrastructure/adapters/IndexedDBFileSystem';
 import { DockerFileSystemAdapter } from '../infrastructure/adapters/DockerFileSystemAdapter';
@@ -33,6 +34,7 @@ import { getAppIdForMime } from '../utils/getAppIdForMime';
 import { useCustomAppStore } from './customAppStore';
 import { resolveUrl } from '../utils/getBaseUrl';
 import { resolveFileContent } from '../utils/resolveFileContent';
+import { generateUUID } from '../utils/uuid';
 
 type FsManifestWithSha = {
   folders: string[];
@@ -71,9 +73,36 @@ export const clearFileSystem = async () => {
   await fileSystem.clearAll();
 };
 export const resetFileSystem = () => {
-  fileSystem.clearAll().catch(() => {});
+  fileSystem.clearAll().catch(err => {
+    console.warn('[desktopStore] resetFileSystem: clearAll failed', err);
+  });
 };
 export const resetWindowManager = () => windowManager.reset();
+
+/**
+ * Reset desktop state to initial values.
+ * Called when switching users to ensure session isolation.
+ */
+export const resetDesktopState = () => {
+  useDesktopStore.setState({
+    windows: [],
+    icons: [],
+    selectedIconId: null,
+    fsNodes: [],
+    desktopFolderId: null,
+    isFsReady: false,
+    clipboard: { content: [], action: null },
+    contextMenu: { x: 0, y: 0, owner: null },
+    filesCurrentFolderId: null,
+    notifications: [],
+    launcherFolders: [],
+    customApps: [],
+    pendingFsDrop: null,
+    lastCreatedNodeId: null,
+    pinnedApps: ['settings'],
+  });
+  windowManager.reset();
+};
 
 export async function resolveFileUrl(url: string, signal?: AbortSignal): Promise<string> {
   if (url.startsWith('idb://')) {
@@ -241,6 +270,10 @@ export const useDesktopStore = create<DesktopState>()(
         }));
       },
       icons: [],
+      selectedIconId: null,
+      selectIcon: (id: string | null) => {
+        set({ selectedIconId: id });
+      },
       addIcon: input => {
         const icon = createDesktopIcon(input);
         set(state => ({ icons: [...state.icons, icon] }));
@@ -251,13 +284,22 @@ export const useDesktopStore = create<DesktopState>()(
       fsNodes: [],
       desktopFolderId: null,
       isFsReady: false,
-      initFs: async () => {
+      initFs: async (userId?: string) => {
         try {
           if (fileSystem.isReady() && (fileSystem as IndexedDBFileSystem).reinitialize) {
-            await (fileSystem as IndexedDBFileSystem).reinitialize();
+            await (fileSystem as IndexedDBFileSystem).reinitialize(userId);
           } else if (!fileSystem.isReady()) {
-            await fileSystem.initialize();
+            await fileSystem.initialize(userId);
           }
+
+          // If filesystem was already ready, reinitialize may have been a no-op.
+          // We still need to set isFsReady and populate nodes.
+          if (!fileSystem.isReady()) {
+            console.warn('[DesktopStore] Filesystem not ready after init attempt');
+            return;
+          }
+
+          // Populate nodes even if filesystem was already ready (e.g. after resetDesktopState)
 
           const manifest = await fetchFsManifest();
 
@@ -280,6 +322,7 @@ export const useDesktopStore = create<DesktopState>()(
             fsNodes: fileSystem.getAllNodes(),
             desktopFolderId: getDesktopFolderId(),
             isFsReady: true,
+            launcherFolders: DEFAULT_LAUNCHER_FOLDERS,
           });
 
           if (!isBrowser()) {
@@ -395,7 +438,7 @@ export const useDesktopStore = create<DesktopState>()(
                 viewportHeight,
               )
             : icons;
-        set({ fsNodes: fileSystem.getAllNodes(), icons: newIcons });
+        set({ fsNodes: fileSystem.getAllNodes(), icons: newIcons, lastCreatedNodeId: file.id });
         return file;
       },
       createFolder: async (name, parentId, iconName, iconColor) => {
@@ -417,12 +460,19 @@ export const useDesktopStore = create<DesktopState>()(
                 viewportHeight,
               )
             : icons;
-        set({ fsNodes: fileSystem.getAllNodes(), icons: newIcons });
+        set({ fsNodes: fileSystem.getAllNodes(), icons: newIcons, lastCreatedNodeId: folder.id });
         return folder;
       },
       updateFile: async (id, content) => {
         await fileSystem.updateFile(id, content);
         set({ fsNodes: fileSystem.getAllNodes() });
+        get().addNotification({
+          id: generateUUID(),
+          title: 'File saved',
+          message: fileSystem.getNode(id)?.name ?? id,
+          fcIcon: '💾',
+          autoClose: 3000,
+        });
       },
       deleteNode: async id => {
         const node = fileSystem.getNode(id);
@@ -460,6 +510,22 @@ export const useDesktopStore = create<DesktopState>()(
       filesCurrentFolderId: null,
       setFilesCurrentFolderId: id => {
         set({ filesCurrentFolderId: id });
+      },
+      lastCreatedNodeId: null,
+      setLastCreatedNodeId: (id: string | null) => {
+        set({ lastCreatedNodeId: id });
+      },
+      pinnedApps: ['settings'],
+      pinApp: (appId: string) => {
+        set(state => {
+          if (state.pinnedApps.includes(appId)) return state;
+          return { pinnedApps: [...state.pinnedApps, appId] };
+        });
+      },
+      unpinApp: (appId: string) => {
+        set(state => ({
+          pinnedApps: state.pinnedApps.filter(id => id !== appId),
+        }));
       },
       contextMenu: { x: 0, y: 0, owner: null },
       openContextMenu: (x, y, owner, targetNodeId) => {
@@ -591,7 +657,8 @@ export const useDesktopStore = create<DesktopState>()(
           }
         }
         const isMobile = width < 768;
-        const windows = get().windows.map(win => {
+        const oldWindows = get().windows;
+        const windows = oldWindows.map(win => {
           if (win.state !== 'normal') return win;
           if (isMobile) {
             return { ...win, x: 0, y: 0, width, height, minWidth: undefined, minHeight: undefined };
@@ -609,8 +676,13 @@ export const useDesktopStore = create<DesktopState>()(
           return { ...win, x: newX, y: newY, width: newW, height: newH };
         });
         for (const win of windows) {
-          windowManager.move(win.id, win.x, win.y);
-          windowManager.resize(win.id, win.width, win.height);
+          const old = oldWindows.find(w => w.id === win.id);
+          if (!old || old.x !== win.x || old.y !== win.y) {
+            windowManager.move(win.id, win.x, win.y);
+          }
+          if (!old || old.width !== win.width || old.height !== win.height) {
+            windowManager.resize(win.id, win.width, win.height);
+          }
         }
         set({ windows });
       },
@@ -739,7 +811,7 @@ export const useDesktopStore = create<DesktopState>()(
     }),
     {
       name: 'fde-desktop',
-      storage: createJSONStorage(() => localStorage),
+      storage: createUserScopedStorage(),
       partialize: state => ({
         windows: state.windows,
         icons: state.icons,
@@ -747,6 +819,7 @@ export const useDesktopStore = create<DesktopState>()(
         desktopSortMode: state.desktopSortMode,
         filesSortMode: state.filesSortMode,
         launcherFolders: state.launcherFolders,
+        pinnedApps: state.pinnedApps,
         viewportWidth: state.viewportWidth,
         viewportHeight: state.viewportHeight,
       }),

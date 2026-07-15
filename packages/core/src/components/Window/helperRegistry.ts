@@ -11,6 +11,7 @@ import {
   SettingsAppLazy,
   DeviceInfoAppLazy,
   CalendarAppLazy,
+  CalculatorAppLazy,
   CreateItemAppLazy,
   WikiAppLazy,
   NotesMenuBarLazy,
@@ -19,6 +20,7 @@ import {
   PdfMenuBarLazy,
   ImageViewerMenuBarLazy,
 } from './lazyApps';
+import OnboardingEditorApp from '../Apps/OnboardingEditorApp/OnboardingEditorApp';
 
 export type AppComponent = FC<WindowContentProps>;
 
@@ -168,10 +170,28 @@ export function initCoreRegistry(): void {
       appName: 'Calendar',
       isLazy: true,
     },
+    calculator: {
+      component: CalculatorAppLazy as AppComponent,
+      appName: 'Calculator',
+      isLazy: true,
+    },
     wiki: {
       component: WikiAppLazy as AppComponent,
       appName: 'Wiki',
       isLazy: true,
+    },
+    'onboarding-editor': {
+      component: OnboardingEditorApp as AppComponent,
+      appName: 'Onboarding Editor',
+      singleWindow: true,
+      canMaximize: true,
+      defaultWidth: 900,
+      defaultHeight: 700,
+      minWidth: 700,
+      minHeight: 500,
+      alwaysOnTop: true,
+      icon: '✏️',
+      fcIcon: 'FcFeedback',
     },
   };
 

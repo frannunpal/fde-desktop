@@ -39,6 +39,23 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
 
+  // Pre-populate a test user with auto-login so all tests skip the login screen
+  addInitScript: () => {
+    const key = 'fde-desktop:user-accounts';
+    if (!localStorage.getItem(key)) {
+      const testUser = {
+        id: 'playwright-test',
+        name: 'Playwright',
+        isAdmin: true,
+        rememberSession: true,
+        autoLogin: true,
+        createdAt: Date.now(),
+      };
+      localStorage.setItem(key, JSON.stringify({ version: 1, users: [testUser] }));
+      localStorage.setItem('fde-desktop:current-user-id', 'playwright-test');
+    }
+  },
+
   projects: NO_DOCKER
     ? []
     : [
@@ -46,7 +63,7 @@ export default defineConfig({
         {
           name: 'docker-parallel',
           testMatch:
-            /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual|wallpaper)\.docker\.spec\.ts/,
+            /(file-icons|file-management|file-seed|file-navigation|login|runtime|hmr|terminal\.visual|wallpaper)\.docker\.spec\.ts/,
           fullyParallel: true,
           workers: 4,
           use: {
