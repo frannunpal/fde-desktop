@@ -131,7 +131,11 @@
     "browseAll": "Explorar todas →",
     "navigate": "Navegar",
     "open": "Abrir",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "logout": "Cerrar sesión",
+    "userOptions": "Opciones de usuario",
+    "confirmLogoutMessage": "¿Seguro que quieres cerrar sesión como <strong>{{name}}</strong>?",
+    "confirmUserOptionsMessage": "¿Seguro que quieres volver a la pantalla de inicio como <strong>{{name}}</strong>?"
   },
   "storybook": {
     "title": "Storybook",

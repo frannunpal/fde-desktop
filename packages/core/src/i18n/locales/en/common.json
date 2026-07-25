@@ -131,7 +131,11 @@
     "browseAll": "Browse all apps →",
     "navigate": "Navigate",
     "open": "Open",
-    "close": "Close"
+    "close": "Close",
+    "logout": "Log out",
+    "userOptions": "User options",
+    "confirmLogoutMessage": "Are you sure you want to log out as <strong>{{name}}</strong>?",
+    "confirmUserOptionsMessage": "Are you sure you want to go back to the home screen as <strong>{{name}}</strong>?"
   },
   "storybook": {
     "title": "Storybook",

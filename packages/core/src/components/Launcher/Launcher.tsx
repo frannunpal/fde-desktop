@@ -4,6 +4,7 @@ import { Text, TextInput, Tooltip, Popover, Modal, Portal } from '@mantine/core'
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore, resetDesktopState } from '../../stores/desktopStore';
 import { useUserStore } from '../../stores/userStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 import { useAnimationDuration } from '../../hooks/useAnimationDuration';
 import { useFcIconElement } from '../../hooks/useDynamicIcon';
 import { useOpenApp } from '../../hooks/useOpenApp';
@@ -294,6 +295,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   const unpinApp = useDesktopStore(state => state.unpinApp);
   const currentUser = useUserStore(state => state.currentUser);
   const setCurrentUser = useUserStore(state => state.setCurrentUser);
+  const multiUserEnvironment = useSettingsStore(state => state.multiUserEnvironment);
   const { panelVariants, duration } = useAnimationDuration();
   const rootRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -302,6 +304,16 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [openContextAppId, setOpenContextAppId] = useState<string | null>(null);
   const [openPinnedContextId, setOpenPinnedContextId] = useState<string | null>(null);
+
+  // Ensure only one context menu is open at a time
+  const handleOpenContextMenu = useCallback((appId: string | null) => {
+    setOpenContextAppId(appId);
+    if (appId !== null) setOpenPinnedContextId(null);
+  }, []);
+  const handleOpenPinnedContextMenu = useCallback((appId: string | null) => {
+    setOpenPinnedContextId(appId);
+    if (appId !== null) setOpenContextAppId(null);
+  }, []);
 
   const allApps = useMemo(
     () =>
@@ -566,8 +578,10 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
 
     for (const folder of launcherFolders) {
       if (folder.id === CUSTOM_APPS_FOLDER_ID && customApps.length === 0) continue;
+      // Show chip if folder has appIds (even if apps aren't registered yet)
+      // or if resolved apps are non-empty
       const apps = folderAppsMap.get(folder.id) ?? [];
-      if (apps.length > 0) {
+      if (apps.length > 0 || folder.appIds.length > 0) {
         chips.push({ id: folder.id, name: folder.name });
       }
     }
@@ -634,7 +648,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                                 setSearchQuery('');
                               }}
                               openContextAppId={openPinnedContextId}
-                              onOpenContextMenu={setOpenPinnedContextId}
+                              onOpenContextMenu={handleOpenPinnedContextMenu}
                             />
                           );
                         })}
@@ -688,7 +702,9 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                           <polyline points="16 17 21 12 16 7" />
                           <line x1="21" y1="12" x2="9" y2="12" />
                         </svg>
-                        <span>Cerrar sesión</span>
+                        <span>
+                          {multiUserEnvironment ? t('launcher.logout') : t('launcher.userOptions')}
+                        </span>
                       </button>
                     </Popover.Dropdown>
                   </Popover>
@@ -699,7 +715,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
             <Modal
               opened={confirmLogout}
               onClose={() => setConfirmLogout(false)}
-              title="Cerrar sesión"
+              title={multiUserEnvironment ? t('launcher.logout') : t('launcher.userOptions')}
               centered
               size="sm"
               styles={{
@@ -708,11 +724,13 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
               }}
             >
               <Text size="sm" mb="md">
-                ¿Seguro que quieres cerrar sesión como <strong>{currentUser?.name}</strong>?
+                {multiUserEnvironment
+                  ? t('launcher.confirmLogoutMessage', { name: currentUser?.name })
+                  : t('launcher.confirmUserOptionsMessage', { name: currentUser?.name })}
               </Text>
               <div className={classes.modalActions}>
                 <button className={classes.modalCancelBtn} onClick={() => setConfirmLogout(false)}>
-                  Cancelar
+                  {t('actions.cancel')}
                 </button>
                 <button
                   className={classes.modalConfirmBtn}
@@ -721,7 +739,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                     handleLogout();
                   }}
                 >
-                  Cerrar sesión
+                  {multiUserEnvironment ? t('launcher.logout') : t('launcher.userOptions')}
                 </button>
               </div>
             </Modal>
@@ -765,7 +783,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                     onPin={pinApp}
                     onUnpin={unpinApp}
                     openContextAppId={openContextAppId}
-                    onOpenContextMenu={setOpenContextAppId}
+                    onOpenContextMenu={handleOpenContextMenu}
                   />
                 ))}
 

@@ -136,7 +136,20 @@ export const useSettingsStore = create<ISettingsState>()(
         volume: 50,
       },
       firstLaunchCompleted: false,
-      multiUserEnvironment: import.meta.env.VITE_MULTI_USER_ENV === 'true',
+      multiUserEnvironment: (() => {
+        try {
+          const stored = localStorage.getItem('fde-desktop:settings');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (typeof parsed?.state?.multiUserEnvironment === 'boolean') {
+              return parsed.state.multiUserEnvironment;
+            }
+          }
+        } catch {
+          // ignore parse errors
+        }
+        return import.meta.env.VITE_MULTI_USER_ENV === 'true';
+      })(),
 
       setWallpaper: url => set({ wallpaper: url }),
       setWallpaperModule: module => set({ wallpaperModule: module }),

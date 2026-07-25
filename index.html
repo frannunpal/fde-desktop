@@ -4,6 +4,47 @@
     <script>
       window.__FDE_IN_DOCKER__ = false;
       window.__IS_DEV__ = false;
+
+      // Detect runtime change and clear stale filesystem data
+      // When switching between dev local (IndexedDB) and Docker (server FS),
+      // the browser keeps old IndexedDB data that doesn't match the new runtime.
+      // This script runs synchronously before any module JS, ensuring the
+      // filesystem adapter starts clean when the runtime changed.
+      (function() {
+        var currentRuntime = window.__FDE_IN_DOCKER__ ? 'docker' : 'browser';
+        var storedRuntime = localStorage.getItem('fde-desktop:last-runtime');
+        if (storedRuntime && storedRuntime !== currentRuntime) {
+          console.log('[Runtime] Changed from ' + storedRuntime + ' to ' + currentRuntime + ' — clearing stale IndexedDB');
+          // Delete all fde-desktop-fs databases (including user-scoped variants)
+          if (indexedDB.databases) {
+            Promise.all(
+              indexedDB.databases()
+                .filter(function(db) { return db.name && db.name.startsWith('fde-desktop-fs'); })
+                .map(function(db) {
+                  return new Promise(function(resolve) {
+                    var req = indexedDB.deleteDatabase(db.name);
+                    req.onsuccess = resolve;
+                    req.onerror = resolve;
+                    req.onblocked = resolve;
+                  });
+                })
+            ).then(function() {
+              localStorage.setItem('fde-desktop:last-runtime', currentRuntime);
+            });
+          } else {
+            // Firefox doesn't support indexedDB.databases() — delete the default DB
+            var req = indexedDB.deleteDatabase('fde-desktop-fs');
+            req.onsuccess = function() {
+              localStorage.setItem('fde-desktop:last-runtime', currentRuntime);
+            };
+            req.onerror = function() {
+              localStorage.setItem('fde-desktop:last-runtime', currentRuntime);
+            };
+          }
+        } else if (!storedRuntime) {
+          localStorage.setItem('fde-desktop:last-runtime', currentRuntime);
+        }
+      })();
     </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32x32.png" />
