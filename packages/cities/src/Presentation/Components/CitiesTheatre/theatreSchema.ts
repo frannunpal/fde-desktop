@@ -474,9 +474,7 @@ export function buildTheatreValues(
       );
     }
     (values as unknown as Record<string, string | number | boolean>)[key] = resolvedVal as
-      | string
-      | number
-      | boolean;
+      string | number | boolean;
   }
   return values;
 }

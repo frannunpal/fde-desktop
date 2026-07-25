@@ -54,9 +54,18 @@ interface AppButtonProps {
   onOpenContextMenu: (appId: string | null) => void;
 }
 
-const AppButton: FC<AppButtonProps> = ({ app, onOpen, isSelected, isPinned, onPin, onUnpin, openContextAppId, onOpenContextMenu }) => {
+const AppButton: FC<AppButtonProps> = ({
+  app,
+  onOpen,
+  isSelected,
+  isPinned,
+  onPin,
+  onUnpin,
+  openContextAppId,
+  onOpenContextMenu,
+}) => {
   const translatedName = useAppName(app.id);
-  const { opened, position, open, close, ref } = useContextMenu();
+  const { position, open, close, ref } = useContextMenu();
   const isMyContextOpen = openContextAppId === app.id;
 
   // Close when another context opens
@@ -157,8 +166,17 @@ interface PinnedIconProps {
   onOpenContextMenu: (appId: string | null) => void;
 }
 
-const PinnedIcon: FC<PinnedIconProps> = ({ appId, app, translatedName, onUnpin, onOpen, closeLauncher, openContextAppId, onOpenContextMenu }) => {
-  const { opened, position, open, close, ref } = useContextMenu();
+const PinnedIcon: FC<PinnedIconProps> = ({
+  appId,
+  app,
+  translatedName,
+  onUnpin,
+  onOpen,
+  closeLauncher,
+  openContextAppId,
+  onOpenContextMenu,
+}) => {
+  const { position, open, close, ref } = useContextMenu();
   const isMyContextOpen = openContextAppId === appId;
 
   // Close when another context opens
@@ -178,22 +196,32 @@ const PinnedIcon: FC<PinnedIconProps> = ({ appId, app, translatedName, onUnpin, 
 
   // Force-close tooltip when context menu opens by toggling a key on the Tooltip
   const [tooltipKey, setTooltipKey] = useState(0);
-  useEffect(() => {
-    if (isMyContextOpen) {
+  const handlePinnedContextMenu = useCallback(
+    (e: React.MouseEvent) => {
       setTooltipKey(k => k + 1);
-    }
-  }, [isMyContextOpen]);
+      openContextMenu(e);
+    },
+    [openContextMenu],
+  );
 
   return (
     <>
-      <Tooltip key={tooltipKey} label={translatedName} position="right" withArrow openDelay={400} disabled={isMyContextOpen} withinPortal={false}>
+      <Tooltip
+        key={tooltipKey}
+        label={translatedName}
+        position="right"
+        withArrow
+        openDelay={400}
+        disabled={isMyContextOpen}
+        withinPortal={false}
+      >
         <button
           className={classes.pinnedIcon}
           onClick={() => {
             onOpen(appId);
             closeLauncher();
           }}
-          onContextMenu={openContextMenu}
+          onContextMenu={handlePinnedContextMenu}
           aria-label={translatedName}
         >
           <AppIcon
@@ -276,7 +304,8 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
   const [openPinnedContextId, setOpenPinnedContextId] = useState<string | null>(null);
 
   const allApps = useMemo(
-    () => [...APPS].filter(a => a.id !== 'filter-panel').sort((a, b) => a.name.localeCompare(b.name)),
+    () =>
+      [...APPS].filter(a => a.id !== 'filter-panel').sort((a, b) => a.name.localeCompare(b.name)),
     [],
   );
 
@@ -367,9 +396,11 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
 
   // Refs for stable handleKeyDown (avoids listener churn on every arrow key)
   const selectedIndexRef = useRef(selectedIndex);
-  selectedIndexRef.current = selectedIndex;
   const allVisibleItemsRef = useRef(allVisibleItems);
-  allVisibleItemsRef.current = allVisibleItems;
+  useEffect(() => {
+    selectedIndexRef.current = selectedIndex;
+    allVisibleItemsRef.current = allVisibleItems;
+  }, [selectedIndex, allVisibleItems]);
 
   const selectedAppId =
     selectedIndex >= 0 && selectedIndex < allVisibleItems.length
@@ -570,12 +601,10 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
             animate={panelVariants.animate}
             exit={panelVariants.exit}
           >
-            <div className={classes.sidebar} style={{ backgroundColor: 'var(--color-surface-subtle)' }}>
+            <div className={classes.sidebar}>
               <div className={classes.sidebarContent}>
                 <div className={classes.sidebarBottom}>
-                  <div
-                    className={classes.sidebarLabel}
-                  >
+                  <div className={classes.sidebarLabel}>
                     {currentUser?.name?.toUpperCase() ?? 'FDE DESKTOP'}
                   </div>
                   {pinnedApps.length > 0 && (
@@ -587,7 +616,6 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration, ease: 'easeInOut' }}
-                        style={{ overflow: 'hidden' }}
                       >
                         {pinnedApps.map(appId => {
                           const app = allAppsMap.get(appId);
@@ -601,7 +629,10 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                               translatedName={translatedName}
                               onUnpin={unpinApp}
                               onOpen={openApp}
-                              closeLauncher={() => { setOpen(false); setSearchQuery(''); }}
+                              closeLauncher={() => {
+                                setOpen(false);
+                                setSearchQuery('');
+                              }}
                               openContextAppId={openPinnedContextId}
                               onOpenContextMenu={setOpenPinnedContextId}
                             />
@@ -626,20 +657,15 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                         onClick={() => setUserPopoverOpened(o => !o)}
                         aria-label="Menú de usuario"
                       >
-                        <div
-                          className={classes.userAvatar}
-                          style={{ background: accentColor }}
-                        >
+                        <div className={classes.userAvatar} style={{ background: accentColor }}>
                           {currentUser?.name?.charAt(0)?.toUpperCase() ?? '?'}
                         </div>
                       </button>
                     </Popover.Target>
-                    <Popover.Dropdown style={{ padding: 4, minWidth: 160 }}>
-                      <div style={{ padding: '8px 10px', fontSize: 13, fontWeight: 600 }}>
+                    <Popover.Dropdown className={classes.popoverDropdown}>
+                      <div className={classes.userName}>
                         {currentUser?.name ?? 'Usuario'}
-                        {currentUser?.isAdmin && (
-                          <span style={{ marginLeft: 6, fontSize: 10, opacity: 0.5 }}>Admin</span>
-                        )}
+                        {currentUser?.isAdmin && <span className={classes.adminBadge}>Admin</span>}
                       </div>
                       <button
                         className={classes.logoutButton}
@@ -648,7 +674,16 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                           setConfirmLogout(true);
                         }}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
                           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                           <polyline points="16 17 21 12 16 7" />
                           <line x1="21" y1="12" x2="9" y2="12" />
@@ -675,11 +710,8 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
               <Text size="sm" mb="md">
                 ¿Seguro que quieres cerrar sesión como <strong>{currentUser?.name}</strong>?
               </Text>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button
-                  className={classes.modalCancelBtn}
-                  onClick={() => setConfirmLogout(false)}
-                >
+              <div className={classes.modalActions}>
+                <button className={classes.modalCancelBtn} onClick={() => setConfirmLogout(false)}>
                   Cancelar
                 </button>
                 <button
@@ -742,7 +774,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                     <p>
                       No apps match <strong>&ldquo;{searchQuery}&rdquo;</strong>
                     </p>
-                    <p style={{ marginTop: 4, fontSize: 11 }}>Try:</p>
+                    <p className={classes.suggestionText}>Try:</p>
                     <div className={classes.suggestions}>
                       <button className={classes.suggestionBtn} onClick={() => setSearchQuery('')}>
                         Browse all →

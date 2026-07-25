@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
-import { clearBrowserCache } from '../helpers/e2e-helpers';
+import { clearBrowserCache, ensureTestUser, waitForFileSystem } from '../helpers/e2e-helpers';
+import { openContextMenuOnDesktop } from '../helpers/docker-helpers';
 
 test.describe('File Creation Integration Tests', () => {
   test.beforeEach(async ({ page }) => {
@@ -10,22 +11,22 @@ test.describe('File Creation Integration Tests', () => {
     await page.waitForLoadState('networkidle');
     await page.reload();
     await page.waitForLoadState('networkidle');
+
+    // Ensure a test user exists so the desktop loads (login screen bypassed)
+    await ensureTestUser(page);
+
+    await waitForFileSystem(page);
+
     await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
 
     await closeDefaultWelcomeWindow(page);
   });
 
   test('create new file via context menu', async ({ page }) => {
-    const desktop = page.locator('body');
-
-    await desktop.click({ button: 'right', position: { x: 100, y: 100 } });
-    await page.waitForTimeout(300);
-
-    const contextMenu = page.locator('[role="menu"]').first();
-    await expect(contextMenu).toBeVisible({ timeout: 3000 });
+    await openContextMenuOnDesktop(page);
 
     const newFileOption = page.getByRole('menuitem', { name: /new.*file|create.*file/i }).first();
-    await expect(newFileOption).toBeVisible({ timeout: 3000 });
+    await expect(newFileOption).toBeVisible({ timeout: 5000 });
     await newFileOption.click();
 
     const createWindow = page
@@ -35,10 +36,7 @@ test.describe('File Creation Integration Tests', () => {
   });
 
   test('create new folder via context menu', async ({ page }) => {
-    const desktop = page.locator('body');
-
-    await desktop.click({ button: 'right', position: { x: 200, y: 200 } });
-    await page.waitForTimeout(300);
+    await openContextMenuOnDesktop(page);
 
     const contextMenu = page.locator('[role="menu"]').first();
     await expect(contextMenu).toBeVisible({ timeout: 3000 });

@@ -129,7 +129,7 @@ CMD ["/entrypoint.sh"]
 # ============================================
 # Stage 4: Builder - Apps only (dynamic apps)
 # ============================================
-# Only needs vite for building apps, no tests/electron
+# Only needs vite for building apps, no tests/tauri-cli
 FROM oven/bun:1.3-slim AS builder
 
 WORKDIR /app
@@ -149,7 +149,7 @@ CMD ["bun", "run", "/app/docker/apps-builder.ts"]
 # ============================================
 # Stage 5: Build for Production
 # ============================================
-# Builds framework with Vite and Storybook, no tests/electron
+# Builds framework with Vite and Storybook, no tests/tauri-cli
 FROM oven/bun:1.3 AS build
 
 WORKDIR /app
@@ -166,12 +166,16 @@ COPY public public
 COPY apps apps
 COPY packages packages
 COPY scripts/prerender.ts scripts/prerender.ts
-COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json tsconfig.playwright.json ./
+COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json tsconfig.playwright.json tsconfig.storybook.json ./
 COPY docker/apps-builder.ts docker/
 COPY .storybook .storybook
 
 # Reinstall to ensure workspace dependencies are correctly linked
 RUN bun install
+
+# Vite env vars (injected at build time)
+ARG VITE_MULTI_USER_ENV=false
+ENV VITE_MULTI_USER_ENV=$VITE_MULTI_USER_ENV
 
 RUN echo ">>> [build] Building framework..." && \
     bunx tsc -p tsconfig.docker.json && \

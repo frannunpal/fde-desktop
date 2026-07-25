@@ -392,7 +392,7 @@ describe('userStore', () => {
       expect(useUserStore.getState().currentUser?.name).toBe('User');
     });
 
-    it('autoLogin with password does NOT auto-restore (needs password)', async () => {
+    it('autoLogin with password DOES auto-restore (autoLogin is user choice)', async () => {
       const user = {
         id: 'usr_pw_auto',
         name: 'PwAuto',
@@ -410,7 +410,49 @@ describe('userStore', () => {
 
       await useUserStore.getState().loadUsers();
 
-      // Has password, so autoLogin should NOT restore
+      // Has password but autoLogin is true — should restore
+      expect(useUserStore.getState().currentUser?.id).toBe('usr_pw_auto');
+    });
+
+    it('autoLogin with password but rememberSession false does NOT restore', async () => {
+      const user = {
+        id: 'usr_pw_no_remember',
+        name: 'PwNoRemember',
+        isAdmin: true,
+        password: 'h_hash',
+        createdAt: 1000,
+        rememberSession: false,
+        autoLogin: true,
+      };
+      localStorage.setItem(
+        'fde-desktop:user-accounts',
+        JSON.stringify({ version: 1, users: [user] }),
+      );
+      localStorage.setItem('fde-desktop:current-user-id', 'usr_pw_no_remember');
+
+      await useUserStore.getState().loadUsers();
+
+      expect(useUserStore.getState().currentUser).toBeNull();
+    });
+
+    it('password with autoLogin false does NOT restore', async () => {
+      const user = {
+        id: 'usr_pw_no_auto',
+        name: 'PwNoAuto',
+        isAdmin: true,
+        password: 'h_hash',
+        createdAt: 1000,
+        rememberSession: true,
+        autoLogin: false,
+      };
+      localStorage.setItem(
+        'fde-desktop:user-accounts',
+        JSON.stringify({ version: 1, users: [user] }),
+      );
+      localStorage.setItem('fde-desktop:current-user-id', 'usr_pw_no_auto');
+
+      await useUserStore.getState().loadUsers();
+
       expect(useUserStore.getState().currentUser).toBeNull();
     });
   });

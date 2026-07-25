@@ -52,11 +52,11 @@ fde-desktop runs in Docker with a **unified architecture** for both development 
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  Stage 1a: deps (oven/bun:1.2)                                 │
-│  ├─ Full dependencies (electron, playwright, testing)          │
+│  ├─ Full dependencies (@tauri-apps/cli, playwright, testing)    │
 │  └─ Used by: development                                       │
 │                                                                 │
 │  Stage 1b: deps-minimal (oven/bun:1.2)                         │
-│  ├─ Filtered dependencies (no electron, playwright, tests)     │
+│  ├─ Filtered dependencies (no tauri cli, playwright, tests)    │
 │  └─ Used by: builder, build, production                        │
 │                                                                 │
 │  Stage 2: development (oven/bun:1.2)                           │
@@ -89,14 +89,13 @@ fde-desktop runs in Docker with a **unified architecture** for both development 
 
 Production builds exclude heavy dependencies:
 
-| Excluded             | Reason                  | Size Saved |
-| -------------------- | ----------------------- | ---------- |
-| `electron`           | Only for desktop builds | ~300MB     |
-| `electron-builder`   | Only for packaging      | ~50MB      |
-| `@playwright/test`   | Only for E2E tests      | ~300MB     |
-| `@testing-library/*` | Only for unit tests     | ~20MB      |
-| `jsdom`              | Only for tests          | ~15MB      |
-| `fake-indexeddb`     | Only for tests          | ~5MB       |
+| Excluded             | Reason                       | Size Saved |
+| -------------------- | ---------------------------- | ---------- |
+| `@tauri-apps/cli`    | Only for native desktop build | ~150MB     |
+| `@playwright/test`   | Only for E2E tests           | ~300MB     |
+| `@testing-library/*` | Only for unit tests           | ~20MB      |
+| `jsdom`              | Only for tests               | ~15MB      |
+| `fake-indexeddb`     | Only for tests               | ~5MB       |
 
 Total savings: **~700MB** per production build.
 
@@ -315,12 +314,12 @@ Development also sets `window.__IS_DEV__ = true`.
 
 ```typescript
 // packages/core/src/utils/getRuntime.ts
-type Runtime = 'browser' | 'docker' | 'electron';
+type Runtime = 'browser' | 'docker' | 'tauri';
 
 export function getRuntime(): Runtime {
   if (typeof window === 'undefined') return 'browser';
   if ((window as any).__FDE_IN_DOCKER__ === true) return 'docker';
-  if (/Electron/i.test(navigator.userAgent)) return 'electron';
+  if ((window as any).__TAURI__) return 'tauri';
   return 'browser';
 }
 ```
@@ -467,8 +466,8 @@ dist-apps
 coverage
 test-results
 
-# Electron
-electron
+# Tauri native build output
+src-tauri/target
 ```
 
 ## Debugging

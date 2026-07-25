@@ -90,7 +90,7 @@ useCustomAppHMR({
 ---
 
 ### `useAppUpdate`
-**Purpose:** Checks for application updates on startup. Works differently in Electron vs web.
+**Purpose:** Checks for application updates on startup. Works differently in Tauri vs web.
 
 **Parameters:** None
 

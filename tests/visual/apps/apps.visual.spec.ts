@@ -37,6 +37,10 @@ test.describe('Apps Visual Tests', () => {
   });
 
   test('terminal not-supported state (web)', async ({ page }) => {
+    // Force browser runtime (not Docker) so terminal shows not-supported state
+    await page.addInitScript(() => {
+      (window as unknown as { __FDE_IN_DOCKER__: boolean }).__FDE_IN_DOCKER__ = false;
+    });
     await openAppFromLauncher(page, 'terminal');
 
     const terminalWindow = page.locator('[data-testid="window-terminal"]');
@@ -89,15 +93,27 @@ test.describe('Apps Visual Tests', () => {
     await expect(taskbar).toHaveScreenshot('taskbar.png');
   });
 
+  test.setTimeout(60000);
   test('context menu visual snapshot', async ({ page }) => {
-    const desktop = page.locator('body');
+    // Right-click on desktop area (avoid dock icons)
+    const desktop = page.locator('[data-testid="desktop-area"]');
+    if (await desktop.isVisible().catch(() => false)) {
+      const box = await desktop.boundingBox();
+      if (box) {
+        await page.mouse.click(box.x + box.width - 50, box.y + 50, { button: 'right' });
+      } else {
+        await page.mouse.click(300, 300, { button: 'right' });
+      }
+    } else {
+      await page.mouse.click(300, 300, { button: 'right' });
+    }
 
-    await desktop.click({ button: 'right', position: { x: 300, y: 300 } });
+    const contextMenu = page
+      .locator('.mantine-Menu-dropdown, [role="menu"], [data-menu-id]')
+      .first();
 
-    const contextMenu = page.locator('[role="menu"], .mantine-Menu-dropdown').first();
-
-    await expect(contextMenu).toBeVisible({ timeout: 3000 });
-    await page.waitForTimeout(200);
+    await expect(contextMenu).toBeVisible({ timeout: 5000 });
+    await page.waitForTimeout(500);
 
     await expect(contextMenu).toHaveScreenshot('context-menu.png', { maxDiffPixelRatio: 0.05 });
   });

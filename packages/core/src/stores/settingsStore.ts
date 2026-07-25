@@ -136,6 +136,7 @@ export const useSettingsStore = create<ISettingsState>()(
         volume: 50,
       },
       firstLaunchCompleted: false,
+      multiUserEnvironment: import.meta.env.VITE_MULTI_USER_ENV === 'true',
 
       setWallpaper: url => set({ wallpaper: url }),
       setWallpaperModule: module => set({ wallpaperModule: module }),
@@ -222,6 +223,7 @@ export const useSettingsStore = create<ISettingsState>()(
         set(state => ({ sound: { ...state.sound, customSoundUrl } })),
       setSoundVolume: volume => set(state => ({ sound: { ...state.sound, volume } })),
       setFirstLaunchCompleted: () => set({ firstLaunchCompleted: true }),
+      setMultiUserEnvironment: enabled => set({ multiUserEnvironment: enabled }),
     }),
     {
       name: 'fde-desktop:settings',

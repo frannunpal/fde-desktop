@@ -14,6 +14,16 @@ export interface User {
   autoLogin: boolean;
 }
 
+/** Virtual default user for single-user mode (multiUserEnvironment: false). Separate from multi-user accounts. */
+export const DEFAULT_USER: User = {
+  id: 'default-user',
+  name: 'User',
+  isAdmin: true,
+  createdAt: 0,
+  rememberSession: true,
+  autoLogin: true,
+};
+
 interface UserState {
   currentUser: User | null;
   users: User[];
@@ -84,12 +94,10 @@ export const useUserStore = create<UserState>((set, get) => ({
         if (saved) {
           // Option A: if rememberSession is false, don't restore
           if (saved.rememberSession) {
-            // Option B: if autoLogin is true and no password, auto-restore
-            if (saved.autoLogin && !saved.password) {
+            // Option B: if autoLogin is true, auto-restore
+            // (works with or without password — autoLogin is the user's explicit choice)
+            if (saved.autoLogin) {
               currentUser = saved;
-            } else if (!saved.autoLogin) {
-              // rememberSession true but autoLogin false → restore but show login
-              // (currentUser stays null, user must click to log in)
             }
           }
         }

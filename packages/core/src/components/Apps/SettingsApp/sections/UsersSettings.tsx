@@ -13,12 +13,17 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
+import { useTranslation } from 'react-i18next';
 import SettingsSection from '../../../Shared/SettingsSection/SettingsSection';
 import { useUserStore, type User } from '../../../../stores/userStore';
+import { useSettingsStore } from '../../../../stores/settingsStore';
 import classes from '../SettingsApp.module.css';
 
 const UsersSettings: FC = () => {
+  const { t } = useTranslation('settings');
   const { users, currentUser, addUser, updateUser, deleteUser, setCurrentUser } = useUserStore();
+  const multiUserEnvironment = useSettingsStore(state => state.multiUserEnvironment);
+  const setMultiUserEnvironment = useSettingsStore(state => state.setMultiUserEnvironment);
 
   // New user modal
   const [opened, { open, close }] = useDisclosure(false);
@@ -42,7 +47,7 @@ const UsersSettings: FC = () => {
   const handleAddUser = useCallback(async () => {
     setError('');
     if (!newName.trim()) {
-      setError('El nombre es obligatorio');
+      setError(t('settings:users.nameRequired'));
       return;
     }
     try {
@@ -60,9 +65,9 @@ const UsersSettings: FC = () => {
       setNewAutoLogin(false);
       close();
     } catch {
-      setError('Error al crear usuario');
+      setError(t('settings:users.createError'));
     }
-  }, [newName, newPassword, newIsAdmin, newRememberSession, newAutoLogin, addUser, close]);
+  }, [newName, newPassword, newIsAdmin, newRememberSession, newAutoLogin, addUser, close, t]);
 
   const handleEdit = useCallback((user: User) => {
     setEditingUser(user.id);
@@ -77,7 +82,7 @@ const UsersSettings: FC = () => {
     if (!editingUser) return;
     setError('');
     if (!editName.trim()) {
-      setError('El nombre es obligatorio');
+      setError(t('settings:users.nameRequired'));
       return;
     }
     try {
@@ -90,7 +95,7 @@ const UsersSettings: FC = () => {
       });
       setEditingUser(null);
     } catch {
-      setError('Error al actualizar usuario');
+      setError(t('settings:users.updateError'));
     }
   }, [
     editingUser,
@@ -100,15 +105,16 @@ const UsersSettings: FC = () => {
     editRememberSession,
     editAutoLogin,
     updateUser,
+    t,
   ]);
 
   const handleDelete = useCallback(
     async (userId: string) => {
-      if (confirm('¿Eliminar este usuario? Esta acción no se puede deshacer.')) {
+      if (confirm(t('settings:users.confirmDelete'))) {
         await deleteUser(userId);
       }
     },
-    [deleteUser],
+    [deleteUser, t],
   );
 
   const handleSwitchUser = useCallback(
@@ -120,20 +126,30 @@ const UsersSettings: FC = () => {
 
   return (
     <SettingsSection
-      title="Usuarios"
-      description="Gestiona las cuentas de usuario y preferencias de sesión."
+      title={t('settings:users.title')}
+      description={t('settings:users.description')}
     >
       <Stack gap="md">
+        {/* Multi-user environment toggle (admin only) */}
+        {currentUser?.isAdmin && (
+          <Switch
+            label={t('settings:users.multiUserEnvironment')}
+            description={t('settings:users.multiUserEnvironmentDescription')}
+            checked={multiUserEnvironment}
+            onChange={e => setMultiUserEnvironment(e.currentTarget.checked)}
+          />
+        )}
+
         {/* Current user info */}
         {currentUser && (
           <div className={classes.userInfoCard}>
             <Text size="sm" fw={500}>
-              Usuario actual: {currentUser.name}
+              {t('settings:users.currentUser', { name: currentUser.name })}
             </Text>
             <Text size="xs" c="dimmed">
-              {currentUser.isAdmin ? 'Administrador' : 'Usuario'}
-              {currentUser.rememberSession ? ' · Sesión recordada' : ''}
-              {currentUser.autoLogin ? ' · Auto-login' : ''}
+              {currentUser.isAdmin ? t('settings:users.admin') : t('settings:users.user')}
+              {currentUser.rememberSession ? ` · ${t('settings:users.sessionRemembered')}` : ''}
+              {currentUser.autoLogin ? ` · ${t('settings:users.autoLogin')}` : ''}
             </Text>
           </div>
         )}
@@ -145,32 +161,32 @@ const UsersSettings: FC = () => {
               /* Edit mode */
               <Stack gap="xs" style={{ flex: 1 }}>
                 <TextInput
-                  label="Nombre"
+                  label={t('settings:users.name')}
                   value={editName}
                   onChange={e => setEditName(e.currentTarget.value)}
                   size="xs"
                 />
                 <PasswordInput
-                  label="Nueva contraseña (dejar vacío = no cambiar)"
+                  label={t('settings:users.newPassword')}
                   value={editPassword}
                   onChange={e => setEditPassword(e.currentTarget.value)}
                   size="xs"
                 />
                 <Switch
-                  label="Administrador"
+                  label={t('settings:users.isAdmin')}
                   checked={editIsAdmin}
                   onChange={e => setEditIsAdmin(e.currentTarget.checked)}
                   size="xs"
                 />
                 <Switch
-                  label="Recordar sesión"
+                  label={t('settings:users.rememberSession')}
                   checked={editRememberSession}
                   onChange={e => setEditRememberSession(e.currentTarget.checked)}
                   size="xs"
                 />
                 {editRememberSession && (
                   <Switch
-                    label="Auto-login sin contraseña"
+                    label={t('settings:users.autoLoginNoPassword')}
                     checked={editAutoLogin}
                     onChange={e => setEditAutoLogin(e.currentTarget.checked)}
                     size="xs"
@@ -183,10 +199,10 @@ const UsersSettings: FC = () => {
                 )}
                 <Group gap="xs">
                   <Button size="xs" onClick={handleSaveEdit}>
-                    Guardar
+                    {t('settings:users.save')}
                   </Button>
                   <Button size="xs" variant="default" onClick={() => setEditingUser(null)}>
-                    Cancelar
+                    {t('settings:users.cancel')}
                   </Button>
                 </Group>
               </Stack>
@@ -214,7 +230,7 @@ const UsersSettings: FC = () => {
                     {user.name}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {user.isAdmin ? 'Admin' : 'User'}
+                    {user.isAdmin ? t('settings:users.admin') : t('settings:users.user')}
                     {user.password ? ' · 🔒' : ''}
                     {user.rememberSession ? ' · 💾' : ''}
                     {user.autoLogin ? ' · 🚀' : ''}
@@ -222,13 +238,13 @@ const UsersSettings: FC = () => {
                 </div>
                 {isAdmin && (
                   <Group gap={4}>
-                    <Tooltip label="Editar">
+                    <Tooltip label={t('settings:users.edit')}>
                       <ActionIcon size="sm" variant="subtle" onClick={() => handleEdit(user)}>
                         ✏️
                       </ActionIcon>
                     </Tooltip>
                     {user.id !== currentUser?.id && (
-                      <Tooltip label="Eliminar">
+                      <Tooltip label={t('settings:users.delete')}>
                         <ActionIcon
                           size="sm"
                           variant="subtle"
@@ -240,7 +256,7 @@ const UsersSettings: FC = () => {
                       </Tooltip>
                     )}
                     {user.id !== currentUser?.id && (
-                      <Tooltip label="Cambiar a este usuario">
+                      <Tooltip label={t('settings:users.switchUser')}>
                         <ActionIcon
                           size="sm"
                           variant="subtle"
@@ -260,38 +276,43 @@ const UsersSettings: FC = () => {
         {/* Add user button (admin only) */}
         {isAdmin && (
           <Button onClick={open} size="sm" variant="default">
-            + Nuevo usuario
+            {t('settings:users.newUser')}
           </Button>
         )}
 
         {/* Add user modal */}
-        <Modal opened={opened} onClose={close} title="Nuevo usuario" size="sm">
+        <Modal
+          opened={opened}
+          onClose={close}
+          title={t('settings:users.newUserModalTitle')}
+          size="sm"
+        >
           <Stack gap="sm">
             <TextInput
-              label="Nombre"
+              label={t('settings:users.name')}
               value={newName}
               onChange={e => setNewName(e.currentTarget.value)}
               autoFocus
               required
             />
             <PasswordInput
-              label="Contraseña (opcional)"
+              label={t('settings:users.passwordOptional')}
               value={newPassword}
               onChange={e => setNewPassword(e.currentTarget.value)}
             />
             <Switch
-              label="Administrador"
+              label={t('settings:users.isAdmin')}
               checked={newIsAdmin}
               onChange={e => setNewIsAdmin(e.currentTarget.checked)}
             />
             <Switch
-              label="Recordar sesión al recargar"
+              label={t('settings:users.rememberSessionReload')}
               checked={newRememberSession}
               onChange={e => setNewRememberSession(e.currentTarget.checked)}
             />
             {newRememberSession && (
               <Switch
-                label="Auto-login sin contraseña"
+                label={t('settings:users.autoLoginNoPassword')}
                 checked={newAutoLogin}
                 onChange={e => setNewAutoLogin(e.currentTarget.checked)}
               />
@@ -303,9 +324,9 @@ const UsersSettings: FC = () => {
             )}
             <Group grow>
               <Button variant="default" onClick={close}>
-                Cancelar
+                {t('settings:users.cancel')}
               </Button>
-              <Button onClick={handleAddUser}>Crear</Button>
+              <Button onClick={handleAddUser}>{t('settings:users.create')}</Button>
             </Group>
           </Stack>
         </Modal>

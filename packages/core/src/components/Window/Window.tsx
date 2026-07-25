@@ -100,18 +100,17 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({
 
   return (
     <>
-      {import.meta.env.DEV &&
-        (MenuBarComp ? (
-          <Suspense fallback={null}>
-            {createElement(MenuBarComp, {
-              windowId: win.id,
-              contentData: appContentData,
-              onExit: () => closeWindow(win.id),
-            })}
-          </Suspense>
-        ) : computedMenuBar && computedMenuBar.length > 0 ? (
-          <AppMenuBar elements={computedMenuBar} />
-        ) : null)}
+      {MenuBarComp ? (
+        <Suspense fallback={null}>
+          {createElement(MenuBarComp, {
+            windowId: win.id,
+            contentData: appContentData,
+            onExit: () => closeWindow(win.id),
+          })}
+        </Suspense>
+      ) : computedMenuBar && computedMenuBar.length > 0 ? (
+        <AppMenuBar elements={computedMenuBar} />
+      ) : null}
       <div className={classes.content}>
         {!isFocused && (
           <div

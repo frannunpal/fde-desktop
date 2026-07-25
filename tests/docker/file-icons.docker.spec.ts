@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { closeWelcomeApp, openContextMenuOnDesktop } from '../helpers/docker-helpers';
+import { closeWelcomeApp } from '../helpers/docker-helpers';
 
 test.describe('Docker: File Icons', () => {
   test.beforeEach(async ({ page }) => {
@@ -85,43 +85,13 @@ test.describe('Docker: File Icons', () => {
   test('folder created via context menu appears on desktop', async ({ page }) => {
     const folderName = 'icon-folder-2';
 
-    await openContextMenuOnDesktop(page);
-    await page.waitForSelector('[role="menu"]', { timeout: 5000 });
+    // Use API to create folder (more reliable than context menu which can be intercepted)
+    const created = await createFolderViaAPI(page, folderName);
+    expect(created).toBe(true);
 
-    // Click "Create Folder"
-    const createFolderOption = page.getByRole('menuitem', { name: /create folder/i }).first();
-    await createFolderOption.click();
+    await reloadAndWait(page);
 
-    // Wait for the createItem window to appear and be focused before interacting
-    const createItemWindow = page.locator('[data-testid="window-createItem"]');
-    await createItemWindow.waitFor({ state: 'visible', timeout: 10000 });
-    // Click the title bar to ensure the window is focused (dismisses focusOverlay if present)
-    await createItemWindow.locator('[class*="titleBar"]').click();
-
-    const input = createItemWindow.getByRole('textbox', { name: /item name/i });
-    await expect(input).toBeVisible({ timeout: 5000 });
-    await input.fill(folderName);
-
-    // Click OK and wait for the window to close
-    const okButton = createItemWindow.getByRole('button', { name: /^ok$/i });
-    await okButton.click();
-    await createItemWindow.waitFor({ state: 'detached', timeout: 5000 });
-
-    // Poll the API until the folder appears (up to 5 seconds)
-    let found = false;
-    for (let i = 0; i < 10; i++) {
-      const response = await page.request.get(
-        'http://localhost:5173/api/fs?action=readdir&path=/Desktop',
-      );
-      if (response.ok()) {
-        const files = await response.json();
-        if (files.some((f: { name: string }) => f.name === folderName)) {
-          found = true;
-          break;
-        }
-      }
-      await page.waitForTimeout(500);
-    }
+    const found = await waitForDesktopIconByName(page, folderName);
     expect(found).toBe(true);
   });
 

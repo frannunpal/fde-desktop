@@ -17,7 +17,7 @@ const LoginAnimation = lazy(() => import('./LoginAnimation'));
 const PixelDustBackground = lazy(() => import('./PixelDustBackground'));
 
 const UserLoginScreen: FC = () => {
-  const { users, isLoaded, loadUsers, addUser, setCurrentUser, authenticate } = useUserStore();
+  const { users, isLoaded, addUser, setCurrentUser, authenticate } = useUserStore();
 
   // Login mode
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -38,11 +38,6 @@ const UserLoginScreen: FC = () => {
 
   // Preload heavy chunks while user is on login screen
   useChunkPreloader();
-
-  // Load users on mount
-  useEffect(() => {
-    loadUsers();
-  }, [loadUsers]);
 
   // Fade in after mount
   useEffect(() => {
@@ -68,8 +63,7 @@ const UserLoginScreen: FC = () => {
       setCurrentUser(user);
 
       // Lazy import desktopStore only when login happens
-      const { useDesktopStore, fileSystem, resetDesktopState } =
-        await import('../../stores/desktopStore');
+      const { useDesktopStore, resetDesktopState } = await import('../../stores/desktopStore');
       const initFs = useDesktopStore.getState().initFs;
       resetDesktopState();
 
@@ -113,8 +107,7 @@ const UserLoginScreen: FC = () => {
       setShowRegister(false);
 
       // Lazy import desktopStore only when registration happens
-      const { useDesktopStore, fileSystem, resetDesktopState } =
-        await import('../../stores/desktopStore');
+      const { useDesktopStore, resetDesktopState } = await import('../../stores/desktopStore');
       const initFs = useDesktopStore.getState().initFs;
       resetDesktopState();
 

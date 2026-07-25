@@ -289,8 +289,7 @@ function CameraController({ flyToTarget }: { flyToTarget?: THREE.Vector3 | null 
   // ── Theatre camera sliders → OrbitControls ──────────────────────────────
   const { camera, invalidate } = useThree();
   const controls = useThree(s => (s as any).controls) as
-    | import('three/examples/jsm/controls/OrbitControls.js').OrbitControls
-    | null;
+    import('three/examples/jsm/controls/OrbitControls.js').OrbitControls | null;
   const camPitch = useCitiesStore(s => s.camPitch);
   const camBearing = useCitiesStore(s => s.camBearing);
   const camZoom = useCitiesStore(s => s.camZoom);
@@ -796,8 +795,7 @@ const DirectionalLightAdapter: React.FC<{ dl: THREE.DirectionalLight }> = ({ dl 
   useEffect(() => {
     if (lightRef.current && dl.castShadow && shadowsEnabled) {
       const sm = lightRef.current.shadow.map as unknown as
-        | { dispose: () => void; needsUpdate?: boolean }
-        | undefined;
+        { dispose: () => void; needsUpdate?: boolean } | undefined;
       sm?.dispose?.();
       lightRef.current.shadow.mapSize.set(shadowMapSize, shadowMapSize);
       if (sm) sm.needsUpdate = true;
@@ -1345,8 +1343,7 @@ const ShadowDirLight: React.FC<{
   useEffect(() => {
     if (lightRef.current && shadowsEnabled) {
       const sm = lightRef.current.shadow.map as unknown as
-        | { dispose: () => void; needsUpdate?: boolean }
-        | undefined;
+        { dispose: () => void; needsUpdate?: boolean } | undefined;
       sm?.dispose?.();
       lightRef.current.shadow.mapSize.set(shadowMapSize, shadowMapSize);
       if (sm) sm.needsUpdate = true;

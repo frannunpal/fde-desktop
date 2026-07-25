@@ -23,7 +23,7 @@ test.describe('Image Viewer Visual', () => {
       .first();
 
     await page.waitForTimeout(500);
-    await imageIcon.dblclick();
+    await imageIcon.dblclick({ force: true });
 
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
     await expect(imageWindow).toBeVisible({ timeout: 5000 });
@@ -36,6 +36,7 @@ test.describe('Image Viewer Visual', () => {
     });
   });
 
+  test.setTimeout(60000);
   test('uploaded image shows in image viewer', async ({ page }) => {
     // Open Uploader from the Launcher
     const launcherButton = page.locator('[aria-label="Launcher"]');
@@ -55,9 +56,7 @@ test.describe('Image Viewer Visual', () => {
     ]);
     await fileChooser.setFiles('public/Images/wallpaper.jpg');
 
-    // Skip folder selection (uploads to root)
-    await uploaderWindow.locator('[data-testid="uploader-skip-folder"]').click();
-
+    // Upload to root (no folder selection needed)
     const uploadBtn = uploaderWindow.locator('[data-testid="uploader-upload"]');
     await expect(uploadBtn).toBeVisible({ timeout: 5000 });
     await uploadBtn.click();
@@ -86,7 +85,7 @@ test.describe('Image Viewer Visual', () => {
       .first();
 
     await page.waitForTimeout(500);
-    await imageIcon.dblclick();
+    await imageIcon.dblclick({ force: true });
 
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
     await expect(imageWindow).toBeVisible({ timeout: 5000 });
@@ -100,7 +99,7 @@ test.describe('Image Viewer Visual', () => {
   test('image viewer menu bar with zoom and fit controls', async ({ page }) => {
     const imageIcon = page.locator('[role="button"][aria-label="wallpaper.jpg"]');
     await expect(imageIcon).toBeVisible();
-    await imageIcon.dblclick();
+    await imageIcon.dblclick({ force: true });
 
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
     await expect(imageWindow).toBeVisible({ timeout: 5000 });
@@ -117,7 +116,7 @@ test.describe('Image Viewer Visual', () => {
   test('image viewer with fit to window disabled', async ({ page }) => {
     const imageIcon = page.locator('[role="button"][aria-label="wallpaper.jpg"]');
     await expect(imageIcon).toBeVisible();
-    await imageIcon.dblclick();
+    await imageIcon.dblclick({ force: true });
 
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
     await expect(imageWindow).toBeVisible({ timeout: 5000 });

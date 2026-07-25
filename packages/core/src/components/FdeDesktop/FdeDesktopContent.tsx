@@ -3,7 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { DatePicker } from '@mantine/dates';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useDesktopStore } from '../../stores/desktopStore';
-import { useUserStore } from '../../stores/userStore';
+import { useUserStore, DEFAULT_USER } from '../../stores/userStore';
 import { useOpenApp } from '../../hooks/useOpenApp';
 import { useDeviceDetection } from '../../hooks/useDeviceDetection';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -33,9 +33,6 @@ import CreateItemContextMenu from '../ContextMenu/CreateItemContextMenu';
 import PortraitWarning from '../Shared/PortraitWarning/PortraitWarning';
 import UserLoginScreen from '../UserLoginScreen/UserLoginScreen';
 
-// Module-level flag to prevent double-initialization in React StrictMode
-let seedStarted = false;
-
 function FdeDesktopContent({
   defaultWallpaper,
   initialApp,
@@ -64,6 +61,7 @@ function FdeDesktopContent({
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
   const currentUser = useUserStore(state => state.currentUser);
+  const multiUserEnvironment = useSettingsStore(state => state.multiUserEnvironment);
   const [userDismissed, setUserDismissed] = useState(false);
   const [calendarValue, setCalendarValue] = useState<string | null>(null);
   const { showDropMenu: showDesktopDropMenu, DropMenuElement: DesktopDropMenuElement } =
@@ -77,6 +75,12 @@ function FdeDesktopContent({
   useLanguageSync();
   useCustomAppLifecycle();
   useSoundPreload();
+
+  // Load users synchronously before first render — enables auto-login
+  // without flashing UserLoginScreen (loadUsers is idempotent, reads localStorage)
+  if (!useUserStore.getState().isLoaded) {
+    useUserStore.getState().loadUsers();
+  }
 
   useEffect(() => {
     if (!isFdeApiInitialized()) {
@@ -104,7 +108,11 @@ function FdeDesktopContent({
 
   useEffect(() => {
     migrateStorage().finally(() => {
-      initFs();
+      // In single-user mode (multiUserEnvironment: false), don't pass userId
+      // to the filesystem — use the workspace root directly.
+      // In multi-user mode, pass the userId for user-scoped storage.
+      const userId = multiUserEnvironment ? useUserStore.getState().currentUser?.id : undefined;
+      initFs(userId);
       const appToOpen = initialApp ?? APP_IDS.WELCOME;
       const { firstLaunchCompleted, setFirstLaunchCompleted } = useSettingsStore.getState();
       if (!firstLaunchCompleted) {
@@ -112,7 +120,7 @@ function FdeDesktopContent({
         setFirstLaunchCompleted();
       }
     });
-  }, [initFs, openApp, initialApp]);
+  }, [initFs, openApp, initialApp, multiUserEnvironment]);
 
   const handleDesktopContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -229,10 +237,9 @@ function FdeDesktopContent({
   }
 
   // Show login screen if no user is selected
-  // Skip login in test mode (VITE_SKIP_LOGIN)
   if (!currentUser) {
     if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SKIP_LOGIN === 'true') {
-      // Auto-create a test admin user synchronously in localStorage
+      // Test mode: auto-create a test admin user
       const key = 'fde-desktop:user-accounts';
       if (!localStorage.getItem(key)) {
         const testUser = {
@@ -246,8 +253,10 @@ function FdeDesktopContent({
         localStorage.setItem(key, JSON.stringify({ version: 1, users: [testUser] }));
         localStorage.setItem('fde-desktop:current-user-id', 'test-user');
       }
-      // Load users and set current - this will trigger re-render
       useUserStore.getState().loadUsers();
+    } else if (!multiUserEnvironment) {
+      // Single-user mode: auto-login with virtual DEFAULT_USER (separate from multi-user accounts)
+      useUserStore.getState().setCurrentUser(DEFAULT_USER);
     } else {
       return <UserLoginScreen />;
     }

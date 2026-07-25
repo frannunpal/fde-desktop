@@ -229,7 +229,7 @@ function MyComponent() {
 ```tsx
 import { getRuntime, isDocker, isBrowser } from '@fde-desktop/fde-core';
 
-const runtime = getRuntime(); // 'browser' | 'docker' | 'electron'
+const runtime = getRuntime(); // 'browser' | 'docker' | 'tauri'
 
 if (isDocker()) {
   // Use DockerFileSystemAdapter for API-based file system

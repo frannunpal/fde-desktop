@@ -1,7 +1,46 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-07-25 | Total pages: 96
+> Last updated: 2026-07-25 | Total pages: 98
+
+## 2026-07-19 — FDE-4 Launch readiness: deployment guides
+
+### Added
+- [[tauri-deployment]] — Native desktop installers with Tauri 2: macOS (universal .dmg + sign/notarize), Windows (.msi/.exe + Authenticode), Linux (.deb/.rpm/AppImage), plus multi-OS GitHub Actions matrix
+- [[cloud-deployment]] — Cloud quickstart for Fly.io, Railway, Vercel (static), and generic container hosts; covers `/health` checks, `/app/workspace` volume, TLS, and backups
+
+### Updated
+- [[wiki/index]] — Guides section: listed tauri-deployment and cloud-deployment. Docker production entry now notes multi-arch (amd64 + arm64). Total pages 93 → 98.
+- [[docker-production]] — Added "Multi-arch builds (amd64 + arm64)" section: local buildx + QEMU workflow, `scripts/docker-publish.sh` helper, host-architecture matrix, link to [[docker-publishing]] for release CI. Closes FDE-4 acceptance criterion "Deployment guides published for Docker (multi-arch: amd64 + arm64)".
+
+## 2026-07-19 — FDE-4 Electron → Tauri documentation reconciliation
+
+Per CEO directive ("delete all mentions to electron since we no longer deploy to that platform"). The runtime code (`packages/core/src/utils/getRuntime.ts`) already returns `'browser' | 'docker' | 'tauri'` and exports `isTauri()`; only the docs lagged.
+
+### Updated (Electron references reconciled to Tauri)
+- `public/Documents/README.md` — Runtime Detection list now shows Tauri instead of Electron.
+- `public/Documents/architecture.md` — macOS DMG distribution (Tauri universal), runtime detection flow diagram + `getRuntime()` snippet, FileSystem adapter diagram (TauriFS), Terminal app note.
+- `public/Documents/terminal-app.md` — "browser or Tauri mode"; runtime comment.
+- `public/Documents/runtime-flags.md` — flag table and helper table now list `isTauri()` / `'tauri'`; code sample updated.
+- `public/Documents/npm-package.md`, `public/Documents/npm/api-reference.md`, `public/Documents/npm/getting-started.md` — `isElectron` → `isTauri`, `'electron'` → `'tauri'`.
+- `public/Documents/server-api.md` — `getRuntime()` signature and body now reflect `__TAURI__` detection.
+- `public/Documents/hooks.md` — `useAppUpdate` now describes Tauri mode.
+- `public/Documents/docker/architecture.md` — deps stage lists `@tauri-apps/cli`; dep-filter table replaces electron/electron-builder rows with `@tauri-apps/cli`; runtime type/snippet updated; `.dockerignore` block updated.
+- `docs-wiki-index.md` — runtime detection topic + helper list + dep filter + runtime detection category now reference Tauri.
+- `packages/core/README.md` — exports block and Runtime Detection sample use `isTauri` / `'tauri'`.
+- `packages/core/src/hooks/HOOKS_CATALOG.md` — `useAppUpdate` purpose line references Tauri.
+- `wiki/concepts/roadmap-tasks.md` — TD8 marked done (Tauri migration complete).
+
+### Code/build cleanup (FDE-4 "Remove dead code, unused dependencies")
+- `packages/core/src/utils/resetDockerWorkspace.ts` — JSDoc "no-op in browser or Electron" → "...browser or Tauri".
+- `src/Shared/Testing/__mocks__/fde-core.mock.tsx` — stale mock `isElectron: () => false` replaced with `isTauri: () => false` to match the real public API.
+- `docker/Dockerfile` — stage comments "no tests/electron" → "no tests/tauri-cli".
+- `package.json` + `bun.lock` — removed unused devDependencies `electron` and `electron-builder` (confirmed unused by lint report `fixes.json` and a full-codebase grep; no script/config/CI references). `bun install` regenerated the lockfile (~450 lines pruned). Core typecheck + getRuntime/exports/settingsStore/userStore/useAppUpdate unit tests green.
+
+### Remaining mentions (intentionally kept — not the Electron framework)
+- Apache-2.0 `LICENSE` / `packages/core/LICENSE` — "electronic communication / mailing lists" (standard license text).
+- `FcElectronics` icon references in `react-icons.mock.tsx`, `sectionRegistry.ts`, `settingsStore.ts` — FlatCircle "Electronics" icon (a chip glyph), unrelated to the Electron runtime.
+- `fixes.json` — generated lint report containing historical "Unused devDependency: `electron`" messages; regenerates on next lint run.
 
 ## 2026-07-25 — Three.js R3F Migration — Wiki Overhaul
 

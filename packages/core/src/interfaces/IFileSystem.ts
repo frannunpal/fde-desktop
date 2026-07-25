@@ -24,6 +24,8 @@ export interface IFileSystem {
   // Read (sync — in-memory cache)
   getNode(id: string): FSNode | undefined;
   getChildren(folderId: string): FSNode[];
+  getChildrenByPath(folderPath: string): FSNode[];
+  getNodePath(nodeId: string): string | null;
   getRootNodes(): FSNode[];
   getAllNodes(): FSNode[];
 

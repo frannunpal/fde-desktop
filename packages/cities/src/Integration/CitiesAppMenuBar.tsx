@@ -152,7 +152,13 @@ export const CitiesAppMenuBar: FC = () => {
         </Tooltip>
       ) : (
         <Tooltip label={t('cities:menuBar.generateCity')}>
-          <ActionIcon variant="light" color="blue" onClick={handleGenerate} size="lg">
+          <ActionIcon
+            variant="light"
+            color="blue"
+            onClick={handleGenerate}
+            size="lg"
+            data-testid="generate-city-btn"
+          >
             {refreshIcon}
           </ActionIcon>
         </Tooltip>

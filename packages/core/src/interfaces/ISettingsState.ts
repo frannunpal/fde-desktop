@@ -37,6 +37,8 @@ export interface ISettingsState {
   sound: ISoundSettings;
   /** Whether the welcome app has been shown on first launch */
   firstLaunchCompleted: boolean;
+  /** If false (default), auto-login with a virtual default user — no login screen. If true, show multi-user login. */
+  multiUserEnvironment: boolean;
 
   setWallpaper: (url: string | null) => void;
   setWallpaperModule: (module: string) => void;
@@ -63,4 +65,6 @@ export interface ISettingsState {
   setSoundVolume: (volume: number) => void;
   /** Mark the first-launch welcome experience as completed */
   setFirstLaunchCompleted: () => void;
+  /** Toggle multi-user environment (show login screen) */
+  setMultiUserEnvironment: (enabled: boolean) => void;
 }

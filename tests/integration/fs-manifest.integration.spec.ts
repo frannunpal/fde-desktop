@@ -108,7 +108,7 @@ test.describe('fs-manifest integration', () => {
     for (const folder of manifest.folders) {
       const folderFiles = manifest.files.filter(f => f.folder === folder);
       const folderElement = page.locator(`text="${folder}"`).first();
-      await folderElement.dblclick();
+      await folderElement.dblclick({ force: true });
       await page.waitForTimeout(300);
 
       for (const file of folderFiles) {
@@ -119,8 +119,8 @@ test.describe('fs-manifest integration', () => {
       }
 
       const backButton = page.locator('[aria-label*="back"], [aria-label*="Back"]').first();
-      if (await backButton.isVisible()) {
-        await backButton.click();
+      if (await backButton.isVisible().catch(() => false)) {
+        await backButton.click({ force: true }).catch(() => {});
         await page.waitForTimeout(200);
       }
     }

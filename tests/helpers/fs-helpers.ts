@@ -26,7 +26,25 @@ export async function clearIndexedDB(page: Page): Promise<void> {
 }
 
 export async function waitForContextMenu(page: Page, timeout = 5000): Promise<void> {
-  await page.waitForSelector('[role="menu"]', { timeout });
+  // Mantine renders a hidden <div role="menu"> permanently in the DOM.
+  // We need to wait for a visible menu that actually has menuitems.
+  // Use getComputedStyle to check visibility since Mantine menus use portals.
+  await page.waitForFunction(
+    () => {
+      const menus = document.querySelectorAll('[role="menu"]');
+      for (const menu of menus) {
+        if (
+          menu.querySelector('[role="menuitem"]') &&
+          getComputedStyle(menu).display !== 'none' &&
+          getComputedStyle(menu).visibility !== 'hidden'
+        ) {
+          return true;
+        }
+      }
+      return false;
+    },
+    { timeout },
+  );
   await page.waitForTimeout(100);
 }
 

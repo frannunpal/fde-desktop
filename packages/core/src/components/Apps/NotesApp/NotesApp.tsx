@@ -29,8 +29,7 @@ const NotesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const windowId = win?.id;
   const appId = windowId ? `notesApp-${windowId}` : 'notesApp';
   const contentData = win?.contentData as
-    | { fileId?: string; initialContent?: string; initialName?: string; url?: string }
-    | undefined;
+    { fileId?: string; initialContent?: string; initialName?: string; url?: string } | undefined;
 
   const [fileName, setFileName] = useState<string>(contentData?.initialName ?? t('untitled'));
   const [saveModalOpen, setSaveModalOpen] = useState(false);

@@ -35,9 +35,18 @@ test.describe('Cities 3D E2E', () => {
     const win = page.locator('[data-testid="window-cities"]');
     const radioGroup = win.locator('[role="radiogroup"]');
     if (await radioGroup.isVisible({ timeout: 3000 }).catch(() => false)) {
-      // Click "3D" label (second label in the group: 2D | 3D | Debug)
-      const labels = radioGroup.locator('label');
-      await labels.nth(1).click({ force: true });
+      // Use evaluate to change the view directly (avoids Mantine SegmentedControl
+      // click interception issues in headless Chromium)
+      await page.evaluate(() => {
+        const store = (
+          window as unknown as {
+            useCitiesStore?: { getState: () => { setViewMode: (mode: string) => void } };
+          }
+        ).useCitiesStore;
+        if (store?.getState) {
+          store.getState().setViewMode('3d');
+        }
+      });
       await page.waitForTimeout(2000);
     }
   }
@@ -64,10 +73,9 @@ test.describe('Cities 3D E2E', () => {
     const radioGroup = win.locator('[role="radiogroup"]');
     await expect(radioGroup).toBeVisible({ timeout: 5000 });
 
-    // Should have 2D, 3D, Debug options
-    await expect(win.getByText('2D')).toBeVisible();
-    await expect(win.getByText('3D')).toBeVisible();
-    await expect(win.getByText('Debug')).toBeVisible();
+    // Should have 3D and 2D options (Debug was removed)
+    await expect(win.getByText('🏙️ 3D')).toBeVisible();
+    await expect(win.getByText('🗺️ 2D')).toBeVisible();
   });
 
   // -------------------------------------------------------------------------
@@ -80,8 +88,8 @@ test.describe('Cities 3D E2E', () => {
 
     const win = page.locator('[data-testid="window-cities"]');
 
-    // The Theatre toggle button should appear
-    const theatreBtn = win.getByText('🎭 Theatre');
+    // The Theatre toggle button is an ActionIcon with just the 🎭 emoji
+    const theatreBtn = win.getByText('🎭');
     await expect(theatreBtn).toBeVisible({ timeout: 10000 });
   });
 
@@ -92,9 +100,11 @@ test.describe('Cities 3D E2E', () => {
     const win = page.locator('[data-testid="window-cities"]');
 
     // Click Theatre button
-    const theatreBtn = win.getByText('🎭 Theatre');
+    const theatreBtn = win.getByText('🎭');
+    // Wait for any loading overlay to disappear after switching to 3D
+    await page.waitForTimeout(2000);
     await expect(theatreBtn).toBeVisible({ timeout: 10000 });
-    await theatreBtn.click();
+    await theatreBtn.click({ force: true });
     await page.waitForTimeout(1000);
 
     // The theatre window should have opened
@@ -113,7 +123,7 @@ test.describe('Cities 3D E2E', () => {
     await switchTo3D(page);
 
     // Click Theatre button
-    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭');
     await theatreBtn.click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
@@ -132,7 +142,7 @@ test.describe('Cities 3D E2E', () => {
     await openCitiesApp(page);
     await switchTo3D(page);
 
-    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭');
     await theatreBtn.click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
@@ -150,7 +160,7 @@ test.describe('Cities 3D E2E', () => {
     await openCitiesApp(page);
     await switchTo3D(page);
 
-    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭');
     await theatreBtn.click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
@@ -169,7 +179,7 @@ test.describe('Cities 3D E2E', () => {
     await openCitiesApp(page);
     await switchTo3D(page);
 
-    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭');
     await theatreBtn.click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1000);
 
@@ -227,7 +237,7 @@ test.describe('Cities 3D E2E', () => {
     await openCitiesApp(page);
     await switchTo3D(page);
 
-    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭 Theatre');
+    const theatreBtn = page.locator('[data-testid="window-cities"]').getByText('🎭');
     await theatreBtn.click({ timeout: 5000 }).catch(() => {});
 
     await page.waitForTimeout(1000);

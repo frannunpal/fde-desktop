@@ -25,11 +25,7 @@ export type SecurityLevel = 'low' | 'medium' | 'high' | 'critical';
  * Neighborhood style types
  */
 export type NeighborhoodStyle =
-  | 'suburban'
-  | 'downtown'
-  | 'mediterranean'
-  | 'industrial'
-  | 'residential';
+  'suburban' | 'downtown' | 'mediterranean' | 'industrial' | 'residential';
 
 /**
  * Building attributes - all deterministically generated from seed

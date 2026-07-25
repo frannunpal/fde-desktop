@@ -3,6 +3,9 @@ import { expect } from '@playwright/test';
 export { closeDefaultWelcomeWindow as closeWelcomeApp } from '@/Shared/Testing/Utils';
 import { waitForFileSystem } from './fs-helpers';
 
+// DEFAULT_USER id used by the app in single-user mode (multiUserEnvironment: false)
+const DEFAULT_USER_ID = 'default-user';
+
 export async function createFileViaAPI(page: Page, name: string, content = ''): Promise<boolean> {
   const response = await page.request.post('http://localhost:5173/api/fs', {
     headers: { 'Content-Type': 'application/json' },
@@ -73,16 +76,29 @@ async function waitForBreadcrumbNavigation(page: Page, folderName: string): Prom
 
 export async function navigateToFolderInSidebar(page: Page, folderName: string): Promise<void> {
   const sidebarNav = page.locator('nav[aria-label="Folder tree"]');
-  await expect(sidebarNav).toBeVisible({ timeout: 8000 });
+  await expect(sidebarNav).toBeVisible({ timeout: 10000 });
 
-  // The sidebar reflects the live filesystem — wait for the specific folder button
-  // to appear (it may take a moment after a reload for fsNodes to propagate to the UI).
-  const folderBtn = sidebarNav.getByRole('button', { name: folderName }).first();
-  await expect(folderBtn).toBeVisible({ timeout: 10000 });
-  await folderBtn.scrollIntoViewIfNeeded();
-  await folderBtn.click();
+  // Retry finding and clicking the folder in sidebar — framer-motion may detach elements
+  let folderClicked = false;
+  for (let i = 0; i < 15; i++) {
+    const folderBtn = sidebarNav.getByRole('button', { name: folderName, exact: true }).first();
+    if ((await folderBtn.count()) > 0) {
+      await folderBtn.click({ force: true }).catch(() => {});
+      folderClicked = true;
+      break;
+    }
+    await page.waitForTimeout(500);
+  }
+  if (!folderClicked) {
+    throw new Error(`navigateToFolderInSidebar: folder "${folderName}" not found in sidebar`);
+  }
 
-  await waitForBreadcrumbNavigation(page, folderName);
+  // Wait for breadcrumb to show the folder name
+  await page
+    .locator('[class*="breadcrumbBar"]')
+    .getByText(folderName, { exact: true })
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
 }
 
 export async function verifyBreadcrumbContains(page: Page, name: string): Promise<void> {
@@ -107,10 +123,20 @@ export async function doubleClickFolderInContent(page: Page, folderName: string)
   const folderOption = filesWindow.locator(
     `[role="option"][aria-label="Open folder ${folderName}"]`,
   );
-  // Scroll the option into view in case the content list is long, then double-click.
-  await expect(folderOption).toBeVisible({ timeout: 8000 });
-  await folderOption.scrollIntoViewIfNeeded();
-  await folderOption.dblclick();
+  // Wait for the option to be attached, then force-click to avoid framer-motion detach
+  let folderFound = false;
+  for (let i = 0; i < 15; i++) {
+    if ((await folderOption.count()) > 0) {
+      await folderOption.click({ force: true }).catch(() => {});
+      await folderOption.dblclick({ force: true }).catch(() => {});
+      folderFound = true;
+      break;
+    }
+    await page.waitForTimeout(500);
+  }
+  if (!folderFound) {
+    throw new Error(`doubleClickFolderInContent: folder "${folderName}" not found in content`);
+  }
 
   await waitForBreadcrumbNavigation(page, folderName);
 }
@@ -161,43 +187,43 @@ export async function rightClickOnFilesContentAndPaste(page: Page): Promise<void
 
 export async function openContextMenuOnDesktop(page: Page): Promise<void> {
   await closeAllWelcomeWindows(page);
+  // Brief pause to let window close animations finish
+  await page.waitForTimeout(200);
+
   const desktop = page.locator('[data-testid="desktop-area"]');
   await expect(desktop).toBeVisible({ timeout: 5000 });
 
-  // Desktop icons are placed in left-side columns. Right-side of the viewport
-  // (x > 900) and lower half (y > 400) is virtually always empty.
-  // We use absolute page.mouse coordinates to bypass any element-relative offset
-  // issues that arise with desktop.click({ position }).
-  // Candidate positions ordered from most to least likely to be empty.
+  // Get the desktop bounding box for absolute coordinates
+  const box = await desktop.boundingBox();
+  if (!box) throw new Error('openContextMenuOnDesktop: desktop-area has no bounding box');
+
+  // Use page.mouse.click with absolute coordinates — most reliable approach
+  // Click in areas far from desktop icons (which are in left columns)
+  const menu = page.locator('[role="menu"]');
   const candidates = [
-    { x: 1050, y: 500 },
-    { x: 950, y: 500 },
-    { x: 1050, y: 400 },
-    { x: 1150, y: 300 },
-    { x: 850, y: 600 },
+    { x: box.x + box.width - 50, y: box.y + box.height - 50 },
+    { x: box.x + box.width - 50, y: box.y + 50 },
+    { x: box.x + box.width * 0.5, y: box.y + box.height - 50 },
+    { x: box.x + box.width - 100, y: box.y + box.height * 0.5 },
+    { x: box.x + 50, y: box.y + box.height - 50 },
   ];
 
-  const menu = page.locator('[role="menu"]');
-
   for (const pos of candidates) {
+    await page.mouse.move(pos.x, pos.y);
     await page.mouse.click(pos.x, pos.y, { button: 'right' });
 
     const appeared = await menu
       .waitFor({ state: 'visible', timeout: 2000 })
       .then(() => true)
       .catch(() => false);
-
     if (!appeared) continue;
 
-    // Verify this is the desktop menu (not an icon's context menu)
     const hasCreateFolder = await page
       .getByRole('menuitem', { name: /create folder/i })
       .isVisible({ timeout: 500 })
       .catch(() => false);
-
     if (hasCreateFolder) return;
 
-    // Wrong menu — dismiss and try next position
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
   }

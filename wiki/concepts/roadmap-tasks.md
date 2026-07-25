@@ -134,7 +134,7 @@ Objetivo: Preparar el producto para Early Access en Steam.
 | TD5 | Bundle size budget + CI enforcement | P2 |
 | TD6 | Dependency audit (vulnerabilidades, licencias) | P1 |
 | TD7 | CHANGELOG automatizado (conventional commits) | P2 |
-| TD8 | Migrar electron-builder → solo Tauri (si ya no se usa Electron) | P2 |
+| TD8 | ✅ Migración al builder nativo Tauri (hecho: `getRuntime()` retorna `'tauri'`, helper `isTauri()`) | P2 |
 
 ## Cómo Usar Este Roadmap
 

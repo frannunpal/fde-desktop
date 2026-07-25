@@ -112,3 +112,23 @@ describe('settingsStore - skin functionality', () => {
     expect(storageContent).toContain('activeSkinId');
   });
 });
+
+describe('multiUserEnvironment', () => {
+  it('defaults to false when VITE_MULTI_USER_ENV is not set', () => {
+    useSettingsStore.setState({ multiUserEnvironment: false });
+    expect(useSettingsStore.getState().multiUserEnvironment).toBe(false);
+  });
+
+  it('can be toggled via setMultiUserEnvironment', () => {
+    useSettingsStore.getState().setMultiUserEnvironment(true);
+    expect(useSettingsStore.getState().multiUserEnvironment).toBe(true);
+    useSettingsStore.getState().setMultiUserEnvironment(false);
+    expect(useSettingsStore.getState().multiUserEnvironment).toBe(false);
+  });
+
+  it('persists to localStorage', () => {
+    useSettingsStore.getState().setMultiUserEnvironment(true);
+    const stored = JSON.parse(localStorage.getItem('fde-desktop:settings') ?? '{}');
+    expect(stored.state.multiUserEnvironment).toBe(true);
+  });
+});

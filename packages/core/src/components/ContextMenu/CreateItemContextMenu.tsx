@@ -134,7 +134,11 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
       sourceFolder.iconName,
       sourceFolder.iconColor,
     );
-    const children = fileSystem.getChildren(sourceFolder.id);
+    // Get children by path (not id) — ids may change after filesystem re-init
+    const sourcePath = fileSystem.getNodePath(sourceFolder.id);
+    const children: FSNode[] = sourcePath
+      ? fileSystem.getChildrenByPath(sourcePath)
+      : fileSystem.getChildren(sourceFolder.id);
 
     for (const child of children) {
       if (child.type === 'folder') {

@@ -10,6 +10,8 @@ import {
   doubleClickFolderInContent,
 } from '../helpers/docker-helpers';
 
+test.describe.configure({ mode: 'serial' });
+
 async function reloadAndOpenFilesApp(page: import('@playwright/test').Page) {
   await reloadAndWait(page);
   await openFilesApp(page);

@@ -109,6 +109,23 @@ export class DockerFileSystemAdapter implements IFileSystem {
     return children;
   }
 
+  /**
+   * Get children of a folder by its filesystem path.
+   * This is useful when the folder id may have changed (e.g. after re-init).
+   */
+  getChildrenByPath(folderPath: string): FSNode[] {
+    const folderId = this.pathToId.get(folderPath);
+    if (!folderId) return [];
+    return this.getChildren(folderId);
+  }
+
+  /**
+   * Get the filesystem path for a node by its id.
+   */
+  getNodePath(nodeId: string): string | null {
+    return this.getPathFromId(nodeId);
+  }
+
   getRootNodes(): FSNode[] {
     return Array.from(this.nodes.values()).filter(n => n.parentId === null);
   }

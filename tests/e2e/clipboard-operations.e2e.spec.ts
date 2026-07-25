@@ -44,7 +44,14 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await page.waitForTimeout(500);
 
       const desktop = page.locator('[data-testid="desktop-area"]');
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      // Right-click in the center of the desktop area using its bounding box
+      const box = await desktop.boundingBox();
+      if (box) {
+        await page.mouse.click(box.x + box.width - 50, box.y + 50, { button: 'right' });
+      } else {
+        await page.mouse.click(1100, 100, { button: 'right' });
+      }
+      await page.waitForTimeout(500);
       await waitForContextMenu(page);
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteOption).toBeVisible({ timeout: 3000 });
@@ -75,7 +82,7 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
       await page.waitForTimeout(500);
 
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      await desktop.click({ button: 'right', position: { x: 500, y: 350 } });
       await waitForContextMenu(page);
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteOption).toBeVisible({ timeout: 3000 });
@@ -141,7 +148,14 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
 
       const desktop = page.locator('[data-testid="desktop-area"]');
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      // Right-click in the top-right corner of the desktop area using its bounding box
+      const box = await desktop.boundingBox();
+      if (box) {
+        await page.mouse.click(box.x + box.width - 50, box.y + 50, { button: 'right' });
+      } else {
+        await page.mouse.click(1100, 100, { button: 'right' });
+      }
+      await page.waitForTimeout(500);
       await waitForContextMenu(page);
       // Paste should be available after cut
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
@@ -150,7 +164,11 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await page.waitForTimeout(1000);
 
       // After cut+paste, clipboard should be cleared — Paste no longer appears
-      await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
+      if (box) {
+        await page.mouse.click(box.x + box.width - 50, box.y + 100, { button: 'right' });
+      } else {
+        await page.mouse.click(1100, 200, { button: 'right' });
+      }
       await waitForContextMenu(page);
       const pasteAfterMove = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteAfterMove).not.toBeVisible({ timeout: 3000 });
@@ -174,7 +192,14 @@ test.describe('Clipboard Operations E2E Tests', () => {
       });
 
       const desktop = page.locator('[data-testid="desktop-area"]');
-      await desktop.click({ button: 'right', position: { x: 100, y: 400 } });
+      // Right-click in the top-right corner of the desktop area using its bounding box
+      const box = await desktop.boundingBox();
+      if (box) {
+        await page.mouse.click(box.x + box.width - 50, box.y + 50, { button: 'right' });
+      } else {
+        await page.mouse.click(1100, 100, { button: 'right' });
+      }
+      await page.waitForTimeout(500);
       await waitForContextMenu(page);
       // Paste should be available after copy
       const pasteOption = page.getByRole('menuitem', { name: /paste/i }).first();
@@ -183,7 +208,11 @@ test.describe('Clipboard Operations E2E Tests', () => {
       await page.waitForTimeout(500);
 
       // After copy+paste, clipboard still has content — Paste remains available
-      await desktop.click({ button: 'right', position: { x: 150, y: 450 } });
+      if (box) {
+        await page.mouse.click(box.x + box.width - 50, box.y + 100, { button: 'right' });
+      } else {
+        await page.mouse.click(1100, 200, { button: 'right' });
+      }
       await waitForContextMenu(page);
       const pasteAgain = page.getByRole('menuitem', { name: /paste/i }).first();
       await expect(pasteAgain).toBeVisible({ timeout: 3000 });

@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-06-17 | Total pages: 93
+> Last updated: 2026-07-19 | Total pages: 98
 
 ## Overview
 
@@ -90,7 +90,7 @@
 - [[docker-overview]] — Overview: multi-stage Dockerfile, supervisord, gosu
 - [[docker-architecture]] — Container architecture: layers, supervisord, nginx, gosu
 - [[docker-development]] — Development with bind mounts, HMR, WebSocket PTY
-- [[docker-production]] — Production: bundled server, nginx, non-root user
+- [[docker-production]] — Production: bundled server, nginx, non-root user, multi-arch (amd64 + arm64)
 - [[docker-publishing]] — Publishing workflow: multi-arch builds, image variants
 - [[docker-testing]] — Docker integration testing guide
 - [[docker-troubleshooting]] — Common Docker issues and solutions
@@ -128,6 +128,8 @@
 - [[docker-development]] — Development workflow with Docker
 - [[docker-production]] — Production deployment (supervisord hybrid)
 - [[docker-quickstart]] — Quick start: profiles, environment variables
+- [[tauri-deployment]] — Native desktop installers (macOS DMG, Windows MSI/NSIS, Linux deb/rpm/AppImage)
+- [[cloud-deployment]] — Cloud quickstart: Fly.io, Railway, Vercel, and other container hosts
 - [[npm-getting-started]] — Full tutorial: build a desktop app from zero
 - [[npm-package-integration]] — Integration guide for npm package
 

@@ -31,8 +31,8 @@ export default defineConfig({
       name: 'chromium-e2e',
       testMatch: '**/*.e2e.spec.ts',
       testDir: './tests/e2e',
-      fullyParallel: true,
-      workers: 4,
+      fullyParallel: false,
+      workers: 1,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -117,8 +117,11 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'bun run dev',
+    command: 'bun x vite --port 5173 --strictPort',
     url: 'http://localhost:5173',
-    reuseExistingServer: true,
+    reuseExistingServer: process.env.PW_REUSE_SERVER === '1',
+    timeout: 300_000,
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 });

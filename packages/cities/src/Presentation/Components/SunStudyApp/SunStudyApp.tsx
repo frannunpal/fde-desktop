@@ -104,7 +104,11 @@ export function SunStudyApp() {
       // Disable terrain if the style has it (avoids "Couldn't find terrain source" errors)
       const map = evt.target;
       if (map.terrain) {
-        try { map.setTerrain(null); } catch { /* ignore */ }
+        try {
+          map.setTerrain(null);
+        } catch (e) {
+          console.warn('[SunStudyApp] Failed to disable terrain:', e);
+        }
       }
     },
     [onLoad],

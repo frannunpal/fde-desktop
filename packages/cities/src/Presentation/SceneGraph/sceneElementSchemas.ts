@@ -649,8 +649,7 @@ export const SCENE_ELEMENT_SCHEMAS: Record<string, SceneElementSchema> = {
           uiStore.setSelectedBuildingId(isDeselecting ? null : buildingId);
           if (!isDeselecting) {
             const coords = info.object?.geometry?.coordinates?.[0] as
-              | [number, number][]
-              | undefined;
+              [number, number][] | undefined;
             if (coords && coords.length > 0) {
               const height = (info.object?.properties?.height as number) ?? 20;
               store.setFlyToTarget(

@@ -16,8 +16,7 @@ function getDbName(userId?: string): string {
 }
 
 type PersistQueueItem =
-  | { type: 'set'; key: string; value: FSNode }
-  | { type: 'delete'; key: string };
+  { type: 'set'; key: string; value: FSNode } | { type: 'delete'; key: string };
 
 export class IndexedDBFileSystem implements IFileSystem {
   private db: IDBDatabase | null = null;
@@ -259,6 +258,28 @@ export class IndexedDBFileSystem implements IFileSystem {
       .filter((n): n is FSNode => n !== undefined);
   }
 
+  getChildrenByPath(folderPath: string): FSNode[] {
+    // Find the folder node by its path
+    const folderId = this.findNodeIdByPath(folderPath);
+    if (!folderId) return [];
+    return this.getChildren(folderId);
+  }
+
+  getNodePath(nodeId: string): string | null {
+    const node = this.nodes.get(nodeId);
+    if (!node) return null;
+    if (!node.parentId) return `/${node.name}`;
+    const parentPath = this.getNodePath(node.parentId);
+    return parentPath ? `${parentPath}/${node.name}` : null;
+  }
+
+  private findNodeIdByPath(path: string): string | null {
+    for (const [id] of this.nodes) {
+      if (this.getNodePath(id) === path) return id;
+    }
+    return null;
+  }
+
   getRootNodes(): FSNode[] {
     return Array.from(this.nodes.values()).filter(n => n.parentId === null);
   }
@@ -464,8 +485,7 @@ export class IndexedDBFileSystem implements IFileSystem {
       if (mergeMode) {
         const searchIn = parentId ? this.getChildren(parentId) : this.getRootNodes();
         const existing = searchIn.find(n => n.type === 'folder' && n.name === name) as
-          | FolderNode
-          | undefined;
+          FolderNode | undefined;
 
         if (existing) {
           folderMap.set(path, existing);
