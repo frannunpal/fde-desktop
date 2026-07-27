@@ -124,9 +124,14 @@ export class IndexedDBFileSystem implements IFileSystem {
   }
 
   async reinitialize(userId?: string): Promise<void> {
-    if (!this.ready) {
-      await this.initialize(userId);
-    }
+    // Force re-initialization: close current DB and open with new userId
+    // This is needed when switching users — each user has their own DB
+    this.db?.close();
+    this.db = null;
+    this.nodes.clear();
+    this.ready = false;
+    this.initPromise = null;
+    await this.initialize(userId);
   }
 
   private persistAllNodes(): Promise<void> {

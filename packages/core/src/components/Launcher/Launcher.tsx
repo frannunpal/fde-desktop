@@ -1,7 +1,7 @@
 import { type FC, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Text, TextInput, Tooltip, Popover, Modal, Portal } from '@mantine/core';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
 import { useDesktopStore, resetDesktopState } from '../../stores/desktopStore';
 import { useUserStore } from '../../stores/userStore';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -78,6 +78,8 @@ const AppButton: FC<AppButtonProps> = ({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
       open(e);
       onOpenContextMenu(app.id);
     },
@@ -544,6 +546,14 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
     setSearchQuery('');
   }, [setCurrentUser]);
 
+  const handleUserOptions = useCallback(() => {
+    setConfirmLogout(false);
+    setOpen(false);
+    setSearchQuery('');
+    // Open Settings app and navigate to Users section
+    openApp('settings', { contentData: { initialSection: 'users' } });
+  }, [openApp]);
+
   const searchIcon = useFcIconElement('FcSearch', { size: 16 });
 
   const handleTriggerClick = useCallback(() => {
@@ -581,7 +591,7 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
       // Show chip if folder has appIds (even if apps aren't registered yet)
       // or if resolved apps are non-empty
       const apps = folderAppsMap.get(folder.id) ?? [];
-      if (apps.length > 0 || folder.appIds.length > 0) {
+      if (apps.length > 0 || folder.appIds.length > 0 || folder.isPredefined) {
         chips.push({ id: folder.id, name: folder.name });
       }
     }
@@ -685,23 +695,44 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                         className={classes.logoutButton}
                         onClick={() => {
                           setUserPopoverOpened(false);
-                          setConfirmLogout(true);
+                          if (multiUserEnvironment) {
+                            setConfirmLogout(true);
+                          } else {
+                            // Single-user: go directly to Settings → Users
+                            openApp('settings', { contentData: { initialSection: 'users' } });
+                          }
                         }}
                       >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                          <polyline points="16 17 21 12 16 7" />
-                          <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
+                        {multiUserEnvironment ? (
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                          </svg>
+                        ) : (
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                          </svg>
+                        )}
                         <span>
                           {multiUserEnvironment ? t('launcher.logout') : t('launcher.userOptions')}
                         </span>
@@ -723,10 +754,22 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                 body: { padding: '8px 16px 16px' },
               }}
             >
-              <Text size="sm" mb="md">
-                {multiUserEnvironment
-                  ? t('launcher.confirmLogoutMessage', { name: currentUser?.name })
-                  : t('launcher.confirmUserOptionsMessage', { name: currentUser?.name })}
+              <Text size="sm" mb="md" component="div">
+                {multiUserEnvironment ? (
+                  <Trans
+                    i18nKey="launcher.confirmLogoutMessage"
+                    t={t}
+                    values={{ name: currentUser?.name }}
+                    components={{ strong: <strong /> }}
+                  />
+                ) : (
+                  <Trans
+                    i18nKey="launcher.confirmUserOptionsMessage"
+                    t={t}
+                    values={{ name: currentUser?.name }}
+                    components={{ strong: <strong /> }}
+                  />
+                )}
               </Text>
               <div className={classes.modalActions}>
                 <button className={classes.modalCancelBtn} onClick={() => setConfirmLogout(false)}>
@@ -736,7 +779,11 @@ const Launcher: FC<LauncherProps> = ({ fcIcon = 'FcDebian', onContextMenu }) => 
                   className={classes.modalConfirmBtn}
                   onClick={() => {
                     setConfirmLogout(false);
-                    handleLogout();
+                    if (multiUserEnvironment) {
+                      handleLogout();
+                    } else {
+                      handleUserOptions();
+                    }
                   }}
                 >
                   {multiUserEnvironment ? t('launcher.logout') : t('launcher.userOptions')}

@@ -95,7 +95,7 @@ export const resetDesktopState = () => {
     contextMenu: { x: 0, y: 0, owner: null },
     filesCurrentFolderId: null,
     notifications: [],
-    launcherFolders: [],
+    launcherFolders: DEFAULT_LAUNCHER_FOLDERS,
     customApps: [],
     pendingFsDrop: null,
     lastCreatedNodeId: null,

@@ -13,7 +13,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
 import SettingsSection from '../../../Shared/SettingsSection/SettingsSection';
 import { useUserStore, type User } from '../../../../stores/userStore';
 import { useSettingsStore } from '../../../../stores/settingsStore';
@@ -42,7 +42,34 @@ const UsersSettings: FC = () => {
   const [editRememberSession, setEditRememberSession] = useState(true);
   const [editAutoLogin, setEditAutoLogin] = useState(false);
 
+  // Confirm mode switch modal
+  const [confirmModeSwitch, setConfirmModeSwitch] = useState(false);
+  const [pendingMode, setPendingMode] = useState<boolean | null>(null);
+
   const isAdmin = currentUser?.isAdmin ?? false;
+
+  const handleModeToggle = useCallback((checked: boolean) => {
+    setPendingMode(checked);
+    setConfirmModeSwitch(true);
+  }, []);
+
+  const handleConfirmModeSwitch = useCallback(() => {
+    if (pendingMode !== null) {
+      setMultiUserEnvironment(pendingMode);
+      setConfirmModeSwitch(false);
+      // Force write to localStorage before reload to ensure persistence
+      try {
+        const key = 'fde-desktop:settings';
+        const stored = JSON.parse(localStorage.getItem(key) ?? '{}');
+        stored.state = stored.state || {};
+        stored.state.multiUserEnvironment = pendingMode;
+        localStorage.setItem(key, JSON.stringify(stored));
+      } catch {
+        // ignore parse errors
+      }
+      window.location.reload();
+    }
+  }, [pendingMode, setMultiUserEnvironment]);
 
   const handleAddUser = useCallback(async () => {
     setError('');
@@ -136,7 +163,7 @@ const UsersSettings: FC = () => {
             label={t('settings:users.multiUserEnvironment')}
             description={t('settings:users.multiUserEnvironmentDescription')}
             checked={multiUserEnvironment}
-            onChange={e => setMultiUserEnvironment(e.currentTarget.checked)}
+            onChange={e => handleModeToggle(e.currentTarget.checked)}
           />
         )}
 
@@ -279,6 +306,34 @@ const UsersSettings: FC = () => {
             {t('settings:users.newUser')}
           </Button>
         )}
+
+        {/* Confirm mode switch modal */}
+        <Modal
+          opened={confirmModeSwitch}
+          onClose={() => setConfirmModeSwitch(false)}
+          title={t('settings:users.confirmModeSwitchTitle')}
+          size="sm"
+          centered
+        >
+          <Text size="sm" mb="md" component="div">
+            <Trans
+              i18nKey="settings:users.confirmModeSwitchMessage"
+              t={t}
+              values={{
+                mode: pendingMode ? t('settings:users.multiUser') : t('settings:users.singleUser'),
+              }}
+              components={{ strong: <strong /> }}
+            />
+          </Text>
+          <Group justify="flex-end" gap="sm">
+            <Button variant="default" onClick={() => setConfirmModeSwitch(false)}>
+              {t('settings:users.cancel')}
+            </Button>
+            <Button color="red" onClick={handleConfirmModeSwitch}>
+              {t('settings:users.confirmAndReload')}
+            </Button>
+          </Group>
+        </Modal>
 
         {/* Add user modal */}
         <Modal

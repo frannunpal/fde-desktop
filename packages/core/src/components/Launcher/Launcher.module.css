@@ -196,14 +196,23 @@
   gap: 4px;
   padding: 8px 12px;
   overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   flex-shrink: 0;
   border-bottom: 1px solid var(--color-surface-border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-surface-border) transparent;
 }
 
 .chips::-webkit-scrollbar {
-  display: none;
+  height: 4px;
+}
+
+.chips::-webkit-scrollbar-thumb {
+  background: var(--color-surface-border);
+  border-radius: 2px;
+}
+
+.chips::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .chip {

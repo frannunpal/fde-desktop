@@ -163,7 +163,12 @@
     "updateError": "Error updating user",
     "confirmDelete": "Delete this user? This action cannot be undone.",
     "multiUserEnvironment": "Multi-user environment",
-    "multiUserEnvironmentDescription": "Show login screen on startup. When off, auto-login with a default user."
+    "multiUserEnvironmentDescription": "Show login screen on startup. When off, auto-login with a default user.",
+    "confirmModeSwitchTitle": "Switch user mode",
+    "confirmModeSwitchMessage": "You are about to switch to <strong>{{mode}}</strong>. Your current session will be closed and the page will reload. Continue?",
+    "multiUser": "multi-user",
+    "singleUser": "single user",
+    "confirmAndReload": "Switch and reload"
   },
   "all": "All Settings",
   "sectionsLabel": "Settings sections",
