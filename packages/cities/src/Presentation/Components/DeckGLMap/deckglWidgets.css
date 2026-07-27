@@ -1,0 +1,87 @@
+/* 
+ * deckglWidgets.css — deck.gl widget theming for FDE Desktop dark theme
+ *
+ * Overrides CSS custom properties from @deck.gl/widgets/stylesheet.css
+ * to match the FDE dark UI.
+ */
+
+/* ── Widget container — match Mapbox control panel spacing ──────── */
+.deck-widget {
+  --widget-margin: 8px;
+  pointer-events: auto;
+}
+/* Widget placement containers inherit pointer-events:none from manager */
+* > .top-left,
+* > .top-right,
+* > .bottom-left,
+* > .bottom-right {
+  pointer-events: none;
+}
+/* But the widgets inside should be interactive */
+* > .top-left > *,
+* > .top-right > *,
+* > .bottom-left > *,
+* > .bottom-right > * {
+  pointer-events: auto;
+}
+
+/* ── Buttons — dark glass style ─────────────────────────────────── */
+.deck-widget-button,
+.deck-widget-button-group {
+  --button-size: 28px;
+  pointer-events: auto;
+  --button-corner-radius: 4px;
+  --button-background: #2a2a32;
+  --button-stroke: rgba(255, 255, 255, 0.12);
+  --button-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --button-backdrop-filter: blur(8px);
+  --button-icon-idle: rgba(255, 255, 255, 0.55);
+  --button-icon-hover: rgba(255, 255, 255, 0.85);
+  --button-text: rgba(255, 255, 255, 0.75);
+  --button-inner-stroke: none;
+}
+
+/* ── Dropdown / popup menus ─────────────────────────────────────── */
+.deck-widget {
+  --menu-background: #2a2a32;
+  --menu-text: rgba(255, 255, 255, 0.8);
+  --menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --menu-item-hover: rgba(255, 255, 255, 0.08);
+}
+
+/* ── Button hover ───────────────────────────────────────────────── */
+.deck-widget-button-group button:hover,
+.deck-widget-button button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ── Stats widget ───────────────────────────────────────────────── */
+.deck-widget-stats-container {
+  font-size: 0.65rem;
+}
+.deck-widget-stats-container .deck-widget-stats-header {
+  padding: 2px 6px;
+}
+.deck-widget-stats-content {
+  padding: 2px 6px 6px;
+}
+
+/* ── Geocoder input ─────────────────────────────────────────────── */
+.deck-widget .deck-widget-geocoder-input {
+  background: #2a2a32;
+  color: rgba(255, 255, 255, 0.8);
+  height: 26px;
+  font-size: 12px;
+}
+.deck-widget .deck-widget-geocoder-input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+.deck-widget .deck-widget-geocoder {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ── Scale widget ───────────────────────────────────────────────── */
+.deck-widget .deck-widget-scale {
+  background-color: rgba(255, 255, 255, 0.5);
+  height: 2px;
+}

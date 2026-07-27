@@ -15,6 +15,7 @@
     "dosEmulator": "DOS Emulator",
     "doom": "DOOM",
     "deviceInfo": "Device Info",
+    "calculator": "Calculator",
     "welcome": "Welcome",
     "menuedit": "Edit Launcher",
     "codeServer": "VS Code"
@@ -89,14 +90,11 @@
     "uploadProgress": "Upload progress",
     "uploadComplete": "Upload complete!",
     "uploadFailed": "Upload wasn't successful for the following reason",
-    "readyToUpload": "Ready to upload",
     "showFile": "Show in Files",
     "openFile": "Open file",
     "upload": "Upload",
-    "stepSelect": "Select",
-    "stepDestination": "Destination",
-    "stepUpload": "Upload",
-    "stepDone": "Done",
+    "stepConfig": "Configure",
+    "stepProgress": "Progress",
     "folderSelected": "Folder selected",
     "uploadTo": "Destination",
     "uploadToRoot": "Uploading to root folder"
@@ -133,5 +131,17 @@
     "dockerRequired": "Please run in Docker to use VS Code.",
     "starting": "Starting VS Code...",
     "failed": "Failed to start VS Code"
+  },
+  "files": {
+    "toolbar": {
+      "home": "Home",
+      "back": "Back",
+      "forward": "Forward",
+      "up": "Up",
+      "searchPlaceholder": "Search files...",
+      "noResults": "No files match your search",
+      "newFolder": "New Folder",
+      "newFile": "New File"
+    }
   }
 }

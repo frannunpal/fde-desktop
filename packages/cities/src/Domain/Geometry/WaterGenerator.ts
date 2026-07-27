@@ -253,20 +253,41 @@ export class WaterGenerator extends StreamlineGenerator {
    * Insert samples until separated by dstep
    */
   private complexifyStreamline(s: Vector2[]): Vector2[] {
+    // Strip NaN / Infinity vertices that sneak in from generation edge cases.
+    // Doing this at the caller level keeps the recursive function lean and
+    // avoids propagating corrupt coordinates downstream.
+    const clean: Vector2[] = [];
+    for (const v of s) {
+      if (isFinite(v.x) && isFinite(v.y)) clean.push(v);
+    }
+    if (clean.length < 2) return [];
+
     const out: Vector2[] = [];
-    for (let i = 0; i < s.length - 1; i++) {
-      out.push(...this.complexifyStreamlineRecursive(s[i], s[i + 1]));
+    for (let i = 0; i < clean.length - 1; i++) {
+      out.push(...this.complexifyStreamlineRecursive(clean[i], clean[i + 1]));
     }
     return out;
   }
 
   private complexifyStreamlineRecursive(v1: Vector2, v2: Vector2): Vector2[] {
+    // Guard: abort recursion on non-finite coordinates (prevents infinite loop
+    // when NaN/Infinity from generation pipeline reaches here).
+    // Return empty so the caller (complexifyStreamline) simply skips this segment.
+    if (!isFinite(v1.x) || !isFinite(v1.y) || !isFinite(v2.x) || !isFinite(v2.y)) {
+      return [];
+    }
+
     const paramsSq = this.params.dstep ** 2;
     if (v1.distanceToSquared(v2) <= paramsSq) {
       return [v1, v2];
     }
 
     const halfway = v1.clone().lerp(v2, 0.5);
+    // Safety: floating-point saturation — if lerp can't move us, stop
+    if (halfway.equals(v1) || halfway.equals(v2)) {
+      return [v1, v2];
+    }
+
     const complex = this.complexifyStreamlineRecursive(v1, halfway);
     complex.push(...this.complexifyStreamlineRecursive(halfway, v2));
     return complex;

@@ -126,7 +126,16 @@
     "appLauncherLabel": "Lanzador de aplicaciones",
     "searchPlaceholder": "Buscar aplicaciones...",
     "searchLabel": "Buscar aplicaciones",
-    "selectedIcon": "Seleccionado: {{icon}}"
+    "selectedIcon": "Seleccionado: {{icon}}",
+    "noAppsMatch": "Ninguna app coincide con \"{{query}}\"",
+    "browseAll": "Explorar todas →",
+    "navigate": "Navegar",
+    "open": "Abrir",
+    "close": "Cerrar",
+    "logout": "Cerrar sesión",
+    "userOptions": "Opciones de usuario",
+    "confirmLogoutMessage": "¿Seguro que quieres cerrar sesión como <strong>{{name}}</strong>?",
+    "confirmUserOptionsMessage": "¿Seguro que quieres volver a la pantalla de inicio como <strong>{{name}}</strong>?"
   },
   "storybook": {
     "title": "Storybook",
@@ -146,5 +155,8 @@
     "pending": "Enviando...",
     "attachFile": "Adjuntar archivo",
     "sendMessage": "Enviar mensaje"
+  },
+  "desktop": {
+    "doubleClickToOpen": "Doble clic para abrir"
   }
 }

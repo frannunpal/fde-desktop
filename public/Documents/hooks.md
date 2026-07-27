@@ -116,7 +116,7 @@ const handleRightClick = (e: MouseEvent) => {
 
 ### useAppUpdate
 
-Checks for app updates by comparing the current version with the one stored in localStorage. In web mode, it fetches `version.json` and shows a notification to reload. In Electron mode, it checks GitHub releases and offers to download the latest version.
+Checks for app updates by comparing the current version with the one stored in localStorage. In web mode, it fetches `version.json` and shows a notification to reload. In Tauri mode, it checks GitHub releases and offers to download the latest version.
 
 ```typescript
 useAppUpdate(); // Used in the root component, doesn't return anything useful

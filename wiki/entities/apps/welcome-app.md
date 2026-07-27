@@ -1,17 +1,21 @@
 ---
 title: Welcome App
 created: 2026-04-25
-updated: 2026-04-25
+updated: 2026-07-06
 type: entity
-tags: [welcome-app, custom-app, portfolio]
-sources: [src/Presentation/Components/Apps/WelcomeApp/]
+tags: [welcome-app, custom-app, portfolio, first-visit]
+sources:
+  [
+    src/Presentation/Components/Apps/WelcomeApp/WelcomeApp.tsx,
+    src/Presentation/Components/Apps/WelcomeApp/onboarding.json,
+  ]
 ---
 
 # Welcome App
 
 ![Welcome App Components](../../assets/welcome-app-components.svg)
 
-Personal portfolio application for FDE Desktop. Showcases developer skills, experience, and projects.
+Personal portfolio application for FDE Desktop. Opens automatically on first visit only.
 
 ## Overview
 
@@ -20,6 +24,36 @@ The Welcome App is a custom app that displays a personal portfolio with:
 - Skills bar with technology tags
 - Experience timeline with depth control
 - Animated Unicode decorations
+- Onboarding tour with stable selectors
+
+## First-Visit Behavior (I3)
+
+The Welcome app opens **automatically only on the first visit**:
+
+```typescript
+// FdeDesktopContent.tsx
+const appToOpen = initialApp ?? APP_IDS.WELCOME;
+if (!firstLaunchCompleted) {
+  openApp(appToOpen);
+  setFirstLaunchCompleted();
+}
+```
+
+- **First launch** — Welcome opens automatically, `firstLaunchCompleted` flag saved to localStorage
+- **Subsequent visits** — Welcome does NOT open automatically
+- **Manual opening** — Double-click Welcome icon on desktop opens it normally
+
+## Onboarding Tour
+
+Welcome has an onboarding tour with 3 steps, using stable `data-onboarding-tour-id` selectors:
+
+| Step | Selector | Content |
+|------|----------|---------|
+| 1 | `[data-onboarding-tour-id="welcome-hero"]` | Skills & Experience overview |
+| 2 | `[data-onboarding-tour-id="welcome-skills"]` | Technical skills section |
+| 3 | `[data-onboarding-tour-id="welcome-techstack"]` | Technology stack |
+
+The tour uses `data-onboarding-tour-id` attributes for stable element targeting (not fragile nth-child selectors).
 
 ## Features
 
@@ -37,6 +71,7 @@ src/Presentation/Components/Apps/WelcomeApp/
 ├── WelcomeApp.module.css       # Styles
 ├── WelcomeApp.test.tsx         # Unit tests
 ├── motionVariants.ts           # Framer Motion variants
+├── onboarding.json             # Tour steps with stable selectors
 └── components/
     ├── HeroSection.tsx         # Hero with name/title
     ├── HeroSection.module.css
@@ -165,3 +200,4 @@ bun run test:e2e tests/e2e/welcome-app.e2e.spec.ts
 - [[custom-apps]] — Creating custom apps
 - [[app-registration]] — Registering apps
 - [[hooks-overview]] — useUnicodeAnimation hook
+- [[onboarding-system]] — Tour system

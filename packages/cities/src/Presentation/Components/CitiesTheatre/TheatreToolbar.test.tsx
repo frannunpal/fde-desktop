@@ -71,14 +71,14 @@ describe('TheatreToolbar', () => {
 
   it('displays the current time as formatted text', () => {
     renderToolbar();
-    // Default timeOfDay is 6 -> formatted as "06:00"
-    expect(screen.getByText('06:00')).toBeTruthy();
+    // Default timeOfDay is 9.5 -> formatted as "09:30"
+    expect(screen.getByText('09:30')).toBeTruthy();
   });
 
   it('displays the current phase badge', () => {
     renderToolbar();
-    // At 06:00, phase should be "Golden Hour" (hour >= 6 && < 8)
-    expect(screen.getByText('Golden Hour')).toBeTruthy();
+    // At 09:30, phase should be "Morning" (hour >= 8 && < 12)
+    expect(screen.getByText('Morning')).toBeTruthy();
   });
 
   it('shows "Night" phase for time=2', () => {
@@ -106,7 +106,7 @@ describe('TheatreToolbar', () => {
   it('renders playback control buttons', () => {
     renderToolbar();
     expect(screen.getByTitle('Play')).toBeTruthy();
-    expect(screen.getByTitle('Reset to defaults')).toBeTruthy();
+    expect(screen.getByTitle('cities:theatre.resetDefaults')).toBeTruthy();
   });
 
   // ---------------------------------------------------------------------------
@@ -169,7 +169,7 @@ describe('TheatreToolbar', () => {
   // Reset
   // ---------------------------------------------------------------------------
 
-  it('clicking Reset sets time to 6am', () => {
+  it('clicking Reset sets time to mid-morning default (9.5)', () => {
     act(() => {
       useCitiesStore.getState().setTimeOfDay(18);
     });
@@ -178,17 +178,17 @@ describe('TheatreToolbar', () => {
     expect(screen.getByText('18:00')).toBeTruthy();
 
     act(() => {
-      fireEvent.click(screen.getByTitle('Reset to defaults'));
+      fireEvent.click(screen.getByTitle('cities:theatre.resetDefaults'));
     });
 
-    expect(useCitiesStore.getState().timeOfDay).toBe(6);
+    expect(useCitiesStore.getState().timeOfDay).toBe(9.5);
   });
 
   it('clicking Reset keeps useRealTime=false', () => {
     // Start from any state, reset should keep manual mode
     renderToolbar();
     act(() => {
-      fireEvent.click(screen.getByTitle('Reset to defaults'));
+      fireEvent.click(screen.getByTitle('cities:theatre.resetDefaults'));
     });
 
     expect(useCitiesStore.getState().useRealTime).toBe(false);
@@ -202,7 +202,7 @@ describe('TheatreToolbar', () => {
     expect(screen.getByTitle('Pause')).toBeTruthy();
 
     act(() => {
-      fireEvent.click(screen.getByTitle('Reset to defaults'));
+      fireEvent.click(screen.getByTitle('cities:theatre.resetDefaults'));
     });
     expect(screen.getByTitle('Play')).toBeTruthy();
   });

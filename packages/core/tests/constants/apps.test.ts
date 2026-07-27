@@ -13,6 +13,7 @@ describe('APPS constant', () => {
     expect(ids).toContain('uploader');
     expect(ids).toContain('device-info');
     expect(ids).toContain('menuedit');
+    expect(ids).toContain('calculator');
   });
 
   it('should NOT contain extra apps (consumer-specific)', () => {
@@ -80,8 +81,8 @@ describe('CORE_APPS', () => {
     expect(ids).toContain('menuedit');
   });
 
-  it('should have exactly 10 core apps', () => {
-    expect(CORE_APPS).toHaveLength(10);
+  it('should have exactly 11 core apps', () => {
+    expect(CORE_APPS).toHaveLength(11);
   });
 
   it('CORE_APP_IDS should match CORE_APPS ids', () => {
@@ -95,7 +96,7 @@ describe('APPS equals CORE_APPS', () => {
     expect(APPS.map(a => a.id).sort()).toEqual(CORE_APPS.map(a => a.id).sort());
   });
 
-  it('APPS should have exactly 10 apps by default', () => {
-    expect(APPS).toHaveLength(10);
+  it('APPS should have exactly 11 apps by default', () => {
+    expect(APPS).toHaveLength(11);
   });
 });

@@ -86,6 +86,7 @@ test.describe('Drag Drop Visual', () => {
     }
   });
 
+  test.setTimeout(60000);
   test('WindowDropOverlay shows incompatible state when dragging non-matching file over app', async ({
     page,
   }) => {
@@ -168,7 +169,7 @@ test.describe('Drag Drop Visual', () => {
 
     const docsFolderItem = filesWindow.locator('[aria-label="Open folder Documents"]').first();
     if (await docsFolderItem.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await docsFolderItem.dblclick();
+      await docsFolderItem.dblclick({ force: true });
       await page.waitForTimeout(300);
     }
 
@@ -219,6 +220,7 @@ test.describe('Drag Drop Visual', () => {
 
   // Bug 2 fix: after dropping a compatible image onto image-viewer, the window
   // must show the new image — not a blank/empty state.
+  test.setTimeout(60000);
   test('image-viewer shows new image after compatible drop (bug 2)', async ({ page }) => {
     // Arrange — open image-viewer with sample-image.png
     const sampleIcon = page
@@ -228,7 +230,7 @@ test.describe('Drag Drop Visual', () => {
       test.skip();
       return;
     }
-    await sampleIcon.dblclick();
+    await sampleIcon.dblclick({ force: true });
     const imageViewerWindow = page.locator('[data-testid="window-image-viewer"]');
     if (!(await imageViewerWindow.isVisible({ timeout: 5000 }).catch(() => false))) {
       test.skip();

@@ -953,7 +953,7 @@ import {
   getRuntime,
   isDocker,
   isBrowser,
-  isElectron,
+  isTauri,
   isDev, // runtime detection
   formatBytes, // '1.2 MB'
   getFileExtension, // 'pdf' from 'report.pdf'
@@ -974,11 +974,11 @@ import {
 ### Runtime detection
 
 ```typescript
-const runtime = getRuntime(); // 'browser' | 'docker' | 'electron'
+const runtime = getRuntime(); // 'browser' | 'docker' | 'tauri'
 
 isDocker(); // window.__FDE_IN_DOCKER__ === true
 isBrowser(); // runtime === 'browser'
-isElectron(); // navigator.userAgent contains 'Electron'
+isTauri(); // window.__TAURI__ is defined
 isDev(); // import.meta.env.DEV
 ```
 

@@ -16,6 +16,8 @@ export type {
   AtmospherePreset,
 } from './scene3d';
 
+export type { ViewState } from './viewState';
+
 /** Z positions for each terrain layer (prevents z-fighting) */
 export interface ZLevels {
   ground: number;

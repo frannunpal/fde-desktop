@@ -1,0 +1,17 @@
+[
+  {
+    "id": "[data-onboarding-tour-id=\"welcome-hero\"]",
+    "title": "Skills & Experience",
+    "content": "This window shows my technical skills, experience, and the technologies I work with."
+  },
+  {
+    "id": "[data-onboarding-tour-id=\"welcome-skills\"]",
+    "title": "Soft Skills",
+    "content": "Beyond technical abilities, here are my soft skills and personal attributes."
+  },
+  {
+    "id": "[data-onboarding-tour-id=\"welcome-techstack\"]",
+    "title": "Tech Stack",
+    "content": "Technologies and tools I work with regularly."
+  }
+]

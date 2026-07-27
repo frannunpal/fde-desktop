@@ -1,6 +1,6 @@
 {
   "name": "@fde-desktop/ink",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "Narrative engine based on inkjs for fde-desktop",
   "main": "./dist/index.cjs",

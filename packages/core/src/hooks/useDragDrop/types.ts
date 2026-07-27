@@ -1,11 +1,7 @@
 export type DragItemType = 'app' | 'file' | 'folder';
 
 export type DropTargetType =
-  | 'launcher-folder'
-  | 'filesystem-folder'
-  | 'desktop'
-  | 'available-apps'
-  | 'window';
+  'launcher-folder' | 'filesystem-folder' | 'desktop' | 'available-apps' | 'window';
 
 export interface DragItemData {
   type: DragItemType;

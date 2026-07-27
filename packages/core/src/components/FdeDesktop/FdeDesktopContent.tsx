@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { DatePicker } from '@mantine/dates';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useDesktopStore } from '../../stores/desktopStore';
+import { useUserStore, DEFAULT_USER } from '../../stores/userStore';
 import { useOpenApp } from '../../hooks/useOpenApp';
 import { useDeviceDetection } from '../../hooks/useDeviceDetection';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -22,15 +24,14 @@ import { migrateStorage } from '../../infrastructure/Migration/migrateStorage';
 import { prefetchApps } from '../../infrastructure/prefetchApps';
 import { initializeFdeApi, isFdeApiInitialized } from '../../infrastructure/adapters/FdeApiAdapter';
 import { DEFAULT_WALLPAPER_URL } from '../../constants/wallpaper';
+import { APP_IDS } from '../../constants/appIds';
 import Desktop from '../Desktop/Desktop';
 import Taskbar from '../Taskbar/Taskbar';
 import Window from '../Window/Window';
 import DesktopIcon from '../DesktopIcon/DesktopIcon';
 import CreateItemContextMenu from '../ContextMenu/CreateItemContextMenu';
 import PortraitWarning from '../Shared/PortraitWarning/PortraitWarning';
-
-// Module-level flag to prevent double-initialization in React StrictMode
-let seedStarted = false;
+import UserLoginScreen from '../UserLoginScreen/UserLoginScreen';
 
 function FdeDesktopContent({
   defaultWallpaper,
@@ -59,7 +60,10 @@ function FdeDesktopContent({
   const openApp = useOpenApp();
   const { shouldShowWarning } = useDeviceDetection();
   const { notify } = useNotifications();
+  const currentUser = useUserStore(state => state.currentUser);
+  const multiUserEnvironment = useSettingsStore(state => state.multiUserEnvironment);
   const [userDismissed, setUserDismissed] = useState(false);
+  const [calendarValue, setCalendarValue] = useState<string | null>(null);
   const { showDropMenu: showDesktopDropMenu, DropMenuElement: DesktopDropMenuElement } =
     useDropMenu({ desktopMode: true });
   const { showDropMenu: showFilesDropMenu, DropMenuElement: FilesDropMenuElement } = useDropMenu();
@@ -71,6 +75,12 @@ function FdeDesktopContent({
   useLanguageSync();
   useCustomAppLifecycle();
   useSoundPreload();
+
+  // Load users synchronously before first render — enables auto-login
+  // without flashing UserLoginScreen (loadUsers is idempotent, reads localStorage)
+  if (!useUserStore.getState().isLoaded) {
+    useUserStore.getState().loadUsers();
+  }
 
   useEffect(() => {
     if (!isFdeApiInitialized()) {
@@ -97,16 +107,20 @@ function FdeDesktopContent({
   }, [prefetchLoaders]);
 
   useEffect(() => {
-    if (seedStarted) return;
-    seedStarted = true;
-
     migrateStorage().finally(() => {
-      initFs();
-      if (initialApp) {
-        openApp(initialApp);
+      // In single-user mode (multiUserEnvironment: false), don't pass userId
+      // to the filesystem — use the workspace root directly.
+      // In multi-user mode, pass the userId for user-scoped storage.
+      const userId = multiUserEnvironment ? useUserStore.getState().currentUser?.id : undefined;
+      initFs(userId);
+      const appToOpen = initialApp ?? APP_IDS.WELCOME;
+      const { firstLaunchCompleted, setFirstLaunchCompleted } = useSettingsStore.getState();
+      if (!firstLaunchCompleted) {
+        openApp(appToOpen);
+        setFirstLaunchCompleted();
       }
     });
-  }, [initFs, openApp, initialApp]);
+  }, [initFs, openApp, initialApp, multiUserEnvironment]);
 
   const handleDesktopContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -126,10 +140,11 @@ function FdeDesktopContent({
   );
 
   const handleOpenApp = useCallback(
-    (appId: string, nodeId?: string) => {
+    (appId: string, contentDataOrNodeId?: string | Record<string, unknown>) => {
       let contentData: Record<string, unknown> | undefined;
 
-      if (nodeId) {
+      if (typeof contentDataOrNodeId === 'string') {
+        const nodeId = contentDataOrNodeId;
         const node = fsNodes.find(n => n.id === nodeId);
 
         if (node?.type === 'folder') {
@@ -159,6 +174,8 @@ function FdeDesktopContent({
           openApp(result.appId, { contentData: result.contentData });
           return;
         }
+      } else if (typeof contentDataOrNodeId === 'object') {
+        contentData = contentDataOrNodeId;
       }
 
       openApp(appId, { contentData });
@@ -173,7 +190,76 @@ function FdeDesktopContent({
   const handleGlobalDrop = useGlobalDropHandler({ showDesktopDropMenu });
 
   if (!isFsReady) {
+    // If we have a currentUser but fs isn't ready yet, show a loading state
+    // instead of returning null (which causes a gray/blank flash)
+    if (currentUser) {
+      return (
+        <div
+          style={{
+            width: '100vw',
+            height: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#0a0a1a',
+            color: '#00f0ff',
+            fontFamily: 'monospace',
+            fontSize: 14,
+            flexDirection: 'column',
+            gap: 16,
+          }}
+        >
+          <div style={{ opacity: 0.6 }}>Cargando escritorio...</div>
+          <div
+            style={{
+              width: 120,
+              height: 2,
+              background: 'rgba(0,240,255,0.1)',
+              borderRadius: 1,
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: '30%',
+                height: '100%',
+                background: '#00f0ff',
+                borderRadius: 1,
+                animation: 'fde-loading-bar 1.2s ease-in-out infinite',
+              }}
+            />
+          </div>
+          <style>{`@keyframes fde-loading-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }`}</style>
+        </div>
+      );
+    }
     return null;
+  }
+
+  // Show login screen if no user is selected
+  if (!currentUser) {
+    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SKIP_LOGIN === 'true') {
+      // Test mode: auto-create a test admin user
+      const key = 'fde-desktop:user-accounts';
+      if (!localStorage.getItem(key)) {
+        const testUser = {
+          id: 'test-user',
+          name: 'Test',
+          isAdmin: true,
+          rememberSession: true,
+          autoLogin: true,
+          createdAt: 0,
+        };
+        localStorage.setItem(key, JSON.stringify({ version: 1, users: [testUser] }));
+        localStorage.setItem('fde-desktop:current-user-id', 'test-user');
+      }
+      useUserStore.getState().loadUsers();
+    } else if (!multiUserEnvironment) {
+      // Single-user mode: auto-login with virtual DEFAULT_USER (separate from multi-user accounts)
+      useUserStore.getState().setCurrentUser(DEFAULT_USER);
+    } else {
+      return <UserLoginScreen />;
+    }
   }
 
   return (
@@ -200,7 +286,15 @@ function FdeDesktopContent({
           ))}
         </AnimatePresence>
       </Desktop>
-      <Taskbar />
+      <Taskbar
+        calendarSlot={
+          <DatePicker
+            value={calendarValue}
+            onChange={(value: unknown) => setCalendarValue(value as string | null)}
+            size="sm"
+          />
+        }
+      />
       <CreateItemContextMenu owner="desktop" parentId={desktopFolderId} currentPath="/home" />
       <CreateItemContextMenu
         owner="files"

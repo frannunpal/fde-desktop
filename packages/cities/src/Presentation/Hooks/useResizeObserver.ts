@@ -5,27 +5,33 @@
  * its size changes. Both MapCanvas (2D) and DeckGLMap (3D) use this.
  *
  * @param onResize — callback fired on container resize
- * @param externalRef — optional ref to observe (falls back to internal ref)
- * @returns ref to attach to the container element (or merges with externalRef)
+ * @param externalRef — optional ref callback to also forward the element to
+ * @returns callback ref to attach to the container element
  */
-import { useEffect, useRef, type RefCallback } from 'react';
+import { useEffect, useRef, useCallback, type RefCallback } from 'react';
 
 export function useResizeObserver(
   onResize: (width: number, height: number) => void,
   externalRef?: React.Ref<HTMLElement>,
-) {
-  const internalRef = useRef<HTMLElement>(null);
-  const callbackRef = useRef<RefCallback<HTMLElement> | null>(null);
+): RefCallback<HTMLElement | null> {
+  const elementRef = useRef<HTMLElement | null>(null);
+  const observerRef = useRef<ResizeObserver | null>(null);
+  const onResizeRef = useRef(onResize);
 
-  // Sync externalRef into callbackRef inside an effect to avoid ref mutation during render
+  // Keep onResizeRef current without re-creating the observer
   useEffect(() => {
-    if (typeof externalRef === 'function') {
-      callbackRef.current = externalRef;
+    onResizeRef.current = onResize;
+  });
+
+  const attachObserver = useCallback((el: HTMLElement | null) => {
+    // Disconnect any previous observer
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+      observerRef.current = null;
     }
-  }, [externalRef]);
 
-  useEffect(() => {
-    const el = internalRef.current;
+    elementRef.current = el;
+
     if (!el) return;
 
     const observer = new ResizeObserver(entries => {
@@ -33,19 +39,29 @@ export function useResizeObserver(
       if (!entry) return;
       const { width, height } = entry.contentRect;
       if (width > 0 && height > 0) {
-        onResize(width, height);
+        onResizeRef.current(width, height);
       }
     });
 
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [onResize]);
+    observerRef.current = observer;
+  }, []); // stable — no deps needed since we use refs
 
-  // Return callback ref that sets internal ref AND calls external callback ref
-  return (el: HTMLElement | null) => {
-    internalRef.current = el;
-    if (callbackRef.current) {
-      callbackRef.current(el);
-    }
-  };
+  // Disconnect on unmount
+  useEffect(() => {
+    return () => {
+      observerRef.current?.disconnect();
+    };
+  }, []);
+
+  // Return a callback ref that sets up the observer and forwards to externalRef
+  return useCallback(
+    (el: HTMLElement | null) => {
+      attachObserver(el);
+      if (typeof externalRef === 'function') {
+        externalRef(el);
+      }
+    },
+    [attachObserver, externalRef],
+  );
 }

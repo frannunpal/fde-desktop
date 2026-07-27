@@ -304,11 +304,13 @@ export function patchCanvasGetContext(width = 800, height = 600): () => void {
  */
 
 type CanvasMethodName = keyof {
-  [K in keyof CanvasRenderingContext2D as CanvasRenderingContext2D[K] extends (
-    ...args: any[]
-  ) => any
-    ? K
-    : never]: CanvasRenderingContext2D[K];
+  [
+    K in keyof CanvasRenderingContext2D as CanvasRenderingContext2D[K] extends (
+      ...args: any[]
+    ) => any
+      ? K
+      : never
+  ]: CanvasRenderingContext2D[K];
 };
 
 /**

@@ -9,6 +9,7 @@ import {
   MenuEditApp,
   DeviceInfoApp,
   CalendarApp,
+  CalculatorApp,
   CORE_APPS,
   CORE_APP_IDS,
   DEFAULT_WINDOW_DIMENSIONS,
@@ -64,11 +65,19 @@ describe('coreApps exports', () => {
       expect(CalendarApp.name).toBe('Calendar');
       expect(CalendarApp.canMaximize).toBe(false);
     });
+
+    it('should export CalculatorApp with correct id', () => {
+      expect(CalculatorApp.id).toBe('calculator');
+      expect(CalculatorApp.name).toBe('Calculator');
+      expect(CalculatorApp.icon).toBe('🔢');
+      expect(CalculatorApp.singleWindow).toBe(true);
+      expect(CalculatorApp.canMaximize).toBe(false);
+    });
   });
 
   describe('CORE_APPS array', () => {
     it('should contain all core apps', () => {
-      expect(CORE_APPS).toHaveLength(10);
+      expect(CORE_APPS).toHaveLength(11);
       expect(CORE_APPS).toContain(FilesApp);
       expect(CORE_APPS).toContain(SettingsApp);
       expect(CORE_APPS).toContain(NotepadApp);
@@ -78,6 +87,7 @@ describe('coreApps exports', () => {
       expect(CORE_APPS).toContain(MenuEditApp);
       expect(CORE_APPS).toContain(DeviceInfoApp);
       expect(CORE_APPS).toContain(CalendarApp);
+      expect(CORE_APPS).toContain(CalculatorApp);
     });
 
     it('CORE_APP_IDS should match CORE_APPS ids', () => {

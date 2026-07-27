@@ -21,6 +21,26 @@
   transform: translateY(-2px);
 }
 
+.itemPop {
+  composes: item;
+  animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.3;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 .icon {
   composes: flexCenter from '../../../Shared/common.module.css';
   width: 40px;
@@ -41,6 +61,15 @@
 
 .empty {
   composes: flexCenter from '../../../Shared/common.module.css';
+  flex-direction: column;
+  gap: 12px;
   height: 100%;
   padding: 24px;
+}
+
+.emptyIcon {
+  opacity: 0.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }

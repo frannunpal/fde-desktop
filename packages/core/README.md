@@ -492,7 +492,7 @@ import {
   getRuntime,
   isDocker,
   isBrowser,
-  isElectron,
+  isTauri,
   isDev,
 
   // Formatting
@@ -586,9 +586,9 @@ function App() {
 ## Runtime Detection
 
 ```tsx
-import { getRuntime, isDocker, isBrowser, isElectron, isDev } from '@fde-desktop/fde-core';
+import { getRuntime, isDocker, isBrowser, isTauri, isDev } from '@fde-desktop/fde-core';
 
-const runtime = getRuntime(); // 'browser' | 'docker' | 'electron'
+const runtime = getRuntime(); // 'browser' | 'docker' | 'tauri'
 
 if (isDocker()) {
   // Docker-specific code (API-based file system)
@@ -598,8 +598,8 @@ if (isBrowser()) {
   // Browser-only code (IndexedDB file system)
 }
 
-if (isElectron()) {
-  // Electron desktop app code
+if (isTauri()) {
+  // Tauri native desktop app code
 }
 ```
 

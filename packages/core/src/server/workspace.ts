@@ -92,24 +92,25 @@ export function getFolderMetadata(userPath: string): { iconName?: string; iconCo
   return allMetadata[userPath] || {};
 }
 
-export function sanitizePath(userPath: string): string {
+export function sanitizePath(userPath: string, userId?: string): string {
   // Handle root path
   if (userPath === '/' || userPath === '') {
-    return WORKSPACE_PATH;
+    return userId ? join(WORKSPACE_PATH, userId) : WORKSPACE_PATH;
   }
 
   // Remove leading slash if present for relative resolution
   const relativePath = userPath.startsWith('/') ? userPath.slice(1) : userPath;
-  const absolutePath = resolve(WORKSPACE_PATH, relativePath);
+  const base = userId ? join(WORKSPACE_PATH, userId) : WORKSPACE_PATH;
+  const absolutePath = resolve(base, relativePath);
 
-  if (!absolutePath.startsWith(WORKSPACE_PATH)) {
+  if (!absolutePath.startsWith(base)) {
     throw new Error('Path traversal detected');
   }
   return absolutePath;
 }
 
-export function readDir(userPath: string): FileEntry[] {
-  const safePath = sanitizePath(userPath);
+export function readDir(userPath: string, userId?: string): FileEntry[] {
+  const safePath = sanitizePath(userPath, userId);
 
   if (!existsSync(safePath)) {
     throw new Error(`Directory not found: ${userPath}`);
@@ -153,8 +154,8 @@ export function readDir(userPath: string): FileEntry[] {
     });
 }
 
-export function readFile(userPath: string): FileContent {
-  const safePath = sanitizePath(userPath);
+export function readFile(userPath: string, userId?: string): FileContent {
+  const safePath = sanitizePath(userPath, userId);
 
   if (!existsSync(safePath)) {
     throw new Error(`File not found: ${userPath}`);
@@ -173,8 +174,8 @@ export function readFile(userPath: string): FileContent {
   };
 }
 
-export function writeFile(userPath: string, content: string): FileContent {
-  const safePath = sanitizePath(userPath);
+export function writeFile(userPath: string, content: string, userId?: string): FileContent {
+  const safePath = sanitizePath(userPath, userId);
 
   const parentDir = dirname(safePath);
   if (!existsSync(parentDir)) {
@@ -193,8 +194,9 @@ export function writeFile(userPath: string, content: string): FileContent {
 export function createDir(
   userPath: string,
   options?: { iconName?: string; iconColor?: string },
+  userId?: string,
 ): { path: string; created: boolean; iconName?: string; iconColor?: string } {
-  const safePath = sanitizePath(userPath);
+  const safePath = sanitizePath(userPath, userId);
 
   if (existsSync(safePath)) {
     return { path: userPath, created: false };
@@ -212,8 +214,8 @@ export function createDir(
   return { path: userPath, created: true, ...options };
 }
 
-export function deletePath(userPath: string): { path: string; deleted: boolean } {
-  const safePath = sanitizePath(userPath);
+export function deletePath(userPath: string, userId?: string): { path: string; deleted: boolean } {
+  const safePath = sanitizePath(userPath, userId);
 
   if (!existsSync(safePath)) {
     return { path: userPath, deleted: false };
@@ -230,8 +232,8 @@ export function deletePath(userPath: string): { path: string; deleted: boolean }
   return { path: userPath, deleted: true };
 }
 
-export function stat(userPath: string): FileEntry {
-  const safePath = sanitizePath(userPath);
+export function stat(userPath: string, userId?: string): FileEntry {
+  const safePath = sanitizePath(userPath, userId);
 
   if (!existsSync(safePath)) {
     throw new Error(`Path not found: ${userPath}`);
@@ -250,8 +252,8 @@ export function stat(userPath: string): FileEntry {
   };
 }
 
-export function exists(userPath: string): boolean {
-  const safePath = sanitizePath(userPath);
+export function exists(userPath: string, userId?: string): boolean {
+  const safePath = sanitizePath(userPath, userId);
   return existsSync(safePath);
 }
 
@@ -272,9 +274,10 @@ export function resetWorkspace(): { deleted: number } {
 export function movePath(
   oldPath: string,
   newPath: string,
+  userId?: string,
 ): { oldPath: string; newPath: string; moved: boolean; error?: string } {
-  const safeOldPath = sanitizePath(oldPath);
-  const safeNewPath = sanitizePath(newPath);
+  const safeOldPath = sanitizePath(oldPath, userId);
+  const safeNewPath = sanitizePath(newPath, userId);
 
   if (!existsSync(safeOldPath)) {
     return { oldPath, newPath, moved: false, error: `Source path not found: ${oldPath}` };

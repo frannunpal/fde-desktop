@@ -25,12 +25,6 @@ export interface AtmosphereParams {
   /** Current day phase */
   phase: DayPhase;
 
-  // Bruneton sky parameters (Three.js Sky / Preetham model)
-  turbidity: number;
-  rayleigh: number;
-  mieCoefficient: number; // 0–0.1: haze/aerosol density
-  mieDirectionalG: number; // 0–1: solar halo concentration (0.6 diffuse → 0.9 sharp)
-
   // Sun lighting
   sunColor: string;
   sunIntensity: number;
@@ -58,6 +52,10 @@ export interface AtmosphereParams {
   windowEmissiveColor: string;
   windowEmissiveIntensity: number;
   windowLitFraction: number;
+
+  // Sky (Three.js Sky shader)
+  skyTurbidity: number;
+  skyRayleigh: number;
 }
 
 /** Window light pattern for procedural building windows */
@@ -136,10 +134,6 @@ export interface RoadRibbon {
 export interface AtmospherePreset {
   hour: number;
   phase: DayPhase;
-  turbidity: number;
-  rayleigh: number;
-  mieCoefficient: number;
-  mieDirectionalG: number;
   sunColor: string;
   sunIntensity: number;
   hemisphereIntensity: number;
@@ -151,7 +145,11 @@ export interface AtmospherePreset {
   toneMappingWhitePoint: number;
   fogColor: string;
   fogDensity: number;
+  fogNear: number;
+  fogFar: number;
   windowEmissiveColor: string;
   windowEmissiveIntensity: number;
   windowLitFraction: number;
+  skyTurbidity: number;
+  skyRayleigh: number;
 }

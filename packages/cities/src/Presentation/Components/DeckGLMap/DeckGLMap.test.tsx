@@ -1,91 +1,79 @@
 /**
- * DeckGLMap Tests
+ * DeckGLMap Tests — stateless component
  *
- * Tests the 3D city rendering component that uses Mapbox GL JS.
- * Mapbox and react-map-gl are heavily mocked — we test the integration logic,
- * data flow, and conditional rendering rather than actual map rendering.
+ * Tests the pure presentation component with props in, render out.
  */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { type FC, type ReactNode } from 'react';
-import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
+import type { DeckGLMapProps } from './DeckGLMap';
 
 // =============================================================================
 // Mock react-map-gl/mapbox Map component
 // =============================================================================
-const mockSetFog = vi.fn();
-const mockSetLights = vi.fn();
-const mockSetTerrain = vi.fn();
-const mockGetTerrain = vi.fn(() => null);
-const mockAddSource = vi.fn();
-const mockGetSource = vi.fn(() => null);
-const mockRemoveSource = vi.fn();
-const mockAddLayer = vi.fn();
-const mockGetLayer = vi.fn(() => null);
-const mockRemoveLayer = vi.fn();
-const mockSetPaintProperty = vi.fn();
-const mockOn = vi.fn();
-const mockOff = vi.fn();
-const mockGetCanvas = vi.fn(() => ({ style: {} }));
-
-const mockMapInstance = {
-  setFog: mockSetFog,
-  setLights: mockSetLights,
-  setTerrain: mockSetTerrain,
-  getTerrain: mockGetTerrain,
-  addSource: mockAddSource,
-  getSource: mockGetSource,
-  removeSource: mockRemoveSource,
-  addLayer: mockAddLayer,
-  getLayer: mockGetLayer,
-  removeLayer: mockRemoveLayer,
-  setPaintProperty: mockSetPaintProperty,
-  on: mockOn,
-  off: mockOff,
-  getCanvas: mockGetCanvas,
-  getStyle: () => ({ layers: [] }),
-  loaded: () => true,
-};
 
 vi.mock('react-map-gl/mapbox', () => ({
   Map: ({
     children,
     onLoad,
+    onMove,
     ..._props
   }: {
     children?: React.ReactNode;
     onLoad?: (e: { target: unknown }) => void;
+    onMove?: (...args: unknown[]) => void;
     [key: string]: unknown;
   }) => {
+    // Store onMove for test access
+    (window as any).__mockOnMove = onMove;
+
     // Simulate onLoad asynchronously
     setTimeout(() => {
-      onLoad?.({ target: mockMapInstance });
+      onLoad?.({ target: {} });
     }, 0);
+
     return <div data-testid="mock-map">{children}</div>;
   },
+  useControl: () => ({
+    setProps: vi.fn(),
+    getCanvas: () => ({ style: {} }),
+  }),
 }));
 
-// Mock GeoJsonAdapter
-vi.mock('../../../Infrastructure/Adapters/GeoJsonAdapter', () => ({
-  buildingsToGeoJson: vi.fn(() => ({ type: 'FeatureCollection', features: [] })),
-  roadsToGeoJson: vi.fn(() => ({ type: 'FeatureCollection', features: [] })),
-  parksToGeoJson: vi.fn(() => ({ type: 'FeatureCollection', features: [] })),
-  riverToGeoJson: vi.fn(() => ({ type: 'FeatureCollection', features: [] })),
-  seaPolygonToGeoJson: vi.fn(() => ({ type: 'FeatureCollection', features: [] })),
-}));
-
-// Mock import.meta.env before importing the component
-vi.stubGlobal('import', { meta: { env: { VITE_MAPBOX_TOKEN: 'test-token' } } });
+// =============================================================================
+// Import after mocks
+// =============================================================================
 
 import { DeckGLMap } from './DeckGLMap';
 
 // =============================================================================
 // Wrapper
 // =============================================================================
+
 const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
   <MantineProvider>{children}</MantineProvider>
 );
+
+// =============================================================================
+// Helpers
+// =============================================================================
+
+function renderMap(overrides?: Partial<DeckGLMapProps>) {
+  const defaultProps: DeckGLMapProps = {
+    layers: [],
+    effects: [],
+    viewState: { longitude: 0, latitude: 0, zoom: 14, pitch: 45, bearing: 0 },
+    onViewStateChange: vi.fn(),
+    mapStyle: 'mapbox://styles/mapbox/standard',
+  };
+
+  return render(
+    <Wrapper>
+      <DeckGLMap {...defaultProps} {...overrides} />
+    </Wrapper>,
+  );
+}
 
 // =============================================================================
 // Suite
@@ -93,213 +81,88 @@ const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
 
 describe('DeckGLMap', () => {
   beforeEach(() => {
-    useCitiesStore.getState().reset();
     vi.clearAllMocks();
+    (window as any).__mockOnMove = undefined;
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  async function renderMap() {
-    return render(
-      <Wrapper>
-        <DeckGLMap />
-      </Wrapper>,
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Rendering
   // ---------------------------------------------------------------------------
 
-  it('renders without crashing', async () => {
-    const { container } = await renderMap();
+  it('renders without crashing', () => {
+    const { container } = renderMap();
     expect(container).toBeTruthy();
   });
 
-  it('renders a Map component', async () => {
-    await renderMap();
+  it('renders a Map component', () => {
+    renderMap();
     expect(screen.getByTestId('mock-map')).toBeTruthy();
   });
 
-  it('shows loading state initially', async () => {
-    await renderMap();
-    expect(screen.getByText('Loading map...')).toBeTruthy();
-  });
+  it('renders children inside the map', () => {
+    renderMap({
+      children: <div data-testid="child">child content</div>,
+    });
 
-  it('shows seed indicator', async () => {
-    await renderMap();
-    expect(screen.getByText(/seed:/)).toBeTruthy();
+    const mapEl = screen.getByTestId('mock-map');
+    const child = mapEl.querySelector('[data-testid="child"]');
+    expect(child).toBeTruthy();
+    expect(child?.textContent).toBe('child content');
   });
 
   // ---------------------------------------------------------------------------
-  // Loading indicator
+  // Callbacks
   // ---------------------------------------------------------------------------
 
-  it('hides loading indicator after map loads', async () => {
-    await renderMap();
-    expect(screen.getByText('Loading map...')).toBeTruthy();
+  it('calls onLoad when map loads', async () => {
+    const onLoad = vi.fn();
+    renderMap({ onLoad });
 
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 10));
     });
 
-    expect(screen.queryByText('Loading map...')).toBeNull();
+    expect(onLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onViewStateChange when onMove is triggered', () => {
+    const onViewStateChange = vi.fn();
+    renderMap({ onViewStateChange });
+
+    const storedOnMove = (window as any).__mockOnMove as ((evt: unknown) => void) | undefined;
+    expect(storedOnMove).toBeTypeOf('function');
+
+    (storedOnMove as (evt: unknown) => void)({
+      viewState: { longitude: 1, latitude: 2, zoom: 15, pitch: 30, bearing: 10 },
+    });
+
+    expect(onViewStateChange).toHaveBeenCalledTimes(1);
+    expect(onViewStateChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        viewState: expect.objectContaining({ longitude: 1, latitude: 2 }),
+      }),
+    );
   });
 
   // ---------------------------------------------------------------------------
-  // Fog synchronization
+  // Layers and effects (passed through to DeckGLOverlay)
   // ---------------------------------------------------------------------------
 
-  it('sets fog on map when fog params change', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
+  it('accepts layers and effects props', () => {
+    // DeckGLOverlay is a mock that returns null — the test verifies
+    // that the component runs without errors when layers/effects are provided.
+    const mockLayer = { id: 'test-layer', props: {} } as any;
+    const mockEffect = { id: 'test-effect' } as any;
+
+    const { container } = renderMap({
+      layers: [mockLayer],
+      effects: [mockEffect],
     });
 
-    act(() => {
-      useCitiesStore.getState().setFogColor('#ff0000');
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Lighting synchronization
-  // ---------------------------------------------------------------------------
-
-  it('sets lights on map when sun params change', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-
-    act(() => {
-      useCitiesStore.getState().setSunAngle(90);
-    });
-  });
-
-  it('disables shadow casting at night (sunElevation < 5)', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-
-    act(() => {
-      useCitiesStore.getState().setSunElevation(2);
-      useCitiesStore.getState().setEnableShadows(true);
-    });
-  });
-
-  it('enables shadow casting during day when shadows are enabled', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-
-    act(() => {
-      useCitiesStore.getState().setSunElevation(45);
-      useCitiesStore.getState().setEnableShadows(true);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Terrain
-  // ---------------------------------------------------------------------------
-
-  it('enables terrain when terrainEnabled is true', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-  });
-
-  it('disables terrain when terrainEnabled is false', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-
-    act(() => {
-      useCitiesStore.getState().setTerrainEnabled(false);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Generation status overlay
-  // ---------------------------------------------------------------------------
-
-  it('shows generation progress when generating', async () => {
-    act(() => {
-      useCitiesStore.getState().setGenerationStatus('generating');
-      useCitiesStore.getState().setGenerationPhase('roads', 0.5);
-    });
-
-    await renderMap();
-
-    expect(screen.getByText(/roads/)).toBeTruthy();
-    expect(screen.getByText(/50%/)).toBeTruthy();
-  });
-
-  it('hides progress overlay when generation is done', async () => {
-    act(() => {
-      useCitiesStore.getState().setGenerationStatus('done');
-    });
-
-    await renderMap();
-
-    expect(screen.queryByText(/roads/)).toBeNull();
-  });
-
-  // ---------------------------------------------------------------------------
-  // Camera sync
-  // ---------------------------------------------------------------------------
-
-  it('reads initial camera state from store', async () => {
-    // The store defaults to camLat=39.4699, camLon=-0.3763 but
-    // the Map component initializes with DEFAULT_COORDS (39.17, -3.02) internally.
-    // The store values are only updated when the camera actually moves.
-    await renderMap();
-
-    // Store still has its own defaults (unchanged by component mount)
-    expect(useCitiesStore.getState().camLat).toBeDefined();
-    expect(useCitiesStore.getState().camLon).toBeDefined();
-  });
-
-  // ---------------------------------------------------------------------------
-  // Dynamic paint updates
-  // ---------------------------------------------------------------------------
-
-  it('updates building opacity via paint property', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-
-    act(() => {
-      useCitiesStore.getState().setBuildingsOpacity(0.5);
-    });
-  });
-
-  it('updates roads opacity via paint property', async () => {
-    await renderMap();
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 10));
-    });
-
-    act(() => {
-      useCitiesStore.getState().setRoadsOpacity(0.7);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Fog CSS overlay
-  // ---------------------------------------------------------------------------
-
-  it('renders fog CSS overlay with correct color', async () => {
-    await renderMap();
-
-    // The fog overlay is a div with background: radial-gradient
-    const fogElement = document.querySelector('[style*="radial-gradient"]');
-    expect(fogElement).toBeTruthy();
+    expect(container).toBeTruthy();
   });
 });

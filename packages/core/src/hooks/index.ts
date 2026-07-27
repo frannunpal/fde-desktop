@@ -20,9 +20,11 @@ export {
   useFiIcon,
   useFcIcon,
   useVscIcon,
+  useTbIcon,
   useFiIconElement,
   useFcIconElement,
   useVscIconElement,
+  useTbIconElement,
 } from './useDynamicIcon';
 export { WindowButtonRegistryProvider, useWindowButtonRegistry } from './useWindowButtonRegistry';
 export {
@@ -66,3 +68,5 @@ export type { UseSoundReturn, BuiltInSoundId } from './useSound';
 export { useSoundPreload } from './useSoundPreload';
 export { useStoreSelector, createStoreSelectorHook } from './useStoreSelector';
 export type { StoreApi, UseBoundStore } from './useStoreSelector';
+export { useRegisterOnboarding } from './useRegisterOnboarding';
+export { useHasOnboarding, useOnboardingSteps } from './useHasOnboarding';

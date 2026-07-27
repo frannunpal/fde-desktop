@@ -26,3 +26,10 @@ export { WaterGenerator } from './WaterGenerator';
 export type { WaterParams, NoiseStreamlineParams } from './WaterGenerator';
 export { ParkGenerator, DEFAULT_PARK_CONFIG } from './ParkGenerator';
 export type { ParkConfig } from './ParkGenerator';
+export {
+  generateBuildingParts,
+  hashBuildingSeed,
+  type DetailedBuildingPart,
+  type BuildingPartType,
+  type BuildingGeometryOptions,
+} from './BuildingGeometryGenerator';

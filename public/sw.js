@@ -66,5 +66,13 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // In development mode, always fetch fresh — never cache.
+  // Cache-first strategy blocks Vite HMR updates because the SW
+  // returns stale cached modules even after file changes.
+  if (isDev()) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
   event.respondWith(caches.match(event.request).then(cached => cached ?? fetch(event.request)));
 });

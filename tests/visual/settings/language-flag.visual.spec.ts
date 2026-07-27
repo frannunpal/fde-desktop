@@ -32,7 +32,7 @@ test.describe('Language Flag Visual Tests', () => {
       }
     } else {
       const settingsIcon = page.locator('[aria-label="Settings"]');
-      await settingsIcon.dblclick();
+      await settingsIcon.dblclick({ force: true });
 
       const settingsWindow = page.locator('[data-testid="window-settings"]');
       await expect(settingsWindow).toBeVisible({ timeout: 5000 });

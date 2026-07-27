@@ -1,88 +1,36 @@
 /**
  * CitiesApp - Main component for integration with fde-desktop
  *
- * Views: 2D (Canvas2D via Zustand), 3D (Deck.gl + MapLibre), Debug (Canvas2D).
+ * Views: 2D (Canvas2D via Zustand), 3D (Deck.gl), 3D Three.js.
  */
 
-import { type FC, useEffect, useCallback, useState } from 'react';
+import { type FC, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
-import { useOpenApp, useSkin } from '@fde-desktop/fde-core';
+import { useOpenApp } from '@fde-desktop/fde-core';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
+import { useCitiesUIStore } from '../Infrastructure/Stores/citiesUIStore';
 import { registerGenerateCallback } from '../Infrastructure/Stores/generateCallbackRef';
 import { ProgressOverlay } from '../Presentation/Components/ProgressOverlay/ProgressOverlay';
 import { MapCanvas } from '../Presentation/Components/MapCanvas/MapCanvas';
-import { InfoSidebar } from '../Presentation/Components/InfoSidebar/InfoSidebar';
-import { DeckGLScene3D, SunStudyMap } from '../Presentation/Components/DeckGLMap';
-import { TheatreToolbar } from '../Presentation/Components/CitiesTheatre/TheatreToolbar';
+import { ThreeScene3D } from '../Presentation/Components/ThreeMap';
 
 // ============================================================================
-// Component — 3D via Deck.gl + Zustand (self-contained)
+// Component — 3D via Three.js (replaces DeckGL)
 // ============================================================================
 
-const Deck3DWrapper: FC<{ parentWindowId?: string; isSunStudy?: boolean }> = ({
-  parentWindowId,
-  isSunStudy,
-}) => {
+const Three3DWrapper: FC<{ parentWindowId?: string }> = ({ parentWindowId }) => {
   const openApp = useOpenApp();
-  const skin = useSkin();
-  const [theatreOpen, setTheatreOpen] = useState(false);
 
   const handleTheatreToggle = useCallback(() => {
     openApp('cities-theatre', { parentId: parentWindowId });
-    setTheatreOpen(true);
   }, [openApp, parentWindowId]);
-
-  const toolbarBg = (skin?.colors?.window ?? '#2a2a32') + 'bf';
 
   return (
     <Box style={{ position: 'relative', width: '100%', height: '100%' }}>
-      {isSunStudy ? <SunStudyMap /> : <DeckGLScene3D />}
-      {isSunStudy ? (
-        /* Sun Study: inline time-of-day toolbar */
-        <Box
-          style={{
-            position: 'absolute',
-            bottom: 32,
-            left: 8,
-            right: 8,
-            zIndex: 10,
-            backgroundColor: toolbarBg,
-            backdropFilter: 'blur(12px) opacity(20%)',
-            borderRadius: 8,
-            padding: 4,
-          }}
-        >
-          <TheatreToolbar />
-        </Box>
-      ) : (
-        /* 3D: button to open full CitiesTheatre window */
-        <Box
-          style={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 10,
-          }}
-        >
-          <button
-            onClick={handleTheatreToggle}
-            style={{
-              padding: '6px 12px',
-              background: theatreOpen ? 'rgba(100, 200, 255, 0.2)' : 'rgba(0,0,0,0.5)',
-              border: '1px solid rgba(255,255,255,0.2)',
-              borderRadius: 4,
-              color: theatreOpen ? '#64c8ff' : 'rgba(255,255,255,0.7)',
-              cursor: 'pointer',
-              fontSize: 11,
-            }}
-          >
-            🎭 Theatre
-          </button>
-        </Box>
-      )}
+      <ThreeScene3D onTheatreToggle={handleTheatreToggle} />
     </Box>
   );
 };
@@ -96,8 +44,6 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   const { status, phase, progress, error, generate, cancel } = useMapGeneration();
   const viewMode = useCitiesStore(s => s.viewMode);
   const seed = useCitiesStore(s => s.seed);
-  const selectBuilding = useCitiesStore(s => s.selectBuilding);
-  const hoverBuilding = useCitiesStore(s => s.hoverBuilding);
   const setViewMode = useCitiesStore(s => s.setViewMode);
   const setSeed = useCitiesStore(s => s.setSeed);
   const mapData = useCitiesStore(s => s.mapData);
@@ -106,51 +52,63 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
   const riverConfig = useCitiesStore(s => s.riverConfig);
   const parksConfig = useCitiesStore(s => s.parksConfig);
   const buildingsConfig = useCitiesStore(s => s.buildingsConfig);
+  const generationWidth = useCitiesStore(s => s.generationWidth);
+  const generationHeight = useCitiesStore(s => s.generationHeight);
 
   const generationParams = useCallback(
     () => ({
       seed,
-      width: 800,
-      height: 600,
+      width: generationWidth,
+      height: generationHeight,
       roads: roadsConfig,
       coastline: coastlineConfig,
       river: riverConfig,
       parks: parksConfig,
       buildings: buildingsConfig,
     }),
-    [seed, roadsConfig, coastlineConfig, riverConfig, parksConfig, buildingsConfig],
+    [
+      seed,
+      generationWidth,
+      generationHeight,
+      roadsConfig,
+      coastlineConfig,
+      riverConfig,
+      parksConfig,
+      buildingsConfig,
+    ],
   );
 
-  // Register generate callback (fires on config changes to keep ref fresh)
-  useEffect(() => {
-    registerGenerateCallback(() => generate(generationParams()));
-    // No cleanup needed — registerGenerateCallback just overwrites a module-level ref
-  }, [generate, generationParams]);
+  // Notify fde-desktop that we're ready after mount
   useEffect(() => {
     notifyReady?.({
-      actions: { generate: () => generate(generationParams()), cancel, setSeed, setViewMode },
+      actions: { generate, cancel, setSeed, setViewMode },
       status,
       viewMode,
     });
-  }, [notifyReady, status, viewMode, generate, cancel, setSeed, setViewMode, generationParams]);
-  // Mount-effect: auto-generate on idle/error without mapData
-  // (skip in SunStudy view — it doesn't need procedural city data)
+  }, [notifyReady, generate, cancel, setSeed, setViewMode, status, viewMode]);
+
+  // Auto-generate on mount if no roads exist (intentional mount-only effect)
   useEffect(() => {
-    if (viewMode === '3d-sun') return;
-    if ((status === 'idle' || status === 'error') && !mapData) generate(generationParams());
-    // Only auto-generate on mount when idle/error with no map data.
-    // Skipping deps ensures we don't re-trigger on every state transition.
+    if (!mapData?.roads) {
+      generate(generationParams());
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode]);
+  }, []);
 
-  const handleBuildingClick = useCallback((id: string) => selectBuilding(id), [selectBuilding]);
-  const handleBuildingHover = useCallback(
-    (id: string | null) => hoverBuilding(id),
-    [hoverBuilding],
+  useEffect(() => {
+    registerGenerateCallback(() => generate(generationParams()));
+  }, [generate, generationParams]);
+
+  const handleBuildingClick = useCallback(
+    (id: string) => useCitiesUIStore.getState().setSelectedBuildingId(id),
+    [],
   );
+  const handleBuildingHover = useCallback((id: string | null) => {
+    useCitiesUIStore.getState().setHoveredBuildingId(id);
+  }, []);
 
-  if (viewMode === '3d') return <Deck3DWrapper parentWindowId={win?.id} />;
-  if (viewMode === '3d-sun') return <Deck3DWrapper parentWindowId={win?.id} isSunStudy />;
+  if (viewMode === '3d' || viewMode === '3d-three')
+    return <Three3DWrapper parentWindowId={win?.id} />;
 
   return (
     <Box
@@ -193,7 +151,6 @@ export const CitiesApp: FC<WindowContentProps> = ({ window: win, notifyReady }) 
           </Box>
         )}
       </Box>
-      {status === 'done' && <InfoSidebar />}
     </Box>
   );
 };

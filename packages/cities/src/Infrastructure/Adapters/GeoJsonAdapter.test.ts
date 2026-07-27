@@ -65,10 +65,10 @@ describe('localToLatLng conversion', () => {
     expect(lon).toBeCloseTo(1, 0);
   });
 
-  it('positive y shifts latitude north', () => {
+  it('positive y shifts latitude south (Y-down canvas convention)', () => {
     const result = buildingsToGeoJson([makeBuilding('b1', [vec(0, 111320)])], { lat: 0, lon: 0 });
     const lat = result.features[0].geometry.coordinates[0][0][1];
-    expect(lat).toBeCloseTo(1, 0);
+    expect(lat).toBeCloseTo(-1, 0);
   });
 });
 

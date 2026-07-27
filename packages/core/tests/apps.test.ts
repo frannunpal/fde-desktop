@@ -13,21 +13,22 @@ beforeAll(async () => {
 }, 30000);
 
 describe('Core Apps', () => {
-  it('should have 10 core apps', () => {
-    expect(CORE_APPS).toHaveLength(10);
+  it('should have 11 core apps', () => {
+    expect(CORE_APPS).toHaveLength(11);
   });
 
   it('should have correct core app IDs', () => {
     const expectedIds = [
-      'files',
-      'settings',
-      'notepad',
-      'image-viewer',
-      'pdf',
-      'uploader',
-      'menuedit',
-      'device-info',
+      'calculator',
       'calendar',
+      'device-info',
+      'files',
+      'image-viewer',
+      'menuedit',
+      'notepad',
+      'pdf',
+      'settings',
+      'uploader',
       'wiki',
     ];
 

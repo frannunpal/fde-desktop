@@ -140,7 +140,7 @@ const { customApps, loadCustomApps } = useCustomAppStore();
 Detect the current runtime environment:
 
 ```typescript
-import { getRuntime, isDocker, isBrowser, isElectron, isDev } from '@fde-desktop/fde-core';
+import { getRuntime, isDocker, isBrowser, isTauri, isDev } from '@fde-desktop/fde-core';
 
 if (isDocker()) {
   // Docker-specific logic
@@ -152,8 +152,8 @@ if (isBrowser()) {
   // IndexedDB storage
 }
 
-if (isElectron()) {
-  // Electron-specific
+if (isTauri()) {
+  // Tauri native desktop-specific
 }
 ```
 

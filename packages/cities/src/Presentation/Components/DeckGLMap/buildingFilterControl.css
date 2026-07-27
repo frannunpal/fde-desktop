@@ -1,0 +1,96 @@
+/**
+ * BuildingFilterControl styles
+ *
+ * Matches Mapbox control aesthetics while using Mantine components inside.
+ */
+
+.building-filter-ctrl {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  position: relative;
+}
+
+.building-filter-panel {
+  user-select: none;
+}
+
+.building-filter-header {
+  padding: 4px;
+  background: var(--mantine-color-body, #1a1b1e);
+  border: 1px solid var(--mantine-color-dark-4, #373a40);
+  border-radius: var(--mantine-radius-sm, 4px);
+  justify-content: center;
+  min-width: 36px;
+}
+
+.building-filter-body {
+  margin-top: 4px;
+  padding: 8px;
+  background: var(--mantine-color-body, #1a1b1e);
+  border: 1px solid var(--mantine-color-dark-4, #373a40);
+  border-radius: var(--mantine-radius-sm, 4px);
+  min-width: 240px;
+  max-width: 280px;
+}
+
+.filter-row {
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm, 4px);
+  transition: background 0.15s ease;
+}
+
+.filter-row:hover {
+  background: var(--mantine-color-dark-5, #2c2e33);
+}
+
+.filter-row[data-active] {
+  background: rgba(66, 133, 244, 0.08);
+}
+
+/* Mantine overrides inside the control */
+.building-filter-body .mantine-RangeSlider-track {
+  margin: 0 4px;
+}
+
+.building-filter-body .mantine-Autocomplete-input,
+.building-filter-body .mantine-Autocomplete-dropdown {
+  font-size: 11px;
+  min-height: 24px;
+}
+
+.building-filter-body .mantine-Autocomplete-option {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+.building-filter-body .mantine-Checkbox-body {
+  align-items: center;
+}
+
+.building-filter-body .mantine-Checkbox-label {
+  font-size: 11px;
+}
+
+.building-filter-body .mantine-ScrollArea-viewport {
+  padding-right: 4px;
+}
+
+/* Tooltip control */
+.building-tooltip-ctrl {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.building-tooltip {
+  padding: 6px 10px;
+  background: var(--mantine-color-body, #1a1b1e);
+  border: 1px solid var(--mantine-color-dark-4, #373a40);
+  border-radius: var(--mantine-radius-sm, 6px);
+  font-size: 12px;
+  line-height: 1.4;
+  min-width: 140px;
+  max-width: 280px;
+  pointer-events: none;
+}

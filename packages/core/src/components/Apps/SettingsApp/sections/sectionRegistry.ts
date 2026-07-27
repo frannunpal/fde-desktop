@@ -1,5 +1,14 @@
 export interface SettingsSection {
-  id: 'wallpaper' | 'appearance' | 'skins' | 'launcher' | 'font' | 'language' | 'sound' | 'reset';
+  id:
+    | 'wallpaper'
+    | 'appearance'
+    | 'skins'
+    | 'launcher'
+    | 'font'
+    | 'language'
+    | 'sound'
+    | 'reset'
+    | 'users';
   label: string;
   fcIcon: string;
   description: string;
@@ -47,6 +56,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Sounds',
     fcIcon: 'FcSpeaker',
     description: 'Configure notification sounds.',
+  },
+  {
+    id: 'users',
+    label: 'Users',
+    fcIcon: 'FcConferenceCall',
+    description: 'Manage user accounts and session preferences.',
   },
   {
     id: 'reset',

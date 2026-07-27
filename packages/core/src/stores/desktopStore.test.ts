@@ -127,8 +127,294 @@ describe('fetchFsManifest', () => {
 });
 
 // ============================================================================
-// Parent-Child Window Cascade — Release 5.0 (F1)
+// setViewportSize — Mobile maximizado + off-screen reposition (I7)
 // ============================================================================
+
+describe('setViewportSize - mobile maximize + off-screen reposition', () => {
+  beforeEach(() => {
+    useDesktopStore.setState({
+      windows: [],
+      icons: [],
+      viewportWidth: 1280,
+      viewportHeight: 720,
+      isViewportInitialized: true,
+    });
+  });
+
+  it('snaps normal windows to fullscreen on mobile viewport (width < 768)', () => {
+    // Arrange: open a window at desktop size
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 100,
+        y: 100,
+        width: 800,
+        height: 600,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+
+    // Act: resize to mobile
+    useDesktopStore.getState().setViewportSize(375, 667);
+
+    // Assert: window snapped to fullscreen
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.x).toBe(0);
+    expect(win.y).toBe(0);
+    expect(win.width).toBe(375);
+    expect(win.height).toBe(667);
+    expect(win.state).toBe('normal');
+  });
+
+  it('does NOT affect minimized windows on mobile resize', () => {
+    // Arrange
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 100,
+        y: 100,
+        width: 800,
+        height: 600,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+    useDesktopStore.getState().minimizeWindow(winId);
+
+    // Act: resize to mobile
+    useDesktopStore.getState().setViewportSize(375, 667);
+
+    // Assert: minimized window untouched
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.state).toBe('minimized');
+    expect(win.x).toBe(100);
+    expect(win.y).toBe(100);
+  });
+
+  it('does NOT affect maximized windows on mobile resize', () => {
+    // Arrange
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 100,
+        y: 100,
+        width: 800,
+        height: 600,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+    useDesktopStore.getState().maximizeWindow(winId);
+
+    // Act: resize to mobile
+    useDesktopStore.getState().setViewportSize(375, 667);
+
+    // Assert: maximized window untouched
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.state).toBe('maximized');
+    expect(win.x).toBe(100);
+    expect(win.y).toBe(100);
+  });
+
+  it('repositions windows within bounds when viewport shrinks on desktop', () => {
+    // Arrange: window near the edge
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 1000,
+        y: 500,
+        width: 400,
+        height: 300,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+
+    // Act: shrink viewport (still desktop, not mobile)
+    useDesktopStore.getState().setViewportSize(960, 540);
+
+    // Assert: window repositioned within bounds (x/y clamped, width may extend)
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.x).toBeGreaterThanOrEqual(0);
+    expect(win.y).toBeGreaterThanOrEqual(0);
+    // x is clamped to not go past viewport edge (with at least 100px visible)
+    expect(win.x).toBeLessThanOrEqual(960 - 100);
+  });
+
+  it('repositions windows within bounds when viewport grows', () => {
+    // Arrange: window at small viewport
+    useDesktopStore.setState({ viewportWidth: 800, viewportHeight: 600 });
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 700,
+        y: 500,
+        width: 200,
+        height: 150,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+
+    // Act: grow viewport
+    useDesktopStore.getState().setViewportSize(1600, 900);
+
+    // Assert: window still within bounds
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.x).toBeGreaterThanOrEqual(0);
+    expect(win.y).toBeGreaterThanOrEqual(0);
+    expect(win.x).toBeLessThan(1600);
+    expect(win.y).toBeLessThan(900);
+  });
+
+  it('clamps window width to viewport width when window is wider', () => {
+    // Arrange: window wider than new viewport
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Wide',
+        content: 'notepad',
+        x: 0,
+        y: 0,
+        width: 1200,
+        height: 600,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+
+    // Act: shrink to smaller viewport
+    useDesktopStore.getState().setViewportSize(800, 600);
+
+    // Assert: width clamped
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.width).toBeLessThanOrEqual(800);
+  });
+
+  it('clamps window height to viewport height when window is taller', () => {
+    // Arrange: window taller than new viewport
+    useDesktopStore
+      .getState()
+      .openWindow(
+        makeWindowInput({ title: 'Tall', content: 'notepad', x: 0, y: 0, width: 400, height: 800 }),
+      );
+    const winId = useDesktopStore.getState().windows[0].id;
+
+    // Act: shrink to smaller viewport
+    useDesktopStore.getState().setViewportSize(1024, 600);
+
+    // Assert: height clamped
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.height).toBeLessThanOrEqual(600);
+  });
+
+  it('does NOT reposition on first initialization (isViewportInitialized=false)', () => {
+    // Arrange: not yet initialized
+    useDesktopStore.setState({ isViewportInitialized: false });
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 100,
+        y: 100,
+        width: 800,
+        height: 600,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+
+    // Act: set viewport size (first init)
+    useDesktopStore.getState().setViewportSize(375, 667);
+
+    // Assert: window NOT repositioned (first init skips reposition)
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.x).toBe(100);
+    expect(win.y).toBe(100);
+    expect(useDesktopStore.getState().isViewportInitialized).toBe(true);
+  });
+
+  it('repositions icons when viewport height changes row count', () => {
+    // Arrange: add some icons
+    useDesktopStore.setState({
+      icons: [
+        { id: 'i1', name: 'Icon 1', icon: '📄', x: 20, y: 20, appId: 'files' },
+        { id: 'i2', name: 'Icon 2', icon: '📄', x: 100, y: 20, appId: 'notepad' },
+        { id: 'i3', name: 'Icon 3', icon: '📄', x: 20, y: 100, appId: 'settings' },
+      ],
+    });
+
+    // Act: change height significantly
+    useDesktopStore.getState().setViewportSize(1280, 400);
+
+    // Assert: icons repositioned in columns
+    const icons = useDesktopStore.getState().icons;
+    expect(icons).toHaveLength(3);
+    // All icons should have valid positions
+    for (const icon of icons) {
+      expect(icon.x).toBeGreaterThanOrEqual(0);
+      expect(icon.y).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('handles multiple windows on mobile resize', () => {
+    // Arrange: open two windows
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 100,
+        y: 100,
+        width: 800,
+        height: 600,
+      }),
+    );
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Files',
+        content: 'files',
+        x: 200,
+        y: 200,
+        width: 600,
+        height: 400,
+      }),
+    );
+
+    // Act: resize to mobile
+    useDesktopStore.getState().setViewportSize(375, 667);
+
+    // Assert: both windows snapped to fullscreen
+    const windows = useDesktopStore.getState().windows;
+    expect(windows).toHaveLength(2);
+    for (const win of windows) {
+      expect(win.x).toBe(0);
+      expect(win.y).toBe(0);
+      expect(win.width).toBe(375);
+      expect(win.height).toBe(667);
+    }
+  });
+
+  it('no-op when viewport size does not change', () => {
+    // Arrange
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 100,
+        y: 100,
+        width: 800,
+        height: 600,
+      }),
+    );
+    const winId = useDesktopStore.getState().windows[0].id;
+
+    // Act: set same size
+    useDesktopStore.getState().setViewportSize(1280, 720);
+
+    // Assert: window unchanged
+    const win = useDesktopStore.getState().windows.find(w => w.id === winId)!;
+    expect(win.x).toBe(100);
+    expect(win.y).toBe(100);
+  });
+});
 
 describe('closeWindow - parent-child cascade', () => {
   beforeEach(() => {
@@ -224,5 +510,30 @@ describe('closeWindow - parent-child cascade', () => {
     const contents = windows.map(w => w.content).sort();
     expect(contents).toEqual(['cities', 'panel-b']);
     expect(windows.some(w => w.id === child1Id)).toBe(false);
+  });
+});
+
+// ============================================================================
+// lastCreatedNodeId — Animation feedback on create (I2)
+// ============================================================================
+
+describe('lastCreatedNodeId', () => {
+  beforeEach(() => {
+    useDesktopStore.setState({ lastCreatedNodeId: null });
+  });
+
+  it('starts as null', () => {
+    expect(useDesktopStore.getState().lastCreatedNodeId).toBeNull();
+  });
+
+  it('setLastCreatedNodeId updates the value', () => {
+    useDesktopStore.getState().setLastCreatedNodeId('node-123');
+    expect(useDesktopStore.getState().lastCreatedNodeId).toBe('node-123');
+  });
+
+  it('setLastCreatedNodeId can reset to null', () => {
+    useDesktopStore.getState().setLastCreatedNodeId('node-123');
+    useDesktopStore.getState().setLastCreatedNodeId(null);
+    expect(useDesktopStore.getState().lastCreatedNodeId).toBeNull();
   });
 });

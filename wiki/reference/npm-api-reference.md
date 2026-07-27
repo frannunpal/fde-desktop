@@ -262,6 +262,7 @@ All of these are `AppEntry` objects with `id`, `name`, `icon`, `fcIcon`, `defaul
 | `MenuEditApp`    | `menuedit`     |
 | `DeviceInfoApp`  | `device-info`  |
 | `CalendarApp`    | `calendar`     |
+| `CalculatorApp`  | `calculator`   |
 | `TerminalApp`    | `terminal`     |
 | `CodeServerApp`  | `code-server`  |
 

@@ -65,10 +65,10 @@
 ---
 
 ### 4. runtime-flags.md - Banderas de Runtime
-**Temas principales:** Deteccion de entorno (Docker, browser, Electron)
+**Temas principales:** Deteccion de entorno (Docker, browser, Tauri)
 **Secciones importantes:**
 - Available Flags (`__FDE_IN_DOCKER__`, `__IS_DEV__`)
-- Helper Functions (getRuntime, isDocker, isBrowser, isElectron, isDev)
+- Helper Functions (getRuntime, isDocker, isBrowser, isTauri, isDev)
 - Environment Detection
 - Usage in Code (TypeScript/React, Service Worker)
 - Flag Injection (index.html, entrypoint.sh)
@@ -219,7 +219,7 @@
 **Secciones importantes:**
 - Unified Container Architecture
 - Multi-Stage Dockerfile (deps, deps-minimal, development, builder, build, production)
-- Dependency Filtering (excludes electron, playwright, testing)
+- Dependency Filtering (excludes tauri cli, playwright, testing)
 - Privilege Management with gosu
 - Entrypoint (entrypoint.sh)
 - Supervisord Configuration (dev vs prod)
@@ -465,7 +465,7 @@
 4. **Apps** - Crear apps, custom apps, menu bars
 5. **Testing** - Vitest, React Testing Library, Playwright
 6. **Internationalization** - react-i18next, en/es
-7. **Runtime Detection** - Docker vs browser vs Electron
+7. **Runtime Detection** - Docker vs browser vs Tauri
 8. **Server API** - REST y WebSocket para Docker
 9. **Hooks** - 35+ hooks personalizados
 10. **State Management** - Zustand stores

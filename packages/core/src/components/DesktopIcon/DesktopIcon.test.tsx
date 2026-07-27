@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { createElement } from 'react';
 import DesktopIcon from './DesktopIcon';
@@ -53,6 +53,22 @@ vi.mock('../../hooks/useDynamicIcon', () => ({
     }),
 }));
 
+let mockSelectedIconId: string | null = null;
+const mockSelectIcon = vi.fn();
+let mockWindows: Array<{ content: string; isOpen: boolean; state: string }> = [];
+
+vi.mock('../../stores/desktopStore', () => ({
+  useDesktopStore: (selector: (state: unknown) => unknown) => {
+    const state = {
+      fsNodes: [],
+      selectedIconId: mockSelectedIconId,
+      selectIcon: mockSelectIcon,
+      windows: mockWindows,
+    };
+    return selector(state);
+  },
+}));
+
 const TestWrapper = ({ children }: { children: React.ReactNode }) =>
   createElement(MantineProvider, null, children);
 
@@ -68,6 +84,8 @@ describe('DesktopIcon', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSelectedIconId = null;
+    mockWindows = [];
   });
 
   it('should render with app icon', () => {
@@ -103,7 +121,7 @@ describe('DesktopIcon', () => {
     expect(screen.getByRole('button', { name: 'document.txt' })).toBeInTheDocument();
   });
 
-  it('should call onDoubleClick when double-clicked', () => {
+  it('should call onDoubleClick on two rapid clicks (manual double-click)', () => {
     const onDoubleClick = vi.fn();
 
     render(
@@ -113,9 +131,49 @@ describe('DesktopIcon', () => {
     );
 
     const button = screen.getByRole('button');
-    button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    // Simulate two rapid clicks within 500ms at the same position
+    fireEvent.click(button, { clientX: 50, clientY: 50 });
+    fireEvent.click(button, { clientX: 50, clientY: 50 });
 
     expect(onDoubleClick).toHaveBeenCalledWith('files', undefined);
+  });
+
+  it('should NOT call onDoubleClick on two slow clicks', () => {
+    vi.useFakeTimers();
+    const onDoubleClick = vi.fn();
+
+    render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={onDoubleClick} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const button = screen.getByRole('button');
+    fireEvent.click(button, { clientX: 50, clientY: 50 });
+
+    // Advance time beyond the 500ms threshold
+    vi.advanceTimersByTime(600);
+
+    fireEvent.click(button, { clientX: 50, clientY: 50 });
+
+    expect(onDoubleClick).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('should NOT call onDoubleClick on clicks at different positions', () => {
+    const onDoubleClick = vi.fn();
+
+    render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={onDoubleClick} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const button = screen.getByRole('button');
+    fireEvent.click(button, { clientX: 50, clientY: 50 });
+    fireEvent.click(button, { clientX: 100, clientY: 100 });
+
+    expect(onDoubleClick).not.toHaveBeenCalled();
   });
 
   it('should position icon at x, y coordinates', () => {
@@ -164,5 +222,105 @@ describe('DesktopIcon', () => {
     button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
 
     expect(onContextMenu).toHaveBeenCalled();
+  });
+
+  it('should call selectIcon on single click', () => {
+    render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const button = screen.getByRole('button');
+    fireEvent.click(button);
+
+    expect(mockSelectIcon).toHaveBeenCalledWith('icon-1');
+  });
+
+  it('should have data-selected attribute when selected', () => {
+    mockSelectedIconId = 'icon-1';
+
+    render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const button = screen.getByRole('button');
+    expect(button).toHaveAttribute('data-selected');
+    expect(button).toHaveAttribute('aria-selected');
+  });
+
+  it('should not have data-selected attribute when not selected', () => {
+    render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const button = screen.getByRole('button');
+    expect(button).not.toHaveAttribute('data-selected');
+    expect(button).not.toHaveAttribute('aria-selected');
+  });
+
+  it('should show open dot when app has an open window', () => {
+    mockWindows = [{ content: 'files', isOpen: true, state: 'normal' }];
+
+    const { container } = render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const dot = container.querySelector('[class*="openDot"]');
+    expect(dot).toBeTruthy();
+  });
+
+  it('should NOT show open dot when app has no open windows', () => {
+    mockWindows = [];
+
+    const { container } = render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const dot = container.querySelector('[class*="openDot"]');
+    expect(dot).toBeNull();
+  });
+
+  it('should NOT show open dot for file icons (not app shortcuts)', () => {
+    const fileIcon: DesktopIconEntity = {
+      id: 'icon-2',
+      name: 'document.txt',
+      icon: '📄',
+      x: 100,
+      y: 100,
+      appId: 'files',
+      nodeId: 'node-1',
+    };
+    mockWindows = [{ content: 'files', isOpen: true, state: 'normal' }];
+
+    const { container } = render(
+      <TestWrapper>
+        <DesktopIcon icon={fileIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const dot = container.querySelector('[class*="openDot"]');
+    expect(dot).toBeNull();
+  });
+
+  it('should show open dot when window is minimized (app is still open)', () => {
+    mockWindows = [{ content: 'files', isOpen: true, state: 'minimized' }];
+
+    const { container } = render(
+      <TestWrapper>
+        <DesktopIcon icon={mockIcon} onDoubleClick={vi.fn()} onContextMenu={vi.fn()} />
+      </TestWrapper>,
+    );
+
+    const dot = container.querySelector('[class*="openDot"]');
+    expect(dot).toBeTruthy();
   });
 });

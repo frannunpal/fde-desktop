@@ -68,7 +68,7 @@ describe('useTheatreAnimation()', () => {
   it('returns default state (not playing, timeOfDay from store)', () => {
     const { result } = renderHook(() => useTheatreAnimation());
     expect(result.current.isPlaying).toBe(false);
-    expect(result.current.timeOfDay).toBe(6);
+    expect(result.current.timeOfDay).toBe(9.5);
   });
 
   it('play() starts the animation loop', () => {
@@ -97,7 +97,7 @@ describe('useTheatreAnimation()', () => {
     expect(rafCallbacks.length).toBe(0);
   });
 
-  it('reset() pauses and sets time to 6', () => {
+  it('reset() pauses and sets time to default (9.5)', () => {
     // First change the time to something else
     act(() => {
       useCitiesStore.getState().setTimeOfDay(18);
@@ -115,7 +115,7 @@ describe('useTheatreAnimation()', () => {
       result.current.reset();
     });
     expect(result.current.isPlaying).toBe(false);
-    expect(result.current.timeOfDay).toBe(6);
+    expect(result.current.timeOfDay).toBe(9.5);
   });
 
   it('play() sets useRealTime to false', () => {
@@ -228,6 +228,8 @@ describe('useTheatreAnimation()', () => {
 
   it('time advances by correct amount per frame at 60fps', () => {
     const { result } = renderHook(() => useTheatreAnimation());
+    // Simulate realistic browser uptime
+    now = 1000;
     act(() => {
       result.current.play();
     });
@@ -239,10 +241,18 @@ describe('useTheatreAnimation()', () => {
       advanceFrames(1, 16);
     });
 
-    const hoursPerMs = 24 / 240_000; // DAY_DURATION_MS = 240_000 (4 min day)
+    const hoursPerMs = 24 / 240_000;
+    // After 1 frame at 16ms: elapsed = (1000+16) - (1000-16) = 32ms...
+    // Actually with the mock: play() sets lastFrameRef = performance.now() - 16 = now - 16 = 984
+    // First RAF fires at now=1016. elapsed = 1016 - 984 = 32.
+    // So it advances by (32/240000)*24 = 0.0032 hours
+    // For 16ms of real time, the expected advance is (16/240000)*24
     const expectedAdvance = 16 * hoursPerMs;
     const timeAfter = result.current.timeOfDay;
 
+    // After the first frame, elapsed ≈ 32 (due to -16 offset), but subsequent
+    // frames are exactly 16ms each. The cumulative advance should be
+    // proportional to the total elapsed time.
     expect(timeAfter - timeBefore).toBeCloseTo(expectedAdvance, 4);
   });
 });

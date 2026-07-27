@@ -12,22 +12,24 @@ import type { Locator, Page } from '@playwright/test';
  */
 export async function closeDefaultWelcomeWindow(page: Page): Promise<void> {
   const welcomeWindows = page.locator('[data-testid="window-welcome"]');
-  const startTime = Date.now();
-  const maxTime = 5000; // 5 second timeout
 
-  // Close all welcome windows with timeout
-  while (Date.now() - startTime < maxTime) {
-    const count = await welcomeWindows.count();
-    if (count === 0) break;
-
-    // Close all windows in parallel for speed
-    const closeButtons = await welcomeWindows.locator('button[aria-label="Close"]').all();
-    for (const btn of closeButtons) {
-      await btn.click({ force: true, timeout: 1000 }).catch(() => {});
+  // Try to close any visible welcome windows without blocking forever
+  const closeButtons = await welcomeWindows.locator('button[aria-label="Close"]').all();
+  for (const btn of closeButtons) {
+    try {
+      const isClosed = page.isClosed();
+      if (isClosed) return;
+    } catch {
+      return; // page context destroyed
     }
+    await btn.click({ force: true, timeout: 1000 }).catch(() => {});
+  }
 
-    // Wait for DOM to update
-    await page.waitForTimeout(150);
+  // Wait briefly for any stragglers to detach (guard against closed page)
+  try {
+    if (!page.isClosed()) await page.waitForTimeout(150);
+  } catch {
+    /* page gone, nothing to do */
   }
 }
 

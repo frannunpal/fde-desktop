@@ -16,14 +16,16 @@ export interface FsManifest {
 
 export interface IFileSystem {
   // Lifecycle
-  initialize(): Promise<void>;
-  reinitialize(): Promise<void>;
+  initialize(userId?: string): Promise<void>;
+  reinitialize(userId?: string): Promise<void>;
   isReady(): boolean;
   isEmpty(): boolean;
 
   // Read (sync — in-memory cache)
   getNode(id: string): FSNode | undefined;
   getChildren(folderId: string): FSNode[];
+  getChildrenByPath(folderPath: string): FSNode[];
+  getNodePath(nodeId: string): string | null;
   getRootNodes(): FSNode[];
   getAllNodes(): FSNode[];
 

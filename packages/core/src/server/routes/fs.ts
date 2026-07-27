@@ -51,6 +51,7 @@ export async function handleFSRequest(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const method = req.method;
   const pathParam = url.searchParams.get('path') || '/';
+  const userId = url.searchParams.get('userId') || undefined;
 
   if (method === 'GET') {
     const action = url.searchParams.get('action') as GetAction | null;
@@ -58,16 +59,16 @@ export async function handleFSRequest(req: Request): Promise<Response> {
     try {
       switch (action) {
         case 'readdir':
-          return jsonResponse(readDir(pathParam));
+          return jsonResponse(readDir(pathParam, userId));
 
         case 'read':
-          return jsonResponse(readFile(pathParam));
+          return jsonResponse(readFile(pathParam, userId));
 
         case 'stat':
-          return jsonResponse(stat(pathParam));
+          return jsonResponse(stat(pathParam, userId));
 
         case 'exists':
-          return jsonResponse({ path: pathParam, exists: exists(pathParam) });
+          return jsonResponse({ path: pathParam, exists: exists(pathParam, userId) });
 
         case 'move': {
           const oldPath = url.searchParams.get('oldPath');
@@ -77,7 +78,7 @@ export async function handleFSRequest(req: Request): Promise<Response> {
             return jsonError('Missing oldPath or newPath parameters', 400);
           }
 
-          const result = movePath(oldPath, newPath);
+          const result = movePath(oldPath, newPath, userId);
 
           if (result.error) {
             return jsonError(result.error, 400);

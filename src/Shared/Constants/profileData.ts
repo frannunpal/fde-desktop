@@ -175,7 +175,6 @@ export const TECH_STACK = [
   { name: 'Testing Library', url: 'https://testing-library.com' },
   { name: 'SCSS', url: 'https://sass-lang.com' },
   { name: 'Tailwind', url: 'https://tailwindcss.com' },
-  { name: 'Mantine', url: 'https://mantine.dev' },
   { name: 'deck.gl', url: 'https://deck.gl' },
   { name: 'Git', url: 'https://git-scm.com' },
   { name: 'Jira', url: 'https://www.atlassian.com/software/jira' },

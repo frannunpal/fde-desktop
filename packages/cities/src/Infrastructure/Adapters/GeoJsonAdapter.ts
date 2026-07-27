@@ -20,7 +20,10 @@ function localToLatLng(
 ): [number, number] {
   const metersPerDegreeLat = 111320;
   const metersPerDegreeLon = 111320 * Math.cos((center.lat * Math.PI) / 180);
-  return [center.lon + x / metersPerDegreeLon, center.lat + y / metersPerDegreeLat];
+  // Y is negated: in domain space Y+ points down (canvas convention),
+  // but in geographic space lat+ points north. Negating Y maps the
+  // south side of the local map to a lower latitude correctly.
+  return [center.lon + x / metersPerDegreeLon, center.lat - y / metersPerDegreeLat];
 }
 
 function vectorToLatLng(v: Vector2, center: { lat: number; lon: number }): [number, number] {
@@ -35,27 +38,47 @@ export function buildingsToGeoJson(
   buildings: Building[],
   center: { lat: number; lon: number },
 ): FeatureCollection {
+  if (buildings.length === 0) {
+    return { type: 'FeatureCollection', features: [] };
+  }
   return {
     type: 'FeatureCollection',
-    features: buildings.map(
-      (b): Feature<Polygon> => ({
-        type: 'Feature',
-        id: b.id,
-        properties: {
-          buildingId: b.id,
-          height: b.height,
-          roofType: b.roofType,
-          color: '#c9a96e',
-          neighbourhoodId: b.attributes.neighborhoodId ?? null,
-          name: b.id,
-          area: 100,
-        },
-        geometry: {
-          type: 'Polygon',
-          coordinates: [b.footprint.map(p => vectorToLatLng(p, center))],
-        },
-      }),
-    ),
+    features: buildings.map((b): Feature<Polygon> => ({
+      type: 'Feature',
+      id: b.id,
+      properties: {
+        buildingId: b.id,
+        height: b.height,
+        roofType: b.roofType,
+        color: '#c9a96e',
+        neighbourhoodId: b.attributes?.neighborhoodId ?? null,
+        name: b.id,
+        area: 100,
+        // All BuildingAttributes — enables filtering on any attribute
+        residents: b.attributes?.residents ?? 0,
+        manager: b.attributes?.manager ?? '',
+        ipAddress: b.attributes?.ipAddress ?? '',
+        securityLevel: b.attributes?.securityLevel ?? 'medium',
+        buildingCode: b.attributes?.buildingCode ?? '',
+      } as Record<string, unknown> & {
+        buildingId: string;
+        height: number;
+        roofType: string;
+        color: string;
+        neighbourhoodId: string | null;
+        name: string;
+        area: number;
+        residents: number;
+        manager: string;
+        ipAddress: string;
+        securityLevel: string;
+        buildingCode: string;
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [b.footprint.map(p => vectorToLatLng(p, center))],
+      },
+    })),
   };
 }
 
@@ -121,17 +144,15 @@ export function parksToGeoJson(
 ): FeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: parks.map(
-      (park, idx): Feature<Polygon> => ({
-        type: 'Feature',
-        id: `park-${idx}`,
-        properties: { type: 'park', name: `Park ${idx + 1}` },
-        geometry: {
-          type: 'Polygon',
-          coordinates: [park.map(v => vectorToLatLng(v, center))],
-        },
-      }),
-    ),
+    features: parks.map((park, idx): Feature<Polygon> => ({
+      type: 'Feature',
+      id: `park-${idx}`,
+      properties: { type: 'park', name: `Park ${idx + 1}` },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [park.map(v => vectorToLatLng(v, center))],
+      },
+    })),
   };
 }
 
@@ -237,9 +258,14 @@ export function buildingsRoadsToGeoJson(
         height: b.height,
         roofType: b.roofType,
         color: '#c9a96e',
-        neighbourhoodId: b.attributes.neighborhoodId ?? null,
+        neighbourhoodId: b.attributes?.neighborhoodId ?? null,
         name: b.id,
         area: 100,
+        residents: b.attributes?.residents ?? 0,
+        manager: b.attributes?.manager ?? '',
+        ipAddress: b.attributes?.ipAddress ?? '',
+        securityLevel: b.attributes?.securityLevel ?? 'medium',
+        buildingCode: b.attributes?.buildingCode ?? '',
       },
       geometry: {
         type: 'Polygon',

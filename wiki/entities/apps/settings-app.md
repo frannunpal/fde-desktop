@@ -24,6 +24,20 @@ System configuration with dirty tracking and single-window mode.
 
 Only one settings window allowed. Attempting to open again focuses existing window.
 
+## contentData routing
+
+SettingsApp reads `window.contentData.initialSection` to open directly in a specific section:
+
+| contentData | Behavior |
+|-------------|----------|
+| `{ initialSection: 'wallpaper' }` | Opens directly in Wallpaper settings |
+| `{ initialSection: 'skins' }` | Opens directly in Skins settings |
+| `{ initialSection: 'appearance' }` | Opens directly in Appearance settings |
+| `undefined` or unknown | Shows the overview grid with all section cards |
+
+This is used by the desktop context menu ("Settings → Wallpaper") and can be
+used by any caller that opens Settings via `openApp`.
+
 ## Menu Bar
 
 ```typescript

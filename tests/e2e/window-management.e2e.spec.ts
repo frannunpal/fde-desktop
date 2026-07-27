@@ -95,7 +95,7 @@ test.describe('Window Management E2E Tests', () => {
     expect(await taskbarButton.count()).toBeGreaterThanOrEqual(1);
   });
 
-  test('can focus window by clicking taskbar button', async ({ page }) => {
+  test('can focus window by clicking taskbar button (does NOT minimize)', async ({ page }) => {
     await openAppFromLauncher(page, 'files');
     const filesWindow = page.locator('[data-testid="window-files"]');
     await expect(filesWindow).toBeVisible({ timeout: 5000 });
@@ -104,6 +104,7 @@ test.describe('Window Management E2E Tests', () => {
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
 
+    // Files is behind Notepad — click its taskbar button
     const filesTaskbarButton = page
       .locator('[aria-label="Taskbar"]')
       .locator('button[aria-label*="Files"]')
@@ -113,8 +114,50 @@ test.describe('Window Management E2E Tests', () => {
     await filesTaskbarButton.click();
     await page.waitForTimeout(1000);
 
+    // Files should still be visible (NOT minimized)
     const filesWindowAfterClick = page.locator('[data-testid="window-files"]');
-    await expect(filesWindowAfterClick).toBeInViewport({ timeout: 5000 });
+    await expect(filesWindowAfterClick).toBeVisible({ timeout: 5000 });
+  });
+
+  test('clicking taskbar button on focused window minimizes it', async ({ page }) => {
+    await openAppFromLauncher(page, 'notepad');
+    const notepadWindow = page.locator('[data-testid="window-notepad"]');
+    await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+
+    // Click taskbar button for Notepad (it's focused)
+    const notepadTaskbarButton = page
+      .locator('[aria-label="Taskbar"]')
+      .locator('button[aria-label*="Notepad"]')
+      .first();
+
+    await expect(notepadTaskbarButton).toBeVisible({ timeout: 3000 });
+    await notepadTaskbarButton.click();
+    await page.waitForTimeout(1000);
+
+    // Notepad should be minimized (not visible)
+    await expect(notepadWindow).not.toBeVisible({ timeout: 10000 });
+  });
+
+  test('clicking taskbar button on minimized window restores it', async ({ page }) => {
+    await openAppFromLauncher(page, 'notepad');
+    const notepadWindow = page.locator('[data-testid="window-notepad"]');
+    await expect(notepadWindow).toBeVisible({ timeout: 5000 });
+
+    // Minimize via taskbar
+    const notepadTaskbarButton = page
+      .locator('[aria-label="Taskbar"]')
+      .locator('button[aria-label*="Notepad"]')
+      .first();
+    await notepadTaskbarButton.click();
+    await page.waitForTimeout(1000);
+    await expect(notepadWindow).not.toBeVisible({ timeout: 10000 });
+
+    // Click taskbar button again to restore
+    await notepadTaskbarButton.click();
+    await page.waitForTimeout(1000);
+
+    // Notepad should be visible again
+    await expect(notepadWindow).toBeVisible({ timeout: 10000 });
   });
 
   test('When closing an app with dirty state, it shows confirmation modal', async ({ page }) => {

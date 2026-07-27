@@ -10,6 +10,7 @@ import {
   Text,
   ActionIcon,
   Badge,
+  Tooltip,
   useMantineTheme,
   Grid,
   GridCol,
@@ -41,6 +42,23 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
   const useRealTime = useCitiesStore(s => s.useRealTime);
   const setTimeOfDay = useCitiesStore(s => s.setTimeOfDay);
   const setUseRealTime = useCitiesStore(s => s.setUseRealTime);
+  const sceneGraphTree = useCitiesStore(s => s.sceneGraphTree);
+  const viewMode = useCitiesStore(s => s.viewMode);
+
+  const handleExportJSON = useCallback(() => {
+    if (!sceneGraphTree) return;
+    const json = JSON.stringify(sceneGraphTree, null, 2);
+    navigator.clipboard.writeText(json).catch(() => {
+      // Fallback: create a download blob
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'scene-graph.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }, [sceneGraphTree]);
 
   const PlayIcon = useFiIconElement(isPlaying ? 'FiPause' : 'FiPlayCircle', { size: 14 });
   const ResetIcon = useFiIconElement('FiStopCircle', { size: 14 });
@@ -50,9 +68,10 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
   const handleTimeChange = useCallback(
     (value: number) => {
       if (useRealTime) setUseRealTime(false);
+      if (isPlaying) pause();
       setTimeOfDay(value);
     },
-    [useRealTime, setUseRealTime, setTimeOfDay],
+    [useRealTime, setUseRealTime, isPlaying, pause, setTimeOfDay],
   );
 
   // Derive current phase from timeOfDay
@@ -167,6 +186,32 @@ export const TheatreToolbar: FC<TheatreToolbarProps> = () => {
           >
             {ResetIcon}
           </ActionIcon>
+          {viewMode === '3d-three' && sceneGraphTree && (
+            <Tooltip label="Export scene graph JSON" withArrow>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size="lg"
+                onClick={handleExportJSON}
+                title="Export Scene JSON"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </ActionIcon>
+            </Tooltip>
+          )}
         </GridCol>
       </Grid>
     </Box>

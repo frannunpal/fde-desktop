@@ -19,6 +19,8 @@ import {
   Select,
   Stack,
   Group,
+  ActionIcon,
+  ColorInput,
 } from '@mantine/core';
 import { useFiIconElement } from '@fde-desktop/fde-core';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
@@ -94,19 +96,24 @@ interface StandardGroupContentProps {
 
 const StandardGroupContent: FC<StandardGroupContentProps> = ({ open, groupProps }) => {
   if (!open) return null;
+  const entries = groupProps ? Object.entries(groupProps) : [];
+  if (entries.length === 0) return null;
 
   return (
     <Box p="xs" bd="1px solid var(--cities-border, var(--mantine-color-default-border))">
       <Stack gap={6}>
-        {Object.entries(groupProps).map(([key, config]) => {
+        {entries.map(([key, config]) => {
           if (config.kind === 'boolean') {
             return <BooleanRow key={key} propKey={key} config={config} />;
           }
           if (config.kind === 'color') {
-            return <StringRow key={key} propKey={key} />;
+            return <ColorRow key={key} propKey={key} config={config} />;
           }
           if (config.kind === 'select') {
             return <SelectRow key={key} propKey={key} config={config} />;
+          }
+          if (config.kind === 'date') {
+            return <DateRow key={key} propKey={key} config={config} />;
           }
           return <NumberRow key={key} propKey={key} config={config} />;
         })}
@@ -142,50 +149,43 @@ const BooleanRow: FC<BooleanRowProps> = ({ propKey, config }) => {
   );
 };
 
-interface StringRowProps {
+interface ColorRowProps {
   propKey: string;
+  config: Extract<TheatrePropertyConfig, { kind: 'color' }>;
 }
 
-const StringRow: FC<StringRowProps> = ({ propKey }) => {
+const ColorRow: FC<ColorRowProps> = ({ propKey, config }) => {
   const value = useTheatreStoreValue(propKey) as string;
-
-  // Special color swatch for sunColor
-  if (propKey === 'sunColor') {
-    return (
-      <Group justify="space-between" gap="xs">
-        <Text size="xs" c="dimmed" lineClamp={1}>
-          {propKey}
-        </Text>
-        <Group gap={6}>
-          <Box
-            style={{
-              width: 20,
-              height: 14,
-              borderRadius: 3,
-              backgroundColor: value,
-              border: '1px solid var(--mantine-color-default-border)',
-              flexShrink: 0,
-            }}
-          />
-          <Text size="xs" c="dimmed">
-            {value}
-          </Text>
-        </Group>
-      </Group>
-    );
-  }
+  const setter = useStoreSetter(config.storeSetter) as (v: string) => void;
 
   return (
     <Group justify="space-between" gap="xs">
       <Text size="xs" c="dimmed" lineClamp={1}>
         {propKey}
       </Text>
-      <Text size="xs" c="dimmed">
-        {String(value)}
-      </Text>
+      <ColorInput
+        size="xs"
+        format="hex"
+        value={value}
+        onChange={v => setter(v)}
+        swatches={[
+          '#ffee88',
+          '#ffdd44',
+          '#ffaa00',
+          '#ffffff',
+          '#ff8844',
+          '#ff6666',
+          '#66ccff',
+          '#88dd88',
+        ]}
+        swatchesPerRow={4}
+        w={130}
+      />
     </Group>
   );
 };
+
+// ── Action row: SceneAction or selected-object action ────────────────────────
 
 interface SelectRowProps {
   propKey: string;
@@ -213,6 +213,54 @@ const SelectRow: FC<SelectRowProps> = ({ propKey, config }) => {
     </Group>
   );
 };
+
+// ─── Date Row ───────────────────────────────────────────────────────────────
+
+interface DateRowProps {
+  propKey: string;
+  config: Extract<TheatrePropertyConfig, { kind: 'date' }>;
+}
+
+const DateRow: FC<DateRowProps> = ({ propKey, config }) => {
+  const store = useCitiesStore.getState() as unknown as Record<string, unknown>;
+  const value = store[propKey] as string | undefined;
+  const setter = useCitiesStore(s => {
+    const st = s as unknown as Record<string, (v: string | null) => void>;
+    return st[config.storeSetter];
+  });
+
+  return (
+    <Group justify="space-between" gap="xs">
+      <Text size="xs" c="dimmed" lineClamp={1}>
+        {propKey}
+      </Text>
+      <Group gap={4}>
+        <Box
+          component="input"
+          type="date"
+          value={value ?? ''}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setter(e.target.value || null)}
+          style={{
+            fontSize: 12,
+            padding: '2px 4px',
+            borderRadius: 4,
+            border: '1px solid var(--mantine-color-default-border)',
+            background: 'transparent',
+            color: 'inherit',
+            width: 145,
+          }}
+        />
+        {value && (
+          <ActionIcon size="xs" variant="subtle" c="dimmed" onClick={() => setter(null)}>
+            ✕
+          </ActionIcon>
+        )}
+      </Group>
+    </Group>
+  );
+};
+
+// ─── Number Row ─────────────────────────────────────────────────────────────
 
 interface NumberRowProps {
   propKey: string;

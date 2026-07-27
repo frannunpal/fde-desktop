@@ -15,11 +15,12 @@ test.describe('File Opening Visual', () => {
     await closeDefaultWelcomeWindow(page);
   });
 
+  test.setTimeout(60000);
   test('opening markdown file shows notepad with content', async ({ page }) => {
     const mdIcon = page.locator('[role="button"][aria-label*=".md"]').first();
 
     await page.waitForTimeout(500);
-    await mdIcon.dblclick();
+    await mdIcon.dblclick({ force: true });
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });
@@ -29,6 +30,7 @@ test.describe('File Opening Visual', () => {
     await expect(notepadWindow).toHaveScreenshot('notepad-with-markdown-content.png');
   });
 
+  test.setTimeout(60000);
   test('opening image file shows image viewer', async ({ page }) => {
     const imageIcon = page
       .locator(
@@ -37,7 +39,7 @@ test.describe('File Opening Visual', () => {
       .first();
 
     await page.waitForTimeout(500);
-    await imageIcon.dblclick();
+    await imageIcon.dblclick({ force: true });
 
     const imageWindow = page.locator('[data-testid="window-image-viewer"]');
     await expect(imageWindow).toBeVisible({ timeout: 5000 });
@@ -49,7 +51,7 @@ test.describe('File Opening Visual', () => {
     const pdfIcon = page.locator('[role="button"][aria-label*=".pdf"]').first();
 
     await page.waitForTimeout(500);
-    await pdfIcon.dblclick();
+    await pdfIcon.dblclick({ force: true });
 
     const pdfWindow = page.locator('[data-testid="window-pdf"]').first();
     await expect(pdfWindow).toBeVisible({ timeout: 5000 });

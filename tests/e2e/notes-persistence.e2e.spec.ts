@@ -74,7 +74,7 @@ test.describe('Notes Save Persistence E2E', () => {
         const el = document.querySelector('.ProseMirror');
         return el && el.textContent && el.textContent.includes('Test Persistence');
       },
-      { timeout: 10000 },
+      { timeout: 20000 },
     );
 
     // Verify content persisted

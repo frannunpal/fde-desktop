@@ -92,7 +92,7 @@ export class PolygonUtil {
     let smallestArea = Infinity;
     let smallestPoly: jsts.geom.Polygon | null = null;
 
-    for (let i = polygons.iterator(); i.hasNext(); ) {
+    for (let i = polygons.iterator(); i.hasNext();) {
       const polygon = i.next();
       const area = polygon.getArea();
       if (area < smallestArea) {

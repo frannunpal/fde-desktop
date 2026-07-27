@@ -134,11 +134,11 @@ describe('TheatreSection', () => {
   // Color properties (sunColor)
   // ---------------------------------------------------------------------------
 
-  it('renders color swatch for sunColor', () => {
+  it('renders color picker for sunColor', () => {
     renderSection('Lighting', true);
     expect(screen.getByText('sunColor')).toBeTruthy();
-    // The hex value should be displayed
-    expect(screen.getByText('#ffee88')).toBeTruthy();
+    // The hex value should be displayed in the ColorInput
+    expect(screen.getByDisplayValue('#fcf7e7')).toBeTruthy();
   });
 
   // ---------------------------------------------------------------------------
@@ -159,11 +159,40 @@ describe('TheatreSection', () => {
 
   it('renders both booleans and numbers for Atmosphere group', () => {
     renderSection('Atmosphere', true);
-    // Booleans: skyEnabled, cloudEnabled, terrainEnabled (3)
-    // Numbers: skyOpacity, cloudOpacity, terrainExaggeration (3)
-    expect(screen.getByText('skyEnabled')).toBeTruthy();
-    expect(screen.getByText('skyOpacity')).toBeTruthy();
+    // Current Atmosphere group: terrainEnabled (boolean), terrainExaggeration (number)
+    expect(screen.getByText('terrainEnabled')).toBeTruthy();
     expect(screen.getByText('terrainExaggeration')).toBeTruthy();
+  });
+
+  // ---------------------------------------------------------------------------
+  // All groups render without crashing
+  // ---------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------
+  // Scanner group
+  // ---------------------------------------------------------------------------
+
+  it('renders Scanner group with boolean and color and number properties', () => {
+    renderSection('Scanner', true);
+    expect(screen.getByText('scannerEnabled')).toBeTruthy();
+    expect(screen.getByText('scanColor')).toBeTruthy();
+    expect(screen.getByText('scanSpeed')).toBeTruthy();
+    expect(screen.getByText('dotColor')).toBeTruthy();
+    expect(screen.getByText('dotDensity')).toBeTruthy();
+    expect(screen.getByText('dotOpacity')).toBeTruthy();
+  });
+
+  it('Scanner group has a boolean switch for scannerEnabled', () => {
+    renderSection('Scanner', true);
+    const switches = screen.getAllByRole('switch');
+    expect(switches.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Scanner group has sliders for numeric params', () => {
+    renderSection('Scanner', true);
+    const sliders = screen.getAllByRole('slider');
+    // scanSpeed, dotDensity, dotOpacity = 3 numbers
+    expect(sliders.length).toBeGreaterThanOrEqual(3);
   });
 
   // ---------------------------------------------------------------------------
@@ -172,12 +201,17 @@ describe('TheatreSection', () => {
 
   const ALL_GROUPS = [
     'Lighting',
-    'Sky',
     'Fog',
     'Scene',
     'Post-processing',
     'Camera',
     'Atmosphere',
+    'Buildings',
+    'Scanner',
+    'Roads',
+    'Water',
+    'Parks',
+    'Calendar',
     'Debug',
   ];
 

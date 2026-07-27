@@ -21,6 +21,7 @@ const Desktop: FC<DesktopProps> = ({
   backgroundColor,
 }) => {
   const setViewportSize = useDesktopStore(state => state.setViewportSize);
+  const selectIcon = useDesktopStore(state => state.selectIcon);
   const desktopFolderId = useDesktopStore(state => state.desktopFolderId);
   const rootRef = useRef<HTMLDivElement>(null);
   const wallpaperHasNoise = useSettingsStore(state => state.wallpaperHasNoise);
@@ -88,6 +89,7 @@ const Desktop: FC<DesktopProps> = ({
       style={style}
       onContextMenu={onContextMenu}
       data-drop-active={isDropOver || undefined}
+      onClick={() => selectIcon(null)}
     >
       <div
         className={classes.background}

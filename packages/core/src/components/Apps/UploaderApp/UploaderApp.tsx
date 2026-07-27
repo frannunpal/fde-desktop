@@ -28,9 +28,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
   const [activeStep, setActiveStep] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
-  const [folderSelected, setFolderSelected] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [uploadStarted, setUploadStarted] = useState(false);
   const [uploadState, setUploadState] = useState<UploadState>({
     status: 'idle',
     progress: { status: 'idle', loaded: 0, total: null, percent: null, error: null },
@@ -38,21 +36,17 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
   const [createdFileId, setCreatedFileId] = useState<string | null>(null);
   const uploadIcon = useFcIconElement('FcUpload', { size: 120 });
   const checkIconLg = useFcIconElement('FcCheckmark', { size: 64 });
-  const checkIconSm = useFcIconElement('FcCheckmark', { size: 14 });
   const infoIcon = useFcIconElement('FcInfo', { size: 64 });
 
   const handleFileChange = useCallback((selectedFile: File | null) => {
     if (selectedFile) {
       setFile(selectedFile);
-      setActiveStep(1);
     }
   }, []);
 
   const handleFolderSelect = useCallback((folderId: string | null) => {
     setSelectedFolderId(folderId);
-    setFolderSelected(true);
     setPickerOpen(false);
-    setActiveStep(2);
   }, []);
 
   const handleUpload = useCallback(async () => {
@@ -60,7 +54,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
 
     console.log('[UploaderApp] Starting upload for file:', file.name, 'size:', file.size);
 
-    setUploadStarted(true);
+    setActiveStep(1);
     setUploadState({
       status: 'reading',
       progress: { status: 'downloading', loaded: 0, total: file.size, percent: 0, error: null },
@@ -137,10 +131,6 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
           error: null,
         },
       });
-
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      setActiveStep(3);
     } catch (err) {
       console.error('[UploaderApp] Upload FAILED:', err);
       setUploadState(prev => ({
@@ -148,10 +138,6 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
         status: 'error',
         error: err instanceof Error ? err.message : 'Upload failed',
       }));
-
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      setActiveStep(3);
     }
   }, [file, selectedFolderId, createFile]);
 
@@ -179,42 +165,12 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
   const isSuccess = uploadState.status === 'done';
   const errorMessage = uploadState.error;
 
-  if (activeStep === 3) {
-    return (
-      <div className={classes.container}>
-        <Paper shadow="sm" className={classes.resultPaper}>
-          <Box className={classes.resultIcon}>{isSuccess ? checkIconLg : infoIcon}</Box>
-          <Text size="lg" fw={500} ta="center">
-            {isSuccess
-              ? t('uploader.uploadComplete')
-              : `${t('uploader.uploadFailed')}: ${errorMessage}`}
-          </Text>
-          {isSuccess && (
-            <Group mt="md" justify="center">
-              <Button
-                variant="default"
-                size="sm"
-                onClick={handleShowFile}
-                data-testid="uploader-show-file"
-              >
-                {t('uploader.showFile')}
-              </Button>
-              <Button size="sm" onClick={handleOpenFile} data-testid="uploader-open-file">
-                {t('uploader.openFile')}
-              </Button>
-            </Group>
-          )}
-        </Paper>
-      </div>
-    );
-  }
-
   return (
     <div className={classes.container}>
       {uploadIcon && <div className={classes.backgroundIcon}>{uploadIcon}</div>}
 
       <Stepper active={activeStep} orientation="horizontal" size="sm" className={classes.stepper}>
-        <Stepper.Step label={t('uploader.stepSelect')} description={t('uploader.clickToUpload')}>
+        <Stepper.Step label={t('uploader.stepConfig')} description={t('uploader.clickToUpload')}>
           <FileButton accept="*" onChange={handleFileChange}>
             {props => (
               <Button {...props} size="sm" data-testid="uploader-select-file">
@@ -222,21 +178,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
               </Button>
             )}
           </FileButton>
-        </Stepper.Step>
 
-        <Stepper.Step
-          label={t('uploader.stepDestination')}
-          description={
-            folderSelected ? (
-              <Group gap={4} align="center" style={{ display: 'inline-flex' }}>
-                {checkIconSm}
-                <span>{t('uploader.folderSelected')}</span>
-              </Group>
-            ) : (
-              t('uploader.selectDestination')
-            )
-          }
-        >
           {file && (
             <Box className={classes.fileInfo}>
               <Text size="sm" fw={500}>
@@ -247,6 +189,7 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
               </Text>
             </Box>
           )}
+
           <Group mt="md">
             <Button
               variant="default"
@@ -256,10 +199,11 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
             >
               {t('uploader.selectDestination')}
             </Button>
-            <Button size="xs" onClick={() => setActiveStep(2)} data-testid="uploader-skip-folder">
-              {t('uploader.next', { defaultValue: 'Next' })}
+            <Button size="sm" onClick={handleUpload} data-testid="uploader-upload">
+              {t('uploader.upload')}
             </Button>
           </Group>
+
           <Text size="xs" c="dimmed" mt="xs">
             {selectedFolderId
               ? `${t('uploader.uploadTo')}: ${useDesktopStore.getState().fsNodes.find(n => n.id === selectedFolderId)?.name || ''}`
@@ -267,18 +211,31 @@ const UploaderApp: FC<WindowContentProps> = ({ window: win }) => {
           </Text>
         </Stepper.Step>
 
-        <Stepper.Step label={t('uploader.stepUpload')} description={t('uploader.uploading')}>
-          {!uploadStarted ? (
-            <Box className={classes.readyContainer}>
-              <Text size="sm" ta="center">
-                {t('uploader.readyToUpload')}
+        <Stepper.Step label={t('uploader.stepProgress')} description={t('uploader.uploading')}>
+          {uploadState.status === 'done' || uploadState.status === 'error' ? (
+            <Paper shadow="sm" className={classes.resultPaper}>
+              <Box className={classes.resultIcon}>{isSuccess ? checkIconLg : infoIcon}</Box>
+              <Text size="lg" fw={500} ta="center">
+                {isSuccess
+                  ? t('uploader.uploadComplete')
+                  : `${t('uploader.uploadFailed')}: ${errorMessage}`}
               </Text>
-              <Group justify="center">
-                <Button size="sm" onClick={handleUpload} data-testid="uploader-upload">
-                  {t('uploader.upload')}
-                </Button>
-              </Group>
-            </Box>
+              {isSuccess && (
+                <Group mt="md" justify="center">
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={handleShowFile}
+                    data-testid="uploader-show-file"
+                  >
+                    {t('uploader.showFile')}
+                  </Button>
+                  <Button size="sm" onClick={handleOpenFile} data-testid="uploader-open-file">
+                    {t('uploader.openFile')}
+                  </Button>
+                </Group>
+              )}
+            </Paper>
           ) : (
             <DownloadProgress
               state={uploadState.progress}

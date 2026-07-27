@@ -1,0 +1,9 @@
+/* MapboxOverlay (deck.gl) container: prevent inherited margin/offset */
+.mapboxgl-ctrl-top-left .mapboxgl-ctrl.mapboxgl-ctrl-mapbox-overlay {
+  margin: 0;
+}
+
+/* deck.gl canvas sits above everything */
+.mapboxgl-ctrl-mapbox-overlay canvas {
+  display: block;
+}

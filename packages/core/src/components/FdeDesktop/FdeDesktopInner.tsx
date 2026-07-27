@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, lazy, Suspense } from 'react';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useTheme } from '../Theme/useTheme';
 import { WindowButtonRegistryProvider } from '../../hooks/useWindowButtonRegistry';
 import { FdeContext } from '../FdeProvider/FdeContext';
-import FdeDesktopContent from './FdeDesktopContent';
+
+const FdeDesktopContent = lazy(() => import('./FdeDesktopContent'));
 
 function FdeDesktopInner({
   children,
@@ -47,11 +48,13 @@ function FdeDesktopInner({
   return (
     <WindowButtonRegistryProvider>
       <FdeContext.Provider value={contextValue}>
-        <FdeDesktopContent
-          defaultWallpaper={defaultWallpaper}
-          initialApp={initialApp}
-          prefetchLoaders={prefetchLoaders}
-        />
+        <Suspense fallback={null}>
+          <FdeDesktopContent
+            defaultWallpaper={defaultWallpaper}
+            initialApp={initialApp}
+            prefetchLoaders={prefetchLoaders}
+          />
+        </Suspense>
       </FdeContext.Provider>
     </WindowButtonRegistryProvider>
   );

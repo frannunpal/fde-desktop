@@ -135,6 +135,21 @@ export const useSettingsStore = create<ISettingsState>()(
         customSoundUrl: null,
         volume: 50,
       },
+      firstLaunchCompleted: false,
+      multiUserEnvironment: (() => {
+        try {
+          const stored = localStorage.getItem('fde-desktop:settings');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (typeof parsed?.state?.multiUserEnvironment === 'boolean') {
+              return parsed.state.multiUserEnvironment;
+            }
+          }
+        } catch {
+          // ignore parse errors
+        }
+        return import.meta.env.VITE_MULTI_USER_ENV === 'true';
+      })(),
 
       setWallpaper: url => set({ wallpaper: url }),
       setWallpaperModule: module => set({ wallpaperModule: module }),
@@ -220,6 +235,8 @@ export const useSettingsStore = create<ISettingsState>()(
       setCustomSoundUrl: customSoundUrl =>
         set(state => ({ sound: { ...state.sound, customSoundUrl } })),
       setSoundVolume: volume => set(state => ({ sound: { ...state.sound, volume } })),
+      setFirstLaunchCompleted: () => set({ firstLaunchCompleted: true }),
+      setMultiUserEnvironment: enabled => set({ multiUserEnvironment: enabled }),
     }),
     {
       name: 'fde-desktop:settings',

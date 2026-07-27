@@ -545,16 +545,16 @@ Docker images now support `linux/amd64` and `linux/arm64`:
 
 ### macOS DMG Distribution (2025)
 
-Electron builds produce unsigned `.dmg` installers for both architectures:
+Tauri 2 builds produce universal `.dmg` installers for macOS:
 
-- `arm64` (Apple Silicon) and `x64` (Intel)
+- Universal binary covering `arm64` (Apple Silicon) and `x64` (Intel)
 - Built on `macos-latest` runner in CI/CD
-- First launch requires right-click > Open due to missing code signing
+- First launch requires right-click > Open when unsigned
 
 ### CI/CD Improvements (2025)
 
 - **npm-publish.yml**: Now syncs `src/` to the `fde-demo` repo after publishing, updating the package version automatically
-- **release.yml**: npm publish step moved after create-tag to prevent electron build failures from blocking npm publication
+- **release.yml**: npm publish step moved after create-tag to prevent native build failures from blocking npm publication
 
 ### New Stores (2024-2025)
 
@@ -835,7 +835,7 @@ Current app lineup:
 - **PDF Viewer**: PDF document viewer
 - **Settings**: Appearance, launcher, font, wallpaper modules (static/gradient with noise), and reset settings
 - **Storybook**: Storybook playground
-- **Terminal**: Interactive terminal emulator (xterm.js + WebSocket PTY). Docker only — shows an unsupported notice in web/Electron
+- **Terminal**: Interactive terminal emulator (xterm.js + WebSocket PTY). Docker only — shows an unsupported notice in web/Tauri
 - **Uploader**: File upload wizard with folder picker
 - **Code Server**: VS Code in a browser (code-server). Docker only — starts the code-server process on demand and embeds it in an iframe
 
@@ -1082,12 +1082,12 @@ Users on Mac ARM can run the native `arm64` image without Rosetta using Podman.
 
 ### macOS DMG Distribution
 
-Electron builds produce `.dmg` installers for macOS:
+Tauri 2 builds produce a universal `.dmg` installer for macOS:
 
-- **Two architectures**: `arm64` (Apple Silicon) and `x64` (Intel)
-- **CI/CD**: Builds run on `macos-latest` runner
-- **Unsigned**: Built with `identity: null` — users must right-click > Open on first launch
-- **Artifact naming**: `${productName}-${version}-mac-${arch}.dmg`
+- **Universal binary**: covers `arm64` (Apple Silicon) and `x64` (Intel) in a single bundle
+- **CI/CD**: Build runs on `macos-latest` runner
+- **Unsigned**: users must right-click > Open on first launch when not signed/notarized
+- **Artifact naming**: `${productName}-${version}-universal.dmg`
 
 ## Docker Architecture
 
@@ -1150,23 +1150,23 @@ The framework automatically detects the runtime environment:
 │    YES  │  NO                                                    │
 │         ▼         ▼                                              │
 │    ┌─────────┐  ┌───────────────────────────┐                   │
-│    │ Docker  │  │ navigator.userAgent check │                    │
+│    │ Docker  │  │ window.__TAURI__ check    │                    │
 │    │  Mode   │  │         │                 │                    │
-│    └─────────┘  │  Electron?  │  Browser?   │                    │
+│    └─────────┘  │   Tauri?    │  Browser?   │                    │
 │                  ▼             ▼             ▼                     │
 │              ┌────────┐  ┌─────────┐  ┌─────────┐                │
-│              │Electron│  │ Browser │  │ Browser │                 │
+│              │ Tauri  │  │ Browser │  │ Browser │                 │
 │              │  Mode  │  │  Mode   │  │  Mode   │                 │
 │              └────────┘  └─────────┘  └─────────┘                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ```typescript
-// src/Shared/Utils/getRuntime.ts
-export function getRuntime(): 'browser' | 'docker' | 'electron' {
+// packages/core/src/utils/getRuntime.ts
+export function getRuntime(): 'browser' | 'docker' | 'tauri' {
   if (typeof window === 'undefined') return 'browser';
   if ((window as any).__FDE_IN_DOCKER__ === true) return 'docker';
-  if (/Electron/i.test(navigator.userAgent)) return 'electron';
+  if ((window as any).__TAURI__) return 'tauri';
   return 'browser';
 }
 ```
@@ -1192,11 +1192,11 @@ The filesystem uses the Adapter pattern from the Ports & Adapters architecture:
 ┌───────────────────────────┼─────────────────────────────────────┐
 │                    Infrastructure Layer                          │
 │  ┌─────────────────┐  ┌─────────────────┐  ┌────────────────┐  │
-│  │ IndexedDBFS     │  │ DockerFS        │  │ ElectronFS     │  │
+│  │ IndexedDBFS     │  │ DockerFS        │  │ TauriFS        │  │
 │  │ (Browser)       │  │ (Container)      │  │ (Desktop)      │  │
 │  │                 │  │                  │  │                │  │
-│  │ - IndexedDB API │  │ - fetch('/api') │  │ - Node fs      │  │
-│  │ - Blob storage  │  │ - REST endpoints │  │ - electron     │  │
+│  │ - IndexedDB API │  │ - fetch('/api') │  │ - Tauri fs/api │  │
+│  │ - Blob storage  │  │ - REST endpoints │  │ - plugin-fs    │  │
 │  └─────────────────┘  └─────────────────┘  └────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```

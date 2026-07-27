@@ -73,8 +73,7 @@ test.describe('File Management E2E Tests', () => {
     ]);
     await fileChooser.setFiles('public/Images/wallpaper.jpg');
 
-    await uploaderWindow.locator('[data-testid="uploader-skip-folder"]').click();
-
+    // Upload to root (no folder selection needed)
     const uploadBtn = uploaderWindow.locator('[data-testid="uploader-upload"]');
     await expect(uploadBtn).toBeVisible({ timeout: 5000 });
     await uploadBtn.click();

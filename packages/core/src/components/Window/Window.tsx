@@ -1,7 +1,16 @@
-import { createElement, type FC, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
+import {
+  createElement,
+  type FC,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+  useState,
+  Suspense,
+} from 'react';
 import { Rnd } from 'react-rnd';
 import { motion, useAnimationControls } from 'framer-motion';
-import { Group, Text } from '@mantine/core';
+import { Group, Text, ActionIcon } from '@mantine/core';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
@@ -14,6 +23,13 @@ import { getCloseInterceptor } from '../../hooks/useCloseInterceptor';
 import { useTheme } from '../Theme/useTheme';
 import { useWindowControls } from '../Theme/useSkin';
 import { defaultWindowControls } from '../Shared/WindowControlStyles';
+import { useHasOnboarding, useOnboardingSteps } from '../../hooks/useHasOnboarding';
+import { useOnboardingStore } from '../../stores/onboardingStore';
+import { useOpenApp } from '../../hooks/useOpenApp';
+import { OnboardingTourRenderer } from '../OnboardingTour';
+import { PickSelectorOverlay } from './PickSelectorOverlay';
+import { usePickSelectorStore } from '../../stores/pickSelectorStore';
+import { isDev } from '../../utils/getRuntime';
 import { minimizeVariant, restoreVariant, maximizeTransition } from '../../constants/Animations';
 import { APPS } from '../../constants/apps';
 import AppIcon from '../Shared/AppIcon';
@@ -84,18 +100,17 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({
 
   return (
     <>
-      {import.meta.env.DEV &&
-        (MenuBarComp ? (
-          <Suspense fallback={null}>
-            {createElement(MenuBarComp, {
-              windowId: win.id,
-              contentData: appContentData,
-              onExit: () => closeWindow(win.id),
-            })}
-          </Suspense>
-        ) : computedMenuBar && computedMenuBar.length > 0 ? (
-          <AppMenuBar elements={computedMenuBar} />
-        ) : null)}
+      {MenuBarComp ? (
+        <Suspense fallback={null}>
+          {createElement(MenuBarComp, {
+            windowId: win.id,
+            contentData: appContentData,
+            onExit: () => closeWindow(win.id),
+          })}
+        </Suspense>
+      ) : computedMenuBar && computedMenuBar.length > 0 ? (
+        <AppMenuBar elements={computedMenuBar} />
+      ) : null}
       <div className={classes.content}>
         {!isFocused && (
           <div
@@ -165,13 +180,51 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     if (visibleInGroup.length === 0) return true;
     return Math.max(...visibleInGroup.map(w => w.zIndex)) === thisWindow.zIndex;
   });
-  const { getRect } = useWindowButtonRegistry();
+  const { getRect, minimizeRequest, consumeMinimizeRequest } = useWindowButtonRegistry();
   const controls = useAnimationControls();
   const prevStateRef = useRef(win.state);
+  const openApp = useOpenApp();
+  const hasOnboarding = useHasOnboarding(win.content);
+  const onboardingSteps = useOnboardingSteps(win.content);
+  const steps = onboardingSteps ?? [];
+  const [tourStarted, setTourStarted] = useState(false);
+  const pickState = usePickSelectorStore();
+  const isPicking = pickState.active && pickState.parentAppId === win.content;
+
+  const handleStartTour = useCallback(() => {
+    setTourStarted(true);
+  }, []);
+
+  // Check if the editor window is already open
+  const editorWindow = useDesktopStore(
+    useCallback(s => s.windows.find(w => w.content === 'onboarding-editor'), []),
+  );
+
+  const handleToggleEditor = useCallback(() => {
+    if (editorWindow) {
+      closeWindow(editorWindow.id);
+    } else {
+      openApp('onboarding-editor', {
+        parentId: win.id,
+        contentData: { appId: win.content, steps: onboardingSteps },
+      });
+    }
+  }, [editorWindow, closeWindow, openApp, win.id, win.content, onboardingSteps]);
 
   useEffect(() => {
     controls.start('visible');
   }, [controls]);
+
+  // Listen for auto-start tour requests (e.g. triggered by notification click)
+  const autoStartTour = useOnboardingStore(s => s.autoStartTour);
+  const consumeAutoStartTour = useOnboardingStore(s => s.consumeAutoStartTour);
+  useEffect(() => {
+    if (autoStartTour === win.content && steps.length > 0 && !tourStarted) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to Zustand store
+      setTourStarted(true);
+      consumeAutoStartTour();
+    }
+  }, [autoStartTour, win.content, steps.length, tourStarted, consumeAutoStartTour]);
 
   useEffect(() => {
     if (prevStateRef.current === 'minimized' && win.state !== 'minimized') {
@@ -201,14 +254,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     [win.content],
   );
 
-  if (!win.isOpen) return null;
-
-  const isMinimized = win.state === 'minimized';
-  const isMaximized = win.state === 'maximized';
-  const canMaximize = win.canMaximize !== false;
-  const isModalOpenForThisWindow = isOpen && modalWindowId === win.id;
-
-  const handleMinimize = async () => {
+  const handleMinimize = useCallback(async () => {
     const rect = getRect(win.id);
     if (rect) {
       const winCenterX = win.x + win.width / 2;
@@ -220,7 +266,33 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
       await controls.start({ ...animVariants.exit, transition: easeIn });
     }
     minimizeWindow(win.id);
-  };
+  }, [
+    getRect,
+    win.id,
+    win.x,
+    win.y,
+    win.width,
+    win.height,
+    controls,
+    animVariants,
+    easeIn,
+    minimizeWindow,
+  ]);
+
+  // Listen for minimize requests from taskbar
+  useEffect(() => {
+    if (minimizeRequest === win.id) {
+      handleMinimize();
+      consumeMinimizeRequest();
+    }
+  }, [minimizeRequest, win.id, handleMinimize, consumeMinimizeRequest]);
+
+  if (!win.isOpen) return null;
+
+  const isMinimized = win.state === 'minimized';
+  const isMaximized = win.state === 'maximized';
+  const canMaximize = win.canMaximize !== false;
+  const isModalOpenForThisWindow = isOpen && modalWindowId === win.id;
 
   const handleClose = async () => {
     const closeInterceptor = getCloseInterceptor(win.id);
@@ -295,6 +367,30 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
           <Text size="sm" fw={500} truncate className={classes.title}>
             {translatedTitle}
           </Text>
+          {hasOnboarding && (
+            <Group gap={4} wrap="nowrap" mr="xs">
+              <ActionIcon
+                variant="subtle"
+                size="sm"
+                onClick={handleStartTour}
+                title="Tour"
+                aria-label="Start tour"
+              >
+                🎯
+              </ActionIcon>
+              {isDev() && (
+                <ActionIcon
+                  variant="subtle"
+                  size="sm"
+                  onClick={handleToggleEditor}
+                  title={editorWindow ? 'Close Editor' : 'Edit Tour'}
+                  aria-label="Toggle tour editor"
+                >
+                  ✏️
+                </ActionIcon>
+              )}
+            </Group>
+          )}
           <Group gap={2} wrap="nowrap" className={classes.windowButtons}>
             {(windowControls?.minimize ?? defaultWindowControls.minimize)({
               onClick: handleMinimize,
@@ -320,6 +416,16 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
             onModalSave={handleModalSave}
           />
         </AppReadyProvider>
+        {tourStarted && steps.length > 0 && (
+          <OnboardingTourRenderer
+            appId={win.content}
+            steps={steps}
+            autoStart
+            onComplete={() => setTourStarted(false)}
+            onSkip={() => setTourStarted(false)}
+          />
+        )}
+        {isPicking && <PickSelectorOverlay appId={win.content} />}
       </motion.div>
     </Rnd>
   );

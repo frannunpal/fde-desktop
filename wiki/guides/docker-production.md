@@ -249,6 +249,74 @@ docker compose exec prod cat /var/log/supervisor/api.err.log
 docker compose exec prod cat /var/log/supervisor/watcher.err.log
 ```
 
+## Multi-arch builds (amd64 + arm64)
+
+FDE Desktop's production image supports both **linux/amd64** and **linux/arm64**
+so the same image runs on Intel/AMD servers, Apple Silicon Macs, and ARM cloud
+instances (AWS Graviton, Ampere, RPi 4/5) without Rosetta or per-arch tags.
+
+### Quick local multi-arch build & push
+
+```bash
+# One-time: enable buildx + QEMU for cross-arch emulation
+docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+docker buildx create --name fde-builder --use --platform linux/amd64,linux/arm64
+
+# Build and push both architectures to a registry in one pass
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  -f docker/Dockerfile \
+  -t ghcr.io/<owner>/fde-desktop:latest \
+  --push .
+```
+
+Docker auto-selects the matching architecture when you `docker pull` on either
+platform — no manifest surgery required.
+
+### Using the published multi-arch image
+
+Pre-built multi-arch images are published to `ghcr.io/frannunpal/fde-desktop` by
+the `release.yml` GitHub Actions workflow on every release tag:
+
+```bash
+# docker pull picks amd64 or arm64 automatically based on the host
+docker pull ghcr.io/frannunpal/fde-desktop:latest
+
+# Mac Apple Silicon can run the arm64 image natively via Podman (no Rosetta)
+podman pull ghcr.io/frannunpal/fde-desktop:latest
+podman-compose -f docker-compose.ghcr.yml up
+```
+
+### Manual publish helper
+
+The repo ships `scripts/docker-publish.sh`, which wraps the buildx invocation
+above with version tagging:
+
+```bash
+./scripts/docker-publish.sh v0.5.5   # builds + pushes amd64 and arm64
+```
+
+### Release CI
+
+The full release pipeline (QEMU setup, buildx, GHA cache, GHCR push with version
++ `latest` tags) is documented in [[docker-publishing]] — point release
+automation there instead of duplicating the matrix here.
+
+### Architecture-specific notes
+
+| Host                   | Behavior                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| Intel/AMD Linux        | Uses `linux/amd64` slice natively.                                                         |
+| Apple Silicon Mac      | Docker Desktop runs arm64 image natively (no Rosetta). Podman preferred for `docker-compose.ghcr.yml`. |
+| AWS Graviton / Ampere  | Uses `linux/arm64` slice natively — full perf, no emulation.                               |
+| ARM SBC (RPi 4/5)      | Use the arm64 image. The bundled Bun server and nginx both ship arm64 binaries.            |
+
+### See also
+
+- [[docker-publishing]] — Full multi-arch release CI (QEMU + buildx + GHCR)
+- [[docker-quickstart]] — Pulling the prebuilt `ghcr.io` image as a user
+- [[cloud-deployment]] — Multi-arch behavior on Fly.io (auto) and Railway
+
 ## Scaling
 
 For high availability, run multiple instances behind a load balancer:
@@ -421,5 +489,7 @@ docker compose exec prod bun run /app/docker/apps-builder.ts --clean
 
 ## Next Steps
 
+- [[docker-publishing]] — Multi-arch release CI (QEMU + buildx + GHCR)
+- [[docker-quickstart]] — Pulling the prebuilt `ghcr.io` image
 - [[docker-apps-development]] — Developing custom apps
 - [[docker-troubleshooting]] — Troubleshooting guide

@@ -17,7 +17,8 @@
  * - You need paused-aware storage
  */
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createUserScopedStorage } from '../utils/createUserScopedStorage';
 
 interface AppTempMemoryState {
   snapshots: Record<string, unknown>;
@@ -45,7 +46,7 @@ export const useAppTempMemoryStore = create<AppTempMemoryState>()(
     }),
     {
       name: 'fde-desktop:appTempMemory',
-      storage: createJSONStorage(() => localStorage),
+      storage: createUserScopedStorage(),
       version: 0,
       migrate: (persisted: unknown) => {
         return persisted as AppTempMemoryState;

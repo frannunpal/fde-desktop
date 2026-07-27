@@ -9,6 +9,7 @@ import type { DesktopSortMode } from '../../interfaces/IDesktopState';
 import ContextMenuAnchor from './ContextMenuAnchor';
 import type { FSNode } from '../../types/FileSystemTypes';
 import { randomWindowPosition } from '../../constants/Animations';
+import { useOpenApp } from '../../hooks/useOpenApp';
 
 import type { FolderNode } from '../../interfaces/FolderNode';
 import type { FileNode } from '../../interfaces/FileNode';
@@ -48,6 +49,7 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
 
   const currentSortMode = owner === 'files' ? filesSortMode : desktopSortMode;
   const handleSortMode = owner === 'files' ? setFilesSortMode : setDesktopSortMode;
+  const openApp = useOpenApp();
 
   const [replaceConfirm, setReplaceConfirm] = useState<{
     opened: boolean;
@@ -132,7 +134,11 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
       sourceFolder.iconName,
       sourceFolder.iconColor,
     );
-    const children = fileSystem.getChildren(sourceFolder.id);
+    // Get children by path (not id) — ids may change after filesystem re-init
+    const sourcePath = fileSystem.getNodePath(sourceFolder.id);
+    const children: FSNode[] = sourcePath
+      ? fileSystem.getChildrenByPath(sourcePath)
+      : fileSystem.getChildren(sourceFolder.id);
 
     for (const child of children) {
       if (child.type === 'folder') {
@@ -326,6 +332,21 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
                   ))}
                 </>
               ) : null}
+              {owner === 'desktop' && (
+                <>
+                  <Menu.Divider />
+                  <Menu.Label>Settings</Menu.Label>
+                  <Menu.Item
+                    leftSection={<AppIcon fcIcon="FcPicture" size={14} />}
+                    onClick={() => {
+                      closeContextMenu();
+                      openApp('settings', { contentData: { initialSection: 'wallpaper' } });
+                    }}
+                  >
+                    Wallpaper
+                  </Menu.Item>
+                </>
+              )}
             </>
           )}
         </Menu.Dropdown>
