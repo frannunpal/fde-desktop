@@ -288,6 +288,8 @@ jobs:
 
       - name: Build app
         run: bun run build
+        env:
+          VITE_MAPBOX_TOKEN: ${{ secrets.VITE_MAPBOX_TOKEN }}
 
       - name: Generate version.json
         run: |
@@ -363,6 +365,7 @@ jobs:
           build-args: |
             USER_ID=1000
             GROUP_ID=1000
+            VITE_MAPBOX_TOKEN=${{ secrets.VITE_MAPBOX_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
@@ -440,6 +443,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_OPTIONS: --max-old-space-size=4096
           NO_STRIP: "true"
+          VITE_MAPBOX_TOKEN: ${{ secrets.VITE_MAPBOX_TOKEN }}
 
       - name: Collect artifacts
         shell: bash

@@ -7,24 +7,18 @@
     "module": "ESNext",
     "types": ["vite/client"],
     "skipLibCheck": true,
-
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-
-    /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
-
-    /* Path aliases */
     "paths": {
       "@/*": ["./src/*"],
       "@domain/*": ["./src/Domain/*"],
@@ -59,7 +53,9 @@
       ],
       "@fde-desktop/ink/Integration/InkChatAppMenuBar": [
         "./packages/ink/src/Integration/InkChatAppMenuBar.tsx"
-      ]
+      ],
+      "@fde-desktop/chat": ["./packages/chat/src/index.ts"],
+      "@fde-desktop/chat/*": ["./packages/chat/src/*"]
     }
   },
   "include": ["src"],

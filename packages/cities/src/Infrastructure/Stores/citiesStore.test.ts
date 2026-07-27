@@ -441,4 +441,24 @@ describe('citiesStore', () => {
       expect(useCitiesStore.getState().selectedPropertyGroup).toBeNull();
     });
   });
+
+  describe('environment detection (isDev)', () => {
+    it('should default to 2d in dev environment (localhost)', () => {
+      // In jsdom/vitest, window.location.hostname is 'localhost'
+      // so isDev() returns true -> viewMode should be '2d'
+      const state = useCitiesStore.getState();
+      expect(state.viewMode).toBe('2d');
+    });
+
+    it('setViewMode should work regardless of environment', () => {
+      useCitiesStore.getState().setViewMode('3d-sun');
+      expect(useCitiesStore.getState().viewMode).toBe('3d-sun');
+
+      useCitiesStore.getState().setViewMode('3d');
+      expect(useCitiesStore.getState().viewMode).toBe('3d');
+
+      useCitiesStore.getState().setViewMode('2d');
+      expect(useCitiesStore.getState().viewMode).toBe('2d');
+    });
+  });
 });

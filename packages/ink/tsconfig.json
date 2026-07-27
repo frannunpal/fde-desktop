@@ -15,9 +15,11 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@fde-desktop/chat": ["../chat/src/index.ts"],
+      "@fde-desktop/chat/*": ["../chat/src/*"]
     },
-    "types": []
+    "types": ["node"]
   },
   "include": ["src/**/*"],
   "exclude": [
