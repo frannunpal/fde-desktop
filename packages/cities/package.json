@@ -1,6 +1,6 @@
 {
   "name": "@fde-desktop/cities",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "description": "Procedural city generator for FDE Desktop",
   "type": "module",
   "main": "./dist/index.js",

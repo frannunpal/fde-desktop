@@ -1,6 +1,6 @@
 {
   "name": "@fde-desktop/chat",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "description": "Reusable chat window component for React applications with Mantine UI",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
