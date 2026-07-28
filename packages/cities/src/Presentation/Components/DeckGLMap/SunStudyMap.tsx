@@ -8,7 +8,7 @@
  * Shared setup (camera sync, controls, geocoder flyTo) extracted to useMapboxControls.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Map } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
@@ -32,16 +32,21 @@ export function SunStudyMap() {
   useDayNightCycle();
 
   // === Zustand store (sun/lighting) ===
-  const { sunAngle, sunElevation, enableShadows, ambientIntensity, directionalIntensity } =
+  const { sunAngle, sunElevation, ambientIntensity, directionalIntensity, sceneNodes } =
     useCitiesStore(
       useShallow(s => ({
         sunAngle: s.sunAngle,
         sunElevation: s.sunElevation,
-        enableShadows: s.enableShadows,
         ambientIntensity: s.ambientIntensity,
         directionalIntensity: s.directionalIntensity,
+        sceneNodes: s.sceneNodes,
       })),
     );
+
+  const enableShadows = useMemo(() => {
+    const node = sceneNodes.find(n => n.schemaType === 'shadow-settings' && n.enabled);
+    return (node?.values.enabled as boolean) ?? true;
+  }, [sceneNodes]);
 
   // === Shared map controls (camera sync + all UI controls) ===
   const { viewState, setViewState, mapLoaded, mapInstance, mapContainerRef, onLoad } =
@@ -63,22 +68,26 @@ export function SunStudyMap() {
     if (!map || !mapLoaded) return;
 
     try {
-      const isNight = sunElevation < 5;
-      const shadowIntensity = isNight ? 0 : 0.6;
+      const isBelowHorizon = sunElevation < 0;
+      const shadowIntensity = sunElevation > 5 ? 0.6 : 0;
       const azimuthDeg = sunAngle;
+      // Mapbox polar angle: 0=zenith, 90=horizon — inverse of elevation
       const polarDeg = Math.min(90, Math.max(0, 90 - sunElevation));
+      // Mapbox intensity range is [0, 1] — clamp store values that can exceed 1
+      const clampedAmbient = Math.min(1, ambientIntensity);
+      const clampedDirectional = Math.min(1, directionalIntensity);
 
       map.setLights([
         {
           id: 'sun-study-ambient',
           type: 'ambient',
-          properties: { intensity: isNight ? 0.05 : ambientIntensity },
+          properties: { intensity: isBelowHorizon ? 0.05 : clampedAmbient },
         },
         {
           id: 'sun-study-directional',
           type: 'directional',
           properties: {
-            intensity: isNight ? 0.15 : directionalIntensity,
+            intensity: isBelowHorizon ? 0.05 : clampedDirectional,
             direction: [azimuthDeg, polarDeg],
             'cast-shadows': enableShadows && sunElevation > 5,
             'shadow-intensity': shadowIntensity,

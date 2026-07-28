@@ -11,7 +11,7 @@
  * MurmurHash3 (32-bit) for string seeds
  * Returns a 32-bit integer hash
  */
-function murmurHash3(str: string): number {
+export function murmurHash3(str: string): number {
   let h = 0xdeadbeef;
   let i = 0;
   const len = str.length;

@@ -88,11 +88,11 @@ describe('GenerationControls', () => {
     // Arrange & Act
     renderWithMantine(<GenerationControls />);
 
-    // Assert — CollapsibleSection titles are rendered as buttons/text
-    expect(screen.getByText('Water')).toBeTruthy();
-    expect(screen.getByText('Roads')).toBeTruthy();
-    expect(screen.getByText('Parks')).toBeTruthy();
-    expect(screen.getByText('Buildings')).toBeTruthy();
+    // Assert — CollapsibleSection titles use t() keys in test env
+    expect(screen.getByText('cities:generation.water')).toBeTruthy();
+    expect(screen.getByText('cities:generation.roads')).toBeTruthy();
+    expect(screen.getByText('cities:generation.parks')).toBeTruthy();
+    expect(screen.getByText('cities:generation.buildings')).toBeTruthy();
   });
 
   it('renders Generate button', () => {

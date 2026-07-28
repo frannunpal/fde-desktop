@@ -110,6 +110,19 @@ export const WikiApp: AppEntry = {
   minHeight: 600,
 };
 
+export const CalculatorApp: AppEntry = {
+  id: 'calculator',
+  name: 'Calculator',
+  icon: '🔢',
+  fcIcon: 'FcCalculator',
+  singleWindow: true,
+  defaultWidth: 300,
+  defaultHeight: 420,
+  minWidth: 260,
+  minHeight: 380,
+  canMaximize: false,
+};
+
 export const CORE_APPS: AppEntry[] = [
   FilesApp,
   SettingsApp,
@@ -121,6 +134,7 @@ export const CORE_APPS: AppEntry[] = [
   DeviceInfoApp,
   CalendarApp,
   WikiApp,
+  CalculatorApp,
 ];
 
 export const CORE_APP_IDS = CORE_APPS.map(app => app.id);

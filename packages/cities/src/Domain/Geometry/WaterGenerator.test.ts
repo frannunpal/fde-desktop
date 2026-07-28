@@ -229,4 +229,66 @@ describe('WaterGenerator', () => {
       expect(params.riverBankSize).toBe(20);
     });
   });
+
+  describe('NaN/Infinity guards', () => {
+    it('complexifyStreamline strips NaN vertices and returns a valid (shorter) streamline', () => {
+      const gen = new WaterGenerator(
+        makeMockIntegrator(),
+        ORIGIN,
+        WORLD,
+        { ...BASE_PARAMS, dstep: 2 },
+        makeMockTensorField(),
+      );
+
+      // A streamline with a NaN vertex in the middle
+      const input = [
+        new Vector2(0, 0),
+        new Vector2(10, 0),
+        new Vector2(NaN, NaN),
+        new Vector2(20, 0),
+        new Vector2(30, 0),
+      ];
+
+      const result = (gen as any).complexifyStreamline(input);
+
+      // Must not throw; should contain only valid (finite) points
+      expect(result.length).toBeGreaterThan(0);
+      for (const v of result) {
+        expect(isFinite(v.x)).toBe(true);
+        expect(isFinite(v.y)).toBe(true);
+      }
+    });
+
+    it('complexifyStreamline returns empty when ALL vertices are NaN', () => {
+      const gen = new WaterGenerator(
+        makeMockIntegrator(),
+        ORIGIN,
+        WORLD,
+        BASE_PARAMS,
+        makeMockTensorField(),
+      );
+
+      const input = [new Vector2(NaN, NaN), new Vector2(NaN, NaN)];
+      const result = (gen as any).complexifyStreamline(input);
+
+      expect(result).toEqual([]);
+    });
+
+    it('complexifyStreamlineRecursive returns empty for NaN endpoints (no infinite loop)', () => {
+      const gen = new WaterGenerator(
+        makeMockIntegrator(),
+        ORIGIN,
+        WORLD,
+        BASE_PARAMS,
+        makeMockTensorField(),
+      );
+
+      const result = (gen as any).complexifyStreamlineRecursive(
+        new Vector2(NaN, NaN),
+        new Vector2(10, 0),
+      );
+
+      expect(result).toEqual([]);
+    });
+  });
 });

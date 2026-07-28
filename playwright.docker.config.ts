@@ -39,6 +39,17 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
 
+  // Ensure multi-user environment is off for tests (auto-login with DEFAULT_USER)
+  addInitScript: () => {
+    // Write settings with multiUserEnvironment: false so auto-login works
+    const settings = JSON.parse(localStorage.getItem('fde-desktop:settings') ?? '{}');
+    if (!settings.state) {
+      settings.state = {};
+    }
+    settings.state.multiUserEnvironment = false;
+    localStorage.setItem('fde-desktop:settings', JSON.stringify(settings));
+  },
+
   projects: NO_DOCKER
     ? []
     : [
@@ -46,7 +57,7 @@ export default defineConfig({
         {
           name: 'docker-parallel',
           testMatch:
-            /(file-icons|file-management|file-seed|file-navigation|runtime|hmr|terminal\.visual|wallpaper)\.docker\.spec\.ts/,
+            /(file-icons|file-management|file-seed|file-navigation|login|runtime|hmr|terminal\.visual|wallpaper|multi-user-environment)\.docker\.spec\.ts/,
           fullyParallel: true,
           workers: 4,
           use: {

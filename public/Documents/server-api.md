@@ -209,10 +209,10 @@ The frontend detects Docker mode via `window.__FDE_IN_DOCKER__`:
 
 ```typescript
 // packages/core/src/utils/getRuntime.ts
-export function getRuntime(): 'browser' | 'docker' | 'electron' {
+export function getRuntime(): 'browser' | 'docker' | 'tauri' {
   if (typeof window === 'undefined') return 'browser';
   if ((window as any).__FDE_IN_DOCKER__ === true) return 'docker';
-  if (/Electron/i.test(navigator.userAgent)) return 'electron';
+  if ((window as any).__TAURI__) return 'tauri';
   return 'browser';
 }
 ```

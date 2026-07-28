@@ -512,28 +512,28 @@ jobs:
           GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 
       - name: Create Release on public repo
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: v${{ needs.bump-version.outputs.version }}
-          name: Fran Desktop v${{ needs.bump-version.outputs.version }}
-          repository: frannunpal/frannunpal.github.io
-          body: |
-            ## Changes in this release:
-            ${{ needs.bump-version.outputs.changelog }}
-          draft: false
-          prerelease: false
+        run: |
+          VERSION="${{ needs.bump-version.outputs.version }}"
+          cat > /tmp/release-notes.md << 'NOTES_EOF'
+          ## Changes in this release:
+          ${{ needs.bump-version.outputs.changelog }}
+          NOTES_EOF
+          gh release create "v$VERSION" \
+            --repo frannunpal/frannunpal.github.io \
+            --title "Fran Desktop v$VERSION" \
+            --notes-file /tmp/release-notes.md
         env:
-          GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 
       - name: Create Release on this repo (triggers npm publish)
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: v${{ needs.bump-version.outputs.version }}
-          name: FDE Desktop v${{ needs.bump-version.outputs.version }}
-          body: |
-            ## Changes in this release:
-            ${{ needs.bump-version.outputs.changelog }}
-          draft: false
-          prerelease: false
+        run: |
+          VERSION="${{ needs.bump-version.outputs.version }}"
+          cat > /tmp/release-notes.md << 'NOTES_EOF'
+          ## Changes in this release:
+          ${{ needs.bump-version.outputs.changelog }}
+          NOTES_EOF
+          gh release create "v$VERSION" \
+            --title "FDE Desktop v$VERSION" \
+            --notes-file /tmp/release-notes.md
         env:
-          GITHUB_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}

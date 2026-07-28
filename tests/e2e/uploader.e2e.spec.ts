@@ -32,8 +32,16 @@ test.describe('Uploader App E2E (Web/IndexedDB)', () => {
     await fileChooser.setFiles(filePath);
     await page.waitForTimeout(500);
 
-    await uploaderWindow.locator('[data-testid="uploader-skip-folder"]').click();
+    // Select destination folder (root) then upload
+    await uploaderWindow.locator('[data-testid="uploader-select-folder"]').click();
     await page.waitForTimeout(300);
+
+    // Select root folder in the folder picker
+    const folderPicker = page.getByRole('dialog', { name: /select folder/i });
+    await expect(folderPicker).toBeVisible({ timeout: 5000 });
+    const selectButton = folderPicker.getByRole('button', { name: /select/i }).first();
+    await selectButton.click();
+    await page.waitForTimeout(500);
 
     await uploaderWindow.locator('[data-testid="uploader-upload"]').click();
 

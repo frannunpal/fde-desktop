@@ -42,7 +42,7 @@ Rich text editor using **@mantine/tiptap** (migrated from custom TipTap implemen
 
 ```typescript
 extensions: [
-  StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
+  StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, link: false, underline: false }),
   Markdown,
   Link,
   Underline,
@@ -52,6 +52,8 @@ extensions: [
   TextStyle,
 ]
 ```
+
+> **Note:** `link: false, underline: false` in StarterKit prevents duplicate extension registration errors, as `Link` and `Underline` are added separately.
 
 ## Props Interface
 

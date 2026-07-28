@@ -26,6 +26,7 @@ vi.mock('./notesStore', () => ({
     selector: (s: { states: Record<string, { contentLoaded: boolean }> }) => unknown,
   ) => selector({ states: {} }),
   setContentLoaded: vi.fn(),
+  getSnapshot: vi.fn(() => null),
 }));
 
 // Import after mocks

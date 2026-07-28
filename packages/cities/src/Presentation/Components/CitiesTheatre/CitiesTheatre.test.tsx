@@ -1,20 +1,18 @@
 /**
  * CitiesTheatre Tests
- *
- * Integration tests for the main theatre component (full panel with hierarchy + properties + toolbar).
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { type FC, type ReactNode } from 'react';
 import { CitiesTheatre } from './CitiesTheatre';
+import { SettingsPanel } from './SettingsPanel';
 import { useCitiesStore } from '../../../Infrastructure/Stores/citiesStore';
 
-// =============================================================================
-// Mock dependencies
-// =============================================================================
 vi.mock('@fde-desktop/fde-core', () => ({
   useFiIconElement: (name: string) => <svg data-testid={`mock-icon-${name}`} />,
+  isDev: () => false,
+  useSkin: () => ({ colors: { window: '#44475a' } }),
 }));
 
 vi.mock('../../../Application/Services/DayNightCycleService', () => ({
@@ -29,189 +27,200 @@ vi.mock('../../../Application/Services/DayNightCycleService', () => ({
   },
 }));
 
-// =============================================================================
-// Mantine wrapper
-// =============================================================================
 const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
   <MantineProvider>{children}</MantineProvider>
 );
 
-// =============================================================================
-// Suite
-// =============================================================================
-
 describe('CitiesTheatre', () => {
   beforeEach(() => {
     useCitiesStore.getState().reset();
+    // Set viewMode to '2d' so tests exercise the SceneOutliner (deck.gl) path
+    useCitiesStore.getState().setViewMode('2d');
   });
 
-  function renderTheatre(props: { fullScreen?: boolean; initialGroup?: string } = {}) {
-    return render(
+  it('renders without crashing', () => {
+    const { container } = render(
       <Wrapper>
-        <CitiesTheatre
-          fullScreen={props.fullScreen ?? false}
-          initialGroup={(props.initialGroup as string) ?? 'Lighting'}
-        />
+        <CitiesTheatre />
       </Wrapper>,
     );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Rendering
-  // ---------------------------------------------------------------------------
-
-  it('renders without crashing', () => {
-    const { container } = renderTheatre();
     expect(container).toBeTruthy();
   });
 
-  it('renders the toolbar', () => {
-    renderTheatre();
-    expect(screen.getByText('12:00')).toBeTruthy();
-    expect(screen.getByText('Midday')).toBeTruthy();
+  it('renders toolbar', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    // Default timeOfDay is 9.5 → formatted as "09:30"
+    expect(screen.getByText('09:30')).toBeTruthy();
   });
 
-  it('renders the hierarchy panel with Sections header', () => {
-    renderTheatre();
-    expect(screen.getByText('Sections')).toBeTruthy();
-  });
-
-  it('renders all section group names in the hierarchy', () => {
-    renderTheatre();
-    const groups = [
-      'Lighting',
-      'Sky',
-      'Fog',
-      'Scene',
-      'Post-processing',
-      'Camera',
-      'Atmosphere',
-      'Debug',
-    ];
-    // Each group appears in the hierarchy AND the selected group also as header
-    // Use getAllByText to handle duplicates
-    for (const g of groups) {
-      const elements = screen.getAllByText(g);
-      expect(elements.length).toBeGreaterThanOrEqual(1);
-    }
-  });
-
-  it('renders the selected group properties (Lighting by default)', () => {
-    renderTheatre();
-    // The right panel should show "Lighting" header. Lighting appears
-    // both in the hierarchy and as the header, so use getAllByText
-    const elements = screen.getAllByText('Lighting');
-    expect(elements.length).toBeGreaterThanOrEqual(1);
-  });
-
-  // ---------------------------------------------------------------------------
-  // Interaction: clicking hierarchy switches properties
-  // ---------------------------------------------------------------------------
-
-  it('clicking Fog in hierarchy shows Fog properties', () => {
-    renderTheatre();
-    fireEvent.click(screen.getByText('Fog'));
-    // The right panel should now show "Fog"
-    expect(screen.getByText('fogDensity')).toBeTruthy();
-  });
-
-  it('clicking Scene shows Scene Outliner instead of properties', () => {
-    renderTheatre({ initialGroup: 'Lighting' });
-    fireEvent.click(screen.getByText('Scene'));
-    // When Scene is selected, SceneOutliner should appear instead of property editors
+  it('renders Scene Outliner', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
     expect(screen.getByText('Scene Outliner')).toBeTruthy();
   });
 
-  it('clicking multiple groups switches content correctly', () => {
-    renderTheatre();
-
-    // Start with Lighting
-    expect(screen.getByText('sunAngle')).toBeTruthy();
-
-    // Switch to Sky
-    fireEvent.click(screen.getByText('Sky'));
-    expect(screen.getByText('turbidity')).toBeTruthy();
-
-    // Switch to Camera
-    fireEvent.click(screen.getByText('Camera'));
-    expect(screen.getByText('camLat')).toBeTruthy();
+  it('shows empty state initially', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    expect(screen.getByText(/Select a node/)).toBeTruthy();
   });
 
-  // ---------------------------------------------------------------------------
-  // Interaction: toolbar controls work inside the full layout
-  // ---------------------------------------------------------------------------
+  it('clicking a node shows properties', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    act(() => {
+      fireEvent.click(screen.getByText('Terrain'));
+    });
+    expect(screen.getByText('Exaggeration')).toBeTruthy();
+    expect(screen.queryByText(/Select a node/)).toBeNull();
+  });
 
-  it('play button works inside the full layout', () => {
-    renderTheatre();
-    const playBtn = screen.getByTitle('Play');
-    fireEvent.click(playBtn);
+  it('play toggle works', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    fireEvent.click(screen.getByTitle('Play'));
     expect(screen.getByTitle('Pause')).toBeTruthy();
   });
 
-  it('reset button works inside the full layout', () => {
-    // First play then reset
-    renderTheatre();
+  it('reset works', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
     act(() => {
       fireEvent.click(screen.getByTitle('Play'));
     });
-    expect(screen.getByTitle('Pause')).toBeTruthy();
-
     act(() => {
-      fireEvent.click(screen.getByTitle('Reset to defaults'));
+      fireEvent.click(screen.getByTitle('cities:theatre.resetDefaults'));
     });
     expect(screen.getByTitle('Play')).toBeTruthy();
   });
 
-  // ---------------------------------------------------------------------------
-  // FullScreen mode
-  // ---------------------------------------------------------------------------
-
-  it('renders in fullScreen mode', () => {
-    const { container } = renderTheatre({ fullScreen: true });
+  it('fullScreen renders', () => {
+    const { container } = render(
+      <Wrapper>
+        <CitiesTheatre fullScreen />
+      </Wrapper>,
+    );
     expect(container).toBeTruthy();
   });
 
-  it('non-fullScreen mode has overlay panel styling', () => {
-    const { container } = renderTheatre({ fullScreen: false });
-    expect(container).toBeTruthy();
+  it('renders Scene and City tabs in the right panel', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    expect(screen.getByRole('tab', { name: 'Scene' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'City' })).toBeTruthy();
   });
 
-  // ---------------------------------------------------------------------------
-  // Initial group
-  // ---------------------------------------------------------------------------
-
-  it('uses initialGroup prop to select default properties', () => {
-    renderTheatre({ initialGroup: 'Atmosphere' });
-    // "Atmosphere" appears in hierarchy AND as the right panel header
-    const elements = screen.getAllByText('Atmosphere');
-    expect(elements.length).toBeGreaterThanOrEqual(1);
-    // Atmosphere properties should be visible (defaultOpen)
-    fireEvent.click(screen.getAllByText('Atmosphere')[0]); // expand section
-    expect(screen.getByText('skyEnabled')).toBeTruthy();
-  });
-
-  // ---------------------------------------------------------------------------
-  // All groups render without crash when selected
-  // ---------------------------------------------------------------------------
-
-  const ALL_GROUPS = [
-    'Lighting',
-    'Sky',
-    'Fog',
-    'Scene',
-    'Post-processing',
-    'Camera',
-    'Atmosphere',
-    'Debug',
-  ];
-
-  ALL_GROUPS.forEach(groupName => {
-    it(`navigates to ${groupName} group without crashing`, () => {
-      renderTheatre();
-      // Group names appear both in hierarchy and as the selected header
-      // Use the first one (hierarchy button)
-      fireEvent.click(screen.getAllByText(groupName)[0]);
-      // Should not crash — the right panel should update
+  it('City tab shows city info content when clicked', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'City' }));
     });
+    expect(screen.getByText(/City:/)).toBeTruthy();
+  });
+
+  it('clicking Scene tab after City tab switches back to Scene tab', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    // Start on Scene tab (default) — empty state visible
+    expect(screen.getByText(/Select a node/)).toBeTruthy();
+
+    // Switch to City tab
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'City' }));
+    });
+    expect(screen.getByText(/City:/)).toBeTruthy();
+
+    // Switch back to Scene tab
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Scene' }));
+    });
+    // Scene content should be visible
+    expect(screen.getByText(/Select a node/)).toBeTruthy();
+    // City tab panel is still in DOM (Mantine), but Scene is now the active tab
+    expect(screen.getByRole('tab', { name: 'Scene' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'City' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('activeTab is controlled — City tab is rendered after direct state change', () => {
+    // Verify controlled behavior: clicking tabs properly updates aria-selected
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+
+    // Click City tab
+    act(() => {
+      fireEvent.click(screen.getByRole('tab', { name: 'City' }));
+    });
+    expect(screen.getByText(/City:/)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'City' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Scene' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('Settings tool replaces tab view with SettingsPanel', () => {
+    render(
+      <Wrapper>
+        <CitiesTheatre />
+      </Wrapper>,
+    );
+    // Find the Settings button in the SceneOutliner (UnstyledButton with text "Settings")
+    const settingsButtons = screen.getAllByText('Settings');
+    act(() => {
+      // Click the first "Settings" text (the tool button in SceneOutliner)
+      fireEvent.click(settingsButtons[0]);
+    });
+    // SettingsPanel should now be visible (has "Save Configuration" text)
+    expect(screen.getByText('Save Configuration')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Scene' })).toBeNull();
+  });
+});
+
+// ─── SettingsPanel isolated test ─────────────────────────────────────────
+
+describe('SettingsPanel integration', () => {
+  beforeEach(() => {
+    useCitiesStore.getState().reset();
+  });
+
+  it('renders Debug and Calendar sections', () => {
+    render(
+      <Wrapper>
+        <SettingsPanel />
+      </Wrapper>,
+    );
+    expect(screen.getByText('Settings')).toBeTruthy();
+    expect(screen.getByText('About Cities')).toBeTruthy();
+    expect(screen.getByText('Save Configuration')).toBeTruthy();
+    expect(screen.getByText('Load Configuration')).toBeTruthy();
   });
 });

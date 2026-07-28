@@ -21,7 +21,7 @@ export interface DesktopContextMenuProps {
   opened: boolean;
   position: MenuPosition;
   onClose: () => void;
-  onOpenApp: (appId: string) => void;
+  onOpenApp: (appId: string, contentData?: Record<string, unknown>) => void;
   onToggleTheme: () => void;
 }
 

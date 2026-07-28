@@ -98,6 +98,30 @@ export async function waitForClipboardEmpty(page: Page, timeout = 5000): Promise
   );
 }
 
+/**
+ * Creates a default test user when the UserLoginScreen is shown.
+ *
+ * clearBrowserCache() wipes localStorage, removing all user accounts. On reload
+ * the app shows UserLoginScreen instead of the desktop. This helper creates a
+ * password-less user so the app auto-logs in and the filesystem initializes.
+ *
+ * If the login screen is NOT showing (e.g. user already exists), this is a no-op.
+ */
+export async function ensureTestUser(page: Page): Promise<void> {
+  const createButton = page.getByText('Crear primer usuario');
+  // Wait up to 5s for the login screen to render. If it doesn't appear,
+  // the user already exists (session was restored) and the desktop loaded.
+  try {
+    await createButton.waitFor({ state: 'visible', timeout: 5000 });
+  } catch {
+    return;
+  }
+
+  await createButton.click();
+  await page.getByPlaceholder('Tu nombre').fill('E2E Tester');
+  await page.getByRole('button', { name: 'Crear usuario' }).click();
+}
+
 export async function setupE2eTest(
   page: Page,
   options?: { waitForFiles?: boolean },
@@ -114,6 +138,11 @@ export async function setupE2eTest(
   // Reload to get clean state
   await page.reload();
   await page.waitForLoadState('networkidle');
+
+  // The login screen shows when no users exist (localStorage was cleared).
+  // Create a default test user so the desktop and filesystem initialize.
+  await ensureTestUser(page);
+
   await waitForFileSystem(page);
   await page.waitForSelector('[role="button"][aria-label]', { timeout: 10000 });
   await closeDefaultWelcomeWindow(page);

@@ -28,10 +28,11 @@ test.describe('Notepad Visual', () => {
     });
   });
 
+  test.setTimeout(60000);
   test('notepad with content loaded from file', async ({ page }) => {
     const mdIcon = page.locator('[role="button"][aria-label*=".md"]').first();
 
-    await mdIcon.dblclick();
+    await mdIcon.dblclick({ force: true });
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });

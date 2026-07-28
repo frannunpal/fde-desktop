@@ -267,6 +267,8 @@ export class SunCalculationService {
       ),
     );
 
+    // getPosition() already returns azimuth in navigational degrees (0=North, clockwise)
+    // and altitude in degrees. No further conversion needed.
     const sunPos = sunCalculationService.getPosition(coords, d);
     return {
       azimuth: sunPos.azimuth,
@@ -291,6 +293,32 @@ export class SunCalculationService {
       Math.cos(altRad) * Math.sin(azRad) * SCALE,
       Math.sin(altRad) * SCALE,
       Math.cos(altRad) * Math.cos(azRad) * SCALE,
+    ];
+  }
+
+  /**
+   * Get unit direction vector FROM the scene TOWARDS the sun.
+   * Returns in Y-up convention: [East=X, Up=Y, North=Z].
+   * Consumers (DirectionalLight, ShadowMapEffect) work in Z-up common space
+   * ([East=X, South=Y, Up=Z]) and must swap Y↔Z at the point of use.
+   *
+   * DirectionalLight expects direction FROM light TO scene (negated in phong shader).
+   * Azimuth convention: 0=North, 90=East, 180=South.
+   *
+   * @param azimuth - Sun azimuth in degrees (0-360)
+   * @param elevation - Sun elevation in degrees (-90 to 90)
+   * @returns Unit-length [x, y, z] direction vector in Y-up convention (East, Up, North)
+   */
+  static getSunDirection(azimuth: number, elevation: number): [number, number, number] {
+    const azRad = (azimuth * Math.PI) / 180;
+    // Do NOT clamp elevation — clamping to [0,90] collapses all daytime elevations
+    // toward the horizon, which rotates the shadow frustum away from the scene and
+    // makes shadows disappear except at sunrise/sunset when elevation ≈ 0.
+    const polRad = ((90 - elevation) * Math.PI) / 180;
+    return [
+      Math.sin(polRad) * Math.sin(azRad),
+      Math.cos(polRad),
+      Math.sin(polRad) * Math.cos(azRad),
     ];
   }
 
@@ -325,16 +353,51 @@ export class SunCalculationService {
     }
   }
 
-  private static lerpColor(a: string, b: string, t: number): string {
+  /**
+   * Get ambient sky color based on sun altitude.
+   * Night → dark blue, twilight → blue, day → white/light blue.
+   * Research values: night #334466, blue hour #4455aa, golden hour #7799dd, day #ffffff
+   * @param altitude - Sun altitude in degrees (-90 to 90)
+   * @returns Hex color string
+   */
+  static getAmbientColor(altitude: number): string {
+    if (altitude < -10) {
+      // Deep night: dark blue
+      return '#1a2244';
+    } else if (altitude < -0.5) {
+      // Night/twilight transition
+      const blend = (altitude + 10) / 9.5;
+      return this.lerpColor('#1a2244', '#4455aa', blend);
+    } else if (altitude < 6) {
+      // Golden hour / sunrise: blue in shadows
+      const blend = (altitude + 0.5) / 6.5;
+      return this.lerpColor('#4455aa', '#c0d0ff', blend);
+    } else if (altitude < 20) {
+      // Morning/evening: light blue to white
+      const blend = (altitude - 6) / 14;
+      return this.lerpColor('#c0d0ff', '#e8eeff', blend);
+    } else {
+      // Midday: white with slight warmth
+      const blend = Math.min(1, (altitude - 20) / 70);
+      return this.lerpColor('#e8eeff', '#f0f4ff', blend);
+    }
+  }
+
+  static lerpColor(a: string, b: string, t: number): string {
+    // Validate hex format — if invalid, return target color (t >= 0.5 ? b : a)
+    if (!/^#[0-9a-fA-F]{6}$/.test(a) || !/^#[0-9a-fA-F]{6}$/.test(b)) {
+      console.warn(`[SunCalc] lerpColor received invalid hex: a=${a}, b=${b}`);
+      return t >= 0.5 ? b : a;
+    }
     const ar = parseInt(a.slice(1, 3), 16);
     const ag = parseInt(a.slice(3, 5), 16);
     const ab = parseInt(a.slice(5, 7), 16);
     const br = parseInt(b.slice(1, 3), 16);
     const bg = parseInt(b.slice(3, 5), 16);
     const bb = parseInt(b.slice(5, 7), 16);
-    const r = Math.round(ar + (br - ar) * t);
-    const g = Math.round(ag + (bg - ag) * t);
-    const bv = Math.round(ab + (bb - ab) * t);
+    const r = Math.max(0, Math.min(255, Math.round(ar + (br - ar) * t)));
+    const g = Math.max(0, Math.min(255, Math.round(ag + (bg - ag) * t)));
+    const bv = Math.max(0, Math.min(255, Math.round(ab + (bb - ab) * t)));
     return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bv.toString(16).padStart(2, '0')}`;
   }
 }

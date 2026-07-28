@@ -49,11 +49,7 @@ test.describe.serial('Docker: Uploader App', () => {
     // 2. Wait for file to be loaded
     await page.waitForTimeout(500);
 
-    // 3. Skip folder selection (upload to root)
-    await uploaderWindow.locator('[data-testid="uploader-skip-folder"]').click();
-    await page.waitForTimeout(300);
-
-    // 4. Click upload button
+    // 3. Click upload button (folder selection is optional, upload to root by default)
     await uploaderWindow.locator('[data-testid="uploader-upload"]').click();
     console.log('[Test] Upload button clicked');
 

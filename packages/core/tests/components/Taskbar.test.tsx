@@ -7,6 +7,11 @@ import { renderWithMantine as wrapper } from '../../src/test/Utils/renderWithMan
 import { makeWindowInput } from '../../src/test/Utils/makeWindowInput';
 import type { NotificationItem } from '../../src/interfaces/IDesktopState';
 
+// ── Hoisted spies ──
+const { requestMinimizeSpy } = vi.hoisted(() => ({
+  requestMinimizeSpy: vi.fn(),
+}));
+
 vi.mock('../../src/hooks/useClock', () => ({ useClock: () => '10:30' }));
 vi.mock('../../src/components/Launcher/Launcher', () => ({
   default: () => <button aria-label="Launcher">⊞</button>,
@@ -16,6 +21,7 @@ vi.mock('../../src/hooks/useWindowButtonRegistry', () => ({
     register: vi.fn(),
     unregister: vi.fn(),
     getRect: () => undefined,
+    requestMinimize: requestMinimizeSpy,
   }),
 }));
 
@@ -79,13 +85,14 @@ describe('Taskbar component', () => {
   it('should minimize a normal window when its button is clicked', () => {
     // Arrange
     useDesktopStore.getState().openWindow(baseInput);
+    const win = useDesktopStore.getState().windows[0];
     render(<Taskbar />, { wrapper });
 
     // Act
     fireEvent.click(screen.getByLabelText('Notepad'));
 
-    // Assert
-    expect(useDesktopStore.getState().windows[0].state).toBe('minimized');
+    // Assert — should call requestMinimize with the window id
+    expect(requestMinimizeSpy).toHaveBeenCalledWith(win.id);
   });
 
   it('should mark the active window button with data-active=true', () => {

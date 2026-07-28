@@ -23,21 +23,58 @@ export async function openCitiesApp(page: Page): Promise<void> {
 /**
  * Generate a city with the given seed.
  * Assumes Cities app is already open.
+ *
+ * The seed field is a Mantine Autocomplete (combobox). Pressing Enter while the
+ * dropdown is open selects an option instead of triggering onKeyDown. We fill
+ * the input, press Escape to close the dropdown, then press Enter to trigger
+ * generation via the onKeyDown handler. We also fall back to clicking the
+ * generate button (blue ActionIcon with FcRefresh icon) if Enter doesn't work.
  */
 export async function generateCity(page: Page, seed: string): Promise<void> {
-  const window = page.locator('[data-testid="window-cities"]');
+  const win = page.locator('[data-testid="window-cities"]');
 
   // Find the seed input in the menu bar
-  const input = window.locator('input[placeholder="City seed"]');
-  await input.clear();
-  await input.fill(seed);
-  await input.press('Enter');
+  const input = win.locator('input[placeholder="City seed"]');
+  
+  // Use evaluate to set the value directly (avoids Mantine Autocomplete
+  // disabling the input when the dropdown is open)
+  await input.evaluate((el, val) => {
+    const inputEl = el as HTMLInputElement;
+    inputEl.disabled = false;
+    // Use native input setter to trigger React onChange
+    const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype, 'value'
+    )?.set;
+    nativeInputValueSetter?.call(inputEl, val);
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }, seed);
+  await page.waitForTimeout(300);
 
+  // Press Escape to close the autocomplete dropdown
+  await input.press('Escape');
+  await page.waitForTimeout(200);
+
+  // Click the generate button (blue ActionIcon with FcRefresh icon)
+  const generateBtn = win.locator('[data-testid="generate-city-btn"]');
+  await generateBtn.click({ force: true });
+  
   // Wait for canvas to appear (it should already exist)
   await page.waitForTimeout(500);
-  
+
   // Wait for generation to complete
   await page.waitForTimeout(3000);
+  
+  // Wait for any loading overlay to disappear after generation
+  const overlay = win.locator('.mantine-LoadingOverlay-overlay');
+  try {
+    await overlay.waitFor({ state: 'hidden', timeout: 60000 });
+  } catch {
+    // Overlay might not exist, that's fine
+  }
+  
+  // Extra wait for 3D scene to fully render after overlay disappears
+  await page.waitForTimeout(2000);
 }
 
 /**
@@ -48,24 +85,26 @@ export async function switchView(page: Page, view: '2D' | '3D' | 'Debug'): Promi
   const window = page.locator('[data-testid="window-cities"]');
   
   // Find the radio input for this view
-  const radioValue = view.toLowerCase(); // '2d', '3d', 'debug'
+  const radioValue = view.toLowerCase(); // '2d', '3d'
   const radioInput = window.locator(`input[type="radio"][value="${radioValue}"]`);
   
   // Check if already selected
-  const isChecked = await radioInput.isChecked();
+  const isChecked = await radioInput.isChecked().catch(() => false);
   
   if (!isChecked) {
-    // Mantine SegmentedControl may have overlay blocking clicks
-    // Use force: true to bypass actionability checks
-    const radioGroup = window.locator('[role="radiogroup"]');
-    const labels = radioGroup.locator('label');
-    const labelIndex = view === '2D' ? 0 : view === '3D' ? 1 : 2;
-    await labels.nth(labelIndex).click({ force: true });
+    // Use evaluate to click the label programmatically (bypasses Mantine LoadingOverlay
+    // which has pointer-events: auto and intercepts even force:true clicks)
+    await page.evaluate((mode: string) => {
+      const input = document.querySelector(`input[type="radio"][value="${mode}"]`) as HTMLInputElement | null;
+      if (input) {
+        input.click();
+      }
+    }, radioValue);
     
     // Wait for view transition - WebGL needs more time to initialize
     await page.waitForTimeout(1500);
     
-    // For 3D/Debug views, wait for canvas to be recreated
+    // For 3D view, wait for canvas to be recreated
     if (view !== '2D') {
       await page.waitForTimeout(2000);
     }

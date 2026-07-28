@@ -100,18 +100,17 @@ const WindowContentArea: FC<WindowContentAreaProps> = ({
 
   return (
     <>
-      {import.meta.env.DEV &&
-        (MenuBarComp ? (
-          <Suspense fallback={null}>
-            {createElement(MenuBarComp, {
-              windowId: win.id,
-              contentData: appContentData,
-              onExit: () => closeWindow(win.id),
-            })}
-          </Suspense>
-        ) : computedMenuBar && computedMenuBar.length > 0 ? (
-          <AppMenuBar elements={computedMenuBar} />
-        ) : null)}
+      {MenuBarComp ? (
+        <Suspense fallback={null}>
+          {createElement(MenuBarComp, {
+            windowId: win.id,
+            contentData: appContentData,
+            onExit: () => closeWindow(win.id),
+          })}
+        </Suspense>
+      ) : computedMenuBar && computedMenuBar.length > 0 ? (
+        <AppMenuBar elements={computedMenuBar} />
+      ) : null}
       <div className={classes.content}>
         {!isFocused && (
           <div
@@ -181,7 +180,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     if (visibleInGroup.length === 0) return true;
     return Math.max(...visibleInGroup.map(w => w.zIndex)) === thisWindow.zIndex;
   });
-  const { getRect } = useWindowButtonRegistry();
+  const { getRect, minimizeRequest, consumeMinimizeRequest } = useWindowButtonRegistry();
   const controls = useAnimationControls();
   const prevStateRef = useRef(win.state);
   const openApp = useOpenApp();
@@ -255,14 +254,7 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
     [win.content],
   );
 
-  if (!win.isOpen) return null;
-
-  const isMinimized = win.state === 'minimized';
-  const isMaximized = win.state === 'maximized';
-  const canMaximize = win.canMaximize !== false;
-  const isModalOpenForThisWindow = isOpen && modalWindowId === win.id;
-
-  const handleMinimize = async () => {
+  const handleMinimize = useCallback(async () => {
     const rect = getRect(win.id);
     if (rect) {
       const winCenterX = win.x + win.width / 2;
@@ -274,7 +266,33 @@ const Window: FC<WindowProps> = ({ window: winProp }) => {
       await controls.start({ ...animVariants.exit, transition: easeIn });
     }
     minimizeWindow(win.id);
-  };
+  }, [
+    getRect,
+    win.id,
+    win.x,
+    win.y,
+    win.width,
+    win.height,
+    controls,
+    animVariants,
+    easeIn,
+    minimizeWindow,
+  ]);
+
+  // Listen for minimize requests from taskbar
+  useEffect(() => {
+    if (minimizeRequest === win.id) {
+      handleMinimize();
+      consumeMinimizeRequest();
+    }
+  }, [minimizeRequest, win.id, handleMinimize, consumeMinimizeRequest]);
+
+  if (!win.isOpen) return null;
+
+  const isMinimized = win.state === 'minimized';
+  const isMaximized = win.state === 'maximized';
+  const canMaximize = win.canMaximize !== false;
+  const isModalOpenForThisWindow = isOpen && modalWindowId === win.id;
 
   const handleClose = async () => {
     const closeInterceptor = getCloseInterceptor(win.id);

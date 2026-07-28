@@ -61,6 +61,9 @@ sources: [raw/articles/source.md]
 - `storybook` — Storybook viewer
 - `menu-edit` — Launcher editor
 - `device-info` — System info
+- `cities` — Cities app (3D generation + inspector)
+- `sun-study` — Sun study app (independent lighting sim)
+- `ink-chat` — Ink narrative chat app
 
 ### Custom Apps
 - `custom-apps` — Custom applications
@@ -128,6 +131,14 @@ sources: [raw/articles/source.md]
 - `decision` — ADRs (Architecture Decision Records)
 - `comparison` — Comparative analysis
 - `roadmap` — Future plans
+
+### Cities-Specific
+- `scanner` — Scanner cyberpunk effect
+- `shadow` — Shadow pipeline (ShadowMapEffect)
+- `effect` — LayerExtensions and Effects
+- `filters` — Building filter system
+- `sunstudy` — SunStudyApp
+- `ink` — Ink narrative engine package
 
 **Rule:** Every tag must be in this taxonomy. If a new one is needed, add it here first.
 

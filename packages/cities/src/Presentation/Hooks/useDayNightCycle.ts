@@ -8,6 +8,8 @@
  * Feeds flat store fields (sunAngle, sunElevation, fog, bloom, etc.) that
  * DeckGLMap and CitiesTheatre read from. Theatre overrides write to the same
  * fields so they take precedence when the editor is open.
+ *
+ * Camera movement → debounced (300ms) → SunCalc recalculates → smooth rAF transition (800ms)
  */
 
 import { useState, useEffect, useMemo } from 'react';
@@ -25,6 +27,75 @@ export interface UseDayNightCycleReturn {
   isNight: boolean;
   isSunBelowHorizon: boolean;
 }
+
+// ============================================================================
+// Constants
+// ============================================================================
+
+/** How long to wait after the last camera move before recalculation (ms) */
+const CAMERA_SETTLE_MS = 300;
+
+/** Duration of the rAF lighting transition (ms) */
+const LIGHTING_TRANSITION_MS = 800;
+
+/**
+ * Throttle interval for syncing animated store fields back to sceneNode.values.
+ * The SceneOutliner only needs to look "live" — ~4Hz is enough. Throttling
+ * avoids cloning the sceneNodes array on every rAF tick, which would invalidate
+ * downstream memos (e.g. nodeMap in ThreeScene3D) at 60Hz.
+ */
+const SCENE_NODE_SYNC_THROTTLE_MS = 200;
+
+/**
+ * Map animated store fields to sceneNode (schemaType, valuesKey) so the
+ * SceneOutliner / Theatre panel shows live values during the day/night cycle.
+ */
+const FIELD_TO_NODE: Record<string, [string, string]> = {
+  fogColor: ['fog', 'color'],
+  fogDensity: ['fog', 'density'],
+  fogNear: ['fog', 'near'],
+  fogFar: ['fog', 'far'],
+  toneMappingExposure: ['tone-mapping', 'exposure'],
+  ambientColor: ['ambient-light', 'color'],
+  ambientIntensity: ['ambient-light', 'intensity'],
+  sunColor: ['directional-light', 'color'],
+  directionalIntensity: ['directional-light', 'intensity'],
+};
+
+/** Fields that get animated when SunCalc recalculates */
+const ANIMATED_FIELDS = [
+  'sunAngle',
+  'sunElevation',
+  'sunColor',
+  'fogDensity',
+  'fogNear',
+  'fogFar',
+  'fogColor',
+  'toneMappingExposure',
+  'ambientIntensity',
+  'directionalIntensity',
+  // Window emissive — driven by DayNightCycleService keyframes
+  'windowEmissiveIntensity',
+  'windowLitFraction',
+  'windowEmissiveColor',
+  // Bloom — driven by DayNightCycleService keyframes
+  'bloomIntensityOverride',
+  'bloomRadius',
+  'bloomLuminanceThreshold',
+  // Ambient light color — sky tint (from hemisphere skyColor)
+  'ambientColor',
+  // Hemisphere light colors — driven by DayNightCycleService keyframes
+  'hemiLightSkyColor',
+  'hemiLightGroundColor',
+  'hemiLightIntensity',
+  // Sky shader params — driven by DayNightCycleService keyframes
+  'skyTurbidity',
+  'skyRayleigh',
+] as const;
+
+// ============================================================================
+// Hook
+// ============================================================================
 
 export function useDayNightCycle(): UseDayNightCycleReturn {
   const useRealTime = useCitiesStore(s => s.useRealTime);
@@ -102,92 +173,181 @@ export function useDayNightCycle(): UseDayNightCycleReturn {
   );
   const {
     phase,
-    turbidity,
-    rayleigh,
-    mieCoefficient,
     fogColor: apFogColor,
     fogDensity: apFogDensity,
-    vignetteIntensity,
     toneMappingExposure,
   } = atmosphereParams;
   const sunPosition = SunCalculationService.getSunPositionFromTimeOfDay(timeOfDay);
 
-  // Get store setters — Theatre overrides write to these same fields
-  const setSunAngle = useCitiesStore(s => s.setSunAngle);
-  const setSunElevation = useCitiesStore(s => s.setSunElevation);
-  const setSunColor = useCitiesStore(s => s.setSunColor);
-  const setTurbidity = useCitiesStore(s => s.setTurbidity);
-  const setRayleigh = useCitiesStore(s => s.setRayleigh);
-  const setMieCoefficient = useCitiesStore(s => s.setMieCoefficient);
-  const setFogColor = useCitiesStore(s => s.setFogColor);
-  const setFogDensity = useCitiesStore(s => s.setFogDensity);
-  const setVignetteIntensity = useCitiesStore(s => s.setVignetteIntensity);
-  const setToneMappingExposure = useCitiesStore(s => s.setToneMappingExposure);
-  const setAmbientIntensity = useCitiesStore(s => s.setAmbientIntensity);
-  const setDirectionalIntensity = useCitiesStore(s => s.setDirectionalIntensity);
-  const setSkyOpacity = useCitiesStore(s => s.setSkyOpacity);
-  const setCloudOpacity = useCitiesStore(s => s.setCloudOpacity);
+  // --- Camera settle debounce ---
+  // Only recalculate SunCalc once the camera has settled for CAMERA_SETTLE_MS.
+  const camLat = useCitiesStore(s => s.camLat);
+  const camLon = useCitiesStore(s => s.camLon);
+  const simulationDate = useCitiesStore(s => s.simulationDate);
 
-  // Feed flat store fields — DeckGLMap reads from here.
-  // Theatre overrides write to the same fields, so Theatre wins when active.
-  const geoCoordinates = useCitiesStore(s => s.geoCoordinates);
+  const [settledLat, setSettledLat] = useState(camLat);
+  const [settledLon, setSettledLon] = useState(camLon);
 
   useEffect(() => {
-    // Use real SunCalc with city coordinates for accurate sun angles
-    const coords = geoCoordinates ?? { lat: 39.4699, lon: -0.3763 }; // Valencia default
+    const timer = setTimeout(() => {
+      setSettledLat(camLat);
+      setSettledLon(camLon);
+    }, CAMERA_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [camLat, camLon]);
+
+  // --- Animated lighting transition ---
+  // When deps change, calculate target values and animate from current → target via rAF.
+  useEffect(() => {
+    // Use real SunCalc with camera coordinates for accurate sun angles
+    const coords = { lat: settledLat, lon: settledLon };
+    // Build Date from simulationDate (ISO string) or use today
+    const baseDate = simulationDate
+      ? new Date(simulationDate + 'T12:00:00') // midday to avoid timezone edge cases
+      : undefined;
     const { azimuth, elevation } = SunCalculationService.getSunAnglesFromTimeOfDayAndCoords(
       timeOfDay,
       coords,
+      baseDate,
     );
-    const sunColor = SunCalculationService.getSunColor(elevation);
+    const thisSunColor = SunCalculationService.getSunColor(elevation);
 
-    setSunAngle(azimuth);
-    setSunElevation(elevation);
-    setSunColor(sunColor);
-    setTurbidity(turbidity);
-    setRayleigh(rayleigh);
-    setMieCoefficient(mieCoefficient);
-    setFogColor(apFogColor);
-    setFogDensity(apFogDensity);
-    setVignetteIntensity(vignetteIntensity);
-    setToneMappingExposure(toneMappingExposure);
-
-    // Lighting intensity derived from sun elevation
+    // Lighting intensity derived from sun elevation — gradient from night to midday.
+    // Keep ambient LOW during the day so shadows remain visible (high ambient washes them out).
+    const ambientFactor = Math.min(1, Math.max(0, (elevation - 2) / 15)); // 0 at night, 1 by ~17°
+    const thisAmbientIntensity = 0.05 + ambientFactor * 0.1; // 0.05 night → 0.15 midday
     const isNight = elevation < 5;
-    setAmbientIntensity(isNight ? 0.05 : 0.3);
-    setDirectionalIntensity(isNight ? 0.15 : 0.8);
+    const thisDirectionalIntensity = isNight ? 0.15 : 0.6 + ambientFactor * 0.6; // 0.6 dawn → 1.2 midday
 
-    // Sky/cloud opacity — visible only during day, fade in/out with sun
-    const dayFactor = Math.min(1, Math.max(0, (elevation - 2) / 15)); // 0 at night, 1 by ~17° elevation
-    setSkyOpacity(dayFactor * 0.85);
-    setCloudOpacity(dayFactor * 0.12);
+    // --- Target values ---
+    const target: Record<string, number | string> = {
+      sunAngle: azimuth,
+      sunElevation: elevation,
+      sunColor: thisSunColor,
+      fogDensity: apFogDensity,
+      fogNear: atmosphereParams.fogNear,
+      fogFar: atmosphereParams.fogFar,
+      fogColor: apFogColor,
+      toneMappingExposure,
+      ambientIntensity: thisAmbientIntensity,
+      directionalIntensity: thisDirectionalIntensity,
+      // Window emissive
+      windowEmissiveIntensity: atmosphereParams.windowEmissiveIntensity,
+      windowLitFraction: atmosphereParams.windowLitFraction,
+      windowEmissiveColor: atmosphereParams.windowEmissiveColor,
+      // Bloom
+      bloomIntensityOverride: atmosphereParams.bloomIntensity,
+      bloomRadius: atmosphereParams.bloomRadius,
+      bloomLuminanceThreshold: atmosphereParams.bloomThreshold,
+      // Ambient light color (sky tint for shadow fill)
+      ambientColor: atmosphereParams.skyColor,
+      // Hemisphere light
+      hemiLightSkyColor: atmosphereParams.skyColor,
+      hemiLightGroundColor: atmosphereParams.groundColor,
+      hemiLightIntensity: atmosphereParams.hemisphereIntensity,
+      // Sky shader
+      skyTurbidity: atmosphereParams.skyTurbidity,
+      skyRayleigh: atmosphereParams.skyRayleigh,
+    };
+
+    // Capture current store values as animation start
+    const store = useCitiesStore.getState() as unknown as Record<string, unknown>;
+    const start: Record<string, number | string> = {};
+    for (const key of ANIMATED_FIELDS) {
+      const v = store[key];
+      start[key] =
+        v !== undefined ? (v as number | string) : typeof target[key] === 'number' ? 0 : '#000000';
+    }
+
+    // --- rAF animation loop ---
+    const duration = LIGHTING_TRANSITION_MS;
+    const startTime = performance.now();
+
+    // Helper: easeOutCubic for smooth deceleration
+    const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
+
+    let rafId: number;
+    let lastSyncAt = 0;
+
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = easeOutCubic(progress);
+
+      const updates: Record<string, unknown> = {};
+      for (const key of ANIMATED_FIELDS) {
+        const fromVal = start[key];
+        const toVal = target[key];
+        if (typeof fromVal === 'number' && typeof toVal === 'number') {
+          let diff = toVal - fromVal;
+          // Circular lerp for azimuth angles — always take the shortest arc.
+          if (key === 'sunAngle') {
+            diff = (((diff % 360) + 540) % 360) - 180;
+          }
+          const raw = fromVal + diff * eased;
+          updates[key] = toVal <= 1 && toVal >= 0 ? Math.min(1, Math.max(0, raw)) : raw;
+        } else if (
+          typeof fromVal === 'string' &&
+          typeof toVal === 'string' &&
+          fromVal.startsWith('#') &&
+          toVal.startsWith('#')
+        ) {
+          updates[key] = SunCalculationService.lerpColor(fromVal, toVal, eased);
+        }
+      }
+
+      // Paso 2: throttle the sceneNodes sync. Outliner only needs ~5Hz to look live.
+      // Always sync on the final tick (progress === 1) so end-state is exact.
+      const shouldSync = progress === 1 || now - lastSyncAt >= SCENE_NODE_SYNC_THROTTLE_MS;
+      let nextSceneNodes: ReturnType<typeof useCitiesStore.getState>['sceneNodes'] | undefined;
+      if (shouldSync) {
+        const storeSceneNodes = useCitiesStore.getState().sceneNodes;
+        const newSceneNodes = [...storeSceneNodes];
+        let changed = false;
+        for (const [field, [schemaType, propKey]] of Object.entries(FIELD_TO_NODE)) {
+          if (!(field in updates)) continue;
+          const idx = newSceneNodes.findIndex(n => n.schemaType === schemaType);
+          if (idx === -1) continue;
+          const node = newSceneNodes[idx];
+          if (node.values[propKey] !== updates[field]) {
+            newSceneNodes[idx] = {
+              ...node,
+              values: { ...node.values, [propKey]: updates[field] },
+            };
+            changed = true;
+          }
+        }
+        if (changed) {
+          nextSceneNodes = newSceneNodes;
+          lastSyncAt = now;
+        }
+      }
+
+      // Paso 1: single setState per tick, coalescing the animated fields and
+      // (when throttle permits) the sceneNodes mirror in one Zustand notification.
+      if (nextSceneNodes) {
+        useCitiesStore.setState({ ...updates, sceneNodes: nextSceneNodes });
+      } else {
+        useCitiesStore.setState(updates);
+      }
+
+      if (progress < 1) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    rafId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(rafId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     timeOfDay,
-    geoCoordinates,
-    // Note: turbidity, rayleigh, mieCoefficient, apFogColor, apFogDensity,
-    // vignetteIntensity, toneMappingExposure are all primitive values
-    // derived from useMemo above — stable references, won't cause re-runs.
-    turbidity,
-    rayleigh,
-    mieCoefficient,
-    apFogColor,
-    apFogDensity,
-    vignetteIntensity,
-    toneMappingExposure,
-    setSunAngle,
-    setSunElevation,
-    setSunColor,
-    setTurbidity,
-    setRayleigh,
-    setMieCoefficient,
-    setFogColor,
-    setFogDensity,
-    setVignetteIntensity,
-    setToneMappingExposure,
-    setAmbientIntensity,
-    setDirectionalIntensity,
-    setSkyOpacity,
-    setCloudOpacity,
+    settledLat,
+    settledLon,
+    simulationDate,
+    // atmosphereParams is a useMemo result that only changes when any of the
+    // individual fields (including apFogColor, apFogDensity, toneMappingExposure,
+    // vignetteIntensity) change. Using it as a proxy avoids listing each one.
+
+    atmosphereParams,
   ]);
 
   return {

@@ -22,6 +22,7 @@ describe('ContextMenu component', () => {
     expect(screen.getByText('Open FilesApp')).toBeInTheDocument();
     expect(screen.getByText('Open PDF Viewer')).toBeInTheDocument();
     expect(screen.getByText('Open Calendar')).toBeInTheDocument();
+    expect(screen.getByText('Settings → Wallpaper')).toBeInTheDocument();
     expect(screen.getByText('contextMenu:app.toggleTheme')).toBeInTheDocument();
   });
 

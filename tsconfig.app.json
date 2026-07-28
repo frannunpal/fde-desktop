@@ -7,61 +7,60 @@
     "module": "ESNext",
     "types": ["vite/client"],
     "skipLibCheck": true,
-
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-
-    /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
-
-    /* Path aliases */
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@domain/*": ["src/Domain/*"],
-      "@application/*": ["src/Application/*"],
-      "@infrastructure/*": ["src/Infrastructure/*"],
-      "@presentation/*": ["src/Presentation/*"],
-      "@shared/*": ["src/Shared/*"],
+      "@/*": ["./src/*"],
+      "@domain/*": ["./src/Domain/*"],
+      "@application/*": ["./src/Application/*"],
+      "@infrastructure/*": ["./src/Infrastructure/*"],
+      "@presentation/*": ["./src/Presentation/*"],
+      "@shared/*": ["./src/Shared/*"],
       "@fde-desktop/cities/Integration/CitiesApp": [
-        "packages/cities/src/Integration/CitiesApp.tsx"
+        "./packages/cities/src/Integration/CitiesApp.tsx"
       ],
       "@fde-desktop/cities/Integration/CitiesAppMenuBar": [
-        "packages/cities/src/Integration/CitiesAppMenuBar.tsx"
+        "./packages/cities/src/Integration/CitiesAppMenuBar.tsx"
       ],
       "@fde-desktop/cities/Presentation/Components/CitiesTheatre": [
-        "packages/cities/src/Presentation/Components/CitiesTheatre/index.ts"
+        "./packages/cities/src/Presentation/Components/CitiesTheatre/index.ts"
       ],
-      "@fde-desktop/fde-core": ["packages/core/src"],
-      "@fde-desktop/fde-core/*": ["packages/core/src/*"],
-      "@fde-desktop/fde-core-test": ["packages/core/src/test"],
-      "@fde-desktop/fde-core-test/*": ["packages/core/src/test/*"],
-      "@fde-desktop/fde-core-playwright": ["packages/core/src/test/playwright"],
-      "@fde-desktop/ink": ["packages/ink/src/index.ts"],
-      "@fde-desktop/ink/*": ["packages/ink/src/*"],
+      "@fde-desktop/cities/Presentation/Components/SunStudyApp": [
+        "./packages/cities/src/Presentation/Components/SunStudyApp/index.ts"
+      ],
+      "@fde-desktop/cities/Presentation/Apps/FilterPanel": [
+        "./packages/cities/src/Presentation/Apps/FilterPanel/index.ts"
+      ],
+      "@fde-desktop/fde-core": ["./packages/core/src"],
+      "@fde-desktop/fde-core/*": ["./packages/core/src/*"],
+      "@fde-desktop/fde-core-test": ["./packages/core/src/test"],
+      "@fde-desktop/fde-core-test/*": ["./packages/core/src/test/*"],
+      "@fde-desktop/fde-core-playwright": ["./packages/core/src/test/playwright"],
+      "@fde-desktop/ink": ["./packages/ink/src/index.ts"],
+      "@fde-desktop/ink/*": ["./packages/ink/src/*"],
       "@fde-desktop/ink/Integration/InkChatApp": [
-        "packages/ink/src/Integration/InkChatApp.tsx"
+        "./packages/ink/src/Integration/InkChatApp.tsx"
       ],
       "@fde-desktop/ink/Integration/InkChatAppMenuBar": [
-        "packages/ink/src/Integration/InkChatAppMenuBar.tsx"
+        "./packages/ink/src/Integration/InkChatAppMenuBar.tsx"
       ],
-      "@fde-desktop/chat": ["packages/chat/src/index.ts"],
-      "@fde-desktop/chat/*": ["packages/chat/src/*"]
+      "@fde-desktop/chat": ["./packages/chat/src/index.ts"],
+      "@fde-desktop/chat/*": ["./packages/chat/src/*"]
     }
   },
   "include": ["src"],
   "exclude": [
-    "packages/core/src/server/**/*",
+    "./packages/core/src/server/**/*",
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
     "src/**/*.spec.ts",

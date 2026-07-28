@@ -35,7 +35,12 @@
 }
 
 .windowButtons {
-  touch-action: auto;
+  touch-action: manipulation;
+}
+
+.windowButtons button,
+.windowButtons [role="button"] {
+  touch-action: manipulation;
 }
 
 .title {

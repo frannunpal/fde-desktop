@@ -11,6 +11,7 @@ import {
   SettingsAppLazy,
   DeviceInfoAppLazy,
   CalendarAppLazy,
+  CalculatorAppLazy,
   CreateItemAppLazy,
   WikiAppLazy,
   NotesMenuBarLazy,
@@ -167,6 +168,11 @@ export function initCoreRegistry(): void {
     calendar: {
       component: CalendarAppLazy as AppComponent,
       appName: 'Calendar',
+      isLazy: true,
+    },
+    calculator: {
+      component: CalculatorAppLazy as AppComponent,
+      appName: 'Calculator',
       isLazy: true,
     },
     wiki: {

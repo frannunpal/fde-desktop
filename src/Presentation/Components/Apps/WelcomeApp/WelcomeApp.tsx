@@ -50,7 +50,9 @@ const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
     <div className={classes.container} data-windowid={win?.id}>
       <Container size="lg" py="xl">
         <Stack gap="xl">
-          <HeroSection />
+          <div data-onboarding-tour-id="welcome-hero">
+            <HeroSection />
+          </div>
 
           <Divider />
 
@@ -65,7 +67,7 @@ const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
 
           <Divider />
 
-          <div data-testid="skills-section">
+          <div data-testid="skills-section" data-onboarding-tour-id="welcome-skills">
             <Stack gap="md">
               <div className={classes.sectionHeader}>
                 <Title order={3}>{t('skills.technical')}</Title>
@@ -107,7 +109,7 @@ const WelcomeApp: FC<WindowContentProps> = ({ window: win, notifyReady }) => {
 
           <Divider />
 
-          <div>
+          <div data-onboarding-tour-id="welcome-techstack">
             <div className={classes.sectionHeader}>
               <Title order={3} mb="md">
                 {t('techStack')}

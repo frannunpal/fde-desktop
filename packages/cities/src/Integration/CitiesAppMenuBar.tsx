@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { useCitiesStore } from '../Infrastructure/Stores/citiesStore';
 import { useMapGeneration } from '../Presentation/Hooks/useMapGeneration';
 import { COLOUR_SCHEMES, getSchemeIds } from '../Domain/Entities';
+import { GENERATION_SIZES, VIEW_MODES, type ViewMode } from '../Shared/Constants';
 
 // ============================================================================
 // Component
@@ -40,6 +41,9 @@ export const CitiesAppMenuBar: FC = () => {
   const colorSchemeId = useCitiesStore(s => s.colorSchemeId);
   const setColorSchemeId = useCitiesStore(s => s.setColorSchemeId);
   const generationHistory = useCitiesStore(s => s.generationHistory);
+  const generationWidth = useCitiesStore(s => s.generationWidth);
+  const generationHeight = useCitiesStore(s => s.generationHeight);
+  const setGenerationSize = useCitiesStore(s => s.setGenerationSize);
 
   const [inputSeed, setInputSeed] = useState(seed);
 
@@ -61,14 +65,13 @@ export const CitiesAppMenuBar: FC = () => {
 
   const isGenerating = status === 'generating';
   const isDone = status === 'done';
-  const isSunStudy = viewMode === '3d-sun';
   const canExport = isDone && viewMode === '2d';
 
   const handleGenerate = useCallback(() => {
-    if (isGenerating || isSunStudy) return;
+    if (isGenerating) return;
     setSeed(inputSeed); // Sync with store so sidebar shows correct seed
-    generate({ seed: inputSeed, width: 800, height: 600 });
-  }, [inputSeed, isGenerating, isSunStudy, generate, setSeed]);
+    generate({ seed: inputSeed, width: generationWidth, height: generationHeight });
+  }, [inputSeed, isGenerating, generate, setSeed, generationWidth, generationHeight]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -81,13 +84,13 @@ export const CitiesAppMenuBar: FC = () => {
 
   const handleSelectHistorySeed = useCallback(
     async (picked: string) => {
-      if (isGenerating || isSunStudy) return;
+      if (isGenerating) return;
       setInputSeed(picked);
       setSeed(picked);
       const hit = await loadFromCache(picked);
       if (!hit) generate({ seed: picked, width: 800, height: 600 });
     },
-    [isGenerating, isSunStudy, setSeed, loadFromCache, generate],
+    [isGenerating, setSeed, loadFromCache, generate],
   );
 
   const handleExportPng = useCallback(() => {
@@ -114,7 +117,7 @@ export const CitiesAppMenuBar: FC = () => {
         onKeyDown={handleKeyDown}
         onOptionSubmit={handleSelectHistorySeed}
         data={seedData}
-        disabled={isGenerating || isSunStudy}
+        disabled={isGenerating}
         size="xs"
         style={{ width: 220 }}
         comboboxProps={{ withinPortal: false }}
@@ -140,14 +143,8 @@ export const CitiesAppMenuBar: FC = () => {
         }}
       />
 
-      {/* Generate/Stop button — hidden in SunStudy, no generation needed */}
-      {isSunStudy ? (
-        <Tooltip label={t('cities:menuBar.generationNotAvailable')}>
-          <ActionIcon variant="light" color="gray" disabled size="lg">
-            {refreshIcon}
-          </ActionIcon>
-        </Tooltip>
-      ) : isGenerating ? (
+      {/* Generate button */}
+      {isGenerating ? (
         <Tooltip label={t('cities:menuBar.cancelGeneration')}>
           <ActionIcon variant="light" color="red" onClick={cancel} size="lg">
             {cancelIcon}
@@ -155,11 +152,34 @@ export const CitiesAppMenuBar: FC = () => {
         </Tooltip>
       ) : (
         <Tooltip label={t('cities:menuBar.generateCity')}>
-          <ActionIcon variant="light" color="blue" onClick={handleGenerate} size="lg">
+          <ActionIcon
+            variant="light"
+            color="blue"
+            onClick={handleGenerate}
+            size="lg"
+            data-testid="generate-city-btn"
+          >
             {refreshIcon}
           </ActionIcon>
         </Tooltip>
       )}
+
+      {/* City size preset selector */}
+      <Select
+        value={`${generationWidth}×${generationHeight}`}
+        onChange={value => {
+          if (!value) return;
+          const size = GENERATION_SIZES.find(s => `${s.width}×${s.height}` === value);
+          if (size) setGenerationSize(size.width, size.height);
+        }}
+        data={GENERATION_SIZES.map(s => ({
+          value: `${s.width}×${s.height}`,
+          label: s.label,
+        }))}
+        size="xs"
+        style={{ width: 180 }}
+        comboboxProps={{ withinPortal: false }}
+      />
 
       {/* Export PNG button - only active in 2D view when done */}
       <Tooltip label={canExport ? 'Export as PNG' : 'Available in 2D view'}>
@@ -188,12 +208,8 @@ export const CitiesAppMenuBar: FC = () => {
       {/* View mode switcher */}
       <SegmentedControl
         value={viewMode}
-        onChange={value => setViewMode(value as '2d' | '3d' | '3d-sun')}
-        data={[
-          { label: '2D', value: '2d' },
-          { label: '3D', value: '3d' },
-          { label: '☀️ Sun', value: '3d-sun' },
-        ]}
+        onChange={value => setViewMode(value as ViewMode)}
+        data={VIEW_MODES}
         size="xs"
       />
     </Group>

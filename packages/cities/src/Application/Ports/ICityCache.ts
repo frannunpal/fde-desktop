@@ -53,6 +53,10 @@ export interface CityCacheEntry {
   buildings: Building[];
   /** Null when the source path didn't expose a TensorField (e.g. worker path). */
   tensorFieldRecipe: TensorFieldRecipe | null;
+  /** Cached GLTF binary (ArrayBuffer) for three.js rendering.
+   *  Populated on first generation, reused on cache load.
+   *  Stored as Blob in IndexedDB, retrieved as ArrayBuffer. */
+  gltfBuffer?: ArrayBuffer;
 }
 
 /**

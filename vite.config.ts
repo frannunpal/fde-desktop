@@ -110,9 +110,9 @@ export default defineConfig({
   ],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
-    __PROD__: true,
+    __PROD__: JSON.stringify(process.env.NODE_ENV === 'production'),
     'process.env': {},
-    'process.env.NODE_ENV': JSON.stringify('production'),
+    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? 'development'),
     global: 'globalThis',
   },
   // Serve dist-apps as static files in development
@@ -210,6 +210,13 @@ export default defineConfig({
               test: /[\\/]packages[\\/]core[\\/](stores|utils|hooks)[\\/]/,
               priority: 10,
               minSize: 5000,
+            },
+            // Three.js (heavy - lazy load separately)
+            {
+              name: 'three',
+              test: /[\\/]node_modules[\\/]three[\\/]/,
+              priority: 10,
+              minSize: 1000,
             },
             {
               name: 'shared-components',

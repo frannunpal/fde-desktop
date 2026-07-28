@@ -1,5 +1,7 @@
 import { type FC, useRef, useCallback } from 'react';
-import { Text } from '@mantine/core';
+import { Text, Tooltip } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 import type { DesktopIconProps } from '../../interfaces/IComponentProps';
 import type { FileNode } from '../../interfaces/FileNode';
 import FileIcon from '../Shared/FileIcon/FileIcon';
@@ -22,10 +24,22 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
   const isFolderIcon = icon.icon === '📁';
   const isPdf = icon.appId === 'pdf';
   const lastTapRef = useRef<number>(0);
+  const lastClickRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
   const translatedAppName = useAppName(icon.appId);
-  const fsNodes = useDesktopStore(state => state.fsNodes);
+  const { t } = useTranslation();
+  const { fsNodes, selectedIconId, selectIcon, windows } = useDesktopStore(
+    useShallow(s => ({
+      fsNodes: s.fsNodes,
+      selectedIconId: s.selectedIconId,
+      selectIcon: s.selectIcon,
+      windows: s.windows,
+    })),
+  );
+
+  const isSelected = selectedIconId === icon.id;
 
   const isAppShortcut = icon.appId && !isFileIcon;
+  const isAppOpen = isAppShortcut && windows.some(w => w.content === icon.appId && w.isOpen);
   const displayName = isAppShortcut && app ? translatedAppName : icon.name;
 
   const fileNode = isFileIcon
@@ -111,27 +125,49 @@ const DesktopIcon: FC<DesktopIconProps> = ({ icon, onDoubleClick, onContextMenu 
     lastTapRef.current = now;
   };
 
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    selectIcon(icon.id);
+
+    const now = Date.now();
+    const { time, x, y } = lastClickRef.current;
+    const dx = Math.abs(e.clientX - x);
+    const dy = Math.abs(e.clientY - y);
+
+    if (now - time < 500 && dx < 10 && dy < 10) {
+      onDoubleClick(icon.appId ?? '', icon.nodeId);
+      lastClickRef.current = { time: 0, x: 0, y: 0 };
+    } else {
+      lastClickRef.current = { time: now, x: e.clientX, y: e.clientY };
+    }
+  };
+
   return (
-    <div
-      ref={setNodeRef}
-      className={classes.root}
-      style={{ ...style, left: icon.x, top: icon.y }}
-      {...(isFileIcon ? { ...attributes, ...listeners } : {})}
-      onDoubleClick={() => onDoubleClick(icon.appId ?? '', icon.nodeId)}
-      onTouchEnd={handleTouchEnd}
-      onContextMenu={handleContextMenu}
-      role="button"
-      aria-label={displayName}
-      tabIndex={0}
-      onKeyDown={e => e.key === 'Enter' && onDoubleClick(icon.appId ?? '', icon.nodeId)}
-    >
-      <span className={classes.iconImage} aria-hidden="true">
-        {renderIcon()}
-      </span>
-      <Text size="xs" className={classes.label} truncate>
-        {displayName}
-      </Text>
-    </div>
+    <Tooltip label={t('desktop.doubleClickToOpen')} openDelay={400} position="bottom" withinPortal>
+      <div
+        ref={setNodeRef}
+        className={`${classes.root}${isSelected ? ` ${classes.selected}` : ''}`}
+        style={{ ...style, left: icon.x, top: icon.y }}
+        {...(isFileIcon ? { ...attributes, ...listeners } : {})}
+        onClick={handleClick}
+        onTouchEnd={handleTouchEnd}
+        onContextMenu={handleContextMenu}
+        role="button"
+        aria-label={displayName}
+        aria-selected={isSelected || undefined}
+        data-selected={isSelected || undefined}
+        tabIndex={0}
+        onKeyDown={e => e.key === 'Enter' && onDoubleClick(icon.appId ?? '', icon.nodeId)}
+      >
+        <span className={classes.iconImage} aria-hidden="true">
+          {renderIcon()}
+        </span>
+        {isAppOpen && <span className={classes.openDot} aria-hidden="true" />}
+        <Text size="xs" className={classes.label} truncate>
+          {displayName}
+        </Text>
+      </div>
+    </Tooltip>
   );
 };
 

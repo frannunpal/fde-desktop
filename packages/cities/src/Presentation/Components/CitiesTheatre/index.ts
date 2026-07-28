@@ -11,5 +11,3 @@ export { CitiesTheatreApp } from './CitiesTheatreApp';
 export { TheatreSection } from './TheatreSection';
 export { TheatreToolbar } from './TheatreToolbar';
 export { TheatreStatusBar } from './TheatreStatusBar';
-export { TheatreHierarchy } from './TheatreHierarchy';
-export { TheatreProperties } from './TheatreProperties';

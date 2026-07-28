@@ -7,7 +7,9 @@ FROM oven/bun:1.3 AS deps
 
 WORKDIR /app
 COPY package.json bun.lock ./
-COPY packages ./packages
+
+# Copy all package source (workspaces resolve correctly this way)
+COPY packages/ packages/
 
 # Skip puppeteer browser download - not needed in Docker (uses Playwright's Chrome for prerender)
 ENV PUPPETEER_SKIP_DOWNLOAD=true
@@ -18,7 +20,7 @@ RUN echo ">>> [deps] Installing all dependencies..." && \
     bun install
 
 # ============================================
-# Stage 2: Runtime Base (shared by development and production)
+# Stage 2: Runtime Base...
 # ============================================
 # Common runtime dependencies and configuration
 # Used by: development, production stages
@@ -26,8 +28,11 @@ FROM oven/bun:1.3-slim AS runtime-base
 
 WORKDIR /app
 
-# Install all runtime packages + code-server in a single layer to minimize image size
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Install runtime packages (apt), cached separately from code-server
+# --mount=type=cache keeps .deb downloads across builds so slow internet doesn't
+# force re-downloading all packages when the layer is invalidated
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
     nginx \
     supervisor \
     wget \
@@ -40,21 +45,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tmux \
     htop \
     mc && \
-    # Install code-server from tarball (more reliable for multi-arch builds)
-    ARCH=$(dpkg --print-architecture) && \
-    CODE_SERVER_VERSION="4.112.0" && \
-    curl -fsSL "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz" \
-    -o /tmp/code-server.tar.gz && \
-    tar -xzf /tmp/code-server.tar.gz -C /usr/local --strip-components=1 && \
-    # Cleanup in same layer so intermediate files don't inflate image size
-    rm /tmp/code-server.tar.gz && \
-    rm -rf /var/lib/apt/lists/* \
-           /usr/lib/code-server/lib/vscode/extensions/ms-vscode.js-debug* \
-           /tmp/* /var/tmp* && \
+    rm -rf /var/lib/apt/lists/* && \
     # Pre-initialize zsh for bun user to avoid interactive zsh-newuser-install on first terminal open
     mkdir -p /home/bun && \
     touch /home/bun/.zshrc /home/bun/.zshenv && \
     chown -R bun:bun /home/bun
+
+# Install code-server from tarball (separate layer with cache for ~100MB tarball)
+# The cache mount keeps the downloaded tarball across builds
+RUN --mount=type=cache,target=/tmp/code-server-cache,sharing=locked \
+    ARCH=$(dpkg --print-architecture) && \
+    CODE_SERVER_VERSION="4.112.0" && \
+    CACHE_FILE="/tmp/code-server-cache/code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz" && \
+    if [ ! -f "$CACHE_FILE" ]; then \
+        echo ">>> [code-server] Downloading code-server ${CODE_SERVER_VERSION} for ${ARCH}..." && \
+        curl -fsSL "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz" \
+        -o "$CACHE_FILE"; \
+    else \
+        echo ">>> [code-server] Using cached tarball"; \
+    fi && \
+    tar -xzf "$CACHE_FILE" -C /usr/local --strip-components=1 && \
+    # Remove js-debug extensions to reduce image size (~50MB saved)
+    rm -rf /usr/lib/code-server/lib/vscode/extensions/ms-vscode.js-debug*
 
 # ============================================
 # Stage 3: Development - Dev Container
@@ -117,7 +129,7 @@ CMD ["/entrypoint.sh"]
 # ============================================
 # Stage 4: Builder - Apps only (dynamic apps)
 # ============================================
-# Only needs vite for building apps, no tests/electron
+# Only needs vite for building apps, no tests/tauri-cli
 FROM oven/bun:1.3-slim AS builder
 
 WORKDIR /app
@@ -137,7 +149,7 @@ CMD ["bun", "run", "/app/docker/apps-builder.ts"]
 # ============================================
 # Stage 5: Build for Production
 # ============================================
-# Builds framework with Vite and Storybook, no tests/electron
+# Builds framework with Vite and Storybook, no tests/tauri-cli
 FROM oven/bun:1.3 AS build
 
 ARG VITE_MAPBOX_TOKEN
@@ -156,12 +168,16 @@ COPY public public
 COPY apps apps
 COPY packages packages
 COPY scripts/prerender.ts scripts/prerender.ts
-COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json tsconfig.playwright.json ./
+COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.docker.json tsconfig.node.json tsconfig.server.json tsconfig.playwright.json tsconfig.storybook.json ./
 COPY docker/apps-builder.ts docker/
 COPY .storybook .storybook
 
 # Reinstall to ensure workspace dependencies are correctly linked
 RUN bun install
+
+# Vite env vars (injected at build time)
+ARG VITE_MULTI_USER_ENV=false
+ENV VITE_MULTI_USER_ENV=$VITE_MULTI_USER_ENV
 
 RUN echo ">>> [build] Building framework..." && \
     bunx tsc -p tsconfig.docker.json && \

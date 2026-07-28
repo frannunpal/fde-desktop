@@ -11,9 +11,12 @@ const BLOBS_STORE = 'blobs';
 const METADATA_STORE = 'metadata';
 const DB_VERSION = 2;
 
+function getDbName(userId?: string): string {
+  return userId ? `${DB_NAME}-${userId}` : DB_NAME;
+}
+
 type PersistQueueItem =
-  | { type: 'set'; key: string; value: FSNode }
-  | { type: 'delete'; key: string };
+  { type: 'set'; key: string; value: FSNode } | { type: 'delete'; key: string };
 
 export class IndexedDBFileSystem implements IFileSystem {
   private db: IDBDatabase | null = null;
@@ -23,22 +26,23 @@ export class IndexedDBFileSystem implements IFileSystem {
   private persistQueue: PersistQueueItem[] = [];
   private persistScheduled = false;
 
-  async initialize(): Promise<void> {
+  async initialize(userId?: string): Promise<void> {
     if (this.initPromise) return this.initPromise;
-    this.initPromise = this.doInitialize();
+    this.initPromise = this.doInitialize(userId);
     return this.initPromise;
   }
 
-  private async doInitialize(): Promise<void> {
-    await this.openDatabase();
+  private async doInitialize(userId?: string): Promise<void> {
+    await this.openDatabase(userId);
     await this.loadNodes();
     await this.migrateFromLocalStorage();
     this.ready = true;
   }
 
-  private openDatabase(): Promise<void> {
+  private openDatabase(userId?: string): Promise<void> {
+    const dbName = getDbName(userId);
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      const request = indexedDB.open(dbName, DB_VERSION);
 
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
@@ -119,10 +123,15 @@ export class IndexedDBFileSystem implements IFileSystem {
     return this.db!;
   }
 
-  async reinitialize(): Promise<void> {
-    if (!this.ready) {
-      await this.initialize();
-    }
+  async reinitialize(userId?: string): Promise<void> {
+    // Force re-initialization: close current DB and open with new userId
+    // This is needed when switching users — each user has their own DB
+    this.db?.close();
+    this.db = null;
+    this.nodes.clear();
+    this.ready = false;
+    this.initPromise = null;
+    await this.initialize(userId);
   }
 
   private persistAllNodes(): Promise<void> {
@@ -252,6 +261,28 @@ export class IndexedDBFileSystem implements IFileSystem {
     return folder.children
       .map(childId => this.nodes.get(childId))
       .filter((n): n is FSNode => n !== undefined);
+  }
+
+  getChildrenByPath(folderPath: string): FSNode[] {
+    // Find the folder node by its path
+    const folderId = this.findNodeIdByPath(folderPath);
+    if (!folderId) return [];
+    return this.getChildren(folderId);
+  }
+
+  getNodePath(nodeId: string): string | null {
+    const node = this.nodes.get(nodeId);
+    if (!node) return null;
+    if (!node.parentId) return `/${node.name}`;
+    const parentPath = this.getNodePath(node.parentId);
+    return parentPath ? `${parentPath}/${node.name}` : null;
+  }
+
+  private findNodeIdByPath(path: string): string | null {
+    for (const [id] of this.nodes) {
+      if (this.getNodePath(id) === path) return id;
+    }
+    return null;
   }
 
   getRootNodes(): FSNode[] {
@@ -459,8 +490,7 @@ export class IndexedDBFileSystem implements IFileSystem {
       if (mergeMode) {
         const searchIn = parentId ? this.getChildren(parentId) : this.getRootNodes();
         const existing = searchIn.find(n => n.type === 'folder' && n.name === name) as
-          | FolderNode
-          | undefined;
+          FolderNode | undefined;
 
         if (existing) {
           folderMap.set(path, existing);

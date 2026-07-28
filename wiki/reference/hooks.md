@@ -336,7 +336,7 @@ Uses `useLayoutEffect` to measure after the menu renders. Useful for positioning
 
 ### useSearchFilter
 
-Generic hook for filtering items by search query. Works with any item type and customizable search text extraction.
+Generic hook for filtering items by search query. Supports fuzzy matching with scoring, exact substring mode, and multi-field search text extraction.
 
 ```typescript
 const filteredApps = useSearchFilter(apps, searchQuery, app => app.name);
@@ -345,7 +345,9 @@ const filteredFolders = useSearchFilter(folders, searchQuery, folder => folder.n
 
 - Returns all items if search query is empty
 - Case-insensitive matching
+- Fuzzy matching with scoring (handles typos and partial matches)
 - Memoized for performance
+- Supports multi-field extraction: `app => [app.id, app.name]`
 
 **Location**: `packages/core/src/hooks/useSearchFilter.ts`
 

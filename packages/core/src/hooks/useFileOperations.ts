@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useDesktopStore } from '../stores/desktopStore';
 import { fileSystem } from '../stores/desktopStore';
 import type { FSNode } from '../types/FileSystemTypes';
@@ -47,6 +47,12 @@ async function copyFolderRecursive(
 
 export function useFileOperations(): UseFileOperationsReturn {
   const fsNodes = useDesktopStore(state => state.fsNodes);
+  const fsNodesRef = useRef(fsNodes);
+
+  useEffect(() => {
+    fsNodesRef.current = fsNodes;
+  }, [fsNodes]);
+
   const setFsNodes = useDesktopStore(state => state.setFsNodes);
   const syncIcons = useDesktopStore(state => state.syncIcons);
   const addNotification = useDesktopStore(state => state.addNotification);
@@ -61,9 +67,9 @@ export function useFileOperations(): UseFileOperationsReturn {
 
   const findExistingNode = useCallback(
     (name: string, parentFolderId: string | null): FSNode | undefined => {
-      return fsNodes.find(n => n.name === name && n.parentId === parentFolderId);
+      return fsNodesRef.current.find(n => n.name === name && n.parentId === parentFolderId);
     },
-    [fsNodes],
+    [],
   );
 
   const executeMoveOrCopy = useCallback(
@@ -138,7 +144,7 @@ export function useFileOperations(): UseFileOperationsReturn {
 
   const moveNode = useCallback(
     async (nodeId: string, targetFolderId: string | null): Promise<boolean> => {
-      const node = fsNodes.find(n => n.id === nodeId);
+      const node = fsNodesRef.current.find(n => n.id === nodeId);
       if (!node || targetFolderId === undefined) return false;
 
       const existingNode = findExistingNode(node.name, targetFolderId);
@@ -152,12 +158,12 @@ export function useFileOperations(): UseFileOperationsReturn {
 
       return executeMoveOrCopy(node, targetFolderId, 'move', false);
     },
-    [fsNodes, findExistingNode, executeMoveOrCopy],
+    [findExistingNode, executeMoveOrCopy],
   );
 
   const copyNode = useCallback(
     async (nodeId: string, targetFolderId: string | null): Promise<boolean> => {
-      const node = fsNodes.find(n => n.id === nodeId);
+      const node = fsNodesRef.current.find(n => n.id === nodeId);
       if (!node || targetFolderId === undefined) return false;
 
       const existingNode = findExistingNode(node.name, targetFolderId);
@@ -171,7 +177,7 @@ export function useFileOperations(): UseFileOperationsReturn {
 
       return executeMoveOrCopy(node, targetFolderId, 'copy', false);
     },
-    [fsNodes, findExistingNode, executeMoveOrCopy],
+    [findExistingNode, executeMoveOrCopy],
   );
 
   const showReplaceConfirm = useCallback(

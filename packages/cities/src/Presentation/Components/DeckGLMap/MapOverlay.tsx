@@ -3,19 +3,8 @@
  */
 import { type FC } from 'react';
 
-export interface BuildingFeatureProperties {
-  buildingId: string;
-  height: number;
-  roofType: string;
-  color: string;
-  neighbourhoodId: string | null;
-  name: string;
-  area: number;
-}
-
 export interface MapOverlayProps {
   mapLoaded: boolean;
-  tooltip: BuildingFeatureProperties | null;
   generationStatus: string;
   generationPhase: string;
   generationProgress: number;
@@ -29,7 +18,6 @@ const overlayBase: React.CSSProperties = {
 
 const MapOverlay: FC<MapOverlayProps> = ({
   mapLoaded,
-  tooltip,
   generationStatus,
   generationPhase,
   generationProgress,
@@ -48,28 +36,6 @@ const MapOverlay: FC<MapOverlayProps> = ({
         }}
       >
         Loading map...
-      </div>
-    )}
-
-    {/* Tooltip */}
-    {tooltip && (
-      <div
-        style={{
-          ...overlayBase,
-          top: 10,
-          left: 10,
-          background: 'rgba(30, 30, 40, 0.9)',
-          color: '#fff',
-          padding: '8px 12px',
-          borderRadius: 4,
-          fontSize: 12,
-          pointerEvents: 'none',
-          zIndex: 1000,
-        }}
-      >
-        <strong>{tooltip.buildingId}</strong>
-        <br />
-        Height: {tooltip.height.toFixed(1)}m | Roof: {tooltip.roofType}
       </div>
     )}
 

@@ -47,6 +47,8 @@ const MantineTiptapEditor: FC<MantineTiptapEditorProps> = ({
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3, 4, 5, 6] },
+        link: false,
+        underline: false,
       }),
       Markdown,
       Link.configure({ openOnClick: false }),
@@ -59,6 +61,7 @@ const MantineTiptapEditor: FC<MantineTiptapEditorProps> = ({
     content: contentData?.initialContent ?? '',
     contentType: 'markdown',
     shouldRerenderOnTransaction: true,
+    autofocus: true,
     onUpdate: ({ editor }) => {
       const current = editor.getMarkdown();
       // Get snapshot from store to compare

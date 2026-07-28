@@ -21,15 +21,20 @@ describe('theatreSchema', () => {
   // ==========================================================================
 
   describe('THEATRE_GROUPS', () => {
-    it('has all 8 groups', () => {
-      expect(THEATRE_GROUP_NAMES).toHaveLength(8);
+    it('has all 13 groups', () => {
+      expect(THEATRE_GROUP_NAMES).toHaveLength(13);
       expect(THEATRE_GROUP_NAMES).toContain('Lighting');
-      expect(THEATRE_GROUP_NAMES).toContain('Sky');
       expect(THEATRE_GROUP_NAMES).toContain('Fog');
       expect(THEATRE_GROUP_NAMES).toContain('Scene');
       expect(THEATRE_GROUP_NAMES).toContain('Post-processing');
       expect(THEATRE_GROUP_NAMES).toContain('Camera');
       expect(THEATRE_GROUP_NAMES).toContain('Atmosphere');
+      expect(THEATRE_GROUP_NAMES).toContain('Buildings');
+      expect(THEATRE_GROUP_NAMES).toContain('Scanner');
+      expect(THEATRE_GROUP_NAMES).toContain('Roads');
+      expect(THEATRE_GROUP_NAMES).toContain('Water');
+      expect(THEATRE_GROUP_NAMES).toContain('Parks');
+      expect(THEATRE_GROUP_NAMES).toContain('Calendar');
       expect(THEATRE_GROUP_NAMES).toContain('Debug');
     });
 
@@ -54,7 +59,7 @@ describe('theatreSchema', () => {
       for (const groupName of THEATRE_GROUP_NAMES) {
         const group = THEATRE_GROUPS[groupName];
         for (const [_propKey, cfg] of Object.entries(group)) {
-          expect(['number', 'boolean', 'color', 'select']).toContain(cfg.kind);
+          expect(['number', 'boolean', 'color', 'select', 'date']).toContain(cfg.kind);
         }
       }
     });
@@ -172,17 +177,14 @@ describe('theatreSchema', () => {
 
     it('lighting defaults are in expected ranges', () => {
       const d = getDefaultValues();
-      expect(d.sunAngle).toBe(225);
-      expect(d.sunElevation).toBe(45);
-      expect(d.ambientIntensity).toBe(0.6);
-      expect(d.directionalIntensity).toBe(0.8);
+      expect(d.sunAngle).toBe(135); // Southeast mid-morning
+      expect(d.sunElevation).toBe(35); // ~35° balanced shadows
+      expect(d.ambientIntensity).toBe(0.2); // Research: 0.05-0.2
+      expect(d.directionalIntensity).toBe(1.5); // Research: 0.5-2.0
     });
 
     it('atmosphere defaults are in expected ranges', () => {
       const d = getDefaultValues();
-      expect(d.turbidity).toBe(1);
-      expect(d.rayleigh).toBe(0.5);
-      expect(d.mieCoefficient).toBe(0.005);
       expect(d.terrainExaggeration).toBe(1.0);
     });
 
@@ -193,6 +195,82 @@ describe('theatreSchema', () => {
       expect(d.parksEnabled).toBe(true);
       expect(d.riverEnabled).toBe(true);
       expect(d.seaEnabled).toBe(true);
+    });
+
+    it('scanner defaults match Theatre-controlled values', () => {
+      const d = getDefaultValues();
+      expect(d.scannerEnabled).toBe(false);
+      expect(d.scanColor).toBe('#00ccff');
+      expect(d.scanSpeed).toBe(0.7);
+      expect(d.dotColor).toBe('#436e84');
+      expect(d.dotDensity).toBe(12);
+      expect(d.dotOpacity).toBe(0.4);
+    });
+
+    it('windowReflectionIntensity default is 0 (disabled)', () => {
+      const d = getDefaultValues();
+      expect(d.windowReflectionIntensity).toBe(0);
+    });
+  });
+
+  // ==========================================================================
+  // Scanner group
+  // ==========================================================================
+
+  describe('Scanner group', () => {
+    it('has exactly 6 properties', () => {
+      expect(Object.keys(THEATRE_GROUPS.Scanner)).toHaveLength(6);
+    });
+
+    it('scannerEnabled is a boolean config', () => {
+      expect(THEATRE_GROUPS.Scanner.scannerEnabled.kind).toBe('boolean');
+      expect(THEATRE_GROUPS.Scanner.scannerEnabled.defaultValue).toBe(false);
+    });
+
+    it('scanColor is a color config', () => {
+      expect(THEATRE_GROUPS.Scanner.scanColor.kind).toBe('color');
+      expect(THEATRE_GROUPS.Scanner.scanColor.defaultValue).toBe('#00ccff');
+    });
+
+    it('dotColor is a color config', () => {
+      expect(THEATRE_GROUPS.Scanner.dotColor.kind).toBe('color');
+      expect(THEATRE_GROUPS.Scanner.dotColor.defaultValue).toBe('#436e84');
+    });
+
+    it('scanSpeed is a number config with valid range', () => {
+      const cfg = THEATRE_GROUPS.Scanner.scanSpeed;
+      expect(cfg.kind).toBe('number');
+      if (cfg.kind === 'number') {
+        expect(cfg.min).toBe(0.1);
+        expect(cfg.max).toBe(3);
+        expect(cfg.defaultValue).toBe(0.7);
+      }
+    });
+
+    it('dotDensity is a number config with valid range', () => {
+      const cfg = THEATRE_GROUPS.Scanner.dotDensity;
+      expect(cfg.kind).toBe('number');
+      if (cfg.kind === 'number') {
+        expect(cfg.min).toBe(2);
+        expect(cfg.max).toBe(24);
+        expect(cfg.defaultValue).toBe(12);
+      }
+    });
+
+    it('dotOpacity is a number config between 0 and 1', () => {
+      const cfg = THEATRE_GROUPS.Scanner.dotOpacity;
+      expect(cfg.kind).toBe('number');
+      if (cfg.kind === 'number') {
+        expect(cfg.min).toBe(0);
+        expect(cfg.max).toBe(1);
+        expect(cfg.defaultValue).toBe(0.4);
+      }
+    });
+
+    it('all scanner storeSetter names follow the set* convention', () => {
+      for (const [, cfg] of Object.entries(THEATRE_GROUPS.Scanner)) {
+        expect(cfg.storeSetter).toMatch(/^set[A-Z]/);
+      }
     });
   });
 
@@ -353,7 +431,7 @@ describe('theatreSchema', () => {
     });
 
     it('total property count is reasonable', () => {
-      // 8 groups with an average ~5 properties = ~40 expected
+      // 12 groups with varying properties = ~43 expected
       expect(THEATRE_PROPERTY_KEYS.length).toBeGreaterThan(30);
       expect(THEATRE_PROPERTY_KEYS.length).toBeLessThan(60);
     });
