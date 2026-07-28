@@ -83,8 +83,8 @@ vi.mock('../Presentation/Components/DeckGLMap', () => ({
       3D Scene
       {onTheatreToggle && <button onClick={onTheatreToggle}>🎭 Theatre</button>}
     </div>
-  ),,
-  SunStudyMap: () => <div data-testid="mock-sun-study">Sun Study Map</div>
+  ),
+  SunStudyMap: () => <div data-testid="mock-sun-study">Sun Study Map</div>,
 }));
 
 vi.mock('../Presentation/Components/DeckGLMap/DeckGLMap', () => ({

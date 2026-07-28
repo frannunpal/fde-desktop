@@ -2,34 +2,26 @@
  * Welcome Notification → Onboarding E2E Tests
  *
  * Tests the flow:
- * 1. WelcomeApp opens
- * 2. After 10s, a notification appears in the Taskbar
+ * 1. WelcomeApp opens (auto-opened on first load)
+ * 2. After ~3s, a notification appears in the Taskbar
  * 3. Clicking the notification triggers the onboarding tour
  */
 import { test, expect, type Page } from '@playwright/test';
-import { closeDefaultWelcomeWindow } from '@/Shared/Testing/Utils';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 /**
- * Setup that closes the auto-opened Welcome first, then opens it fresh
- * so the 10s notification timer starts from a controlled point.
+ * Setup: Welcome auto-opens on first load. The notification timer (~3s)
+ * starts when the component mounts. We just wait for the window to be visible.
  */
 async function setupAndOpenWelcome(page: Page): Promise<void> {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await page.reload();
-  await page.waitForLoadState('networkidle');
   await page.waitForSelector('[role="button"][aria-label]', { timeout: 15000 });
 
-  // Close the auto-opened Welcome window so we can control when it mounts
-  await closeDefaultWelcomeWindow(page);
-
-  // Open Welcome fresh from desktop icon — timer starts NOW
-  const welcomeIcon = page.locator('[aria-label="Welcome"]');
-  await welcomeIcon.dblclick();
+  // Welcome auto-opens on first load — wait for it
   await expect(page.locator('[data-testid="window-welcome"]')).toBeVisible({
     timeout: 5000,
   });
@@ -44,17 +36,13 @@ test.describe('Welcome Notification → Onboarding', () => {
     await setupAndOpenWelcome(page);
   });
 
-  test('notification appears ~10s after opening Welcome app', async ({
-    page,
-  }) => {
-    // Wait for the notification to appear (10s timer + render)
+  test('notification appears ~10s after opening Welcome app', async ({ page }) => {
+    // Wait for the notification to appear (3s timer + render)
     const tourNotification = page.getByText('Welcome Tour');
     await expect(tourNotification).toBeVisible({ timeout: 15000 });
   });
 
-  test('clicking notification starts the onboarding tour', async ({
-    page,
-  }) => {
+  test('clicking notification starts the onboarding tour', async ({ page }) => {
     // Wait for notification
     const tourNotification = page.getByText('Welcome Tour');
     await expect(tourNotification).toBeVisible({ timeout: 15000 });

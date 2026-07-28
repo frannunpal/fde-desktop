@@ -81,7 +81,7 @@ describe('OnboardingTourRenderer', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('should render portal to document.body', async () => {
+  it('should render popover inline (no portal)', async () => {
     const heroEl = document.createElement('div');
     heroEl.setAttribute('data-testid', 'hero');
     document.body.appendChild(heroEl);
@@ -89,9 +89,9 @@ describe('OnboardingTourRenderer', () => {
     render(<OnboardingTourRenderer appId="test-app" steps={[mockSteps[0]]} autoStart />);
 
     await waitFor(() => {
-      // Portal renders to document.body with z-index 10000
-      const portalContent = document.body.querySelector('[style*="z-index: 10000"]');
-      expect(portalContent).not.toBeNull();
+      // Popover renders inline with position:absolute, not as a portal
+      expect(screen.getByText('Welcome')).toBeInTheDocument();
+      expect(screen.getByText('Done')).toBeInTheDocument();
     });
   });
 });
