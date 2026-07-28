@@ -37,6 +37,7 @@ import * as THREE from 'three';
 import { getDefaultValues } from '../../Presentation/SceneGraph/sceneElementSchemas';
 import type { ViewState } from '../../Shared/Types';
 import type { ViewMode } from '../../Shared/Constants';
+import { isDev } from '@fde-desktop/fde-core';
 
 // ============================================================================
 // Generation Params Defaults
