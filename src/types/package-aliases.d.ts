@@ -23,3 +23,19 @@ declare module '@fde-desktop/cities/Presentation/Apps/FilterPanel' {
 declare module '@fde-desktop/ink' {
   export const InkChatApp: any;
 }
+
+declare module '@fde-desktop/hvac/Integration/HvacApp' {
+  export const HvacApp: any;
+}
+
+declare module '@fde-desktop/hvac/Integration/HvacTheatreApp' {
+  export const HvacTheatreApp: any;
+}
+
+declare module '@fde-desktop/hvac/Presentation/Components/HvacApp' {
+  export const HvacApp: any;
+}
+
+declare module '@fde-desktop/hvac/Presentation/Components/HvacTheatreApp' {
+  export const HvacTheatreApp: any;
+}

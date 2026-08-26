@@ -15,6 +15,7 @@ const FdeDesktop = lazy(() =>
       'doom',
       'cities',
       'sun-study',
+      'hvac',
     ]);
     return { default: m.FdeDesktop };
   }),

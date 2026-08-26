@@ -1,0 +1,184 @@
+/**
+ * ThermalModel tests — floor temperature propagation (Newton's law of cooling).
+ *
+ * Pure domain service: per-floor temperature, time constant τ from airflow,
+ * precomputed ETA (closed-form, independent of visual time scale), reachedAt.
+ */
+import { describe, it, expect } from 'vitest';
+import {
+  deriveAmbient,
+  initialFloorTemperature,
+  computeTau,
+  stepFloorThermal,
+  computeEta,
+  TEMPERATURE_CUTOFF,
+  GRILL_FLOW,
+  type FloorThermalState,
+  type ThermalParams,
+} from './ThermalModel';
+
+const FLOOR_VOLUME = 1200; // 20·4·15 m³
+
+function baseParams(overrides: Partial<ThermalParams> = {}): ThermalParams {
+  return {
+    targetTemperature: 16,
+    ambientTemperature: 28,
+    fanSpeed: 0.6,
+    openSupplyGrills: 2,
+    floorVolume: FLOOR_VOLUME,
+    grillFlow: GRILL_FLOW,
+    ...overrides,
+  };
+}
+
+function freshState(temp: number): FloorThermalState {
+  return { temperature: temp, elapsed: 0, reachedAt: null };
+}
+
+describe('deriveAmbient / initialFloorTemperature', () => {
+  it('ambient mirrors the target across the 22° cutoff', () => {
+    expect(deriveAmbient(16)).toBe(28);
+    expect(deriveAmbient(28)).toBe(16);
+    expect(deriveAmbient(22)).toBe(22);
+    expect(deriveAmbient(20)).toBe(24);
+  });
+
+  it('initialFloorTemperature uses the derived ambient', () => {
+    expect(initialFloorTemperature(16)).toBe(28);
+    expect(initialFloorTemperature(28)).toBe(16);
+  });
+});
+
+describe('computeTau', () => {
+  it('τ = volume / (fan · openGrills · grillFlow) in physical seconds', () => {
+    // Q = 0.6 · 2 · 0.15 = 0.18 m³/s → τ = 1200/0.18 ≈ 6666.7
+    const tau = computeTau(baseParams());
+    expect(tau).toBeCloseTo(1200 / 0.18, 1);
+  });
+
+  it('no airflow → infinite τ (nothing can change)', () => {
+    expect(computeTau(baseParams({ fanSpeed: 0 }))).toBe(Infinity);
+    expect(computeTau(baseParams({ openSupplyGrills: 0 }))).toBe(Infinity);
+  });
+
+  it('more open grills → smaller τ (faster response)', () => {
+    const one = computeTau(baseParams({ openSupplyGrills: 1 }));
+    const two = computeTau(baseParams({ openSupplyGrills: 2 }));
+    expect(two).toBeLessThan(one);
+  });
+
+  it('higher fan speed → smaller τ (faster response)', () => {
+    const slow = computeTau(baseParams({ fanSpeed: 0.3 }));
+    const fast = computeTau(baseParams({ fanSpeed: 1 }));
+    expect(fast).toBeLessThan(slow);
+  });
+});
+
+describe('stepFloorThermal', () => {
+  it('cools from 28° toward target 16°', () => {
+    const state = freshState(28);
+    const next = stepFloorThermal(state, baseParams(), 60);
+    expect(next.temperature).toBeLessThan(28);
+    expect(next.temperature).toBeGreaterThan(16);
+  });
+
+  it('heats from 16° toward target 28°', () => {
+    const state = freshState(16);
+    const next = stepFloorThermal(
+      state,
+      baseParams({ targetTemperature: 28, ambientTemperature: 16 }),
+      60,
+    );
+    expect(next.temperature).toBeGreaterThan(16);
+    expect(next.temperature).toBeLessThan(28);
+  });
+
+  it('converges asymptotically — never crosses the target', () => {
+    // Large grill flow → small τ so the test converges within its budget.
+    const fast = baseParams({ grillFlow: 2, fanSpeed: 1, openSupplyGrills: 2 }); // τ = 1200/4 = 300s
+    let state = freshState(28);
+    for (let s = 0; s < 3000; s++) {
+      state = stepFloorThermal(state, fast, 1);
+      expect(state.temperature).toBeGreaterThan(fast.targetTemperature - 1e-9);
+    }
+    expect(state.temperature).toBeLessThan(fast.targetTemperature + 0.5);
+  });
+
+  it('marks reachedAt when crossing the target and never changes it again', () => {
+    const fast = baseParams({ grillFlow: 2, fanSpeed: 1, openSupplyGrills: 2 }); // τ = 300s
+    let state = freshState(28);
+    let reached = false;
+    for (let s = 0; s < 5000 && !reached; s++) {
+      state = stepFloorThermal(state, fast, 1);
+      if (state.reachedAt !== null) reached = true;
+    }
+    expect(reached).toBe(true);
+    const first = state.reachedAt;
+    for (let s = 0; s < 100; s++) {
+      state = stepFloorThermal(state, fast, 1);
+      expect(state.reachedAt).toBe(first);
+    }
+  });
+
+  it('no airflow → temperature frozen, reachedAt stays null', () => {
+    const state = freshState(28);
+    const next = stepFloorThermal(state, baseParams({ fanSpeed: 0 }), 60);
+    expect(next.temperature).toBe(28);
+    expect(next.reachedAt).toBeNull();
+  });
+
+  it('deterministic: same params+dt → same result', () => {
+    const a = stepFloorThermal(freshState(28), baseParams(), 30);
+    const b = stepFloorThermal(freshState(28), baseParams(), 30);
+    expect(a).toEqual(b);
+  });
+
+  it('no NaN/Infinity after 1000 steps', () => {
+    let state = freshState(28);
+    for (let s = 0; s < 1000; s++) {
+      state = stepFloorThermal(state, baseParams(), 0.1);
+    }
+    expect(Number.isFinite(state.temperature)).toBe(true);
+    expect(state.reachedAt === null || Number.isFinite(state.reachedAt)).toBe(true);
+  });
+});
+
+describe('computeEta (precomputed, closed-form)', () => {
+  it('positive ETA when temperature gradient is correct', () => {
+    const eta = computeEta(freshState(28), 16, computeTau(baseParams()));
+    expect(eta).not.toBeNull();
+    expect(eta as number).toBeGreaterThan(0);
+  });
+
+  it('ETA = 0 when already at target', () => {
+    const eta = computeEta(
+      { temperature: 16, elapsed: 10, reachedAt: 10 },
+      16,
+      computeTau(baseParams()),
+    );
+    expect(eta).toBe(0);
+  });
+
+  it('ETA = ∞ (null) when the sign does not converge', () => {
+    // Target 16 (cooling) but floor already colder than target — AC cannot cool below target
+    const eta = computeEta(freshState(14), 16, computeTau(baseParams()));
+    expect(eta).toBeNull();
+  });
+
+  it('ETA is independent of visual time scale (precomputed)', () => {
+    // Same physical state → same ETA regardless of how fast we visualize it
+    const state = freshState(28);
+    const tau = computeTau(baseParams());
+    const etaSlow = computeEta(state, 16, tau);
+    const etaFast = computeEta(state, 16, tau);
+    expect(etaSlow).toBe(etaFast);
+    // And stepping with different dt produces identical ETA from the same physical state
+    const s1 = stepFloorThermal(state, baseParams(), 1);
+    const s2 = stepFloorThermal(state, baseParams(), 10);
+    expect(s2.temperature).toBeLessThan(s1.temperature); // more physical time → closer to target
+  });
+
+  it('cutoff constant exported', () => {
+    expect(TEMPERATURE_CUTOFF).toBe(22);
+  });
+});

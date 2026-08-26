@@ -132,6 +132,29 @@ export const userAppEntries: AppEntry[] = [
     alwaysOnTop: true,
     singleWindow: true,
   },
+  {
+    id: 'hvac',
+    name: 'HVAC',
+    icon: '🌬️',
+    fcIcon: 'FcFactory',
+    defaultWidth: 1100,
+    defaultHeight: 800,
+    minWidth: 800,
+    minHeight: 600,
+  },
+  {
+    id: 'hvac-theatre',
+    name: 'HVAC Controls',
+    icon: '🎛️',
+    fcIcon: 'FcSettings',
+    defaultWidth: 320,
+    defaultHeight: 600,
+    minWidth: 280,
+    minHeight: 500,
+    canMaximize: false,
+    alwaysOnTop: true,
+    singleWindow: true,
+  },
 ];
 
 // Component registry — only contains component loading info
@@ -215,6 +238,20 @@ export const userApps: Record<string, AppRegistryEntry> = {
     loader: () =>
       import('@fde-desktop/cities/Presentation/Apps/FilterPanel').then(m => ({
         default: m.FilterPanelApp,
+      })),
+    isLazy: true,
+  },
+  hvac: {
+    loader: () =>
+      import('@fde-desktop/hvac/Presentation/Components/HvacApp').then(m => ({
+        default: m.HvacApp,
+      })),
+    isLazy: true,
+  },
+  'hvac-theatre': {
+    loader: () =>
+      import('@fde-desktop/hvac/Presentation/Components/HvacTheatreApp').then(m => ({
+        default: m.HvacTheatreApp,
       })),
     isLazy: true,
   },

@@ -13,6 +13,8 @@ const APP_DISPLAY_NAMES: Record<string, string> = {
   'ink-chat': 'ink-chat|Chat|Narrative',
   'sun-study': 'Sun Study',
   'filter-panel': 'Building Filters',
+  hvac: 'HVAC|Climatización',
+  'hvac-theatre': 'HVAC Controls|Control HVAC',
   calculator: 'Calculator|Calculadora',
 };
 
