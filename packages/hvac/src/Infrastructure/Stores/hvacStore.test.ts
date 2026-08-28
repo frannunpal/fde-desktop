@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { DUCT_NETWORK } from '../../Domain/Entities/DuctNetwork';
 import { useHvacStore, DEFAULT_TEMPERATURE, MIN_TEMPERATURE, MAX_TEMPERATURE } from './hvacStore';
+import { DEFAULT_AIRFLOW_RATE, AIRFLOW_MIN, AIRFLOW_MAX } from '../../Domain/Services/ThermalModel';
 
 const initialState = () => useHvacStore.getState();
 
@@ -14,8 +15,8 @@ beforeEach(() => {
     mode: 'cool',
     targetTemperature: DEFAULT_TEMPERATURE,
     fanSpeed: 0.6,
+    airFlowRate: DEFAULT_AIRFLOW_RATE,
     simSpeed: 1,
-    explodedView: false,
     grillOpen: Object.fromEntries(DUCT_NETWORK.supplyGrillIds.map(id => [id, true])),
     returnGrillOpen: Object.fromEntries(DUCT_NETWORK.returnGrillIds.map(id => [id, true])),
   });
@@ -46,9 +47,8 @@ describe('hvacStore defaults', () => {
     expect(openCount).toBe(DUCT_NETWORK.returnGrillIds.length);
   });
 
-  it('starts with simSpeed 1x and exploded view off', () => {
+  it('starts with simSpeed 1x', () => {
     expect(initialState().simSpeed).toBe(1);
-    expect(initialState().explodedView).toBe(false);
   });
 });
 
@@ -84,6 +84,16 @@ describe('hvacStore actions', () => {
     expect(initialState().fanSpeed).toBe(1);
   });
 
+  it('setAirFlowRate defaults, updates and clamps to slider bounds', () => {
+    expect(initialState().airFlowRate).toBe(DEFAULT_AIRFLOW_RATE);
+    useHvacStore.getState().setAirFlowRate(0.5);
+    expect(initialState().airFlowRate).toBe(0.5);
+    useHvacStore.getState().setAirFlowRate(10);
+    expect(initialState().airFlowRate).toBe(AIRFLOW_MAX);
+    useHvacStore.getState().setAirFlowRate(0);
+    expect(initialState().airFlowRate).toBe(AIRFLOW_MIN);
+  });
+
   it('toggleGrill closes an open grill', () => {
     useHvacStore.getState().toggleGrill('grill-s-0-0');
     expect(initialState().grillOpen['grill-s-0-0']).toBe(false);
@@ -115,21 +125,12 @@ describe('hvacStore actions', () => {
     expect(initialState().returnGrillOpen['grill-r-0-0']).toBe(true);
   });
 
-  it('setExplodedView toggles the view', () => {
-    expect(initialState().explodedView).toBe(false);
-    useHvacStore.getState().setExplodedView(true);
-    expect(initialState().explodedView).toBe(true);
-    useHvacStore.getState().setExplodedView(false);
-    expect(initialState().explodedView).toBe(false);
-  });
-
   it('reset restores all defaults', () => {
     useHvacStore.getState().setMode('heat');
     useHvacStore.getState().setTargetTemperature(25);
     useHvacStore.getState().setFanSpeed(0);
     useHvacStore.getState().toggleGrill('grill-s-0-0');
     useHvacStore.getState().setSimSpeed(2);
-    useHvacStore.getState().setExplodedView(true);
 
     useHvacStore.getState().reset();
 
@@ -138,7 +139,6 @@ describe('hvacStore actions', () => {
     expect(s.targetTemperature).toBe(DEFAULT_TEMPERATURE);
     expect(s.fanSpeed).toBe(0.6);
     expect(s.simSpeed).toBe(1);
-    expect(s.explodedView).toBe(false);
     const openCount = Object.values(s.grillOpen).filter(Boolean).length;
     expect(openCount).toBe(DUCT_NETWORK.supplyGrillIds.length);
   });

@@ -16,8 +16,10 @@ function baseParams(overrides: Partial<AirflowParams> = {}): AirflowParams {
     fanSpeed: 1,
     mode: 'cool',
     simSpeed: 1,
-    // All grills open by default
-    grillOpen: Object.fromEntries(network.supplyGrillIds.map(id => [id, true])),
+    // All grills open by default (supply AND return — same as the store default)
+    grillOpen: Object.fromEntries(
+      [...network.supplyGrillIds, ...network.returnGrillIds].map(id => [id, true]),
+    ),
     ...overrides,
   };
 }
@@ -83,7 +85,17 @@ describe('stepSimulation — motion', () => {
     const b = createAirflowSimulation(network, 1);
     a.step(baseParams({ fanSpeed: 0.5 }), 0.2);
     b.step(baseParams({ fanSpeed: 1 }), 0.2);
-    expect(b.positions[1]).toBeGreaterThan(a.positions[1]);
+    // Progress gain (not Y — the unit riser now starts at y=13 on the roof
+    // and its length changed; progress along the segment is the robust measure).
+    expect(b.progress[0]).toBeGreaterThan(a.progress[0]);
+  });
+
+  it('higher AHU airflow rate advances further (flowScale)', () => {
+    const low = createAirflowSimulation(network, 1);
+    const high = createAirflowSimulation(network, 1);
+    low.step(baseParams({ airFlowRate: 0.5 }), 0.2);
+    high.step(baseParams({ airFlowRate: 2.0 }), 0.2);
+    expect(high.progress[0]).toBeGreaterThan(low.progress[0]);
   });
 
   it('progress never exceeds 1 (clamped at segment end)', () => {

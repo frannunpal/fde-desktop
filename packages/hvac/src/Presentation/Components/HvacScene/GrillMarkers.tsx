@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import { DUCT_NETWORK } from '../../../Domain/Entities/DuctNetwork';
 import { useHvacStore } from '../../../Infrastructure/Stores';
-import { nodeOffsetY } from '../../Layout/explodedLayout';
 
 const OPEN_COLOR = new THREE.Color('#22c55e');
 const CLOSED_COLOR = new THREE.Color('#ef4444');
@@ -25,7 +24,6 @@ export function GrillMarker({ grillId, kind }: GrillProps) {
   const node = DUCT_NETWORK.nodes[grillId];
   const supplyOpen = useHvacStore(s => s.grillOpen[grillId] !== false);
   const returnOpen = useHvacStore(s => s.returnGrillOpen[grillId] !== false);
-  const exploded = useHvacStore(s => s.explodedView);
   const toggleGrill = useHvacStore(s => s.toggleGrill);
   const toggleReturnGrill = useHvacStore(s => s.toggleReturnGrill);
   const setHovered = useHvacStore(s => s.setHoveredElement);
@@ -49,11 +47,7 @@ export function GrillMarker({ grillId, kind }: GrillProps) {
 
   return (
     <group
-      position={[
-        node.position.x,
-        node.position.y + nodeOffsetY(node, exploded),
-        node.position.z,
-      ]}
+      position={[node.position.x, node.position.y, node.position.z]}
       onClick={handleClick}
       onPointerOver={() => setHovered?.({ type: 'grill', id: grillId })}
       onPointerOut={() => setHovered?.(null)}

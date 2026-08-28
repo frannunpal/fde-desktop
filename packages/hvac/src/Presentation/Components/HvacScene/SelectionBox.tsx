@@ -7,24 +7,24 @@
  */
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { BUILDING_PLAN } from '../../../Domain/Entities/BuildingPlan';
+import { BUILDING_PLAN, BUILDING_LIFT } from '../../../Domain/Entities/BuildingPlan';
 import { DUCT_NETWORK } from '../../../Domain/Entities/DuctNetwork';
 import { useHvacStore, type HoverableElement } from '../../../Infrastructure/Stores';
-import { nodeOffsetY } from '../../Layout/explodedLayout';
+import { UNIT_BOX_DIMS } from './DuctMesh';
 
 const GREEN = new THREE.Color('#22c55e');
 
-/** Same lift as BuildingShell so the box aligns with the lifted floors. */
-export const SELECTION_BUILDING_LIFT = 0.05;
+/** Same lift as BuildingShell (single source: BuildingPlan) — kept for tests. */
+export const SELECTION_BUILDING_LIFT = BUILDING_LIFT;
 
-export function elementBounds(el: HoverableElement, exploded: boolean): {
+export function elementBounds(el: HoverableElement): {
   position: [number, number, number];
   size: [number, number, number];
 } | null {
   if (el.type === 'floor') {
     const floor = Number(el.id);
     return {
-      position: [0, SELECTION_BUILDING_LIFT + (floor + 0.5) * BUILDING_PLAN.floorHeight + (exploded ? floor * 2.5 : 0), 0],
+      position: [0, SELECTION_BUILDING_LIFT + (floor + 0.5) * BUILDING_PLAN.floorHeight, 0],
       size: [BUILDING_PLAN.width, BUILDING_PLAN.floorHeight, BUILDING_PLAN.depth],
     };
   }
@@ -32,8 +32,8 @@ export function elementBounds(el: HoverableElement, exploded: boolean): {
   if (el.type === 'unit') {
     const node = DUCT_NETWORK.getUnitNode();
     return {
-      position: [node.position.x, node.position.y + nodeOffsetY(node, exploded), node.position.z],
-      size: [1.2, 1.2, 1.2],
+      position: [node.position.x, node.position.y, node.position.z],
+      size: [UNIT_BOX_DIMS[0], UNIT_BOX_DIMS[1], UNIT_BOX_DIMS[2]],
     };
   }
 
@@ -41,11 +41,7 @@ export function elementBounds(el: HoverableElement, exploded: boolean): {
     const node = DUCT_NETWORK.nodes[el.id];
     if (!node) return null;
     return {
-      position: [
-        node.position.x,
-        node.position.y + nodeOffsetY(node, exploded),
-        node.position.z,
-      ],
+      position: [node.position.x, node.position.y, node.position.z],
       size: [1.8, 1.1, 0.4],
     };
   }
@@ -55,19 +51,15 @@ export function elementBounds(el: HoverableElement, exploded: boolean): {
     if (!seg) return null;
     const a = DUCT_NETWORK.nodes[seg.from];
     const b = DUCT_NETWORK.nodes[seg.to];
-    const fromPos = a ? [a.position.x, a.position.y + nodeOffsetY(a, exploded), a.position.z] : [0, 0, 0];
-    const toPos = b ? [b.position.x, b.position.y + nodeOffsetY(b, exploded), b.position.z] : [0, 0, 0];
+    const ax = a ? a.position.x : 0;
+    const ay = a ? a.position.y : 0;
+    const az = a ? a.position.z : 0;
+    const bx = b ? b.position.x : 0;
+    const by = b ? b.position.y : 0;
+    const bz = b ? b.position.z : 0;
     return {
-      position: [
-        (fromPos[0] + toPos[0]) / 2,
-        (fromPos[1] + toPos[1]) / 2,
-        (fromPos[2] + toPos[2]) / 2,
-      ],
-      size: [
-        Math.abs(toPos[0] - fromPos[0]) + 0.5,
-        Math.abs(toPos[1] - fromPos[1]) + 0.5,
-        Math.abs(toPos[2] - fromPos[2]) + 0.5,
-      ],
+      position: [(ax + bx) / 2, (ay + by) / 2, (az + bz) / 2],
+      size: [Math.abs(bx - ax) + 0.5, Math.abs(by - ay) + 0.5, Math.abs(bz - az) + 0.5],
     };
   }
 
@@ -77,7 +69,6 @@ export function elementBounds(el: HoverableElement, exploded: boolean): {
 export function SelectionBox() {
   const hovered = useHvacStore(s => s.hoveredElement);
   const selected = useHvacStore(s => s.selectedElement);
-  const exploded = useHvacStore(s => s.explodedView);
 
   const active = selected ?? hovered;
 
@@ -87,8 +78,8 @@ export function SelectionBox() {
   }, []);
 
   const bounds = useMemo(
-    () => (active ? elementBounds(active, exploded) : null),
-    [active, exploded],
+    () => (active ? elementBounds(active) : null),
+    [active],
   );
 
   if (!active || !bounds) return null;

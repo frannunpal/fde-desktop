@@ -6,11 +6,10 @@
 import { useTranslation } from 'react-i18next';
 import { Box, Group, Stack, Text } from '@mantine/core';
 import { DUCT_NETWORK } from '../../../Domain/Entities/DuctNetwork';
-import { BUILDING_PLAN } from '../../../Domain/Entities/BuildingPlan';
+import { FLOOR_VOLUME } from '../../../Domain/Entities/BuildingPlan';
 import {
   computeTau,
   computeEta,
-  GRILL_FLOW,
   TEMPERATURE_CUTOFF,
 } from '../../../Domain/Services/ThermalModel';
 import {
@@ -19,8 +18,12 @@ import {
   useFloorReachedAt,
   useTargetTemperature,
   useFanSpeed,
+  useAirFlowRate,
+  useSimSpeed,
   useGrillOpen,
   useReturnGrillOpen,
+  openSupplyGrillsFor,
+  openSupplyGrillsTotal,
   type HoverableElement,
 } from '../../../Infrastructure/Stores';
 import { BASE_SPEED } from '../../../Application/Services/AirflowSimulationService';
@@ -38,7 +41,18 @@ export function formatTemperature(t: number): string {
   return `${t.toFixed(1)}°C`;
 }
 
-const FLOOR_VOLUME = BUILDING_PLAN.width * BUILDING_PLAN.floorHeight * BUILDING_PLAN.depth;
+/**
+ * Which element the tooltip shows: hover takes priority over selection,
+ * else the persistent selection. Returns null when neither is set.
+ */
+export function resolveTooltipElement(
+  hovered: HoverableElement | null,
+  selected: HoverableElement | null,
+): HoverableElement | null {
+  if (hovered) return hovered;
+  if (selected) return selected;
+  return null;
+}
 
 /** Stats shared by several tooltip variants. */
 interface TooltipData {
@@ -52,25 +66,29 @@ function useTooltipData(el: HoverableElement): TooltipData | null {
   const floorReachedAt = useFloorReachedAt();
   const target = useTargetTemperature();
   const fanSpeed = useFanSpeed();
+  const airFlowRate = useAirFlowRate();
+  const simSpeed = useSimSpeed();
   const grillOpen = useGrillOpen();
   const returnGrillOpen = useReturnGrillOpen();
 
   if (el.type === 'floor') {
     const floor = Number(el.id);
     const temp = floorTemps[floor] ?? target;
-    const openGrills = DUCT_NETWORK.supplyGrillIds.filter(
-      id => DUCT_NETWORK.floorOfGrill(id) === floor && grillOpen[id],
-    ).length;
+    const openGrills = openSupplyGrillsFor(floor, grillOpen);
+    const totalOpen = openSupplyGrillsTotal(grillOpen);
     const tau = computeTau({
       targetTemperature: target,
       ambientTemperature: target,
       fanSpeed,
       openSupplyGrills: Math.max(openGrills, 1),
       floorVolume: FLOOR_VOLUME,
-      grillFlow: GRILL_FLOW,
+      airFlowRate,
+      totalOpenSupplyGrills: Math.max(totalOpen, openGrills, 1),
     });
     const reached = floorReachedAt[floor] ?? null;
-    const eta = computeEta({ temperature: temp, elapsed: 0, reachedAt: reached }, target, tau);
+    // ETA in SIMULATED time: the thermal clock advances dt·simSpeed, so the
+    // displayed ETA must scale too (τ/simSpeed) — Fran 2026-08-26.
+    const eta = computeEta({ temperature: temp, elapsed: 0, reachedAt: reached }, target, tau / simSpeed);
 
     return {
       title: t('tooltip.label', { floor }),
@@ -80,10 +98,10 @@ function useTooltipData(el: HoverableElement): TooltipData | null {
         reached !== null
           ? { label: t('tooltip.reached', { time: `${Math.round(reached)}s` }), value: '✓' }
           : { label: t('tooltip.eta'), value: formatEta(eta) === null ? t('tooltip.never') : String(formatEta(eta)) },
-        // Extra stat: effective flow to this floor
+        // Extra stat: effective flow to this floor (real AHU rate share)
         {
           label: t('tooltip.flow'),
-          value: `${(fanSpeed * openGrills * GRILL_FLOW).toFixed(2)} m³/s`,
+          value: `${(fanSpeed * airFlowRate * (openGrills / Math.max(totalOpen, openGrills, 1))).toFixed(2)} m³/s`,
         },
       ],
     };
@@ -124,7 +142,7 @@ function useTooltipData(el: HoverableElement): TooltipData | null {
           label: t('tooltip.mode'),
           value: target > TEMPERATURE_CUTOFF ? t('tooltip.heatMode') : t('tooltip.coolMode'),
         },
-        { label: t('tooltip.flow'), value: `${(fanSpeed * GRILL_FLOW * 6).toFixed(2)} m³/s` },
+        { label: t('tooltip.flow'), value: `${(fanSpeed * airFlowRate).toFixed(2)} m³/s` },
       ],
     };
   }
@@ -134,9 +152,11 @@ function useTooltipData(el: HoverableElement): TooltipData | null {
 
 export function ThermalTooltip() {
   const hovered = useHvacStore(s => s.hoveredElement);
-  const data = useTooltipData(hovered ?? { type: 'floor', id: '0' });
+  const selected = useHvacStore(s => s.selectedElement);
+  const el = resolveTooltipElement(hovered, selected);
+  const data = useTooltipData(el ?? { type: 'floor', id: '0' });
 
-  if (!hovered || !data) return null;
+  if (!el || !data) return null;
 
   return (
     <div

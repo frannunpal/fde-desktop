@@ -12,7 +12,7 @@ import {
   stepFloorThermal,
   computeEta,
   TEMPERATURE_CUTOFF,
-  GRILL_FLOW,
+  DEFAULT_AIRFLOW_RATE,
   type FloorThermalState,
   type ThermalParams,
 } from './ThermalModel';
@@ -26,7 +26,8 @@ function baseParams(overrides: Partial<ThermalParams> = {}): ThermalParams {
     fanSpeed: 0.6,
     openSupplyGrills: 2,
     floorVolume: FLOOR_VOLUME,
-    grillFlow: GRILL_FLOW,
+    airFlowRate: DEFAULT_AIRFLOW_RATE,
+    totalOpenSupplyGrills: 6,
     ...overrides,
   };
 }
@@ -50,10 +51,10 @@ describe('deriveAmbient / initialFloorTemperature', () => {
 });
 
 describe('computeTau', () => {
-  it('τ = volume / (fan · openGrills · grillFlow) in physical seconds', () => {
-    // Q = 0.6 · 2 · 0.15 = 0.18 m³/s → τ = 1200/0.18 ≈ 6666.7
+  it('rate mode: τ = volume / (rateShare · fan) in physical seconds', () => {
+    // share = 2/6 of the AHU rate → Q = 1.0·(2/6)·0.6 = 0.2 m³/s → τ = 6000
     const tau = computeTau(baseParams());
-    expect(tau).toBeCloseTo(1200 / 0.18, 1);
+    expect(tau).toBeCloseTo(1200 / 0.2, 1);
   });
 
   it('no airflow → infinite τ (nothing can change)', () => {
@@ -94,8 +95,13 @@ describe('stepFloorThermal', () => {
   });
 
   it('converges asymptotically — never crosses the target', () => {
-    // Large grill flow → small τ so the test converges within its budget.
-    const fast = baseParams({ grillFlow: 2, fanSpeed: 1, openSupplyGrills: 2 }); // τ = 1200/4 = 300s
+    // Large rate + full share → small τ so the test converges quickly.
+    const fast = baseParams({
+      airFlowRate: 2.0,
+      fanSpeed: 1,
+      openSupplyGrills: 2,
+      totalOpenSupplyGrills: 2,
+    }); // τ = 1200/2 = 600s
     let state = freshState(28);
     for (let s = 0; s < 3000; s++) {
       state = stepFloorThermal(state, fast, 1);
@@ -105,7 +111,12 @@ describe('stepFloorThermal', () => {
   });
 
   it('marks reachedAt when crossing the target and never changes it again', () => {
-    const fast = baseParams({ grillFlow: 2, fanSpeed: 1, openSupplyGrills: 2 }); // τ = 300s
+    const fast = baseParams({
+      airFlowRate: 2.0,
+      fanSpeed: 1,
+      openSupplyGrills: 2,
+      totalOpenSupplyGrills: 2,
+    }); // τ = 600s
     let state = freshState(28);
     let reached = false;
     for (let s = 0; s < 5000 && !reached; s++) {
@@ -140,6 +151,47 @@ describe('stepFloorThermal', () => {
     }
     expect(Number.isFinite(state.temperature)).toBe(true);
     expect(state.reachedAt === null || Number.isFinite(state.reachedAt)).toBe(true);
+  });
+});
+
+describe('computeTau — AHU airflow rate redistribution', () => {
+  it('rate mode distributes by open grills share (2/6 open → slower τ)', () => {
+    // 2 of 6 grills open → floor gets 1/3 of the AHU rate
+    const tau = computeTau(baseParams({ openSupplyGrills: 2, totalOpenSupplyGrills: 6 }));
+    const q = DEFAULT_AIRFLOW_RATE * (2 / 6) * 0.6;
+    expect(tau).toBeCloseTo(FLOOR_VOLUME / q);
+  });
+
+  it('closing OTHER floors diverts more airflow → faster τ for this floor', () => {
+    const tauClosedOthers = computeTau(
+      baseParams({ openSupplyGrills: 2, totalOpenSupplyGrills: 2 }),
+    );
+    const tauAllOpen = computeTau(baseParams({ openSupplyGrills: 2, totalOpenSupplyGrills: 6 }));
+    // With only 2 open total, this floor receives the FULL rate → smaller τ.
+    expect(tauClosedOthers).toBeLessThan(tauAllOpen);
+  });
+
+  it('faster airFlowRate → smaller τ (more airflow cools faster)', () => {
+    const tauLow = computeTau(baseParams({ airFlowRate: 0.5 }));
+    const tauHigh = computeTau(baseParams({ airFlowRate: 2.0 }));
+    expect(tauHigh).toBeLessThan(tauLow);
+  });
+
+  it('zero airFlowRate → ∞ (nothing circulates)', () => {
+    expect(computeTau(baseParams({ airFlowRate: 0 }))).toBe(Infinity);
+    expect(computeTau(baseParams({ totalOpenSupplyGrills: 0 }))).toBe(Infinity);
+  });
+
+  it('legacy grillFlow mode still works when rate is unset', () => {
+    const legacy = computeTau({
+      targetTemperature: 16,
+      ambientTemperature: 28,
+      fanSpeed: 0.6,
+      openSupplyGrills: 2,
+      floorVolume: FLOOR_VOLUME,
+      grillFlow: 0.15,
+    });
+    expect(legacy).toBeCloseTo(FLOOR_VOLUME / (0.6 * 2 * 0.15));
   });
 });
 

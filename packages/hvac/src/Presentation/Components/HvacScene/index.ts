@@ -5,3 +5,8 @@ export * from './DuctMesh';
 export * from './GrillMarkers';
 export * from './SelectionBox';
 export * from './ThermalTooltip';
+export * from './FluidField';
+export * from './FluidSurfaceMesh';
+export * from './fluidSolvers';
+export * from './fluidUv';
+export * from './PointerFluidInteraction';

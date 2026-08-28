@@ -2,14 +2,13 @@
  * HvacScene component tests.
  *
  * R3F Canvas + fde-core are mocked (jsdom has no WebGL); we validate the
- * scene wiring, the zero-copy particle buffers, and the exploded-view toggle.
+ * scene wiring and the zero-copy particle buffers.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { type FC, type ReactNode } from 'react';
 import { HvacApp } from '../HvacApp/HvacApp';
-import { PARTICLE_COUNT } from './AirParticles';
 import { DUCT_NETWORK } from '../../../Domain/Entities/DuctNetwork';
 import { createAirflowSimulation } from '../../../Application/Services/AirflowSimulationService';
 import { useHvacStore } from '../../../Infrastructure/Stores';
@@ -31,8 +30,6 @@ vi.mock('react-i18next', () => ({
       (
         ({
           'app.controls': 'Controles',
-          'app.explode': 'Separar',
-          'app.collapse': 'Juntar',
           'app.panelTitle': 'Control HVAC',
         }) as Record<string, string>
       )[key] ?? key,
@@ -56,18 +53,21 @@ const wrapper: FC<{ children: ReactNode }> = ({ children }) => (
 );
 
 describe('AirParticles zero-copy buffers', () => {
+  // Small pool for tests — the real PARTICLE_COUNT (100k) is for the demo.
+  const TEST_COUNT = 100;
+
   it('geometry attributes point to the SAME typed arrays from the engine', () => {
-    const sim = createAirflowSimulation(DUCT_NETWORK, PARTICLE_COUNT);
+    const sim = createAirflowSimulation(DUCT_NETWORK, TEST_COUNT);
     // The engine arrays are what createAirflowSimulation allocates;
     // AirParticles passes them straight to BufferAttribute (no copy).
-    expect(sim.positions.length).toBe(PARTICLE_COUNT * 3);
-    expect(sim.colors.length).toBe(PARTICLE_COUNT * 3);
-    expect(sim.segmentIndices.length).toBe(PARTICLE_COUNT);
+    expect(sim.positions.length).toBe(TEST_COUNT * 3);
+    expect(sim.colors.length).toBe(TEST_COUNT * 3);
+    expect(sim.segmentIndices.length).toBe(TEST_COUNT);
   });
 
   it('position attributes use 3 components per vertex (x, y, z)', () => {
     // Guard against the NaN-pitfall: 2-component positions break Points.
-    const sim = createAirflowSimulation(DUCT_NETWORK, PARTICLE_COUNT);
+    const sim = createAirflowSimulation(DUCT_NETWORK, TEST_COUNT);
     for (const v of Array.from(sim.positions)) {
       expect(Number.isFinite(v)).toBe(true);
     }
@@ -86,7 +86,6 @@ describe('HvacApp shell', () => {
       targetTemperature: 21,
       fanSpeed: 0.6,
       simSpeed: 1,
-      explodedView: false,
       grillOpen: Object.fromEntries(DUCT_NETWORK.supplyGrillIds.map(id => [id, true])),
     });
   });
@@ -104,13 +103,5 @@ describe('HvacApp shell', () => {
   it('shows the theatre toggle button', () => {
     render(<HvacApp window={mockWindow} notifyReady={mockNotifyReady} />, { wrapper });
     expect(screen.getByText(/controles/i)).toBeTruthy();
-  });
-
-  it('explode button toggles explodedView in the store', () => {
-    render(<HvacApp window={mockWindow} notifyReady={mockNotifyReady} />, { wrapper });
-    fireEvent.click(screen.getByRole('button', { name: /separar/i }));
-    expect(useHvacStore.getState().explodedView).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: /juntar/i }));
-    expect(useHvacStore.getState().explodedView).toBe(false);
   });
 });
