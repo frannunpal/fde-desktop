@@ -13,6 +13,7 @@ import enWelcome from './locales/en/welcome.json';
 import enMenuedit from './locales/en/menuedit.json';
 import enCities from './locales/en/cities.json';
 import enOnboarding from './locales/en/onboarding.json';
+import enHvac from './locales/en/hvac.json';
 
 import esCommon from './locales/es/common.json';
 import esApps from './locales/es/apps.json';
@@ -25,6 +26,7 @@ import esWelcome from './locales/es/welcome.json';
 import esMenuedit from './locales/es/menuedit.json';
 import esCities from './locales/es/cities.json';
 import esOnboarding from './locales/es/onboarding.json';
+import esHvac from './locales/es/hvac.json';
 
 export const SUPPORTED_LANGUAGES = ['en', 'es'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -48,6 +50,7 @@ i18n
         menuedit: enMenuedit,
         cities: enCities,
         onboarding: enOnboarding,
+        hvac: enHvac,
       },
       es: {
         common: esCommon,
@@ -61,6 +64,7 @@ i18n
         menuedit: esMenuedit,
         cities: esCities,
         onboarding: esOnboarding,
+        hvac: esHvac,
       },
     },
     fallbackLng: DEFAULT_LANGUAGE,
@@ -77,6 +81,7 @@ i18n
       'menuedit',
       'cities',
       'onboarding',
+      'hvac',
     ],
     defaultNS: 'common',
     interpolation: {

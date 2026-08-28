@@ -280,6 +280,11 @@ export default defineConfig({
               test: /[\\/]packages[\\/]ink[\\/]/,
               priority: 5,
             },
+            {
+              name: 'hvac',
+              test: /[\\/]packages[\\/]hvac[\\/]/,
+              priority: 5,
+            },
             // ═══════════════════════════════════════════════════════════════════
             // FALLBACK VENDOR (Priority: Lowest - catch remaining node_modules)
             // ═══════════════════════════════════════════════════════════════════
@@ -324,6 +329,15 @@ export default defineConfig({
         'packages/ink/src/Integration/InkChatAppMenuBar.tsx',
       ),
       '@fde-desktop/ink': resolve(__dirname, 'packages/ink/src/index.ts'),
+      '@fde-desktop/hvac/Presentation/Components/HvacApp': resolve(
+        __dirname,
+        'packages/hvac/src/Presentation/Components/HvacApp/index.ts',
+      ),
+      '@fde-desktop/hvac/Presentation/Components/HvacTheatreApp': resolve(
+        __dirname,
+        'packages/hvac/src/Presentation/Components/HvacTheatreApp/index.ts',
+      ),
+      '@fde-desktop/hvac': resolve(__dirname, 'packages/hvac/src/index.ts'),
       '@fde-desktop/fde-core-test': resolve(__dirname, 'packages/core/src/test'),
       '@fde-desktop/fde-core-test/*': resolve(__dirname, 'packages/core/src/test/*'),
       '@fde-desktop/fde-core-playwright': resolve(
