@@ -14,4 +14,5 @@ export const hvacAppEntry: AppEntry = {
   defaultHeight: 800,
   minWidth: 800,
   minHeight: 600,
+  singleWindow: true,
 };

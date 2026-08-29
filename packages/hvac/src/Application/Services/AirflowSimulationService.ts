@@ -62,6 +62,8 @@ export interface AirflowSimulation {
   roomProgress: Float32Array;
   /** count — supply grill slot (0/1) of a ROOM particle. */
   roomSupplySlot: Uint8Array;
+  /** count — return grill slot (0/1) a ROOM particle is currently heading to. */
+  roomReturnSlot: Uint8Array;
   /** Advance the simulation one tick. */
   step: (params: AirflowParams, dt: number) => void;
 }
@@ -82,11 +84,6 @@ function jitter(i: number): number {
   return ((h >>> 8) % 1000) / 1000 * 0.9;
 }
 
-/** Return grill id for a room particle: same floor, slot pick by index. */
-function roomReturnGrillId(floor: number, i: number): string {
-  return `grill-r-${floor}-${i % 2}`;
-}
-
 export function createAirflowSimulation(network: DuctNetwork, count = 600): AirflowSimulation {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -97,6 +94,7 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
   const roomFloor = new Uint8Array(count);
   const roomProgress = new Float32Array(count);
   const roomSupplySlot = new Uint8Array(count);
+  const roomReturnSlot = new Uint8Array(count);
   /** Lazily-memoized room path per particle (variation is deterministic per index). */
   const roomPaths: (ReturnType<typeof buildRoomPath> | null)[] = new Array(count).fill(null);
 
@@ -165,21 +163,27 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
   }
 
   /**
-   * After a room particle is redirected (return grill closed), fall back to
-   * another open return grill of the same floor, or the unit.
+   * Open return grill for a floor: parity pick when both are open, the only
+   * open one when one is closed, or null when NONE are open (sealed floor —
+   * the air cannot be collected, so the room particle must recycle).
+   */
+  function pickOpenReturnGrill(floor: number, i: number, params: AirflowParams): string | null {
+    const returns = network.returnGrillsByFloor[floor] ?? [];
+    const open = returns.filter(id => params.grillOpen[id]);
+    if (open.length === 0) return null;
+    if (open.length === 1) return open[0];
+    return open[i % open.length];
+  }
+
+  /**
+   * After a room particle is redirected (return grill closed), collect it via
+   * an OPEN return grill of the same floor, or recycle at the unit when the
+   * floor has no open return at all.
    */
   function routeBackToReturn(i: number, supplyFloor: number, params: AirflowParams): void {
-    const returns = network.returnGrillsByFloor[supplyFloor] ?? [];
-    const open0 = !returns[0] || params.grillOpen[returns[0]];
-    const open1 = !returns[1] || params.grillOpen[returns[1]];
-    if (!open0 && !open1) {
-      respawnAtUnit(i);
-      return;
-    }
-    // Both open → pick by index (slot parity); else the open one.
-    let grillId = returns[i % returns.length];
-    if (!params.grillOpen[grillId]) grillId = open0 ? returns[0] : returns[1];
-    enterReturnGrill(i, grillId);
+    const grillId = pickOpenReturnGrill(supplyFloor, i, params);
+    if (grillId !== null) enterReturnGrill(i, grillId);
+    else respawnAtUnit(i);
   }
 
   // Initial spawn: distribute the pool across ALL supply segments (not just
@@ -243,14 +247,19 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
       return segIndexById.get(fallback.id) ?? -1;
     }
 
-    // At a supply distribution node (dist-s-*): pick first open grill; if none,
-    // the branch is sealed — go back up via the incoming segment (riser).
+    // At a supply distribution node (dist-s-*): round-robin across the OPEN
+    // grills of the floor — with 2 grills both must receive flow (Fran,
+    // 2026-08-28). If none open, the branch is sealed — go back up via the
+    // incoming segment (riser).
     if (node.isSupply && node.id.startsWith('dist-s-')) {
-      const openGrill = out.find(seg => {
+      const openGrillSegs = out.filter(seg => {
         const grill = network.getNode(seg.to);
         return grill?.type === 'grill' && params.grillOpen[grill.id];
       });
-      if (openGrill) return segIndexById.get(openGrill.id) ?? -1;
+      if (openGrillSegs.length > 0) {
+        const chosen = openGrillSegs[particleIdx % openGrillSegs.length];
+        return segIndexById.get(chosen.id) ?? -1;
+      }
       const incoming = network.getIncomingSegments(node.id);
       const back = incoming.find(seg => seg.from.startsWith('supply-junc-'));
       if (back) {
@@ -282,14 +291,23 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
       // ── ROOM particles — propagating through the floor volume ──
       if (flags[i] & ROOM) {
         const floor = roomFloor[i];
-        // PATH IS MEMOIZED per particle; build grills ids only on a cache
-        // miss (the strings are otherwise dead per-frame allocations).
+        // PATH IS MEMOIZED per particle; rebuild it when missing OR when the
+        // return grill the particle is heading to just got CLOSED — the air
+        // must be re-targeted to a still-open return grill (Fran, 2026-08-28).
         let path = roomPaths[i];
-        if (!path) {
+        const currentReturn = `grill-r-${floor}-${roomReturnSlot[i]}`;
+        if (!path || !params.grillOpen[currentReturn]) {
+          const target = pickOpenReturnGrill(floor, i, params);
+          if (target === null) {
+            // No open return on this floor → the air cannot be collected;
+            // recycle at the unit (sealed floor).
+            respawnAtUnit(i);
+            continue;
+          }
+          roomReturnSlot[i] = target.endsWith('-1') ? 1 : 0;
           const supplyGrillId = `grill-s-${floor}-${roomSupplySlot[i]}`;
-          const returnGrillId = roomReturnGrillId(floor, i);
           const variation = (jitter(i + 13) * 2) - 1; // 0..0.9 → [-0.8, 0.8]
-          path = buildRoomPath(network, supplyGrillId, returnGrillId, variation);
+          path = buildRoomPath(network, supplyGrillId, target, variation);
           roomPaths[i] = path;
         }
         const roomSpeed = ROOM_SPEED * params.fanSpeed * params.simSpeed * flowScale;
@@ -403,6 +421,7 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
     roomFloor,
     roomProgress,
     roomSupplySlot,
+    roomReturnSlot,
     step,
   };
 }

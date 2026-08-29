@@ -50,6 +50,12 @@
       "@fde-desktop/ink/*": ["./packages/ink/src/*"],
       "@fde-desktop/hvac": ["./packages/hvac/src/index.ts"],
       "@fde-desktop/hvac/*": ["./packages/hvac/src/*"],
+      "@fde-desktop/hvac/Presentation/Components/HvacApp": [
+        "./packages/hvac/src/Presentation/Components/HvacApp/index.ts"
+      ],
+      "@fde-desktop/hvac/Presentation/Components/HvacTheatreApp": [
+        "./packages/hvac/src/Presentation/Components/HvacTheatreApp/index.ts"
+      ],
       "@fde-desktop/ink/Integration/InkChatApp": [
         "./packages/ink/src/Integration/InkChatApp.tsx"
       ],

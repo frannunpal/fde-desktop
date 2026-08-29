@@ -23,7 +23,7 @@
     "speed1": "1x",
     "speed2": "2x",
     "returnGrills": "Rejillas de retorno",
-    "cutoffNote": "Objetivo: {temp}°C — corte 22°",
+    "cutoffNote": "Objetivo: {{temp}}°C — corte 22°",
     "airFlow": "Caudal climatizador"
   },
   "tooltip": {
@@ -48,6 +48,8 @@
     "seconds": "{secs}s",
     "minutes": "{mins}m {secs}s",
     "clickHint": "Click para inspeccionar",
-    "status": "Estado"
+    "status": "Estado",
+    "floorSize": "🏠Tamaño",
+    "floorArea": "🔳Área"
   }
 }

@@ -7,7 +7,11 @@
 import { type FC, useEffect } from 'react';
 import { Box } from '@mantine/core';
 import type { WindowContentProps } from '@fde-desktop/fde-core';
+import { registerHvacI18n } from '../../../i18n/registerHvacI18n';
 import { AirControlPanel } from './AirControlPanel';
+
+// Register the package-owned 'hvac' i18n bundle before the first render.
+registerHvacI18n();
 
 export const HvacTheatreApp: FC<WindowContentProps> = ({ notifyReady }) => {
   useEffect(() => {

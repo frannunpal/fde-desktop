@@ -6,7 +6,7 @@
 import { useTranslation } from 'react-i18next';
 import { Box, Group, Stack, Text } from '@mantine/core';
 import { DUCT_NETWORK } from '../../../Domain/Entities/DuctNetwork';
-import { FLOOR_VOLUME } from '../../../Domain/Entities/BuildingPlan';
+import { FLOOR_VOLUME, BUILDING_PLAN } from '../../../Domain/Entities/BuildingPlan';
 import {
   computeTau,
   computeEta,
@@ -93,6 +93,16 @@ function useTooltipData(el: HoverableElement): TooltipData | null {
     return {
       title: t('tooltip.label', { floor }),
       rows: [
+        // Floor geometry (Fran, 2026-08-28)
+        {
+          label: t('tooltip.floorSize'),
+          value: `${BUILDING_PLAN.width} × ${BUILDING_PLAN.depth} × ${BUILDING_PLAN.floorHeight} m`,
+        },
+        // Floor area, right after size (Fran, 2026-08-28)
+        {
+          label: t('tooltip.floorArea'),
+          value: `${BUILDING_PLAN.width} × ${BUILDING_PLAN.depth} = ${BUILDING_PLAN.width * BUILDING_PLAN.depth} m²`,
+        },
         { label: t('tooltip.tempCurrent'), value: formatTemperature(temp) },
         { label: t('tooltip.target'), value: formatTemperature(target) },
         reached !== null

@@ -35,6 +35,7 @@ vi.mock('react-i18next', () => ({
         }) as Record<string, string>
       )[key] ?? key,
   }),
+  getI18n: () => ({ addResourceBundle: () => undefined }),
 }));
 
 const wrapper: FC<{ children: ReactNode }> = ({ children }) => (

@@ -24,6 +24,21 @@ compute_hash() {
             hash+=$(md5sum "$file" | cut -d' ' -f1)
         fi
     done
+    # Sources + build configs: adding/removing a package (or a vite alias)
+    # must invalidate the image, or the container keeps serving a stale build.
+    for file in vite.config.ts index.html tsconfig.app.json tsconfig.docker.json tsconfig.node.json src/Presentation/Components/Window/AppRegistry.tsx src/App.tsx; do
+        if [ -f "$file" ]; then
+            hash+=$(md5sum "$file" | cut -d' ' -f1)
+        fi
+    done
+    # Package sources (aliases resolve here)
+    if [ -d "packages" ]; then
+        for f in $(find packages -name "*.ts" -o -name "*.tsx" -o -name "*.json" -o -name "*.css" | sort); do
+            if [ -f "$f" ]; then
+                hash+=$(md5sum "$f" | cut -d' ' -f1)
+            fi
+        done
+    fi
     echo "$hash" | md5sum | cut -d' ' -f1
 }
 

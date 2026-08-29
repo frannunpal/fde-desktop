@@ -23,7 +23,7 @@
     "speed1": "1x",
     "speed2": "2x",
     "returnGrills": "Return grills",
-    "cutoffNote": "Setpoint: {temp}°C — 22° cutoff",
+    "cutoffNote": "Setpoint: {{temp}}°C — 22° cutoff",
     "airFlow": "AHU airflow"
   },
   "tooltip": {
@@ -48,6 +48,8 @@
     "seconds": "{secs}s",
     "minutes": "{mins}m {secs}s",
     "clickHint": "Click to inspect",
-    "status": "Status"
+    "status": "Status",
+    "floorSize": "🏠Size",
+    "floorArea": "🔳Area"
   }
 }
