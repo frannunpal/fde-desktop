@@ -6,11 +6,15 @@
 import { type FC } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import { BUILDING_PLAN } from '../../../Domain/Entities/BuildingPlan';
 import { BuildingShell } from './BuildingShell';
 import { DuctMesh } from './DuctMesh';
 import { GrillMarkers } from './GrillMarkers';
 import { AirParticles } from './AirParticles';
 import { SelectionBox } from './SelectionBox';
+import { FluidFieldByFloor } from './FluidField';
+import { FluidSurfaceMesh } from './FluidSurfaceMesh';
+import { PointerFluidInteraction } from './PointerFluidInteraction';
 
 const CAMERA_CONSTRAINTS = {
   MIN_DISTANCE: 5,
@@ -54,6 +58,17 @@ export const HvacScene: FC = () => {
 
       {/* Green highlight box on hover/selection */}
       <SelectionBox />
+
+      {/* Offscreen Stable-Fluids solvers (one per floor) */}
+      <FluidFieldByFloor />
+
+      {/* One liquid surface per floor, visualizing the density field */}
+      {Array.from({ length: BUILDING_PLAN.floorCount }, (_, i) => (
+        <FluidSurfaceMesh key={i} floor={i} />
+      ))}
+
+      {/* Subtle pointer splats into the fluid (one solver per floor) */}
+      <PointerFluidInteraction />
 
       <OrbitControls
         enableDamping

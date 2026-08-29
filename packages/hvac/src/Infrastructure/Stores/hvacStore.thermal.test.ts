@@ -26,7 +26,6 @@ beforeEach(() => {
     targetTemperature: DEFAULT_TEMPERATURE,
     fanSpeed: 0.6,
     simSpeed: 1,
-    explodedView: false,
     hoveredElement: null,
     selectedElement: null,
     floorTemps: [22, 22, 22],

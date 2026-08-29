@@ -2,8 +2,8 @@
  * AirControlPanel — the HVAC control panel (floating theatre window).
  *
  * Reads/writes the shared hvacStore: mode, target temperature, fan speed,
- * per-floor supply AND return grills, simulation speed and exploded view.
- * All labels come from the `hvac` i18n namespace.
+ * per-floor supply AND return grills and simulation speed. (Exploded view
+ * removed 2026-08-26.) All labels come from the `hvac` i18n namespace.
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +24,7 @@ import {
   SIM_SPEEDS,
   useHvacStore,
 } from '../../../Infrastructure/Stores';
+import { AIRFLOW_MIN, AIRFLOW_MAX, AIRFLOW_STEP } from '../../../Domain/Services/ThermalModel';
 import { DUCT_NETWORK } from '../../../Domain/Entities/DuctNetwork';
 import { temperatureColor } from '../../../Application/Services/temperatureColor';
 
@@ -95,10 +96,10 @@ export function AirControlPanel() {
   const setTargetTemperature = useHvacStore(s => s.setTargetTemperature);
   const fanSpeed = useHvacStore(s => s.fanSpeed);
   const setFanSpeed = useHvacStore(s => s.setFanSpeed);
+  const airFlowRate = useHvacStore(s => s.airFlowRate);
+  const setAirFlowRate = useHvacStore(s => s.setAirFlowRate);
   const simSpeed = useHvacStore(s => s.simSpeed);
   const setSimSpeed = useHvacStore(s => s.setSimSpeed);
-  const explodedView = useHvacStore(s => s.explodedView);
-  const setExplodedView = useHvacStore(s => s.setExplodedView);
 
   // Mode is auto-synced to the 22° cutoff when the temperature changes, and
   // the shown swatch reflects the CURRENT air temperature color (absolute).
@@ -187,6 +188,28 @@ export function AirControlPanel() {
         />
       </Box>
 
+      {/* AHU airflow rate (climatizador) — below fan speed (Fran) */}
+      <Box>
+        <Group justify="space-between" wrap="nowrap">
+          <Text size="xs" fw={600} c="dimmed">
+            {t('panel.airFlow')}
+          </Text>
+          <Text size="sm" fw={600}>
+            {airFlowRate.toFixed(2)} m³/s
+          </Text>
+        </Group>
+        <Slider
+          mt={6}
+          size="xs"
+          min={AIRFLOW_MIN}
+          max={AIRFLOW_MAX}
+          step={AIRFLOW_STEP}
+          value={airFlowRate}
+          onChange={setAirFlowRate}
+          label={v => `${v.toFixed(2)} m³/s`}
+        />
+      </Box>
+
       <Divider />
 
       {/* Supply grills per floor */}
@@ -236,13 +259,6 @@ export function AirControlPanel() {
           value={String(simSpeed)}
           onChange={v => setSimSpeed(Number(v))}
           data={SIM_SPEEDS.map(s => ({ label: `${s}x`, value: String(s) }))}
-        />
-        <Switch
-          mt="sm"
-          size="xs"
-          checked={explodedView}
-          onChange={event => setExplodedView(event.currentTarget.checked)}
-          label={t('panel.explodedView')}
         />
       </Box>
     </Stack>

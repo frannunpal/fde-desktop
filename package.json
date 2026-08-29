@@ -140,6 +140,7 @@
     "react-i18next": "^17.0.10",
     "react-icons": "^5.7.0",
     "recharts": "^3.10.0",
+    "three-fluid-fx": "^0.1.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

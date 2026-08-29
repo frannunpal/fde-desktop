@@ -5,18 +5,26 @@
  *   dT/dt = (1/τ)·(T_supply − T)          τ = V_floor / Q_floor
  *   T(t)  = T_supply + (T₀ − T_supply)·e^(−t/τ)
  *
+ * Q_floor is the AHU airflow RATE redistributed among floors by their OPEN
+ * supply grills: closing a floor's grills diverts its share to the others.
+ *
  * All functions operate in PHYSICAL seconds. The ETA is a closed-form
  * precomputed value (does NOT depend on the visual simSpeed scale) — the
  * theatre chooses how fast to *visualize* the change, not the physics.
  *
  * Pure domain service: no Three.js, no stores, fully unit-testable.
  */
+import { clamp01 } from './math';
 
 /** Target temperature split: above = heat, below = cool (Fran, 2026-08-26). */
 export const TEMPERATURE_CUTOFF = 22;
 
-/** Nominal airflow per open supply grill (m³/s) — tunable. */
-export const GRILL_FLOW = 0.15;
+/** AHU airflow rate default (m³/s) — the climatizador slider's initial value. */
+export const DEFAULT_AIRFLOW_RATE = 1.0;
+/** Slider bounds for the AHU airflow rate (m³/s). */
+export const AIRFLOW_MIN = 0.1;
+export const AIRFLOW_MAX = 2.5;
+export const AIRFLOW_STEP = 0.05;
 
 /** Tolerance for "reached" (half a degree). */
 const REACHED_EPSILON = 0.1;
@@ -41,8 +49,16 @@ export interface ThermalParams {
   openSupplyGrills: number;
   /** Floor volume in m³. */
   floorVolume: number;
-  /** m³/s per open grill (GRILL_FLOW). */
-  grillFlow: number;
+  /** m³/s per open grill (legacy fallback when airFlowRate is unset). */
+  grillFlow?: number;
+  /**
+   * AHU airflow rate in m³/s (the climatizador slider). When set, Q_floor =
+   * airFlowRate · openSupplyGrills / totalOpenSupplyGrills — closing a
+   * floor's grills redirects more airflow to the others.
+   */
+  airFlowRate?: number;
+  /** Total open supply grills across ALL floors (for rate redistribution). */
+  totalOpenSupplyGrills?: number;
 }
 
 /**
@@ -71,7 +87,20 @@ export function createFloorThermalState(targetTemperature: number): FloorThermal
 
 /** Volume / airflow — physical seconds. ∞ when no airflow. */
 export function computeTau(params: ThermalParams): number {
-  const q = params.fanSpeed * params.openSupplyGrills * params.grillFlow;
+  // AHU airflow-rate mode: distribute the climatizador's rate across the
+  // floors in proportion to their open grills. Closing a floor's grills
+  // redirects its share (faster ETA on the remaining floors).
+  if (params.airFlowRate !== undefined) {
+    const total = params.totalOpenSupplyGrills ?? params.openSupplyGrills;
+    if (params.airFlowRate <= 0 || total <= 0) return Infinity;
+    const q =
+      params.airFlowRate * (params.openSupplyGrills / total) * params.fanSpeed;
+    if (q <= 0) return Infinity;
+    return params.floorVolume / q;
+  }
+
+  // Legacy per-grill flow mode (GRILL_FLOW × open grills × fan).
+  const q = params.fanSpeed * params.openSupplyGrills * (params.grillFlow ?? 0.15);
   if (q <= 0) return Infinity;
   return params.floorVolume / q;
 }
@@ -122,8 +151,4 @@ export function computeEta(
   }
 
   return tau * Math.log(Math.abs(dT) / REACHED_EPSILON);
-}
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
 }

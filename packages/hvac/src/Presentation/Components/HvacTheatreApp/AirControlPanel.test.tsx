@@ -9,6 +9,7 @@ import { type FC, type ReactNode } from 'react';
 import { AirControlPanel } from './AirControlPanel';
 import { useHvacStore } from '../../../Infrastructure/Stores';
 import { DUCT_NETWORK } from '../../../Domain/Entities/DuctNetwork';
+import { DEFAULT_AIRFLOW_RATE } from '../../../Domain/Services/ThermalModel';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -30,7 +31,7 @@ vi.mock('react-i18next', () => ({
           'panel.open': 'Abierta',
           'panel.closed': 'Cerrada',
           'panel.simSpeed': 'Velocidad',
-          'panel.explodedView': 'Vista explotada',
+          'panel.airFlow': 'Caudal climatizador',
         }) as Record<string, string>
       )[key] ?? key,
   }),
@@ -45,8 +46,8 @@ function resetStore() {
     mode: 'cool',
     targetTemperature: 21,
     fanSpeed: 0.6,
+    airFlowRate: DEFAULT_AIRFLOW_RATE,
     simSpeed: 1,
-    explodedView: false,
     grillOpen: Object.fromEntries(DUCT_NETWORK.supplyGrillIds.map(id => [id, true])),
   });
 }

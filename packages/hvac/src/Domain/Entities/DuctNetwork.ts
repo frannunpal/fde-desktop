@@ -40,6 +40,10 @@ export interface DuctNetwork {
   supplyGrillIds: string[];
   /** Return grill ids. */
   returnGrillIds: string[];
+  /** Precomputed floor → supply grill ids. */
+  supplyGrillsByFloor: string[][];
+  /** Precomputed floor → return grill ids. */
+  returnGrillsByFloor: string[][];
   /** Floor index for a grill id ('grill-s-2-1' → 2). */
   floorOfGrill: (grillId: string) => number;
 }
@@ -59,9 +63,14 @@ interface SegmentSpec {
   maxFlow: number;
 }
 
+const BUILDING_HEIGHT = FLOORS * BUILDING_PLAN.floorHeight; // 3 × 4 = 12
+/** AHU sits ON the roof (rooftop unit), just above the top slab. */
+const UNIT_Y = BUILDING_HEIGHT + 1; // 13
+
 function buildNodeSpecs(): NodeSpec[] {
   const specs: NodeSpec[] = [
-    { id: 'unit', pos: { x: 0, y: 1, z: 0 }, type: 'unit', isSupply: true },
+    // Rooftop AHU: a box above the building, not a circle at the base.
+    { id: 'unit', pos: { x: 0, y: UNIT_Y, z: 0 }, type: 'unit', isSupply: true },
   ];
 
   for (let i = 0; i < FLOORS; i++) {
@@ -241,6 +250,24 @@ function createDuctNetwork(): DuctNetwork {
     return Number(grillId.split('-')[2]);
   };
 
+  /** Precomputed floor→supply-grill-id map (avoids per-frame scans/splits). */
+  const supplyGrillsByFloor: string[][] = nodeSpecs
+    .filter(s => s.type === 'grill' && s.isSupply)
+    .reduce<string[][]>((acc, s) => {
+      const floor = floorOfGrill(s.id);
+      (acc[floor] ??= []).push(s.id);
+      return acc;
+    }, []);
+
+  /** Precomputed floor→return-grill-id map. */
+  const returnGrillsByFloor: string[][] = nodeSpecs
+    .filter(s => s.type === 'grill' && !s.isSupply)
+    .reduce<string[][]>((acc, s) => {
+      const floor = floorOfGrill(s.id);
+      (acc[floor] ??= []).push(s.id);
+      return acc;
+    }, []);
+
   return {
     nodes,
     segments,
@@ -250,6 +277,8 @@ function createDuctNetwork(): DuctNetwork {
     getIncomingSegments: nodeId => incomingCache.get(nodeId) ?? [],
     supplyGrillIds,
     returnGrillIds,
+    supplyGrillsByFloor,
+    returnGrillsByFloor,
     floorOfGrill,
   };
 }

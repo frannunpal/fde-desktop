@@ -15,7 +15,9 @@
 import type { DuctNetwork } from '../../Domain/Entities/DuctNetwork';
 import type { DuctNode } from '../../Domain/Entities/DuctNode';
 import { temperatureColor, temperatureReturnColor } from './temperatureColor';
-import { buildRoomPath, roomPositionAt } from './roomPath';
+import { DEFAULT_AIRFLOW_RATE } from '../../Domain/Services/ThermalModel';
+import { clamp, lerp } from '../../Domain/Services/math';
+import { buildRoomPath } from './roomPath';
 
 export const EXITING = 1; // legacy — no longer produced by the engine
 export const ROOM = 2;
@@ -33,6 +35,11 @@ export interface AirflowParams {
   simSpeed: number;
   /** Current floor temperatures in °C (index = floor) for room mixing. */
   floorTemps?: number[];
+  /**
+   * AHU airflow rate (m³/s) — scales the visual speed of particles: more
+   * airflow → air moves faster through ducts and rooms.
+   */
+  airFlowRate?: number;
 }
 
 export interface AirflowSimulation {
@@ -66,14 +73,6 @@ export const ROOM_SPEED = 2.5;
 /** Default target temperature when not supplied (safety). */
 const DEFAULT_TEMPERATURE = 21;
 
-function clamp(v: number, min: number, max: number): number {
-  return v < min ? min : v > max ? max : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
 /**
  * Deterministic pseudo-random 0..0.9 offset by particle index.
  * Breaks lockstep; same index → same value (reproducible sims).
@@ -98,6 +97,8 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
   const roomFloor = new Uint8Array(count);
   const roomProgress = new Float32Array(count);
   const roomSupplySlot = new Uint8Array(count);
+  /** Lazily-memoized room path per particle (variation is deterministic per index). */
+  const roomPaths: (ReturnType<typeof buildRoomPath> | null)[] = new Array(count).fill(null);
 
   // Segment lookups by id → index
   const segIndexById = new Map<string, number>();
@@ -110,6 +111,17 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
     flags[i] = 0;
     exitProgress[i] = 0;
     roomProgress[i] = 0;
+  }
+
+  /** Route from a node onward, or recycle at the unit when no route exists. */
+  function reroute(i: number, from: DuctNode | undefined, params: AirflowParams): void {
+    const next = from ? pickNextSegment(from, params, i) : -1;
+    if (next >= 0) {
+      segmentIndices[i] = next;
+      progress[i] = 0;
+    } else {
+      respawnAtUnit(i);
+    }
   }
 
   /** Place particle i on the return segment leaving the given return grill. */
@@ -137,6 +149,10 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
     roomFloor[i] = floor;
     roomSupplySlot[i] = supplyGrillId.endsWith('-1') ? 1 : 0;
     roomProgress[i] = 0;
+    // Invalidate the memoized room path: the previous cache entry belongs to
+    // an earlier (floor, slot) and reusing it would fly through the wrong
+    // floor's grills (Reviewer 3, 2026-08-28).
+    roomPaths[i] = null;
     flags[i] = ROOM;
     exitProgress[i] = 0;
   }
@@ -153,14 +169,16 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
    * another open return grill of the same floor, or the unit.
    */
   function routeBackToReturn(i: number, supplyFloor: number, params: AirflowParams): void {
-    const openReturns = network.returnGrillIds.filter(
-      id => network.floorOfGrill(id) === supplyFloor && params.grillOpen[id],
-    );
-    if (openReturns.length === 0) {
+    const returns = network.returnGrillsByFloor[supplyFloor] ?? [];
+    const open0 = !returns[0] || params.grillOpen[returns[0]];
+    const open1 = !returns[1] || params.grillOpen[returns[1]];
+    if (!open0 && !open1) {
       respawnAtUnit(i);
       return;
     }
-    const grillId = openReturns[i % openReturns.length];
+    // Both open → pick by index (slot parity); else the open one.
+    let grillId = returns[i % returns.length];
+    if (!params.grillOpen[grillId]) grillId = open0 ? returns[0] : returns[1];
     enterReturnGrill(i, grillId);
   }
 
@@ -200,16 +218,11 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
     // decision repeats at the next junction with the remaining floors.
     if (node.isSupply && node.id.startsWith('supply-junc-')) {
       const currentFloor = Number(node.id.split('-')[2]);
-      const maxFloor = Math.max(
-        ...network.supplyGrillIds.map(id => network.floorOfGrill(id)),
-        0,
-      );
+      const maxFloor = network.supplyGrillsByFloor.length - 1;
       const openFloors: number[] = [];
       for (let f = currentFloor; f <= maxFloor; f++) {
-        const floorOpen = network.supplyGrillIds.some(
-          id => network.floorOfGrill(id) === f && params.grillOpen[id],
-        );
-        if (floorOpen) openFloors.push(f);
+        const grills = network.supplyGrillsByFloor[f] ?? [];
+        if (grills.some(id => params.grillOpen[id])) openFloors.push(f);
       }
 
       if (openFloors.length > 0) {
@@ -255,43 +268,56 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
   }
 
   function step(params: AirflowParams, dt: number): void {
-    const speed = BASE_SPEED * params.fanSpeed * params.simSpeed;
+    // More AHU airflow → air moves faster through ducts and rooms.
+    const flowScale = (params.airFlowRate ?? DEFAULT_AIRFLOW_RATE) / DEFAULT_AIRFLOW_RATE;
+    const speed = BASE_SPEED * params.fanSpeed * params.simSpeed * flowScale;
     const temp = params.targetTemperature ?? DEFAULT_TEMPERATURE;
     const supplyColor = temperatureColor(temp);
     const returnColor = temperatureReturnColor(temp);
     const floorTemps = params.floorTemps ?? [];
+    // Precompute room-mix colors once per step (3 floors) — not per particle.
+    const roomColors = floorTemps.map(t => temperatureColor(t));
 
     for (let i = 0; i < count; i++) {
       // ── ROOM particles — propagating through the floor volume ──
       if (flags[i] & ROOM) {
         const floor = roomFloor[i];
-        const supplyGrillId = `grill-s-${floor}-${roomSupplySlot[i]}`;
-        const returnGrillId = roomReturnGrillId(floor, i);
-        // Per-particle variation: each index spreads through the room volume
-        // (deterministic) instead of following the same center ribbon.
-        const variation = (jitter(i + 13) * 2) - 1; // 0..0.9 → [-0.8, 0.8]
-        const path = buildRoomPath(network, supplyGrillId, returnGrillId, variation);
-        const roomSpeed = ROOM_SPEED * params.fanSpeed * params.simSpeed;
+        // PATH IS MEMOIZED per particle; build grills ids only on a cache
+        // miss (the strings are otherwise dead per-frame allocations).
+        let path = roomPaths[i];
+        if (!path) {
+          const supplyGrillId = `grill-s-${floor}-${roomSupplySlot[i]}`;
+          const returnGrillId = roomReturnGrillId(floor, i);
+          const variation = (jitter(i + 13) * 2) - 1; // 0..0.9 → [-0.8, 0.8]
+          path = buildRoomPath(network, supplyGrillId, returnGrillId, variation);
+          roomPaths[i] = path;
+        }
+        const roomSpeed = ROOM_SPEED * params.fanSpeed * params.simSpeed * flowScale;
         roomProgress[i] += (roomSpeed * dt) / path.length;
 
         const p = clamp(roomProgress[i], 0, 1);
-        const pos = roomPositionAt(path, p);
-        positions[i * 3] = pos.x;
-        positions[i * 3 + 1] = pos.y;
-        positions[i * 3 + 2] = pos.z;
+        // Inline roomPositionAt (2-segment lerp) — no per-particle object.
+        const segT = p < 0.5 ? p * 2 : (p - 0.5) * 2;
+        const a = path.a;
+        const b = path.b;
+        const c = path.c;
+        positions[i * 3] = p < 0.5 ? a.x + (b.x - a.x) * segT : b.x + (c.x - b.x) * segT;
+        positions[i * 3 + 1] = p < 0.5 ? a.y + (b.y - a.y) * segT : b.y + (c.y - b.y) * segT;
+        positions[i * 3 + 2] = p < 0.5 ? a.z + (b.z - a.z) * segT : b.z + (c.z - b.z) * segT;
 
         // Color drifts from the duct air toward the FLOOR's current temp as
         // the puff mixes with the room (connects to ThermalModel).
-        const floorTemp = floorTemps[floor] ?? temp;
-        const roomColor = temperatureColor(floorTemp);
+        const roomColor = roomColors[floor] ?? supplyColor;
         const mix = p * 0.8;
         colors[i * 3] = lerp(supplyColor[0], roomColor[0], mix);
         colors[i * 3 + 1] = lerp(supplyColor[1], roomColor[1], mix);
         colors[i * 3 + 2] = lerp(supplyColor[2], roomColor[2], mix);
 
         if (roomProgress[i] >= 1) {
-          // Collected by the return grill of the same floor → closed loop
-          enterReturnGrill(i, returnGrillId);
+          // Collected by an OPEN return grill of the same floor → closed loop.
+          // routeBackToReturn picks an open one (or recycles) — a CLOSED
+          // return grill must not collect air (Fran, 2026-08-26).
+          routeBackToReturn(i, floor, params);
         }
         continue;
       }
@@ -319,6 +345,15 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
       const from = network.nodes[seg.from];
       const to = network.nodes[seg.to];
 
+      // ── SEALED-RUN guard (Fran 2026-08-26): if the current segment leads
+      // to a CLOSED grill, the air must not travel toward it at all. Pull
+      // the particle out immediately (redirect or recycle) instead of letting
+      // it ride the branch until the grill node.
+      if (to.type === 'grill' && !params.grillOpen[to.id]) {
+        reroute(i, from, params);
+        continue;
+      }
+
       progress[i] += (speed * dt) / seg.length;
 
       // ── Arrival handling ──
@@ -326,41 +361,19 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
         if (to.type === 'grill') {
           if (to.isSupply) {
             const enteredRoom = handleSupplyGrill(to, i, params);
-            if (!enteredRoom) {
-              const next = pickNextSegment(from, params, i);
-              if (next >= 0) {
-                segmentIndices[i] = next;
-                progress[i] = 0;
-              } else {
-                respawnAtUnit(i);
-              }
-            } else {
-              progress[i] = 0;
-            }
+            if (!enteredRoom) reroute(i, from, params);
+            else progress[i] = 0;
           } else {
             // Return grill: if CLOSED the air cannot enter — redirect; if
             // open, follow the single outgoing back toward the riser.
             if (!params.grillOpen[to.id]) {
-              const supplyFloor = to.floor ?? 0;
-              routeBackToReturn(i, supplyFloor, params);
+              routeBackToReturn(i, to.floor ?? 0, params);
             } else {
-              const next = pickNextSegment(to, params, i);
-              if (next >= 0) {
-                segmentIndices[i] = next;
-                progress[i] = 0;
-              } else {
-                respawnAtUnit(i);
-              }
+              reroute(i, to, params);
             }
           }
         } else {
-          const next = pickNextSegment(to, params, i);
-          if (next >= 0) {
-            segmentIndices[i] = next;
-            progress[i] = 0;
-          } else {
-            respawnAtUnit(i);
-          }
+          reroute(i, to, params);
         }
       }
 
@@ -371,8 +384,7 @@ export function createAirflowSimulation(network: DuctNetwork, count = 600): Airf
       positions[i * 3 + 2] = lerp(from.position.z, to.position.z, t);
 
       // ── Write color by side (temperature-driven) ──
-      const isReturn = !to.isSupply || to.id.startsWith('dist-r-') || to.id.startsWith('ret-') ||
-        to.id.startsWith('grill-r-');
+      const isReturn = !to.isSupply; // every return-side node carries isSupply: false
       const col = isReturn ? returnColor : supplyColor;
       colors[i * 3] = col[0];
       colors[i * 3 + 1] = col[1];

@@ -2,18 +2,19 @@
  * hvacStore — shared Zustand store between main HVAC window and theatre panel.
  *
  * Holds HVAC control state: mode, target temperature, fan speed, per-grill
- * open states, simulation speed, exploded view, plus the THERMAL simulation
+ * open states, simulation speed, plus the THERMAL simulation
  * state (floor temps, ETA via ThermalModel) and hover/selection for tooltips.
  * NOT persisted — the simulation rebuilds every time the app opens.
  */
 import { create } from 'zustand';
 import { DUCT_NETWORK } from '../../Domain/Entities/DuctNetwork';
-import { BUILDING_PLAN } from '../../Domain/Entities/BuildingPlan';
+import { FLOOR_VOLUME } from '../../Domain/Entities/BuildingPlan';
 import {
   deriveAmbient,
-  computeTau,
   stepFloorThermal,
-  GRILL_FLOW,
+  DEFAULT_AIRFLOW_RATE,
+  AIRFLOW_MIN,
+  AIRFLOW_MAX,
   TEMPERATURE_CUTOFF,
   type FloorThermalState,
   type ThermalParams,
@@ -45,14 +46,14 @@ export interface HvacState {
   targetTemperature: number;
   /** Fan speed 0..1. */
   fanSpeed: number;
+  /** AHU airflow rate (m³/s) — the climatizador slider. */
+  airFlowRate: number;
   /** Supply grill open states keyed by grill id (grill-s-{floor}-{n}). */
   grillOpen: Record<string, boolean>;
   /** Return grill open states keyed by grill id (grill-r-{floor}-{n}). */
   returnGrillOpen: Record<string, boolean>;
   /** Visual simulation speed multiplier. */
   simSpeed: number;
-  /** Exploded view: floors separated vertically. */
-  explodedView: boolean;
 
   /** Current temperature per floor (°C). */
   floorTemps: number[];
@@ -71,10 +72,10 @@ export interface HvacActions {
   setMode: (mode: HvacMode) => void;
   setTargetTemperature: (temp: number) => void;
   setFanSpeed: (speed: number) => void;
+  setAirFlowRate: (rate: number) => void;
   toggleGrill: (grillId: string) => void;
   toggleReturnGrill: (grillId: string) => void;
   setSimSpeed: (speed: number) => void;
-  setExplodedView: (view: boolean) => void;
   /** Advance the thermal model one tick (physical dt seconds). */
   stepThermal?: (dt: number) => void;
   setHoveredElement?: (el: HoverableElement | null) => void;
@@ -102,24 +103,27 @@ function ambientFor(target: number): number[] {
 }
 
 /** Number of open SUPPLY grills serving the given floor. */
-function openSupplyGrillsFor(floor: number, grillOpen: Record<string, boolean>): number {
+export function openSupplyGrillsFor(floor: number, grillOpen: Record<string, boolean>): number {
+  return (DUCT_NETWORK.supplyGrillsByFloor[floor] ?? []).filter(id => grillOpen[id]).length;
+}
+
+/** Total open supply grills across ALL floors. */
+export function openSupplyGrillsTotal(grillOpen: Record<string, boolean>): number {
   let n = 0;
-  for (const id of DUCT_NETWORK.supplyGrillIds) {
-    if (DUCT_NETWORK.floorOfGrill(id) === floor && grillOpen[id]) n++;
+  for (const ids of DUCT_NETWORK.supplyGrillsByFloor) {
+    for (const id of ids) if (grillOpen[id]) n++;
   }
   return n;
 }
-
-const FLOOR_VOLUME = BUILDING_PLAN.width * BUILDING_PLAN.floorHeight * BUILDING_PLAN.depth;
 
 export const DEFAULT_STATE: HvacState = {
   mode: derivedMode(DEFAULT_TEMPERATURE),
   targetTemperature: DEFAULT_TEMPERATURE,
   fanSpeed: 0.6,
+  airFlowRate: DEFAULT_AIRFLOW_RATE,
   grillOpen: defaultGrillOpen(),
   returnGrillOpen: defaultReturnGrillOpen(),
   simSpeed: 1,
-  explodedView: false,
 
   floorTemps: ambientFor(DEFAULT_TEMPERATURE),
   thermalElapsed: 0,
@@ -144,6 +148,7 @@ export const useHvacStore = create<HvacStore>(set => ({
     });
   },
   setFanSpeed: fanSpeed => set({ fanSpeed: clamp(fanSpeed, 0, 1) }),
+  setAirFlowRate: airFlowRate => set({ airFlowRate: clamp(airFlowRate, AIRFLOW_MIN, AIRFLOW_MAX) }),
   toggleGrill: grillId =>
     set(s => ({
       grillOpen: {
@@ -159,19 +164,14 @@ export const useHvacStore = create<HvacStore>(set => ({
       },
     })),
   setSimSpeed: simSpeed => set({ simSpeed }),
-  setExplodedView: explodedView => set({ explodedView }),
 
   stepThermal: dt => {
     set(state => {
-      const tau = computeTau({
-        targetTemperature: state.targetTemperature,
-        ambientTemperature: deriveAmbient(state.targetTemperature),
-        fanSpeed: state.fanSpeed,
-        openSupplyGrills: openSupplyGrillsFor(0, state.grillOpen),
-        floorVolume: FLOOR_VOLUME,
-        grillFlow: GRILL_FLOW,
-      });
-      if (!Number.isFinite(tau)) return state; // no airflow → physical clock frozen
+      // Gate the whole clock only when NOTHING circulates (all supply grills
+      // closed). Closing floor 0's grills must NOT freeze floors 1-2 — each
+      // floor freezes itself via stepFloorThermal when it has no share.
+      const totalOpen = openSupplyGrillsTotal(state.grillOpen);
+      if (totalOpen === 0 || state.fanSpeed <= 0 || state.airFlowRate <= 0) return state;
 
       const floorTemps = state.floorTemps.map((temp, floor) => {
         const reachedAt = state.floorReachedAt[floor] ?? null;
@@ -183,7 +183,8 @@ export const useHvacStore = create<HvacStore>(set => ({
           fanSpeed: state.fanSpeed,
           openSupplyGrills: openSupplyGrillsFor(floor, state.grillOpen),
           floorVolume: FLOOR_VOLUME,
-          grillFlow: GRILL_FLOW,
+          airFlowRate: state.airFlowRate,
+          totalOpenSupplyGrills: totalOpen,
         };
         const next = stepFloorThermal(thermal, params, dt);
         return { temperature: next.temperature, reachedAt: next.reachedAt };
@@ -218,10 +219,10 @@ export const useHvacStore = create<HvacStore>(set => ({
 export const useHvacMode = () => useHvacStore(s => s.mode);
 export const useTargetTemperature = () => useHvacStore(s => s.targetTemperature);
 export const useFanSpeed = () => useHvacStore(s => s.fanSpeed);
+export const useAirFlowRate = () => useHvacStore(s => s.airFlowRate);
 export const useGrillOpen = () => useHvacStore(s => s.grillOpen);
 export const useReturnGrillOpen = () => useHvacStore(s => s.returnGrillOpen);
 export const useSimSpeed = () => useHvacStore(s => s.simSpeed);
-export const useExplodedView = () => useHvacStore(s => s.explodedView);
 export const useFloorTemps = () => useHvacStore(s => s.floorTemps);
 export const useThermalElapsed = () => useHvacStore(s => s.thermalElapsed);
 export const useFloorReachedAt = () => useHvacStore(s => s.floorReachedAt);
@@ -230,6 +231,3 @@ export const useSelectedElement = () => useHvacStore(s => s.selectedElement);
 
 export const isSimSpeed = (v: number): v is (typeof SIM_SPEEDS)[number] =>
   (SIM_SPEEDS as readonly number[]).includes(v);
-
-// Re-export for convenience (panel + tooltip need the physics constants)
-export { TEMPERATURE_CUTOFF, GRILL_FLOW, computeTau as computeFloorTau };

@@ -2,43 +2,39 @@
  * DuctMesh — the visible duct runs.
  *
  * Each network segment becomes a cylinder between its two node positions.
- * With explodedView on, node Y positions are lifted by their floor offset,
- * so vertical risers stretch naturally and horizontal branches stay visible.
+ * (Exploded view was removed at Fran's request 2026-08-26.)
  */
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { DUCT_NETWORK, type DuctNetwork } from '../../../Domain/Entities/DuctNetwork';
 import { useHvacStore } from '../../../Infrastructure/Stores';
-import { nodeOffsetY } from '../../Layout/explodedLayout';
 
 const DUCT_RADIUS = 0.28;
 const SUPPLY_COLOR = new THREE.Color('#94a3b8');
 const RETURN_COLOR = new THREE.Color('#64748b');
 const UNIT_COLOR = new THREE.Color('#38bdf8');
 
+/** Rooftop AHU box dimensions (shared with SelectionBox highlight). */
+export const UNIT_BOX_DIMS: readonly [number, number, number] = [1.6, 1.0, 1.2];
+
 interface SegMeshProps {
   from: string;
   to: string;
 }
 
-function visualPosition(network: DuctNetwork, nodeId: string, exploded: boolean): THREE.Vector3 {
+function visualPosition(network: DuctNetwork, nodeId: string): THREE.Vector3 {
   const node = network.nodes[nodeId];
-  return new THREE.Vector3(
-    node.position.x,
-    node.position.y + nodeOffsetY(node, exploded),
-    node.position.z,
-  );
+  return new THREE.Vector3(node.position.x, node.position.y, node.position.z);
 }
 
 function SegMesh({ from, to }: SegMeshProps) {
-  const exploded = useHvacStore(s => s.explodedView);
   const setHovered = useHvacStore(s => s.setHoveredElement);
   const setSelected = useHvacStore(s => s.setSelectedElement);
   const seg = DUCT_NETWORK.segments.find(s => s.from === from && s.to === to);
 
   const { geometry, position, quaternion } = useMemo(() => {
-    const a = visualPosition(DUCT_NETWORK, from, exploded);
-    const b = visualPosition(DUCT_NETWORK, to, exploded);
+    const a = visualPosition(DUCT_NETWORK, from);
+    const b = visualPosition(DUCT_NETWORK, to);
     const mid = a.clone().add(b).multiplyScalar(0.5);
     const len = a.distanceTo(b);
     const dir = b.clone().sub(a).normalize();
@@ -47,7 +43,7 @@ function SegMesh({ from, to }: SegMeshProps) {
     const geo = new THREE.CylinderGeometry(DUCT_RADIUS, DUCT_RADIUS, len, 8, 1, true);
     return { geometry: geo, position: mid, quaternion: quat };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, exploded]);
+  }, [from, to]);
 
   const nodeTo = DUCT_NETWORK.nodes[to];
   const isSupply = nodeTo.isSupply;
@@ -74,9 +70,8 @@ function SegMesh({ from, to }: SegMeshProps) {
   );
 }
 
-/** Small sphere at a junction/unit node (grills are handled by GrillMarkers). */
+/** Small sphere at a junction node; the AHU (unit) is a rooftop BOX. */
 function NodeMarker({ nodeId }: { nodeId: string }) {
-  const exploded = useHvacStore(s => s.explodedView);
   const setHovered = useHvacStore(s => s.setHoveredElement);
   const setSelected = useHvacStore(s => s.setSelectedElement);
   const node = DUCT_NETWORK.nodes[nodeId];
@@ -85,21 +80,23 @@ function NodeMarker({ nodeId }: { nodeId: string }) {
 
   return (
     <mesh
-      position={visualPosition(DUCT_NETWORK, nodeId, exploded)}
+      position={visualPosition(DUCT_NETWORK, nodeId)}
       onPointerOver={() => setHovered?.({ type: 'unit', id: nodeId })}
       onPointerOut={() => setHovered?.(null)}
       onClick={() => setSelected?.({ type: 'unit', id: nodeId })}
     >
-      <sphereGeometry args={[0.24, 10, 10]} />
+      {isUnit ? (
+        // Rooftop AHU: a box, not a circle (Fran, 2026-08-26)
+        <boxGeometry args={UNIT_BOX_DIMS} />
+      ) : (
+        <sphereGeometry args={[0.24, 10, 10]} />
+      )}
       <meshStandardMaterial color={color} metalness={0.3} roughness={0.5} />
     </mesh>
   );
 }
 
 export function DuctMesh() {
-  const exploded = useHvacStore(s => s.explodedView);
-  void exploded; // SegMesh subscribes individually; this keeps DuctMesh reactive-ish
-
   return (
     <group name="duct-mesh">
       {DUCT_NETWORK.segments.map(seg => (
