@@ -7,8 +7,6 @@
     "jsx": "react-jsx",
     "types": ["node", "vite/client"],
     "skipLibCheck": true,
-
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "paths": {
       "@/*": ["./src/*"],
@@ -20,16 +18,16 @@
       "@fde-desktop/fde-core": ["./packages/core/src"],
       "@fde-desktop/fde-core/*": ["./packages/core/src/*"],
       "@fde-desktop/cities/": ["./packages/cities/src/"],
-      "@fde-desktop/cities/*": ["./packages/cities/src/*"], // Esto lo he resuelto sin GePeT0 y lo dejo desordenao yuju! :D
+      "@fde-desktop/cities/*": ["./packages/cities/src/*"],
       "@fde-desktop/ink/*": ["./packages/ink/src/*"],
-      "@fde-desktop/ink/": ["./packages/ink/src/"]
+      "@fde-desktop/ink/": ["./packages/ink/src/"],
+      "@fde-desktop/hvac": ["./packages/hvac/src/index.ts"],
+      "@fde-desktop/hvac/*": ["./packages/hvac/src/*"]
     },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
-
-    /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

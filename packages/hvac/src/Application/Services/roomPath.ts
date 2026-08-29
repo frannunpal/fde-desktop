@@ -13,6 +13,7 @@
  */
 import type { DuctNetwork } from '../../Domain/Entities/DuctNetwork';
 import type { Vector3Like } from '../../Domain/Entities/Vector3Like';
+import { BUILDING_PLAN } from '../../Domain/Entities/BuildingPlan';
 
 export interface RoomPath {
   /** Supply grill world position. */
@@ -39,20 +40,26 @@ export function buildRoomPath(
 
   const a: Vector3Like = { ...start.position };
   const c: Vector3Like = { ...end.position };
-  // Room center at the same height as the grills (they hang near the ceiling);
-  // PER-PARTICLE VARIATION: each index gets a different middle waypoint so
-  // particles SPREAD through the room volume instead of forming a single
-  // ribbon. variation in [-1, 1] → offset within the building footprint.
+  // Room center in 3D: the middle waypoint drifts DOWN from the ceiling-hung
+  // grills toward the FLOOR of the slab, so particles traverse the whole
+  // room volume (Fran 2026-08-28). X/Z variation spreads through the
+  // footprint (±6/±4 m), Y variation picks a different drop for each index.
   const v = Math.max(-1, Math.min(1, variation));
+  const floor = start.floor ?? 0;
+  const ceilingY = a.y; // grills hang near the slab top
+  const floorY = floor * BUILDING_PLAN.floorHeight; // slab bottom
+  const maxDrop = Math.max(ceilingY - floorY - 0.4, 0.1); // keep off the slab
+  // FULL room-height descent: 20%..100% of the floor-to-ceiling drop (Fran
+  // 2026-08-28, 2nd pass) — the air must visibly traverse the whole height.
+  const drop = maxDrop * (0.2 + 0.8 * Math.abs(v)); // 20%..100% descent
   const b: Vector3Like = {
     x: v * 6, // ±6 m inside the ±10 m half-width
-    y: a.y,
+    y: a.y - drop,
     z: v * 4, // ±4 m inside the ±7.5 m half-depth
   };
 
   const length =
-    Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) +
-    Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z);
+    Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) + Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z);
 
   return { a, b, c, length };
 }

@@ -24,7 +24,7 @@ import { useHvacStore } from '../../../Infrastructure/Stores';
 import { getFluidSolver } from './fluidSolvers';
 
 /** Particle pool size. */
-export const PARTICLE_COUNT = 100000;
+export const PARTICLE_COUNT = 300000;
 
 /** World→fluid-UV mapping — derived from the building plan (no magic numbers). */
 const FLUID_ADVECTION_STRENGTH = 0.02;

@@ -34,6 +34,7 @@ vi.mock('react-i18next', () => ({
         }) as Record<string, string>
       )[key] ?? key,
   }),
+  getI18n: () => ({ addResourceBundle: () => undefined }),
 }));
 
 // Mock R3F so jsdom tests can mount scene components

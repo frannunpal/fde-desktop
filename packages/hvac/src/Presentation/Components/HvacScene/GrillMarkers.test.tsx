@@ -12,6 +12,7 @@ import { GrillMarker } from './GrillMarkers';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
+  getI18n: () => ({ addResourceBundle: () => undefined }),
 }));
 
 // Minimal R3F element mocks (jsdom has no WebGL intersection/tracing)

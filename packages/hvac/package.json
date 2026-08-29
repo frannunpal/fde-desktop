@@ -43,6 +43,8 @@
     "@fde-desktop/fde-core": "workspace:*",
     "@react-three/drei": "^10.0.7",
     "@react-three/fiber": "^9.1.2",
+    "i18next": "^26.3.6",
+    "react-i18next": "^17.0.10",
     "three": "0.184.0"
   },
   "devDependencies": {

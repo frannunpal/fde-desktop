@@ -189,8 +189,24 @@ test.describe.serial('Docker: File Operations', () => {
     await verifyBreadcrumbContains(page, folderName);
     await rightClickOnFilesContentAndPaste(page);
 
-    const fileInTarget = await waitForFileInFilesApp(page, fileName);
-    expect(fileInTarget).toBe(true);
+    // Verify via API — the Files window can lose its sidebar navigation
+    // after a paste (it re-mounts to "Home"), so a UI-only check is flaky.
+    // Same pattern as "copy folder preserves nested content" below.
+    let fileCreated = false;
+    for (let i = 0; i < 15; i++) {
+      const resp = await page.request.get(
+        `http://localhost:5173/api/fs?action=exists&path=/Desktop/${folderName}/${fileName}`,
+      );
+      if (resp.ok()) {
+        const data = (await resp.json()) as { exists: boolean };
+        if (data.exists) {
+          fileCreated = true;
+          break;
+        }
+      }
+      await page.waitForTimeout(500);
+    }
+    expect(fileCreated).toBe(true);
   });
 
   test('copy folder preserves nested content - sidebar nav', async ({ page }) => {

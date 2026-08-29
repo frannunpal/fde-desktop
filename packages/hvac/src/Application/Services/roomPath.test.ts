@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { buildDuctNetwork } from '../../Domain/Entities/DuctNetwork';
+import { BUILDING_PLAN } from '../../Domain/Entities/BuildingPlan';
 import { buildRoomPath, roomPositionAt } from './roomPath';
 
 const network = buildDuctNetwork();
@@ -36,11 +37,30 @@ describe('buildRoomPath', () => {
     }
   });
 
-  it('same floor → same y height for all three points', () => {
+  it('3D: middle waypoint DROPS below the ceiling-hung grills (room volume)', () => {
     const path = buildRoomPath(network, 'grill-s-1-0', 'grill-r-1-0');
-    const y = path.a.y;
-    expect(path.b.y).toBeCloseTo(y, 4);
-    expect(path.c.y).toBeCloseTo(y, 4);
+    // Start and end at grill height (near ceiling)
+    expect(path.a.y).toBeCloseTo(path.c.y, 4);
+    // Middle descends toward the floor → strictly lower than the grills
+    expect(path.b.y).toBeLessThan(path.a.y);
+    // And the descent keeps it inside this floor's slab (never below it)
+    const floorY = 1 * 4;
+    expect(path.b.y).toBeGreaterThan(floorY);
+    expect(path.b.y).toBeLessThan(path.a.y);
+  });
+
+  it('3D: bigger variation → deeper drop (spread in Y too)', () => {
+    const shallow = buildRoomPath(network, 'grill-s-0-0', 'grill-r-0-0', 0.1);
+    const deep = buildRoomPath(network, 'grill-s-0-0', 'grill-r-0-0', 0.9);
+    expect(deep.b.y).toBeLessThan(shallow.b.y);
+  });
+
+  it('3D: full variation drops almost to the floor (room HEIGHT is traversed)', () => {
+    const floorY = 1 * BUILDING_PLAN.floorHeight;
+    const path = buildRoomPath(network, 'grill-s-1-0', 'grill-r-1-0', 1);
+    // Biggest drop → middle waypoint hugs the slab (0.4 m clearance)
+    expect(path.b.y).toBeLessThan(floorY + 0.8);
+    expect(path.b.y).toBeGreaterThan(floorY); // never below the slab
   });
 });
 
