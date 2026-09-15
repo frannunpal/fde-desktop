@@ -30,6 +30,15 @@ export interface NotificationItem {
   autoClose?: number;
 }
 
+/**
+ * A notification held in the tray. `addNotification` stamps `receivedAt` as the item
+ * enters the store, so consumers read the arrival time instead of inferring it during
+ * render (which would be an impure read).
+ */
+export interface TrayNotification extends NotificationItem {
+  receivedAt: number;
+}
+
 export interface DesktopState {
   windows: WindowEntity[];
   openWindow: (input: WindowInput) => void;
@@ -85,7 +94,7 @@ export interface DesktopState {
   mergeDesktopApps: (appIds: readonly string[]) => void;
   reorderDesktopApps: (appIds: readonly string[]) => void;
 
-  notifications: NotificationItem[];
+  notifications: TrayNotification[];
   addNotification: (item: NotificationItem) => void;
   removeNotification: (id: string) => void;
 

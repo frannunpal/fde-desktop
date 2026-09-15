@@ -154,7 +154,7 @@ Main store for desktop state (Zustand, persisted as `fde-desktop`).
 | `fsNodes`              | `FSNode[]`            | Virtual file system nodes    |
 | `clipboard`            | `ClipboardState`      | Copy/cut clipboard           |
 | `contextMenu`          | `ContextMenuState`    | Context menu state           |
-| `notifications`        | `NotificationItem[]`  | System notifications         |
+| `notifications`        | `TrayNotification[]`  | System notifications         |
 | `launcherFolders`      | `LauncherFolder[]`    | Launcher folders             |
 
 #### Window Actions
@@ -312,7 +312,7 @@ import type {
   AppEntry, WindowEntity, WindowContentProps,
   FSNode, FileNode, FolderNode, IFileSystem,
   AppMenuElement, AppRegistration, MenuBarBuilder,
-  DesktopState, NotificationItem, ClipboardState,
+  DesktopState, NotificationItem, TrayNotification, ClipboardState,
   CustomThemeColors,
 } from '@fde-desktop/fde-core';
 ```

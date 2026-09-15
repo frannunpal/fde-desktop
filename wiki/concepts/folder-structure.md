@@ -1,7 +1,7 @@
 ---
 title: Folder Structure
 created: 2026-04-24
-updated: 2026-05-13
+updated: 2026-09-10
 type: concept
 tags: [architecture, folder-structure, organization, monorepo]
 sources: [raw/../docs/folder-structure.md]
@@ -323,7 +323,7 @@ packages/core/src/components/
 ├── Apps/               # All built-in desktop apps
 │   ├── FilesApp/       # File explorer
 │   ├── SettingsApp/    # Settings (appearance, launcher, font, reset)
-│   │   └── sections/WPModule/ # Wallpaper modules (Static, Gradient)
+│   │   └── sections/WPModule/ # Wallpaper modules (Static, Gradient, WebGL/Live)
 │   ├── NotesApp/       # Markdown editor (Notepad)
 │   ├── ImageViewerApp/ # Image viewer with file picker
 │   ├── PdfApp/         # PDF viewer
@@ -340,8 +340,9 @@ packages/core/src/components/
 │   ├── WindowDropOverlay.tsx # Drop target overlay for windows
 │   └── ...
 ├── FdeDesktop/         # Main wrapper component
-├── Desktop/            # Desktop area
+├── Desktop/            # Desktop area (wallpaper modules + WebGL canvas)
 ├── Taskbar/            # Taskbar with window buttons
+├── NotificationCenter/ # System tray bell, unread badge and panel
 ├── Launcher/           # App launcher
 └── Shared/             # Reusable UI components
     ├── DropFileMenu/       # Context menu for file drag & drop
@@ -382,6 +383,10 @@ packages/core/src/components/
 | Window drop overlay | `packages/core/src/components/Window/WindowDropOverlay.tsx` |
 | Unsaved changes modal | `packages/core/src/components/Shared/UnsavedChangesModal/UnsavedChangesModal.tsx` |
 | Wallpaper modules | `packages/core/src/components/Apps/SettingsApp/sections/WPModule/` |
+| Live wallpaper canvas | `packages/core/src/components/Desktop/WebGLWallpaperCanvas.tsx` |
+| Live wallpaper shaders | `packages/core/src/components/Desktop/wallpaperShaders.ts` |
+| Window snapping logic | `packages/core/src/domain/windowSnapping.ts` |
+| Notification tray | `packages/core/src/components/NotificationCenter/NotificationCenter.tsx` |
 | Gradient picker | `packages/core/src/components/Shared/GradientPicker/GradientPicker.tsx` |
 | Noise generation | `packages/core/src/utils/createNoise.ts` |
 | File picker modal | `packages/core/src/components/Shared/FilePickerApp/FilePickerApp.tsx` |

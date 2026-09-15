@@ -1,5 +1,5 @@
 import { type FC, useState, useRef, useEffect, type ReactNode, useMemo } from 'react';
-import { Text, Popover, Notification, Tooltip } from '@mantine/core';
+import { Text, Popover, Tooltip } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import { useDesktopStore } from '../../stores/desktopStore';
@@ -11,6 +11,7 @@ import { useTheme } from '../Theme/useTheme';
 import Launcher from '../Launcher/Launcher';
 import AppIcon from '../Shared/AppIcon';
 import TaskbarContextMenu from '../TaskbarContextMenu';
+import NotificationCenter from '../NotificationCenter';
 import LanguageSelector from './LanguageSelector';
 import type { WindowEntity } from '../../interfaces';
 import classes from './Taskbar.module.css';
@@ -59,50 +60,6 @@ const WindowButton: FC<WindowButtonProps> = ({ win, onClick, onContextMenu }) =>
   );
 };
 
-/** Component that handles auto-close functionality for notifications */
-const NotificationItemWithAutoClose: FC<{
-  notification: {
-    id: string;
-    title: string;
-    message: string;
-    onClose?: () => void;
-    onClick?: () => void;
-    fcIcon?: string;
-    autoClose?: number;
-  };
-  onRemove: (id: string) => void;
-}> = ({ notification, onRemove }) => {
-  useEffect(() => {
-    if (notification.autoClose && notification.autoClose > 0) {
-      const timer = setTimeout(() => {
-        onRemove(notification.id);
-        notification.onClose?.();
-      }, notification.autoClose);
-      return () => clearTimeout(timer);
-    }
-  }, [notification.id, notification.autoClose, notification.onClose, onRemove, notification]);
-
-  const handleClick = () => {
-    notification.onClick?.();
-  };
-
-  return (
-    <div onClick={handleClick} style={{ cursor: notification.onClick ? 'pointer' : undefined }}>
-      <Notification
-        withBorder
-        icon={notification.fcIcon ? <AppIcon fcIcon={notification.fcIcon} size={18} /> : undefined}
-        title={notification.title}
-        onClose={() => {
-          onRemove(notification.id);
-          notification.onClose?.();
-        }}
-      >
-        {notification.message}
-      </Notification>
-    </div>
-  );
-};
-
 const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const { t } = useTranslation('notifications');
   const theme = useTheme();
@@ -110,8 +67,6 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const themeMode = useSettingsStore(state => state.theme.mode);
   const toggleTheme = useSettingsStore(state => state.toggleTheme);
   const launcherIcon = useSettingsStore(state => state.launcherIcon);
-  const notifications = useDesktopStore(state => state.notifications);
-  const removeNotification = useDesktopStore(state => state.removeNotification);
   const windows = useDesktopStore(state => state.windows);
   const restoreWindow = useDesktopStore(state => state.restoreWindow);
   const minimizeWindow = useDesktopStore(state => state.minimizeWindow);
@@ -130,7 +85,6 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
     [],
   );
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
 
   const {
     position,
@@ -147,16 +101,6 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
   const targetWindowState = targetWindowId
     ? (windows.find(w => w.id === targetWindowId)?.state ?? null)
     : null;
-
-  const prevNotifLenRef = useRef(0);
-  useEffect(() => {
-    if (notifications.length > prevNotifLenRef.current) {
-      const timer = setTimeout(() => setNotifOpen(true), 0);
-      prevNotifLenRef.current = notifications.length;
-      return () => clearTimeout(timer);
-    }
-    prevNotifLenRef.current = notifications.length;
-  }, [notifications.length]);
 
   const openWindows = windows.filter(w => w.isOpen);
   const { requestMinimize } = useWindowButtonRegistry();
@@ -201,43 +145,7 @@ const Taskbar: FC<TaskbarProps> = ({ calendarSlot }) => {
           />
         ))}
         <div className={classes.systemTray} data-testid="system-tray">
-          <Popover
-            opened={notifOpen}
-            onChange={setNotifOpen}
-            position="top-end"
-            shadow="md"
-            withArrow
-            keepMounted
-          >
-            <Popover.Target>
-              <button
-                className={classes.notifButton}
-                onClick={() => setNotifOpen(o => !o)}
-                aria-label={
-                  notifOpen ? t('taskbar.hideNotifications') : t('taskbar.showNotifications')
-                }
-              >
-                <AppIcon fcIcon={notifOpen ? 'FcCollapse' : 'FcExpand'} size={18} />
-              </button>
-            </Popover.Target>
-            <Popover.Dropdown className={classes.notifDropdown}>
-              <div className={classes.notifList}>
-                {notifications.length === 0 ? (
-                  <Notification title={t('empty.title')} onClose={() => setNotifOpen(false)}>
-                    {t('empty.message')}
-                  </Notification>
-                ) : (
-                  notifications.map(n => (
-                    <NotificationItemWithAutoClose
-                      key={n.id}
-                      notification={n}
-                      onRemove={removeNotification}
-                    />
-                  ))
-                )}
-              </div>
-            </Popover.Dropdown>
-          </Popover>
+          <NotificationCenter />
           <LanguageSelector />
           <button
             className={classes.themeToggle}

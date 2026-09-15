@@ -7,6 +7,7 @@ import { isCSSGradient } from '../../../../utils/gradient';
 import SettingsSection from '../../../Shared/SettingsSection/SettingsSection';
 import StaticWallpaperModule from './WPModule/StaticWallpaperModule';
 import GradientWallpaperModule from './WPModule/GradientWallpaperModule';
+import WebGLWallpaperModule from './WPModule/WebGLWallpaperModule';
 
 const WallpaperSettings: FC = () => {
   const { t } = useTranslation('settings');
@@ -24,10 +25,12 @@ const WallpaperSettings: FC = () => {
           lastStaticWallpaperRef.current = wallpaper ?? '';
         }
         setWallpaper(DEFAULT_GRADIENT_CSS);
-      } else {
+      } else if (module !== 'webgl') {
         const previousImage = lastStaticWallpaperRef.current || DEFAULT_WALLPAPER_URL;
         setWallpaper(previousImage);
       }
+      // 'webgl' keeps the current wallpaper untouched: the shader has its own
+      // settings, and the stored wallpaper still feeds the noise overlay.
       setWallpaperModule(module);
     },
     [wallpaper, setWallpaper, setWallpaperModule],
@@ -47,12 +50,19 @@ const WallpaperSettings: FC = () => {
           data={[
             { value: 'default', label: t('wallpaper.staticImage') },
             { value: 'gradient', label: t('wallpaper.gradient') ?? 'Gradient' },
+            { value: 'webgl', label: t('wallpaper.live') ?? 'Live' },
           ]}
           fullWidth
         />
       </div>
 
-      {wallpaperModule === 'gradient' ? <GradientWallpaperModule /> : <StaticWallpaperModule />}
+      {wallpaperModule === 'gradient' ? (
+        <GradientWallpaperModule />
+      ) : wallpaperModule === 'webgl' ? (
+        <WebGLWallpaperModule />
+      ) : (
+        <StaticWallpaperModule />
+      )}
 
       <Button color="red" onClick={handleReset}>
         {t('wallpaper.resetToDefault')}

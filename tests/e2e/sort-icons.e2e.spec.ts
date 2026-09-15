@@ -28,7 +28,9 @@ test.describe('Sort Icons E2E Tests', () => {
   });
 
   test('desktop context menu does NOT show sort options when clicking a file', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 
@@ -66,7 +68,9 @@ test.describe('Sort Icons E2E Tests', () => {
   });
 
   test('files app context menu shows sort options in content area', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 
@@ -91,7 +95,9 @@ test.describe('Sort Icons E2E Tests', () => {
     await openDesktopContextMenu(page);
     await page.getByRole('menuitem', { name: /name \(a-z\)/i }).click();
 
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 
@@ -160,7 +166,9 @@ test.describe('Sort Icons E2E Tests', () => {
   });
 
   test('files app sort changes only affect files app, not desktop', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 

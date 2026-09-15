@@ -2,7 +2,7 @@
 
 > Content catalog. Each listed page with one-line summary.
 > Read first to find relevant pages.
-> Last updated: 2026-05-13 | Total pages: 90
+> Last updated: 2026-09-10 | Total pages: 110
 
 ## Overview
 
@@ -20,6 +20,7 @@
 - [[launcher]] — Application panel with search and organized sections
 - [[app-menu-bar]] — Customizable menu bar for apps with menus, switches, sliders
 - [[desktop-icon]] — Draggable desktop icon with double-click and context menu
+- [[notification-center]] — System tray bell with unread badge and notification panel
 
 ### Apps
 
@@ -73,6 +74,8 @@
 - [[runtime-flags]] — Runtime flags: **FDE_IN_DOCKER**, **IS_DEV**
 - [[skins]] — Skin system: themed appearances, window control styles, skin registry
 - [[sounds]] — Audio feedback system for user interactions
+- [[wallpaper-system]] — Modular wallpapers: static image, gradient, live WebGL shaders
+- [[window-snapping]] — Aero-snap zones, geometry and store actions
 
 ### Hooks
 

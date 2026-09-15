@@ -22,16 +22,16 @@ const APP_DISPLAY_NAMES: Record<string, string> = {
  * Opens the launcher panel
  */
 export async function openLauncher(page: Page): Promise<void> {
-  const launcher = page.locator('[aria-label="Launcher"]');
+  const launcher = page.locator('button[aria-label="App launcher"], button[aria-label="Launcher"]');
   await launcher.click();
-  await page.waitForSelector('[role="menu"][aria-label="App launcher"]', { timeout: 5000 });
+  await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 }
 
 /**
  * Closes the launcher panel
  */
 export async function closeLauncher(page: Page): Promise<void> {
-  const launcher = page.locator('[aria-label="Launcher"]');
+  const launcher = page.locator('button[aria-label="App launcher"], button[aria-label="Launcher"]');
   const isExpanded = await launcher.getAttribute('aria-expanded');
   if (isExpanded === 'true') {
     await launcher.click();

@@ -26,6 +26,8 @@ vi.mock('./Desktop.module.css', () => ({
 describe('Desktop', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // jsdom has no WebGL: the live wallpaper canvas falls back to its gradient poster.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   it('should render children', () => {
@@ -103,6 +105,30 @@ describe('Desktop', () => {
     const bg = container.querySelector('.mock-background') as HTMLElement;
     expect(bg).toBeTruthy();
     expect(bg.style.backgroundColor).toBe('rgb(255, 0, 0)');
+  });
+
+  it('should render the live wallpaper canvas as the background for the webgl module', () => {
+    const { container } = render(
+      <Desktop wallpaper="https://example.com/image.jpg" wallpaperModule="webgl" />,
+    );
+
+    const bg = container.querySelector('.mock-background') as HTMLElement;
+    const canvas = screen.getByTestId('webgl-wallpaper');
+    expect(canvas).toBeInTheDocument();
+    expect(bg).toContainElement(canvas);
+    expect(bg.style.backgroundImage).not.toContain('url(');
+  });
+
+  it('should keep the noise overlay on top of the live wallpaper', () => {
+    const wallpaperWithNoise =
+      'linear-gradient(135deg, #667eea 0%, #764ba2 100%) url(data:image/png;base64,iVBORw0KGgo=)';
+    const { container } = render(
+      <Desktop wallpaper={wallpaperWithNoise} wallpaperModule="webgl" />,
+    );
+
+    const noise = container.querySelector('.mock-noise-overlay') as HTMLElement;
+    expect(noise).toBeInTheDocument();
+    expect(noise.style.backgroundImage).toContain('data:image/png;base64');
   });
 
   it('should call onContextMenu when right-clicked', () => {

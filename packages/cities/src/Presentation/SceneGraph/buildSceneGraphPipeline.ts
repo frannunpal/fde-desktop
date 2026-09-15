@@ -172,9 +172,7 @@ export function buildSceneGraphPipeline(
       shadowColor: shadowNode
         ? [0, 0, 0, getNodeValue<number>(shadowNode, 'opacity', 0.5)]
         : [0, 0, 0, 0.5],
-      shadowBias: shadowNode
-        ? Math.max(getNodeValue<number>(shadowNode, 'bias', 0.005), 0.0001)
-        : 0.005,
+      shadowBias: shadowNode ? getNodeValue<number>(shadowNode, 'bias', -0.007) : -0.007,
       pcfRadius: shadowNode ? getNodeValue<number>(shadowNode, 'pcfRadius', 1) : 1,
       lightSize: shadowNode ? getNodeValue<number>(shadowNode, 'lightSize', 8.0) : 8.0,
       maxBuildingHeight: shadowNode

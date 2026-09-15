@@ -141,7 +141,9 @@
       "searchPlaceholder": "Buscar archivos...",
       "noResults": "Ningún archivo coincide con la búsqueda",
       "newFolder": "Nueva Carpeta",
-      "newFile": "Nuevo Archivo"
+      "newFile": "Nuevo Archivo",
+      "gridView": "Vista de cuadrícula",
+      "listView": "Vista de lista"
     }
   }
 }

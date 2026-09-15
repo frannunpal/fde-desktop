@@ -96,27 +96,6 @@
   background: var(--color-surface-hover);
 }
 
-.notifButton {
-  height: 28px;
-  width: 28px;
-  border-radius: var(--radius-sm);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: var(--transition-bg);
-  color: inherit;
-  overflow: visible;
-  padding: 0;
-  line-height: 0;
-}
-
-.notifButton:hover {
-  background: var(--color-surface-hover);
-}
-
 .langButton {
   height: 28px;
   width: 28px;
@@ -136,25 +115,4 @@
 
 .langButton:hover {
   background: var(--color-surface-hover);
-}
-
-.notifDropdown {
-  background: var(--mantine-color-body);
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--radius-md);
-  padding: 8px;
-  position: fixed;
-}
-
-.notifList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 300px;
-  min-height: 15px;
-  max-height: 400px;
-  overflow-y: auto;
-  transition:
-    min-height 0.2s ease-out,
-    opacity 0.15s ease-out;
 }

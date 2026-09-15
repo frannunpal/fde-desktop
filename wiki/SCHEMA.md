@@ -47,6 +47,9 @@ sources: [raw/articles/source.md]
 - `launcher` — App launcher
 - `context-menu` — Context menus
 - `desktop-icon` — Desktop icons
+- `notification-center` — Notification tray (bell, unread badge, panel)
+- `wallpaper` — Wallpaper modules (static image, gradient, live WebGL)
+- `snapping` — Aero-snap window zones (thresholds, geometry)
 
 ### Core Apps
 - `files-app` — File explorer

@@ -25,7 +25,12 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { DefaultThemeProvider } from '../infrastructure/adapters/DefaultThemeProvider';
-import { DEFAULT_GRADIENT_CSS } from '../constants/wallpaper';
+import {
+  DEFAULT_GRADIENT_CSS,
+  WALLPAPER_SHADER_DEFAULT,
+  WALLPAPER_SHADER_INTENSITY_DEFAULT,
+  WALLPAPER_SHADER_SPEED_DEFAULT,
+} from '../constants/wallpaper';
 import { getSkinById } from '../skins';
 import type {
   ISettingsState,
@@ -118,6 +123,9 @@ export const useSettingsStore = create<ISettingsState>()(
       wallpaperModule: 'gradient',
       wallpaperHasNoise: true,
       wallpaperNoiseOpacity: 30,
+      wallpaperShader: WALLPAPER_SHADER_DEFAULT,
+      wallpaperShaderSpeed: WALLPAPER_SHADER_SPEED_DEFAULT,
+      wallpaperShaderIntensity: WALLPAPER_SHADER_INTENSITY_DEFAULT,
       launcherIcon: 'FcElectronics',
       font: 'system-ui',
       downloadedFonts: [] as string[],
@@ -155,6 +163,9 @@ export const useSettingsStore = create<ISettingsState>()(
       setWallpaperModule: module => set({ wallpaperModule: module }),
       setWallpaperHasNoise: hasNoise => set({ wallpaperHasNoise: hasNoise }),
       setWallpaperNoiseOpacity: opacity => set({ wallpaperNoiseOpacity: opacity }),
+      setWallpaperShader: preset => set({ wallpaperShader: preset }),
+      setWallpaperShaderSpeed: speed => set({ wallpaperShaderSpeed: speed }),
+      setWallpaperShaderIntensity: intensity => set({ wallpaperShaderIntensity: intensity }),
       setLauncherIcon: icon => set({ launcherIcon: icon }),
       setFont: font => set({ font }),
       markFontDownloaded: fontName =>

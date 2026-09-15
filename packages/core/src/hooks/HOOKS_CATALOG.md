@@ -289,7 +289,7 @@ const { attributes, listeners, setNodeRef, style } = useDraggableItem({ item });
 **Parameters:** None
 
 **Returns:**
-- `notifications: NotificationItem[]`
+- `notifications: TrayNotification[]`
 - `notify: (title: string, message: string, options?) => string` - Returns notification ID
 - `dismiss: (id: string) => void`
 - `addNotification: (item: NotificationItem) => void`

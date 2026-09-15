@@ -1,7 +1,7 @@
 ---
 title: Settings Store
 created: 2025-01-23
-updated: 2026-04-29
+updated: 2026-09-10
 type: entity
 tags: [settings-store, zustand, store, skins]
 sources: [packages/core/src/stores/settingsStore.ts, packages/core/src/interfaces/ISettingsState.ts]
@@ -26,9 +26,14 @@ interface ISettingsState {
 
   // Wallpaper
   wallpaper: string | null;
-  wallpaperModule: string;
+  wallpaperModule: string; // 'default' | 'gradient' | 'webgl'
   wallpaperHasNoise: boolean;
   wallpaperNoiseOpacity: number;
+
+  // Live wallpaper (wallpaperModule === 'webgl')
+  wallpaperShader: WallpaperShaderPreset; // 'plasma' | 'aurora' | 'waves'
+  wallpaperShaderSpeed: number;
+  wallpaperShaderIntensity: number;
 
   // Fonts
   font: string;
@@ -112,6 +117,21 @@ Window controls are resolved in `useWindowControls()`:
 return getWindowControls(settingsStore.windowControlStyle);
 ```
 
+## Wallpaper
+
+`wallpaperModule` selects one of three renderers (`'default'` static image,
+`'gradient'`, `'webgl'` live shader). Static and gradient state is documented
+above; the live module adds:
+
+| Field | Default | Bounds |
+| ----- | ------- | ------ |
+| `wallpaperShader` | `plasma` | `plasma \| aurora \| waves` |
+| `wallpaperShaderSpeed` | `1` | `0.1 – 3` (step `0.1`) |
+| `wallpaperShaderIntensity` | `1` | `0.2 – 2` (step `0.05`) |
+
+Defaults and bounds come from `constants/wallpaper.ts`
+(`WALLPAPER_SHADER_*`). See [[wallpaper-system]] for the rendering pipeline.
+
 ## Persistence
 
 Settings are persisted to localStorage via Zustand persist middleware:
@@ -141,6 +161,9 @@ setCustomThemeColors: (colors: CustomThemeColors | null) => void;
 // Wallpaper
 setWallpaper: (url: string | null) => void;
 setWallpaperModule: (module: string) => void;
+setWallpaperShader: (preset: WallpaperShaderPreset) => void;
+setWallpaperShaderSpeed: (speed: number) => void;
+setWallpaperShaderIntensity: (intensity: number) => void;
 
 // Font
 setFont: (font: string) => void;
@@ -163,4 +186,5 @@ setAnimationDuration: (duration: number) => void;
 - [[settings-app]] — Settings UI
 - [[skins]] — Color skins and window control styles
 - [[sounds]] — Audio feedback
+- [[wallpaper-system]] — Wallpaper modules and live shaders
 - [[i18n]] — Internationalization

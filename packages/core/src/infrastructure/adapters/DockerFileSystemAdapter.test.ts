@@ -197,6 +197,31 @@ describe('DockerFileSystemAdapter', () => {
       const nodes = adapter.getAllNodes();
       expect(nodes.find(n => n.id === folder.id)).toBeUndefined();
     });
+
+    it('throws for an id it never handed out instead of silently skipping the server call', async () => {
+      mockFetch.mockResolvedValueOnce(createMockResponse([]));
+      await adapter.initialize();
+      mockFetch.mockClear();
+
+      await expect(adapter.delete('never-issued-id')).rejects.toThrow(/never-issued-id/);
+
+      const deleteCalls = mockFetch.mock.calls.filter(
+        ([, init]) => (init as RequestInit | undefined)?.method === 'DELETE',
+      );
+      expect(deleteCalls).toHaveLength(0);
+    });
+
+    it('throws when the server refuses the delete', async () => {
+      mockFetch
+        .mockResolvedValueOnce(createMockResponse([]))
+        .mockResolvedValueOnce(createMockResponse({ path: '/test-folder', created: true }))
+        .mockResolvedValueOnce(createMockResponse({ error: 'locked' }, false, 500));
+
+      await adapter.initialize();
+      const folder = await adapter.createFolder('test-folder', null);
+
+      await expect(adapter.delete(folder.id)).rejects.toThrow('HTTP 500');
+    });
   });
 
   describe('initialize', () => {

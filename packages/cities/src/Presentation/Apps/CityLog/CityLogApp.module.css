@@ -1,0 +1,56 @@
+/**
+ * MessageItem.module.css — chat look for the City Log rows.
+ *
+ * Recovered from @fde-desktop/chat MessageItem.module.css so the log keeps
+ * the original chat appearance (bubbles, avatar, dark mode). The chat package
+ * does not export its CSS modules, so the relevant rules are mirrored here.
+ * Layout tweaks for the log: the sim hour sits on the sender line (space-between).
+ */
+
+.message {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  max-width: 70%;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.senderLine {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+}
+
+.bubble {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  word-wrap: break-word;
+  max-width: 100%;
+  background-color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-black);
+  border-bottom-left-radius: var(--mantine-radius-xs);
+}
+
+[data-mantine-color-scheme='dark'] .bubble {
+  background-color: var(--mantine-color-dark-4);
+  color: var(--mantine-color-white);
+}
+
+.text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.senderName {
+  margin-bottom: 2px;
+}
+
+.avatar {
+  flex-shrink: 0;
+}

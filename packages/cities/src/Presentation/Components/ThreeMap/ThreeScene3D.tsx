@@ -533,7 +533,7 @@ export const ThreeScene3D: FC<ThreeScene3DProps> = props => {
     return {
       enabled: (vals.enabled as boolean) ?? true,
       mapSize: Number((vals.mapSize as string) ?? '2048'),
-      bias: (vals.bias as number) ?? 0.005,
+      bias: (vals.bias as number) ?? -0.007,
       pcfRadius: (vals.pcfRadius as number) ?? 3,
     };
   }, [nodeMap]);

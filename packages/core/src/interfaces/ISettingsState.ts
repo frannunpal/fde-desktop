@@ -9,6 +9,9 @@ export interface CustomThemeColors {
   accent: string;
 }
 
+/** Shader presets available for the live ('webgl') wallpaper module. */
+export type WallpaperShaderPreset = 'plasma' | 'aurora' | 'waves';
+
 export interface ISoundSettings {
   enabled: boolean;
   notificationSound: string;
@@ -21,6 +24,12 @@ export interface ISettingsState {
   wallpaperModule: string;
   wallpaperHasNoise: boolean;
   wallpaperNoiseOpacity: number;
+  /** Shader preset used by the live ('webgl') wallpaper module */
+  wallpaperShader: WallpaperShaderPreset;
+  /** Animation speed multiplier for the live wallpaper shader */
+  wallpaperShaderSpeed: number;
+  /** Brightness multiplier (intensity) for the live wallpaper shader */
+  wallpaperShaderIntensity: number;
   launcherIcon: string;
   font: string;
   downloadedFonts: string[];
@@ -44,6 +53,9 @@ export interface ISettingsState {
   setWallpaperModule: (module: string) => void;
   setWallpaperHasNoise: (hasNoise: boolean) => void;
   setWallpaperNoiseOpacity: (opacity: number) => void;
+  setWallpaperShader: (preset: WallpaperShaderPreset) => void;
+  setWallpaperShaderSpeed: (speed: number) => void;
+  setWallpaperShaderIntensity: (intensity: number) => void;
   setLauncherIcon: (icon: string) => void;
   setFont: (font: string) => void;
   markFontDownloaded: (fontName: string) => void;

@@ -122,7 +122,7 @@
   },
   "launcher": {
     "label": "Lanzador",
-    "ariaLabel": "Lanzador",
+    "ariaLabel": "Lanzador de aplicaciones",
     "appLauncherLabel": "Lanzador de aplicaciones",
     "searchPlaceholder": "Buscar aplicaciones...",
     "searchLabel": "Buscar aplicaciones",

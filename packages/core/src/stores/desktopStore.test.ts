@@ -7,7 +7,7 @@ vi.mock('../utils/getBaseUrl', () => ({
 }));
 
 // Import after mocks
-import { fetchFsManifest, useDesktopStore } from './desktopStore';
+import { fileSystem, fetchFsManifest, resetDesktopState, useDesktopStore } from './desktopStore';
 import { makeWindowInput } from '../test/Utils/makeWindowInput';
 
 // ---
@@ -514,6 +514,167 @@ describe('closeWindow - parent-child cascade', () => {
 });
 
 // ============================================================================
+// snapWindow — Aero snap (F2.1)
+// ============================================================================
+
+describe('snapWindow', () => {
+  const openTestWindow = () => {
+    useDesktopStore.getState().openWindow(
+      makeWindowInput({
+        title: 'Notepad',
+        content: 'notepad',
+        x: 120,
+        y: 90,
+        width: 640,
+        height: 480,
+      }),
+    );
+    return useDesktopStore.getState().windows[0].id;
+  };
+
+  beforeEach(() => {
+    useDesktopStore.setState({
+      windows: [],
+      snappedWindows: {},
+      viewportWidth: 1280,
+      viewportHeight: 800,
+    });
+  });
+
+  it('snaps to the left half of the desktop area', () => {
+    const id = openTestWindow();
+
+    useDesktopStore.getState().snapWindow(id, 'left');
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 800,
+      state: 'normal',
+    });
+  });
+
+  it('snaps to the right half of the desktop area', () => {
+    const id = openTestWindow();
+
+    useDesktopStore.getState().snapWindow(id, 'right');
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 640,
+      y: 0,
+      width: 640,
+      height: 800,
+      state: 'normal',
+    });
+  });
+
+  it('fills the desktop area and reports maximized on the top edge zone', () => {
+    const id = openTestWindow();
+
+    useDesktopStore.getState().snapWindow(id, 'maximized');
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 1280,
+      height: 800,
+      state: 'maximized',
+    });
+  });
+
+  it('snaps to the bottom-right quadrant', () => {
+    const id = openTestWindow();
+
+    useDesktopStore.getState().snapWindow(id, 'bottom-right');
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 640,
+      y: 400,
+      width: 640,
+      height: 400,
+      state: 'normal',
+    });
+  });
+
+  it('snaps to the top-left quadrant', () => {
+    const id = openTestWindow();
+
+    useDesktopStore.getState().snapWindow(id, 'top-left');
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 400,
+      state: 'normal',
+    });
+  });
+
+  it('restores the geometry the window had before being snapped', () => {
+    const id = openTestWindow();
+    useDesktopStore.getState().snapWindow(id, 'right');
+
+    useDesktopStore.getState().restoreSnappedWindow(id);
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 120,
+      y: 90,
+      width: 640,
+      height: 480,
+      state: 'normal',
+    });
+    expect(useDesktopStore.getState().snappedWindows[id]).toBeUndefined();
+  });
+
+  it('keeps the original geometry when a snapped window is re-snapped', () => {
+    const id = openTestWindow();
+    useDesktopStore.getState().snapWindow(id, 'left');
+    useDesktopStore.getState().snapWindow(id, 'bottom-right');
+
+    useDesktopStore.getState().restoreSnappedWindow(id);
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 120,
+      y: 90,
+      width: 640,
+      height: 480,
+    });
+  });
+
+  it('restores a window snapped to the top edge out of its maximized state', () => {
+    const id = openTestWindow();
+    useDesktopStore.getState().snapWindow(id, 'maximized');
+
+    useDesktopStore.getState().restoreSnappedWindow(id);
+
+    expect(useDesktopStore.getState().windows[0]).toMatchObject({
+      x: 120,
+      y: 90,
+      width: 640,
+      height: 480,
+      state: 'normal',
+    });
+  });
+
+  it('leaves unknown windows untouched', () => {
+    useDesktopStore.getState().snapWindow('missing-window', 'left');
+
+    expect(useDesktopStore.getState().windows).toHaveLength(0);
+    expect(useDesktopStore.getState().snappedWindows).toEqual({});
+  });
+
+  it('drops the snap bookkeeping when the window is closed', () => {
+    const id = openTestWindow();
+    useDesktopStore.getState().snapWindow(id, 'left');
+
+    useDesktopStore.getState().closeWindow(id);
+
+    expect(useDesktopStore.getState().snappedWindows).toEqual({});
+  });
+});
+
+// ============================================================================
 // lastCreatedNodeId — Animation feedback on create (I2)
 // ============================================================================
 
@@ -535,5 +696,47 @@ describe('lastCreatedNodeId', () => {
     useDesktopStore.getState().setLastCreatedNodeId('node-123');
     useDesktopStore.getState().setLastCreatedNodeId(null);
     expect(useDesktopStore.getState().lastCreatedNodeId).toBeNull();
+  });
+});
+
+// ============================================================================
+// initFs — the filesystem is re-initialized only when the active user changes.
+// Re-initializing regenerates every node id, orphaning the ids the UI is using
+// (desktop icons, fsNodes, clipboard), which made their operations no-ops.
+// ============================================================================
+
+describe('initFs', () => {
+  it('re-initializes the filesystem only when the active user changes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        headers: {
+          get: (h: string) => (h === 'content-type' ? 'application/json' : null),
+        } as unknown as Headers,
+        json: async () => ({ folders: [], files: [] }),
+      }),
+    );
+    vi.spyOn(fileSystem, 'isReady').mockReturnValue(true);
+    vi.spyOn(fileSystem, 'reinitialize').mockResolvedValue(undefined);
+    vi.spyOn(fileSystem, 'initialize').mockResolvedValue(undefined);
+    vi.spyOn(fileSystem, 'getAllNodes').mockReturnValue([]);
+    vi.spyOn(fileSystem, 'getRootNodes').mockReturnValue([]);
+    vi.spyOn(fileSystem, 'getChildren').mockReturnValue([]);
+    vi.spyOn(fileSystem, 'isEmpty').mockReturnValue(false);
+    vi.spyOn(fileSystem, 'getManifestSha').mockResolvedValue(null);
+
+    resetDesktopState();
+    const { initFs } = useDesktopStore.getState();
+
+    await initFs('user-a');
+    // Same user again (e.g. the desktop re-mounting) — ids handed to the UI must survive.
+    await initFs('user-a');
+    expect(fileSystem.reinitialize).toHaveBeenCalledTimes(1);
+
+    await initFs('user-b');
+    expect(fileSystem.reinitialize).toHaveBeenCalledTimes(2);
+
+    vi.restoreAllMocks();
   });
 });

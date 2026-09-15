@@ -72,6 +72,7 @@ const vscIcons = [
 ];
 
 const fcIcons = [
+  'FcAlarmClock',
   'FcApproval',
   'FcBarChart',
   'FcBusinessContact',

@@ -1,7 +1,7 @@
 ---
 title: Desktop
 created: 2025-01-23
-updated: 2026-05-13
+updated: 2026-09-10
 type: entity
 tags: [desktop, component, fde-desktop]
 sources: []
@@ -30,11 +30,25 @@ No props — receives configuration from stores.
 
 ```
 Desktop
-├── Wallpaper (background image)
+├── Wallpaper (static image | gradient CSS | live WebGL canvas)
 ├── DesktopIcon[] (draggable icons)
 ├── Window[] (application windows)
+├── Snap preview (portal, while dragging a window)
 └── Taskbar (fixed at bottom)
 ```
+
+## Wallpaper
+
+The wallpaper is modular — `wallpaperModule` selects the renderer. `Desktop`
+mounts the live shader canvas as a third branch and clears its CSS background
+for it; static images and gradients keep their CSS background. See
+[[wallpaper-system]].
+
+## Window snapping
+
+Windows dragged to a viewport edge or corner snap to a tile. The preview
+rectangle is rendered in a portal above the window layer, and the resulting
+geometry is persisted by the store. See [[window-snapping]].
 
 ## Hooks Used
 
@@ -50,3 +64,5 @@ Desktop
 - [[desktop-icon]] — Desktop icons
 - [[window]] — Window entity
 - [[taskbar]] — Taskbar component
+- [[wallpaper-system]] — Wallpaper modules
+- [[window-snapping]] — Aero-snap zones

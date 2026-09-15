@@ -3,6 +3,7 @@ import { Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { FileNode } from '../../../../interfaces/FileNode';
 import type { FolderNode } from '../../../../interfaces/FolderNode';
+import type { FSNode } from '../../../../types/FileSystemTypes';
 import { sortNodesByMode } from '../../../../utils/sortNodes';
 import { useDesktopStore } from '../../../../stores/desktopStore';
 import {
@@ -12,8 +13,19 @@ import {
   buildDragItem,
 } from '../../../../hooks/useDragDrop';
 import FileIcon from '../../../Shared/FileIcon/FileIcon';
+import { useResolvedUrl } from '../../../../hooks/useResolvedUrl';
+import { IMAGE_MIME_TYPES } from '../../../../utils/getAppIdForMime';
 import classes from './FileList.module.css';
 import type { FileListProps, FileListItemProps } from '../../../../interfaces/IFileListProps';
+
+/**
+ * A file node renders a thumbnail in grid mode when it has a URL and an image
+ * MIME type (same predicate the `image-viewer` handler uses).
+ */
+const isImageFile = (node: FSNode): node is FileNode =>
+  node.type === 'file' &&
+  !!node.url &&
+  (IMAGE_MIME_TYPES.has(node.mimeType ?? '') || (node.mimeType?.startsWith('image/') ?? false));
 
 const FileListItem: FC<FileListItemProps> = ({
   node,
@@ -22,8 +34,10 @@ const FileListItem: FC<FileListItemProps> = ({
   onContextMenu,
   currentFolderId,
   isNewlyCreated,
+  viewMode = 'list',
 }) => {
   const isFile = node.type === 'file';
+  const isGrid = viewMode === 'grid';
 
   const { attributes, listeners, setNodeRef, style } = useDraggableItem({
     item: buildDragItem({
@@ -47,10 +61,21 @@ const FileListItem: FC<FileListItemProps> = ({
 
   const label = node.type === 'folder' ? `Open folder ${node.name}` : `Open file ${node.name}`;
 
+  // Thumbnails only apply to image files; everything else falls back to a type icon.
+  const resolvedThumbnail = useResolvedUrl(isImageFile(node) ? node.url : undefined);
+
   return (
     <UnstyledButton
       ref={setNodeRef}
-      className={isNewlyCreated ? classes.itemPop : classes.item}
+      className={
+        isGrid
+          ? isNewlyCreated
+            ? classes.cardPop
+            : classes.card
+          : isNewlyCreated
+            ? classes.itemPop
+            : classes.item
+      }
       style={style}
       {...(isFile ? { ...attributes, ...listeners } : {})}
       onDoubleClick={handleDoubleClick}
@@ -58,15 +83,30 @@ const FileListItem: FC<FileListItemProps> = ({
       aria-label={label}
       role="option"
     >
-      <div className={classes.icon}>
-        <FileIcon
-          type={node.type}
-          name={node.name}
-          folderNode={node.type === 'folder' ? (node as FolderNode) : undefined}
-          size={32}
-        />
-      </div>
-      <Text size="xs" className={classes.name} truncate>
+      {isGrid ? (
+        <div className={classes.thumbnail} data-testid={`files-thumbnail-${node.id}`}>
+          {resolvedThumbnail ? (
+            <img className={classes.thumbnailImage} src={resolvedThumbnail} alt="" />
+          ) : (
+            <FileIcon
+              type={node.type}
+              name={node.name}
+              folderNode={node.type === 'folder' ? (node as FolderNode) : undefined}
+              size={40}
+            />
+          )}
+        </div>
+      ) : (
+        <div className={classes.icon}>
+          <FileIcon
+            type={node.type}
+            name={node.name}
+            folderNode={node.type === 'folder' ? (node as FolderNode) : undefined}
+            size={32}
+          />
+        </div>
+      )}
+      <Text size="xs" className={isGrid ? classes.cardName : classes.name} truncate>
         {node.name}
       </Text>
     </UnstyledButton>
@@ -80,6 +120,7 @@ const FileList: FC<FileListProps> = ({
   onNodeContextMenu,
   currentFolderId,
   lastCreatedNodeId,
+  viewMode = 'list',
 }) => {
   const { t } = useTranslation('common');
   const filesSortMode = useDesktopStore(state => state.filesSortMode);
@@ -117,9 +158,14 @@ const FileList: FC<FileListProps> = ({
   }
 
   const sorted = sortNodesByMode(nodes, filesSortMode);
+  const isGrid = viewMode === 'grid';
 
   return (
-    <div className={classes.grid} role="listbox" aria-label={t('fileList.ariaLabel')}>
+    <div
+      className={isGrid ? classes.cardGrid : classes.grid}
+      role="listbox"
+      aria-label={t('fileList.ariaLabel')}
+    >
       {sorted.map(node => (
         <FileListItem
           key={node.id}
@@ -129,6 +175,7 @@ const FileList: FC<FileListProps> = ({
           onContextMenu={onNodeContextMenu}
           currentFolderId={currentFolderId}
           isNewlyCreated={node.id === lastCreatedNodeId}
+          viewMode={viewMode}
         />
       ))}
     </div>

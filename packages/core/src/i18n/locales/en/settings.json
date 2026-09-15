@@ -58,7 +58,16 @@
     "wallpaperPreview": "Wallpaper preview",
     "gradientPreview": "Gradient preview",
     "addNoise": "Add noise texture",
-    "noiseOpacity": "Noise opacity"
+    "noiseOpacity": "Noise opacity",
+    "live": "Live",
+    "shaderPreset": "Shader preset",
+    "shaderPresets": {
+      "plasma": "Plasma",
+      "aurora": "Aurora",
+      "waves": "Waves"
+    },
+    "shaderSpeed": "Speed",
+    "shaderIntensity": "Intensity"
   },
   "appearance": {
     "title": "Appearance",

@@ -113,6 +113,59 @@ describe('settingsStore - skin functionality', () => {
   });
 });
 
+describe('settingsStore - live wallpaper shader', () => {
+  it('defaults to the plasma preset with neutral speed and intensity', () => {
+    const state = useSettingsStore.getState();
+    expect(state.wallpaperShader).toBe('plasma');
+    expect(state.wallpaperShaderSpeed).toBe(1);
+    expect(state.wallpaperShaderIntensity).toBe(1);
+  });
+
+  it('persists the preset and its parameters to localStorage', () => {
+    act(() => {
+      useSettingsStore.getState().setWallpaperShader('aurora');
+      useSettingsStore.getState().setWallpaperShaderSpeed(2.5);
+      useSettingsStore.getState().setWallpaperShaderIntensity(1.6);
+    });
+
+    const stored = JSON.parse(localStorage.getItem('fde-desktop:settings') ?? '{}').state;
+    expect(stored.wallpaperShader).toBe('aurora');
+    expect(stored.wallpaperShaderSpeed).toBe(2.5);
+    expect(stored.wallpaperShaderIntensity).toBe(1.6);
+  });
+
+  it('restores the persisted preset and parameters on reload', async () => {
+    act(() => {
+      useSettingsStore.getState().setWallpaperShader('waves');
+      useSettingsStore.getState().setWallpaperShaderSpeed(0.4);
+      useSettingsStore.getState().setWallpaperShaderIntensity(1.9);
+    });
+
+    const persistedSession = localStorage.getItem('fde-desktop:settings');
+    expect(persistedSession).not.toBeNull();
+
+    act(() => {
+      // Every store change rewrites storage, so reset the state first and then
+      // put the previous session back to mimic a page reload.
+      useSettingsStore.setState({
+        wallpaperShader: 'plasma',
+        wallpaperShaderSpeed: 1,
+        wallpaperShaderIntensity: 1,
+      });
+    });
+    localStorage.setItem('fde-desktop:settings', persistedSession as string);
+
+    await act(async () => {
+      await useSettingsStore.persist.rehydrate();
+    });
+
+    const state = useSettingsStore.getState();
+    expect(state.wallpaperShader).toBe('waves');
+    expect(state.wallpaperShaderSpeed).toBe(0.4);
+    expect(state.wallpaperShaderIntensity).toBe(1.9);
+  });
+});
+
 describe('multiUserEnvironment', () => {
   it('defaults to false when VITE_MULTI_USER_ENV is not set', () => {
     useSettingsStore.setState({ multiUserEnvironment: false });

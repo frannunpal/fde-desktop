@@ -52,7 +52,7 @@ export interface ShadowMapEffectOptions {
   shadowMapSize?: number;
   /** Shadow RGBA — rgb = shadow tint, a = max darkness (0–1). Default [0,0,0,0.5] */
   shadowColor?: [number, number, number, number];
-  /** Depth bias to avoid self-shadowing. Default 0.005. */
+  /** Depth bias to avoid self-shadowing. Default -0.007. */
   shadowBias?: number;
   /** Apparent size of the light source (controls global shadow softness). Default 2.0. */
   lightSize?: number;
@@ -263,7 +263,7 @@ export class ShadowMapEffect implements Effect {
     const mapSize = this.props.shadowMapSize ?? 1024;
     const shadowMap = this._pass?.getShadowMap() ?? this._dummy!;
 
-    const shadowBias = this.props.shadowBias ?? 0.005;
+    const shadowBias = this.props.shadowBias ?? -0.007;
     const pcfRadius = this.props.pcfRadius ?? 1;
     const lightSize = this.props.lightSize ?? 2.0;
     const shadowColor = this.props.shadowColor ?? DEFAULT_SHADOW_COLOR;

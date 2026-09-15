@@ -9,6 +9,7 @@ import { getAppIdForMime } from '../../../utils/getAppIdForMime';
 import { buildBreadcrumbs } from '../../../utils/buildBreadcrumbs';
 import { useDroppableArea, ACCEPTED_TYPES } from '../../../hooks/useDragDrop';
 import type { WindowContentProps } from '../../../interfaces/IWindowContentProps';
+import type { FileViewMode } from '../../../interfaces/IFileListProps';
 import FolderTree from './components/FolderTree';
 import FileList from './components/FileList';
 import classes from './FilesApp.module.css';
@@ -29,6 +30,8 @@ const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
     initialFolderId ?? null,
   );
   const [searchQuery, setSearchQuery] = useState('');
+  // Local (per-window) layout mode — deliberately not persisted in a shared store.
+  const [viewMode, setViewMode] = useState<FileViewMode>('list');
   const [history, setHistory] = useState<string[]>(['__root__']);
   const [historyIndex, setHistoryIndex] = useState(0);
   const historyRef = useRef(history);
@@ -124,6 +127,10 @@ const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   const handleHome = useCallback(() => {
     setCurrentFolderId(null);
   }, [setCurrentFolderId]);
+
+  const handleToggleViewMode = useCallback(() => {
+    setViewMode(prev => (prev === 'list' ? 'grid' : 'list'));
+  }, []);
 
   const handleCreateFolder = useCallback(() => {
     const { x, y } = randomWindowPosition();
@@ -228,6 +235,8 @@ const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
   }, [handleBack, handleForward, handleUp]);
 
   const crumbs = buildBreadcrumbs(currentFolderId, fsNodes);
+  const viewToggleLabel =
+    viewMode === 'list' ? t('files.toolbar.gridView') : t('files.toolbar.listView');
 
   return (
     <div className={classes.root} onContextMenu={handleContextMenu}>
@@ -288,6 +297,17 @@ const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
             onClick={handleUp}
           >
             ↑
+          </ActionIcon>
+        </Tooltip>
+        <Tooltip label={viewToggleLabel} withArrow>
+          <ActionIcon
+            variant="subtle"
+            aria-label={viewToggleLabel}
+            aria-pressed={viewMode === 'grid'}
+            onClick={handleToggleViewMode}
+            data-testid="files-view-toggle"
+          >
+            {viewMode === 'list' ? '▦' : '☰'}
           </ActionIcon>
         </Tooltip>
         <TextInput
@@ -360,6 +380,7 @@ const FilesApp: FC<WindowContentProps> = ({ window, notifyReady }) => {
               onNodeContextMenu={handleNodeContextMenu}
               currentFolderId={currentFolderId}
               lastCreatedNodeId={lastCreatedNodeId}
+              viewMode={viewMode}
             />
           )}
         </main>

@@ -1,5 +1,6 @@
 import { createWindow } from '../../domain';
-import type { WindowInput } from '../../types';
+import type { WindowInput, WindowState } from '../../types';
+import type { SnapGeometry } from '../../domain/windowSnapping';
 import type { WindowEntity, IWindowManager } from '../../interfaces';
 
 const ALWAYS_ON_TOP_OFFSET = 10_000;
@@ -73,6 +74,10 @@ export class WindowManagerAdapter implements IWindowManager {
 
   resize(id: string, width: number, height: number): void {
     this.updateWindow(id, { width, height });
+  }
+
+  applyGeometry(id: string, geometry: SnapGeometry, state: WindowState): void {
+    this.updateWindow(id, { ...geometry, state });
   }
 
   private updateWindow(id: string, patch: Partial<WindowEntity>): void {

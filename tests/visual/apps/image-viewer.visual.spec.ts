@@ -39,7 +39,9 @@ test.describe('Image Viewer Visual', () => {
   test.setTimeout(60000);
   test('uploaded image shows in image viewer', async ({ page }) => {
     // Open Uploader from the Launcher
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 

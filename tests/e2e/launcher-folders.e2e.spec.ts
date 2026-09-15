@@ -16,7 +16,7 @@ test.describe('Launcher Folders E2E Tests', () => {
   test('should display folder structure in launcher', async ({ page }) => {
     await openLauncher(page);
 
-    const launcherPanel = page.locator('[role="menu"][aria-label="App launcher"]');
+    const launcherPanel = page.locator('[role="menu"]');
     await expect(launcherPanel).toBeVisible({ timeout: 5000 });
   });
 
@@ -46,11 +46,13 @@ test.describe('Launcher Folders E2E Tests', () => {
     const searchInput = page.getByPlaceholder(/search/i);
     await searchInput.fill('nonexistentapp12345');
 
-    await expect(page.getByText('No apps found')).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText(/no apps match/i)).toBeVisible({ timeout: 3000 });
   });
 
   test('should clear search when panel closes', async ({ page }) => {
-    const launcher = page.locator('[aria-label="Launcher"]');
+    const launcher = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcher.click();
 
     const searchInput = page.getByPlaceholder(/search/i);
@@ -66,7 +68,9 @@ test.describe('Launcher Folders E2E Tests', () => {
   });
 
   test('should show context menu on right-click', async ({ page }) => {
-    const launcher = page.locator('[aria-label="Launcher"]');
+    const launcher = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcher.click({ button: 'right' });
 
     const editLauncherOption = page.getByText(/edit launcher/i);
@@ -74,7 +78,9 @@ test.describe('Launcher Folders E2E Tests', () => {
   });
 
   test('should open MenuEditApp from context menu', async ({ page }) => {
-    const launcher = page.locator('[aria-label="Launcher"]');
+    const launcher = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcher.click({ button: 'right' });
 
     const editLauncherOption = page.getByText(/edit launcher/i);
@@ -86,7 +92,7 @@ test.describe('Launcher Folders E2E Tests', () => {
   test('should close launcher on Escape key', async ({ page }) => {
     await openLauncher(page);
 
-    const launcherPanel = page.locator('[role="menu"][aria-label="App launcher"]');
+    const launcherPanel = page.locator('[role="menu"]');
     await expect(launcherPanel).toBeVisible();
 
     await page.keyboard.press('Escape');
@@ -97,7 +103,7 @@ test.describe('Launcher Folders E2E Tests', () => {
   test('should close launcher when clicking outside', async ({ page }) => {
     await openLauncher(page);
 
-    const launcherPanel = page.locator('[role="menu"][aria-label="App launcher"]');
+    const launcherPanel = page.locator('[role="menu"]');
     await expect(launcherPanel).toBeVisible();
 
     await page.click('body', { position: { x: 500, y: 500 } });
@@ -113,7 +119,9 @@ test.describe('Launcher Folders E2E Tests', () => {
   });
 
   test('should toggle aria-expanded on trigger', async ({ page }) => {
-    const launcher = page.locator('[aria-label="Launcher"]');
+    const launcher = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
 
     expect(await launcher.getAttribute('aria-expanded')).toBe('false');
 
@@ -161,7 +169,9 @@ test.describe('Launcher Folders E2E Tests', () => {
   });
 
   test('should reset folder expansion when launcher closes after search', async ({ page }) => {
-    const launcher = page.locator('[aria-label="Launcher"]');
+    const launcher = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
 
     // Open launcher
     await launcher.click();
@@ -188,25 +198,29 @@ test.describe('Launcher Folders E2E Tests', () => {
 
     // All folders should be collapsed - DOOM should not be visible directly
     // (it would only be visible if the Games folder was expanded)
+    // The launcher no longer expands folders: folder chips are category filters,
+    // and the active filter resets to "All" when the panel closes.
     const gamesButton = page.getByRole('button', { name: /games/i });
-    await expect(gamesButton).toHaveAttribute('aria-expanded', 'false');
+    await expect(gamesButton).not.toHaveClass(/chipActive/);
   });
 
   test('should reset folder expansion when launcher closes after manual toggle', async ({
     page,
   }) => {
-    const launcher = page.locator('[aria-label="Launcher"]');
+    const launcher = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
 
     // Open launcher
     await launcher.click();
 
-    // Click on Games folder to expand it
+    // Click on Games folder to filter by that category
     const gamesButton = page.getByRole('button', { name: /games/i });
     await gamesButton.click();
     await page.waitForTimeout(100);
 
-    // Games folder should be expanded
-    await expect(gamesButton).toHaveAttribute('aria-expanded', 'true');
+    // Games category should be the active filter
+    await expect(gamesButton).toHaveClass(/chipActive/);
 
     // Close the launcher
     await launcher.click();
@@ -215,8 +229,8 @@ test.describe('Launcher Folders E2E Tests', () => {
     // Reopen the launcher
     await launcher.click();
 
-    // Games folder should be collapsed again
+    // The category filter should be reset back to "All"
     const gamesButtonAgain = page.getByRole('button', { name: /games/i });
-    await expect(gamesButtonAgain).toHaveAttribute('aria-expanded', 'false');
+    await expect(gamesButtonAgain).not.toHaveClass(/chipActive/);
   });
 });

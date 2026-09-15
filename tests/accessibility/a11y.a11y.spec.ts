@@ -45,7 +45,9 @@ test.describe('Accessibility Tests', () => {
   });
 
   test('can activate icon with Enter key', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.focus();
     await page.keyboard.press('Enter');
 
@@ -53,7 +55,9 @@ test.describe('Accessibility Tests', () => {
   });
 
   test('launcher has accessible role', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     const role = await launcherButton.getAttribute('role');
     const hasButtonRole =
       role === 'button' || (await launcherButton.evaluate(el => el.tagName === 'BUTTON'));
@@ -115,10 +119,12 @@ test.describe('Accessibility Tests', () => {
   });
 
   test('keyboard users can escape modals/dialogs', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
 
-    const menu = page.locator('[role="menu"][aria-label="App launcher"]');
+    const menu = page.locator('[role="menu"]');
     await expect(menu).toBeVisible({ timeout: 5000 });
 
     await page.keyboard.press('Escape');

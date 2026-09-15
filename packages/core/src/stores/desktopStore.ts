@@ -16,6 +16,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createUserScopedStorage } from '../utils/createUserScopedStorage';
 import { WindowManagerAdapter } from '../infrastructure/adapters/WindowManagerAdapter';
+import { getSnapGeometry } from '../domain/windowSnapping';
+import type { SnapGeometry, SnapZone } from '../domain/windowSnapping';
 import { IndexedDBFileSystem } from '../infrastructure/adapters/IndexedDBFileSystem';
 import { DockerFileSystemAdapter } from '../infrastructure/adapters/DockerFileSystemAdapter';
 import { isDocker, isBrowser } from '../utils/getRuntime';
@@ -69,10 +71,19 @@ function createFileSystemAdapter() {
 }
 
 export const fileSystem = createFileSystemAdapter();
+/**
+ * User the `fileSystem` singleton is currently initialized for.
+ * `null` = not initialized yet. Re-initializing for the same user is destructive: adapters
+ * hand out a fresh id for every node, so ids the UI already holds (desktop icons, fsNodes,
+ * clipboard) become unresolvable and their operations silently do nothing.
+ */
+let fsInitializedForUser: string | undefined | null = null;
 export const clearFileSystem = async () => {
+  fsInitializedForUser = null;
   await fileSystem.clearAll();
 };
 export const resetFileSystem = () => {
+  fsInitializedForUser = null;
   fileSystem.clearAll().catch(err => {
     console.warn('[desktopStore] resetFileSystem: clearAll failed', err);
   });
@@ -84,8 +95,11 @@ export const resetWindowManager = () => windowManager.reset();
  * Called when switching users to ensure session isolation.
  */
 export const resetDesktopState = () => {
+  // The next initFs must rebuild from scratch, even for the same user.
+  fsInitializedForUser = null;
   useDesktopStore.setState({
     windows: [],
+    snappedWindows: {},
     icons: [],
     selectedIconId: null,
     fsNodes: [],
@@ -209,7 +223,24 @@ const syncDesktopIcons = () => {
   });
 };
 
-export const useDesktopStore = create<DesktopState>()(
+/** Snap bookkeeping for one window: where it is snapped and what to restore. */
+export interface SnappedWindow {
+  zone: SnapZone;
+  /** Geometry the window had before its first snap — restored when unsnapped. */
+  previous: SnapGeometry;
+}
+
+/** Aero-snap additions to the desktop store. */
+export interface DesktopSnapState {
+  /** Snapped windows by id. Not persisted: unsnap only matters in-session. */
+  snappedWindows: Record<string, SnappedWindow>;
+  snapWindow: (id: string, zone: SnapZone) => void;
+  restoreSnappedWindow: (id: string) => void;
+}
+
+export type DesktopStoreState = DesktopState & DesktopSnapState;
+
+export const useDesktopStore = create<DesktopStoreState>()(
   persist(
     (set, get) => ({
       windows: [],
@@ -219,9 +250,14 @@ export const useDesktopStore = create<DesktopState>()(
       },
       closeWindow: id => {
         windowManager.close(id);
-        set(state => ({
-          windows: state.windows.filter(w => w.id !== id),
-        }));
+        set(state => {
+          const snappedWindows = { ...state.snappedWindows };
+          delete snappedWindows[id];
+          return {
+            windows: state.windows.filter(w => w.id !== id),
+            snappedWindows,
+          };
+        });
         // Close child windows recursively
         const closeChildren = (parentId: string) => {
           const children = useDesktopStore.getState().windows.filter(w => w.parentId === parentId);
@@ -269,6 +305,57 @@ export const useDesktopStore = create<DesktopState>()(
           windows: state.windows.map(w => (w.id === id ? { ...w, width, height } : w)),
         }));
       },
+      snappedWindows: {},
+      snapWindow: (id, zone) => {
+        const window = get().windows.find(w => w.id === id);
+        if (!window) return;
+        const { viewportWidth, viewportHeight } = get();
+        if (!(viewportWidth > 0) || !(viewportHeight > 0)) return;
+        const geometry = getSnapGeometry(zone, {
+          width: viewportWidth,
+          height: viewportHeight,
+        });
+        const windowState = zone === 'maximized' ? 'maximized' : 'normal';
+        // Re-snapping keeps the geometry from before the first snap, so the
+        // window comes back to its original size when unsnapped.
+        const previous = get().snappedWindows[id]?.previous ?? {
+          x: window.x,
+          y: window.y,
+          width: window.width,
+          height: window.height,
+        };
+        windowManager.applyGeometry(id, geometry, windowState);
+        set(current => ({
+          windows: current.windows.map(w =>
+            w.id === id ? { ...w, ...geometry, state: windowState } : w,
+          ),
+          snappedWindows: { ...current.snappedWindows, [id]: { zone, previous } },
+        }));
+      },
+      restoreSnappedWindow: id => {
+        const window = get().windows.find(w => w.id === id);
+        if (!window) return;
+        const snapped = get().snappedWindows[id];
+        // Nothing to restore: the window is neither snapped nor maximized.
+        if (!snapped && window.state === 'normal') return;
+        const geometry = snapped?.previous ?? {
+          x: window.x,
+          y: window.y,
+          width: window.width,
+          height: window.height,
+        };
+        windowManager.applyGeometry(id, geometry, 'normal');
+        set(current => {
+          const snappedWindows = { ...current.snappedWindows };
+          delete snappedWindows[id];
+          return {
+            windows: current.windows.map(w =>
+              w.id === id ? { ...w, ...geometry, state: 'normal' } : w,
+            ),
+            snappedWindows,
+          };
+        });
+      },
       icons: [],
       selectedIconId: null,
       selectIcon: (id: string | null) => {
@@ -286,14 +373,19 @@ export const useDesktopStore = create<DesktopState>()(
       isFsReady: false,
       initFs: async (userId?: string) => {
         try {
-          if (fileSystem.isReady() && (fileSystem as IndexedDBFileSystem).reinitialize) {
-            await (fileSystem as IndexedDBFileSystem).reinitialize(userId);
-          } else if (!fileSystem.isReady()) {
-            await fileSystem.initialize(userId);
+          // Re-initializing regenerates every node id, orphaning the ids the UI holds
+          // (icons, fsNodes, clipboard) — so only do it for a different user.
+          const initializedForUser = fileSystem.isReady() && fsInitializedForUser === userId;
+
+          if (!initializedForUser) {
+            if (fileSystem.isReady()) {
+              await fileSystem.reinitialize(userId);
+            } else {
+              await fileSystem.initialize(userId);
+            }
+            fsInitializedForUser = userId;
           }
 
-          // If filesystem was already ready, reinitialize may have been a no-op.
-          // We still need to set isFsReady and populate nodes.
           if (!fileSystem.isReady()) {
             console.warn('[DesktopStore] Filesystem not ready after init attempt');
             return;
@@ -618,7 +710,9 @@ export const useDesktopStore = create<DesktopState>()(
       },
       notifications: [],
       addNotification: item => {
-        set(state => ({ notifications: [...state.notifications, item] }));
+        set(state => ({
+          notifications: [...state.notifications, { ...item, receivedAt: Date.now() }],
+        }));
       },
       removeNotification: id => {
         set(state => ({ notifications: state.notifications.filter(n => n.id !== id) }));

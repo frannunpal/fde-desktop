@@ -167,35 +167,35 @@ const CreateItemContextMenu: FC<CreateItemContextMenuProps> = ({
         return;
       }
     } else if (clipboard.action === 'copy') {
-      if (node.type === 'folder') {
-        const existingFolder = findExistingNode(node.name, parentId);
-        if (existingFolder && replaceExisting) {
-          await fileSystem.delete(existingFolder.id);
-        }
-        if (!existingFolder || replaceExisting) {
-          await copyFolderRecursive(node as FolderNode, parentId);
-          setFsNodes(fileSystem.getAllNodes());
-          syncIcons();
-        }
-      } else if (node.type === 'file') {
-        const existingFile = findExistingNode(node.name, parentId);
-        if (existingFile && replaceExisting) {
-          await fileSystem.delete(existingFile.id);
-        }
-        if (!existingFile || replaceExisting) {
-          try {
+      try {
+        if (node.type === 'folder') {
+          const existingFolder = findExistingNode(node.name, parentId);
+          if (existingFolder && replaceExisting) {
+            await fileSystem.delete(existingFolder.id);
+          }
+          if (!existingFolder || replaceExisting) {
+            await copyFolderRecursive(node as FolderNode, parentId);
+            setFsNodes(fileSystem.getAllNodes());
+            syncIcons();
+          }
+        } else if (node.type === 'file') {
+          const existingFile = findExistingNode(node.name, parentId);
+          if (existingFile && replaceExisting) {
+            await fileSystem.delete(existingFile.id);
+          }
+          if (!existingFile || replaceExisting) {
             await fileSystem.createFile(node.name, (node as FileNode).content || '', parentId);
             setFsNodes(fileSystem.getAllNodes());
             syncIcons();
-          } catch (error) {
-            addNotification({
-              id: `create-error-${Date.now()}`,
-              title: 'Create File Failed',
-              message: error instanceof Error ? error.message : 'Unknown error',
-              fcIcon: 'FcHighPriority',
-            });
           }
         }
+      } catch (error) {
+        addNotification({
+          id: `copy-error-${Date.now()}`,
+          title: 'Copy Failed',
+          message: error instanceof Error ? error.message : 'Unknown error',
+          fcIcon: 'FcHighPriority',
+        });
       }
     }
 

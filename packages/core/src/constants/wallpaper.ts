@@ -1,4 +1,5 @@
 import wallpaperJpg from '../assets/wallpaper.jpg';
+import type { WallpaperShaderPreset } from '../interfaces/ISettingsState';
 import { buildGradientCSS } from '../utils/gradient';
 import { findDefaultPreset } from '../components/Shared/GradientPicker/gradientPresets';
 
@@ -27,3 +28,24 @@ const defaultGradientConfig = defaultPreset
     };
 
 export const DEFAULT_GRADIENT_CSS: string = buildGradientCSS(defaultGradientConfig);
+
+/** Presets available for the live ('webgl') wallpaper module, in display order. */
+export const WALLPAPER_SHADER_PRESETS: readonly WallpaperShaderPreset[] = [
+  'plasma',
+  'aurora',
+  'waves',
+];
+export const WALLPAPER_SHADER_DEFAULT: WallpaperShaderPreset = 'plasma';
+
+export const WALLPAPER_SHADER_SPEED_DEFAULT = 1;
+export const WALLPAPER_SHADER_SPEED_MIN = 0.1;
+export const WALLPAPER_SHADER_SPEED_MAX = 3;
+export const WALLPAPER_SHADER_SPEED_STEP = 0.1;
+
+export const WALLPAPER_SHADER_INTENSITY_DEFAULT = 1;
+export const WALLPAPER_SHADER_INTENSITY_MIN = 0.2;
+export const WALLPAPER_SHADER_INTENSITY_MAX = 2;
+export const WALLPAPER_SHADER_INTENSITY_STEP = 0.05;
+
+/** Upper bound for the device pixel ratio used by the live wallpaper (fill-rate guard). */
+export const WALLPAPER_MAX_PIXEL_RATIO = 1.5;

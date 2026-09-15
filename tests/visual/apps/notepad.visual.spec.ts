@@ -32,7 +32,19 @@ test.describe('Notepad Visual', () => {
   test('notepad with content loaded from file', async ({ page }) => {
     const mdIcon = page.locator('[role="button"][aria-label*=".md"]').first();
 
-    await mdIcon.dblclick({ force: true });
+    // A synthesized double-click never reaches the icon: the desktop icon's drag
+    // sensor captures the pointer, so `dblclick` does not fire. Dispatch the event
+    // sequence the icon handler listens for instead.
+    await mdIcon.evaluate(el => {
+      const base = { bubbles: true, cancelable: true, view: window, detail: 1 };
+      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+        el.dispatchEvent(new MouseEvent(type, base));
+      }
+      const doubleClick = { ...base, detail: 2 };
+      for (const type of ['mousedown', 'mouseup', 'click', 'dblclick']) {
+        el.dispatchEvent(new MouseEvent(type, doubleClick));
+      }
+    });
 
     const notepadWindow = page.locator('[data-testid="window-notepad"]');
     await expect(notepadWindow).toBeVisible({ timeout: 5000 });

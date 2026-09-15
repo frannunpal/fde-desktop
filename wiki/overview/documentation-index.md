@@ -1,7 +1,7 @@
 ---
 title: Documentation Index
 created: 2026-04-24
-updated: 2026-05-13
+updated: 2026-09-10
 type: overview
 tags: [index, documentation, overview]
 sources: [raw/../docs/README.md]
@@ -143,4 +143,4 @@ Files can be dragged between the desktop, windows, and the file explorer. The sy
 
 ### Wallpaper Modules
 
-Two wallpaper modes are supported: static images and gradient wallpapers with noise overlays.
+Three wallpaper modes are supported: static images, gradient wallpapers with noise overlays, and **live WebGL shaders** (plasma, aurora, waves). The active mode is `wallpaperModule` in `settingsStore` (`'default' | 'gradient' | 'webgl'`). See [[wallpaper-system]].

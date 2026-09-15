@@ -784,7 +784,7 @@ const DirectionalLightAdapter: React.FC<{ dl: THREE.DirectionalLight }> = ({ dl 
   });
   const shadowBias = useCitiesStore(s => {
     const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
-    return (node?.values?.bias as number) ?? 0.005;
+    return (node?.values?.bias as number) ?? -0.007;
   });
   const pcfRadius = useCitiesStore(s => {
     const node = s.sceneNodes.find(n => n.schemaType === 'shadow-settings');
@@ -1332,7 +1332,7 @@ const ShadowDirLight: React.FC<{
   pcfRadius?: number;
 }> = ({
   shadowMapSize = 2048,
-  shadowBias = 0.005,
+  shadowBias = -0.007,
   shadowNormalBias = 0,
   shadowsEnabled = true,
   pcfRadius = 3,
@@ -1559,7 +1559,7 @@ function SceneContent({
       {lights?.directional && (
         <ShadowDirLight
           shadowMapSize={_shadowConfig?.mapSize ?? 2048}
-          shadowBias={_shadowConfig?.bias ?? 0.005}
+          shadowBias={_shadowConfig?.bias ?? -0.007}
           shadowNormalBias={shadowNormalBias}
           shadowsEnabled={_shadowConfig?.enabled ?? true}
           pcfRadius={_shadowConfig?.pcfRadius ?? 3}
@@ -1612,7 +1612,7 @@ function SceneContent({
             params: {
               enabled: _shadowConfig?.enabled ?? true,
               mapSize: _shadowConfig?.mapSize ?? 2048,
-              bias: _shadowConfig?.bias ?? 0.005,
+              bias: _shadowConfig?.bias ?? -0.007,
               pcfRadius: _shadowConfig?.pcfRadius ?? 3,
             },
           }}

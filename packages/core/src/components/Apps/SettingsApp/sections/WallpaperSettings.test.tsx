@@ -39,6 +39,10 @@ vi.mock('./WPModule/GradientWallpaperModule', () => ({
   default: () => <div data-testid="gradient-module">GradientModule</div>,
 }));
 
+vi.mock('./WPModule/WebGLWallpaperModule', () => ({
+  default: () => <div data-testid="webgl-module">WebGLModule</div>,
+}));
+
 function Wrapper({ children }: { children: React.ReactNode }) {
   return <MantineProvider theme={theme}>{children}</MantineProvider>;
 }
@@ -71,6 +75,23 @@ describe('WallpaperSettings', () => {
     mockSettingsStore.wallpaperModule = 'gradient';
     render(<WallpaperSettings />, { wrapper: Wrapper });
     expect(screen.getByTestId('gradient-module')).toBeInTheDocument();
+  });
+
+  it('renders WebGLWallpaperModule when module is webgl', () => {
+    mockSettingsStore.wallpaperModule = 'webgl';
+    render(<WallpaperSettings />, { wrapper: Wrapper });
+    expect(screen.getByTestId('webgl-module')).toBeInTheDocument();
+  });
+
+  it('switches to the live module without clobbering the stored wallpaper', () => {
+    mockSettingsStore.wallpaper = 'idb://custom-image.jpg';
+    mockSettingsStore.wallpaperModule = 'default';
+    render(<WallpaperSettings />, { wrapper: Wrapper });
+
+    fireEvent.click(screen.getByText('settings:wallpaper.live'));
+
+    expect(mockSettingsStore.setWallpaperModule).toHaveBeenCalledWith('webgl');
+    expect(mockSettingsStore.setWallpaper).not.toHaveBeenCalled();
   });
 
   it('reset button sets wallpaper to DEFAULT_GRADIENT_CSS and module to gradient', () => {

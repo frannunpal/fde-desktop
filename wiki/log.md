@@ -1,7 +1,100 @@
 # Wiki Log
 
 > Change history and updates to the wiki.
-> Last updated: 2026-07-25 | Total pages: 98
+> Last updated: 2026-09-13 | Total pages: 110
+
+## 2026-09-13 — Fix lint: pureza de render en la bandeja y orden de hooks en Window
+
+`bun run lint` reportaba 10 errores de las reglas de React Compiler
+(`react-hooks/purity`, `react-hooks/refs`, `react-hooks/static-components`,
+`react-hooks/rules-of-hooks`) en dos componentes. Los tres de `Window.tsx` eran un bug
+real, no una regla molesta.
+
+- [[window]] — `handleDragStart` / `handleDrag` / `handleDragStop` se declaraban **después**
+  del early return `if (!win.isOpen) return null`, de modo que los hooks se llamaban de forma
+  condicional según el estado de la ventana. Movidos por encima del early return: mismo
+  comportamiento y orden de hooks estable.
+- [[notification-center]] — la caché `receivedAtCache` (un `ref`) se leía y mutaba durante el
+  render, con `Date.now()` dentro del `useMemo`. Ahora `addNotification` sella `receivedAt`
+  al entrar en el store (tipo nuevo `TrayNotification = NotificationItem & { receivedAt }`),
+  el componente solo lee, y desaparecen la caché, su poda y el `useMemo`. La campana pasa de
+  `useFcIcon` (que creaba un componente durante el render) a `useFcIconElement`.
+
+### Updated
+- [[desktop-store]] — `notifications: TrayNotification[]`; `addNotification` sella `receivedAt`.
+- [[notification-center]] — "Read tracking and arrival times" reescrita y contrato del store
+  actualizado.
+- [[npm-api-reference]] (reference y concepts) y `HOOKS_CATALOG.md` — tipo de `notifications`.
+
+### Tests
+- `NotificationCenter.test.tsx` y `Taskbar.test.tsx` siembran la bandeja con `addNotification`
+  en vez de `setState` crudo (el tipo del store ahora exige `receivedAt`).
+- `resetDesktopStore` limpia también `notifications`: no lo hacía y el `setState` de los tests
+  lo tapaba al reemplazar el array.
+- 2014 unit tests (187 ficheros), `typecheck` y `eslint .` limpios; e2e `notification-center`
+  y `window-snapping` en verde.
+
+## 2026-09-13 — Fix: el borrado de carpetas no llegaba al servidor (docker)
+
+Bug de datos silencioso detectado por el test E2E `delete folder with content removes
+all children` (`tests/docker/file-operations.docker.spec.ts`), que fallaba de forma
+intermitente solo al correr la suite completa. Causa raíz, verificada con el trace de
+Playwright (`0-trace.network`: cero peticiones `DELETE` durante 30s) y reproducida de
+forma determinista en navegador:
+
+1. El evento `app-registered` de custom apps (proyecto `docker-services` en paralelo)
+   cambiaba la identidad de `customApps` → `useOpenApp` → el efecto de
+   `FdeDesktopContent.tsx` se re-ejecutaba con deps `[initFs, openApp, initialApp, …]`.
+2. `initFs` re-inicializaba siempre que el filesystem ya estaba listo
+   (`reinitialize`), regenerando **todos** los ids de nodo del [[docker-filesystem]].
+3. El borrado lanzado en esa ventana resolvía un id huérfano: `delete()` no encontraba
+   path y **omitía la llamada al servidor** sin lanzar error, mientras el modal se
+   cerraba con normalidad y el icono permanecía en el escritorio.
+
+### Updated
+- [[desktop-store]] — Nueva sección "Filesystem lifecycle": `initFs` solo re-inicializa
+  cuando cambia el usuario activo (guarda de módulo `fsInitializedForUser`, limpiada por
+  `resetDesktopState()`); el efecto de init deja de depender de `openApp`.
+- [[docker-filesystem]] — Nueva sección "Error contract": `delete` (igual que `move`)
+  lanza si el id no se puede resolver o si el servidor responde ≠ 2xx, en lugar de omitir
+  la petición.
+
+### Tests
+- `DockerFileSystemAdapter.test.ts`: `delete` rechaza ids desconocidos sin emitir
+  `DELETE`, y propaga el error HTTP del servidor.
+- `desktopStore.test.ts`: `initFs` re-inicializa solo cuando cambia el usuario.
+- Suite docker completa con `--retries=0`: 94 passed, 1 skipped, 0 failed (antes:
+  2 failed y 11 sin ejecutar por aborto de `describe.serial`).
+
+## 2026-09-10 — Fase 2: cuatro features core (F2.1, F2.5, F2.6, F2.19)
+
+Documentadas las cuatro features del roadmap Fase 2 completadas hoy. Todas
+verificadas contra el código fuente (`packages/core`), typecheck OK y 2011
+tests unitarios en verde.
+
+### Created
+- [[wallpaper-system]] (`concepts/wallpaper-system.md`) — Sistema modular de wallpapers: `default` (imagen estática), `gradient` (CSS) y `webgl` (Live). Documenta `wallpaperShaders.ts` (vertex + 3 fragment shaders GLSL ES 1.00: plasma/aurora/waves), `WebGLWallpaperCanvas.tsx` (triángulo fullscreen WebGL1, rAF, pausa en `document.hidden`, `prefers-reduced-motion` → frame estático, DPR cap 1.5, `WEBGL_lose_context`, fallback a gradiente), `constants/wallpaper.ts` y los 3 ajustes de `settingsStore`.
+- [[window-snapping]] (`concepts/window-snapping.md`) — Aero snap: módulo puro `domain/windowSnapping.ts` (`SnapZone`, `detectSnapZone`, `getSnapGeometry`, `SNAP_EDGE_THRESHOLD=20`, `SNAP_CORNER_RATIO=0.25`), acciones `snapWindow`/`restoreSnappedWindow`, preview por `createPortal` y `applyGeometry` atómico.
+- [[notification-center]] (`entities/notification-center.md`) — Componente de bandeja: campana con badge de no leídas, panel con lista, tracking de leídas local, marcar-todo-leído, limpiar-todo, estado vacío, timestamps y auto-open al llegar. Namespace i18n `notifications`.
+
+### Updated
+- [[roadmap-tasks]] — F2.1, F2.5, F2.6 y F2.19 marcadas 🟢 (Completado) según la leyenda del fichero; añadida línea de progreso de Fase 2.
+- [[desktop]] — Wallpaper ahora modular (estática/gradiente/WebGL en canvas) y sección de snapping con preview en portal.
+- [[settings-store]] — Añadidos `wallpaperShader`, `wallpaperShaderSpeed`, `wallpaperShaderIntensity` (+ `setWallpaperShader*`), con defaults y rangos; `wallpaperModule` documentado como `'default' | 'gradient' | 'webgl'`.
+- [[desktop-store]] — Añadido el mapa transitorio `snappedWindows` y las acciones `snapWindow`/`restoreSnappedWindow`; documentadas `addNotification`/`removeNotification`.
+- [[window]] — Handlers de drag de snapping (`onDragStart`/`onDrag`/`onDragStop`), preview en portal, y por qué las ventanas maximizadas siguen siendo arrastrables.
+- [[window-manager-adapter]] — Nuevo `applyGeometry(id, geometry, state)`: mutación atómica de posición, tamaño y estado.
+- [[taskbar]] — El subcomponente de notificaciones pasa a ser `<NotificationCenter />` en lugar del `Popover` inline.
+- [[files-app]] — Vista en grid (F2.19): estado local `viewMode: 'list' | 'grid'`, toggle `data-testid="files-view-toggle"` con `aria-pressed`, tarjetas `cardGrid` con thumbnail vía `useResolvedUrl` (solo imágenes) o `FileIcon`, claves i18n `files.toolbar.gridView`/`listView`.
+- [[architecture]] — `settingsStore`: `wallpaperModule` incluye `'webgl'` y los ajustes de shader.
+- [[folder-structure]] — Árbol de componentes: `NotificationCenter/`; WPModule ahora (Static, Gradient, WebGL/Live); tabla "Where to Find Common Things" con canvas/shaders de wallpaper, lógica de snapping y bandeja de notificaciones.
+- [[documentation-index]] — "Wallpaper Modules": dos modos → tres modos (imagen, gradiente, WebGL en vivo).
+
+### Schema
+- [[SCHEMA]] — Nuevos tags en la taxonomía: `notification-center`, `wallpaper`, `snapping` (Core Entities).
+
+### Index
+- [[wiki/index]] — Añadidas `wallpaper-system`, `window-snapping` (Concepts → Architecture) y `notification-center` (Entities → Core Components). Contador de páginas reconciliado con el filesystem: 90 (stale) → 110 (107 existentes + 3 nuevas).
 
 ## 2026-07-19 — FDE-4 Launch readiness: deployment guides
 

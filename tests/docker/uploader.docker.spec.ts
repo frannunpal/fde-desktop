@@ -19,7 +19,9 @@ test.describe.serial('Docker: Uploader App', () => {
   });
 
   async function openUploader(page: import('@playwright/test').Page) {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 

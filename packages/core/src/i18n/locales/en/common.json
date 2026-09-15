@@ -122,7 +122,7 @@
   },
   "launcher": {
     "label": "Launcher",
-    "ariaLabel": "Launcher",
+    "ariaLabel": "App launcher",
     "appLauncherLabel": "App launcher",
     "searchPlaceholder": "Search apps...",
     "searchLabel": "Search apps",

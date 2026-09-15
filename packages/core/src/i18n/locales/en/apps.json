@@ -141,7 +141,9 @@
       "searchPlaceholder": "Search files...",
       "noResults": "No files match your search",
       "newFolder": "New Folder",
-      "newFile": "New File"
+      "newFile": "New File",
+      "gridView": "Grid view",
+      "listView": "List view"
     }
   }
 }

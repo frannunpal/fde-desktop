@@ -1,8 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { createElement, type ReactNode, type CSSProperties, type MouseEventHandler } from 'react';
 import { MantineProvider, createTheme } from '@mantine/core';
 import WindowComponent from './Window';
+
+// Handlers react-rnd would call during a drag, plus the store actions the
+// Window uses to snap. Hoisted so the mocks below can reach them.
+const snap = vi.hoisted(() => ({
+  dragHandlers: {} as {
+    onDragStart?: () => void;
+    onDrag?: (event: unknown, data: unknown) => void;
+    onDragStop?: (event: unknown, data: { x: number; y: number }) => void;
+  },
+  snapWindow: vi.fn(),
+  restoreSnappedWindow: vi.fn(),
+  moveWindow: vi.fn(),
+  viewport: { width: 1280, height: 800 },
+}));
 
 // Types for mock components
 interface RndProps {
@@ -11,6 +25,10 @@ interface RndProps {
   position?: { x: number; y: number };
   size?: { width: number; height: number };
   style?: CSSProperties;
+  disableDragging?: boolean;
+  onDragStart?: () => void;
+  onDrag?: (event: unknown, data: unknown) => void;
+  onDragStop?: (event: unknown, data: unknown) => void;
 }
 
 interface MotionDivProps {
@@ -30,8 +48,19 @@ interface AppReadyProviderProps {
 
 // Mock react-rnd since it requires DOM APIs not fully available in jsdom
 vi.mock('react-rnd', () => ({
-  Rnd: ({ children, dragHandleClassName, position, size, style }: RndProps) =>
-    createElement(
+  Rnd: ({
+    children,
+    dragHandleClassName,
+    position,
+    size,
+    style,
+    disableDragging,
+    onDragStart,
+    onDrag,
+    onDragStop,
+  }: RndProps) => {
+    snap.dragHandlers = { onDragStart, onDrag, onDragStop };
+    return createElement(
       'div',
       {
         'data-testid': 'rnd-mock',
@@ -39,9 +68,11 @@ vi.mock('react-rnd', () => ({
         'data-position': JSON.stringify(position),
         'data-size': JSON.stringify(size),
         'data-style': JSON.stringify(style),
+        'data-disable-dragging': JSON.stringify(disableDragging),
       },
       children,
-    ),
+    );
+  },
 }));
 
 // Mock framer-motion
@@ -66,8 +97,13 @@ vi.mock('../../stores/desktopStore', () => ({
       minimizeWindow: vi.fn(),
       maximizeWindow: vi.fn(),
       restoreWindow: vi.fn(),
-      moveWindow: vi.fn(),
+      moveWindow: snap.moveWindow,
       resizeWindow: vi.fn(),
+      snapWindow: snap.snapWindow,
+      restoreSnappedWindow: snap.restoreSnappedWindow,
+      snappedWindows: {},
+      viewportWidth: snap.viewport.width,
+      viewportHeight: snap.viewport.height,
     };
     return selector(state);
   }),
@@ -272,7 +308,7 @@ describe('Window', () => {
     expect(size).toEqual({ width: 500, height: 400 });
   });
 
-  it('should disable dragging when maximized', () => {
+  it('renders maximized windows at the origin and keeps them draggable', () => {
     const window = {
       id: 'test-window',
       content: 'test-app',
@@ -298,5 +334,169 @@ describe('Window', () => {
     // Check that position is set to 0,0 when maximized
     const position = JSON.parse(rndMock?.getAttribute('data-position') || '{}');
     expect(position).toEqual({ x: 0, y: 0 });
+
+    // Dragging stays enabled so a maximized window can be unsnapped
+    expect(rndMock?.getAttribute('data-disable-dragging')).toBe('false');
+  });
+
+  it('disables dragging for minimized windows', () => {
+    const window = {
+      id: 'test-window',
+      content: 'test-app',
+      isOpen: true,
+      state: 'minimized' as const,
+      x: 100,
+      y: 100,
+      width: 400,
+      height: 300,
+      zIndex: 1,
+      icon: 'test-icon',
+    };
+
+    const { container } = render(
+      <TestWrapper>
+        <WindowComponent window={window} />
+      </TestWrapper>,
+    );
+
+    const rndMock = container.querySelector('[data-testid="rnd-mock"]');
+    expect(rndMock?.getAttribute('data-disable-dragging')).toBe('true');
+  });
+});
+
+describe('Window aero snap', () => {
+  const window = {
+    id: 'test-window',
+    content: 'test-app',
+    isOpen: true,
+    state: 'normal' as const,
+    x: 100,
+    y: 100,
+    width: 400,
+    height: 300,
+    zIndex: 1,
+    icon: 'test-icon',
+  };
+
+  const renderWindow = () =>
+    render(
+      <TestWrapper>
+        <WindowComponent window={window} />
+      </TestWrapper>,
+    );
+
+  const dragTo = (clientX: number, clientY: number) => {
+    act(() => {
+      snap.dragHandlers.onDrag?.({ clientX, clientY }, { x: clientX, y: clientY });
+    });
+  };
+
+  const dropAt = (x: number, y: number) => {
+    act(() => {
+      snap.dragHandlers.onDragStop?.({}, { x, y });
+    });
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('previews the left half when the pointer reaches the left edge', () => {
+    renderWindow();
+
+    dragTo(4, 400);
+
+    const preview = screen.getByTestId('snap-preview');
+    expect(preview).toHaveAttribute('data-snap-zone', 'left');
+    expect(preview).toHaveStyle({ left: '0px', top: '0px', width: '640px', height: '800px' });
+  });
+
+  it('previews the right half when the pointer reaches the right edge', () => {
+    renderWindow();
+
+    dragTo(1276, 400);
+
+    const preview = screen.getByTestId('snap-preview');
+    expect(preview).toHaveAttribute('data-snap-zone', 'right');
+    expect(preview).toHaveStyle({ left: '640px', top: '0px', width: '640px', height: '800px' });
+  });
+
+  it('previews the full desktop area when the pointer reaches the top edge', () => {
+    renderWindow();
+
+    dragTo(600, 4);
+
+    const preview = screen.getByTestId('snap-preview');
+    expect(preview).toHaveAttribute('data-snap-zone', 'maximized');
+    expect(preview).toHaveStyle({ left: '0px', top: '0px', width: '1280px', height: '800px' });
+  });
+
+  it('previews the top-left quadrant when the pointer enters the corner band', () => {
+    renderWindow();
+
+    dragTo(4, 120);
+
+    const preview = screen.getByTestId('snap-preview');
+    expect(preview).toHaveAttribute('data-snap-zone', 'top-left');
+    expect(preview).toHaveStyle({ left: '0px', top: '0px', width: '640px', height: '400px' });
+  });
+
+  it('previews the bottom-right quadrant when the pointer enters the corner band', () => {
+    renderWindow();
+
+    dragTo(1276, 760);
+
+    const preview = screen.getByTestId('snap-preview');
+    expect(preview).toHaveAttribute('data-snap-zone', 'bottom-right');
+    expect(preview).toHaveStyle({ left: '640px', top: '400px', width: '640px', height: '400px' });
+  });
+
+  it('shows no preview while the pointer is away from the edges', () => {
+    renderWindow();
+
+    dragTo(640, 400);
+
+    expect(screen.queryByTestId('snap-preview')).toBeNull();
+  });
+
+  it('clears the preview when the pointer leaves the snap zone', () => {
+    renderWindow();
+    dragTo(4, 400);
+    expect(screen.getByTestId('snap-preview')).toBeInTheDocument();
+
+    dragTo(640, 400);
+
+    expect(screen.queryByTestId('snap-preview')).toBeNull();
+  });
+
+  it('snaps the window on drop instead of moving it', () => {
+    renderWindow();
+    dragTo(4, 400);
+
+    dropAt(4, 400);
+
+    expect(snap.snapWindow).toHaveBeenCalledWith('test-window', 'left');
+    expect(snap.moveWindow).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('snap-preview')).toBeNull();
+  });
+
+  it('moves the window on drop when no zone is armed', () => {
+    renderWindow();
+    dragTo(640, 400);
+
+    dropAt(640, 400);
+
+    expect(snap.moveWindow).toHaveBeenCalledWith('test-window', 640, 400);
+    expect(snap.snapWindow).not.toHaveBeenCalled();
+  });
+
+  it('restores the previous geometry when the drag starts', () => {
+    renderWindow();
+
+    act(() => {
+      snap.dragHandlers.onDragStart?.();
+    });
+
+    expect(snap.restoreSnappedWindow).toHaveBeenCalledWith('test-window');
   });
 });

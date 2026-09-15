@@ -1,7 +1,7 @@
 ---
 title: Architecture
 created: 2026-04-24
-updated: 2026-05-13
+updated: 2026-09-10
 type: concept
 tags: [architecture, hexagonal, react, typescript, zustand]
 sources: [raw/../docs/architecture.md]
@@ -370,8 +370,9 @@ User preferences and theme settings:
 - **themeSetManually**: Whether user manually set theme (vs system)
 - **customThemeColors**: Custom color overrides for taskbar, window, accent
 - **language**: Current UI language ('en' | 'es')
-- **wallpaperModule**: Active wallpaper module ('default' for static image | 'gradient' for gradient wallpaper)
+- **wallpaperModule**: Active wallpaper module ('default' for static image | 'gradient' for gradient wallpaper | 'webgl' for live shader)
 - **gradientConfig**: Gradient wallpaper configuration (type, colors, angle, noise settings)
+- **wallpaperShader** / **wallpaperShaderSpeed** / **wallpaperShaderIntensity**: Live WebGL wallpaper preset and animation params (see [[wallpaper-system]])
 
 ### closeModalStore (`packages/core/src/stores/closeModalStore.ts`)
 

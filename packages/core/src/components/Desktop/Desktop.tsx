@@ -5,6 +5,7 @@ import type { DesktopAreaProps } from '../../interfaces/IComponentProps';
 import { TASKBAR_HEIGHT } from '../../constants/layout';
 import { NOISE_WIDTH } from '../../constants/wallpaper';
 import { useDroppableArea, ACCEPTED_TYPES } from '../../hooks/useDragDrop';
+import WebGLWallpaperCanvas from './WebGLWallpaperCanvas';
 import classes from './Desktop.module.css';
 
 export interface DesktopProps extends DesktopAreaProps {
@@ -26,6 +27,9 @@ const Desktop: FC<DesktopProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const wallpaperHasNoise = useSettingsStore(state => state.wallpaperHasNoise);
   const wallpaperNoiseOpacity = useSettingsStore(state => state.wallpaperNoiseOpacity);
+  const wallpaperShader = useSettingsStore(state => state.wallpaperShader);
+  const wallpaperShaderSpeed = useSettingsStore(state => state.wallpaperShaderSpeed);
+  const wallpaperShaderIntensity = useSettingsStore(state => state.wallpaperShaderIntensity);
 
   const { setNodeRef: setDropRef, isOver: isDropOver } = useDroppableArea({
     target: {
@@ -39,13 +43,14 @@ const Desktop: FC<DesktopProps> = ({
   });
 
   const { backgroundImage, noiseImageUrl } = useMemo(() => {
-    if (wallpaperModule === 'gradient') {
+    if (wallpaperModule === 'gradient' || wallpaperModule === 'webgl') {
       const wp = wallpaper ?? '';
       // Match url(data:image/png;base64,...)
       const noiseUrlMatch = wp.match(/url\(data:image\/png;base64,[^)]+\)/);
       const noiseUrl = noiseUrlMatch ? noiseUrlMatch[0].replace(/url\((.*)\)/, '$1') : '';
       return {
-        backgroundImage: wp,
+        // The live shader paints the background itself; the gradient keeps its CSS.
+        backgroundImage: wallpaperModule === 'gradient' ? wp : '',
         noiseImageUrl: noiseUrl,
       };
     }
@@ -99,7 +104,15 @@ const Desktop: FC<DesktopProps> = ({
           backgroundPosition: 'center',
           backgroundColor: backgroundColor ?? 'transparent',
         }}
-      />
+      >
+        {wallpaperModule === 'webgl' && (
+          <WebGLWallpaperCanvas
+            preset={wallpaperShader}
+            speed={wallpaperShaderSpeed}
+            intensity={wallpaperShaderIntensity}
+          />
+        )}
+      </div>
       {wallpaperHasNoise && noiseImageUrl && (
         <div
           className={classes.noiseOverlay}

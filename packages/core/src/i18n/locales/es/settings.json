@@ -58,7 +58,16 @@
     "wallpaperPreview": "Vista previa del fondo",
     "gradientPreview": "Vista previa del degradado",
     "addNoise": "Añadir textura de ruido",
-    "noiseOpacity": "Opacidad del ruido"
+    "noiseOpacity": "Opacidad del ruido",
+    "live": "Animado",
+    "shaderPreset": "Preset del shader",
+    "shaderPresets": {
+      "plasma": "Plasma",
+      "aurora": "Aurora",
+      "waves": "Ondas"
+    },
+    "shaderSpeed": "Velocidad",
+    "shaderIntensity": "Intensidad"
   },
   "appearance": {
     "title": "Apariencia",

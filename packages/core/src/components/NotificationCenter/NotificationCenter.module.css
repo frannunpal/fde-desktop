@@ -1,0 +1,102 @@
+.trigger {
+  position: relative;
+  height: 28px;
+  width: 28px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-bg);
+  color: inherit;
+  overflow: visible;
+  padding: 0;
+  line-height: 0;
+}
+
+.trigger:hover {
+  background: var(--color-surface-hover);
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 16px;
+  pointer-events: none;
+}
+
+.dropdown {
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--radius-md);
+  padding: 8px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--color-surface-border);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 300px;
+  min-height: 15px;
+  max-height: 400px;
+  overflow-y: auto;
+  transition:
+    min-height 0.2s ease-out,
+    opacity 0.15s ease-out;
+}
+
+.card {
+  position: relative;
+  cursor: pointer;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.titleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.titleUnread {
+  font-weight: 600;
+}
+
+.unreadDot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mantine-color-blue-5);
+}
+
+.time {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+/* Disabled header actions keep the normal cursor (Mantine renders not-allowed). */
+.headerActions button:disabled {
+  cursor: default;
+}

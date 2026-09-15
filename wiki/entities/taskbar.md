@@ -1,7 +1,7 @@
 ---
 title: Taskbar
 created: 2025-01-23
-updated: 2026-05-13
+updated: 2026-09-10
 type: entity
 tags: [taskbar, component, fde-desktop]
 sources: []
@@ -37,6 +37,7 @@ interface TaskbarProps {
 - `Launcher` — Main button to open apps
 - `WindowButton` — Buttons for each open window
 - `LanguageSelector` — Interface language selector
+- `NotificationCenter` — System tray bell with unread badge and panel (see [[notification-center]])
 - `TaskbarContextMenu` — Bar context menu
 
 ## Hooks Used
@@ -53,7 +54,10 @@ interface TaskbarProps {
 - [[launcher]] — Application launcher component
 - [[window]] — Window entity
 - [[desktop]] — Desktop container
+- [[notification-center]] — Notification tray
 
 ## Implementation Notes
 
 The taskbar uses Framer Motion for animations and supports theme customization through the settings store. Window buttons show the window icon and title, with click to focus and right-click for context menu.
+
+The notification tray renders `<NotificationCenter />` instead of an inline `Popover`; all its strings come from the `notifications` namespace ([[i18n]]).

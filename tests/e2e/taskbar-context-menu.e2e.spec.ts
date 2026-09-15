@@ -48,7 +48,9 @@ test.describe('Taskbar Context Menu E2E Tests', () => {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(200);
 
-      const launcher = page.locator('[aria-label="Launcher"]');
+      const launcher = page.locator(
+        'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+      );
       await launcher.click({ button: 'right' });
       await page.waitForTimeout(300);
 
@@ -65,7 +67,9 @@ test.describe('Taskbar Context Menu E2E Tests', () => {
       const notepadWindow = page.locator('[data-testid="window-notepad"]');
       await expect(notepadWindow).toBeVisible({ timeout: 5000 });
 
-      const launcher = page.locator('[aria-label="Launcher"]');
+      const launcher = page.locator(
+        'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+      );
       await launcher.click({ button: 'right' });
       await page.waitForTimeout(300);
 
@@ -178,7 +182,9 @@ test.describe('Taskbar Context Menu E2E Tests', () => {
       await page.waitForTimeout(200);
       await expect(windowContextMenu).not.toBeVisible();
 
-      const launcher = page.locator('[aria-label="Launcher"]');
+      const launcher = page.locator(
+        'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+      );
       await launcher.click({ button: 'right' });
       await page.waitForTimeout(300);
 
@@ -189,7 +195,9 @@ test.describe('Taskbar Context Menu E2E Tests', () => {
     });
 
     test('should open launcher context menu directly without prior menu', async ({ page }) => {
-      const launcher = page.locator('[aria-label="Launcher"]');
+      const launcher = page.locator(
+        'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+      );
       await launcher.click({ button: 'right' });
       await page.waitForTimeout(300);
 

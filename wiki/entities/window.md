@@ -1,7 +1,7 @@
 ---
 title: Window
 created: 2025-01-23
-updated: 2026-05-13
+updated: 2026-09-10
 type: entity
 tags: [window, component, fde-desktop]
 sources: []
@@ -51,6 +51,25 @@ interface WindowEntity {
 - Click to bring to front (focus)
 - Double-click title bar to maximize
 - Minimize hides to taskbar
+- Drag to a viewport edge/corner to snap (see below)
+
+## Snapping
+
+`Window.tsx` drives the aero-snap lifecycle:
+
+| Handler | Behaviour |
+| ------- | --------- |
+| `onDragStart` | Restores a snapped or maximized window to its previous geometry |
+| `onDrag` | `detectSnapZone` arms a zone from the pointer position |
+| `onDragStop` | `snapWindow(id, zone)` applies it; otherwise `moveWindow` keeps the plain drag |
+
+While a zone is armed the component renders a preview rectangle through
+`createPortal` to `document.body` (`data-testid="snap-preview"`,
+`data-snap-zone`, `aria-label={t('window.snapPreview')}`).
+
+Maximized windows remain draggable **on purpose** — that is how the user drags
+them off the top edge to restore them. See [[window-snapping]] for the zone
+thresholds and geometry, and [[window-manager-adapter]] for `applyGeometry`.
 
 ## Implementation Notes
 
@@ -91,3 +110,5 @@ Window control buttons (macOS style) have standardized size of **14px** via `TRA
 - [[taskbar]] — Window buttons
 - [[window-hooks]] — Window management hooks
 - [[desktop-icon]] — Also uses positioning logic
+- [[window-snapping]] — Aero-snap zones
+- [[window-manager-adapter]] — Geometry application

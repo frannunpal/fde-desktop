@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import FileList from './FileList';
 import type { FSNode } from '../../../../types/FileSystemTypes';
+import { DEFAULT_WALLPAPER_URL } from '../../../../constants/wallpaper';
 
 const meta: Meta<typeof FileList> = {
   title: 'Apps/FilesApp/FileList',
@@ -64,6 +65,22 @@ const mockNodes: FSNode[] = [
   },
 ];
 
+/** Same listing plus an image file — grids render its URL as a thumbnail. */
+const gridNodes: FSNode[] = [
+  ...mockNodes,
+  {
+    id: 'file-4',
+    name: 'wallpaper.jpg',
+    type: 'file',
+    parentId: 'root',
+    content: '',
+    mimeType: 'image/jpeg',
+    url: DEFAULT_WALLPAPER_URL,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+];
+
 export const Default: Story = {
   args: {
     nodes: mockNodes,
@@ -94,6 +111,16 @@ export const OnlyFolders: Story = {
 export const OnlyFiles: Story = {
   args: {
     nodes: mockNodes.filter(n => n.type === 'file'),
+    onNavigate: () => {},
+    onOpenFile: () => {},
+    onNodeContextMenu: () => {},
+  },
+};
+
+export const GridView: Story = {
+  args: {
+    nodes: gridNodes,
+    viewMode: 'grid',
     onNavigate: () => {},
     onOpenFile: () => {},
     onNodeContextMenu: () => {},

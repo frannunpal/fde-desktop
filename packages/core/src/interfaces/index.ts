@@ -19,6 +19,7 @@ export type { CreateFolderOptions } from './CreateFolderOptions';
 export type {
   DesktopState,
   NotificationItem,
+  TrayNotification,
   ClipboardState,
   ClipboardAction,
   DesktopSortMode,

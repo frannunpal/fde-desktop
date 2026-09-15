@@ -5,6 +5,7 @@
     "maximize": "Maximize",
     "restore": "Restore",
     "close": "Close",
+    "snapPreview": "Snap preview",
     "ariaLabels": {
       "minimize": "Minimize",
       "maximize": "Maximize",

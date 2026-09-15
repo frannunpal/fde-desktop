@@ -57,7 +57,9 @@ test.describe('File Management E2E Tests', () => {
   });
 
   test('uploaded JPG opens in image viewer with visible image', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 
@@ -91,7 +93,9 @@ test.describe('File Management E2E Tests', () => {
   });
 
   test('can navigate folders in Files app', async ({ page }) => {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 

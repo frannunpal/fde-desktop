@@ -257,16 +257,12 @@ export class DockerFileSystemAdapter implements IFileSystem {
 
   async delete(id: string): Promise<void> {
     const path = this.getPathFromId(id);
-    this.deleteRecursive(id);
-
-    if (path) {
-      try {
-        await this.deleteFromServer(path);
-      } catch (error) {
-        console.warn(`[DockerFS] Failed to delete ${path} on server:`, error);
-        throw error;
-      }
+    if (!path) {
+      throw new Error(`[DockerFS] Unknown node id ${id}: filesystem was re-initialized`);
     }
+
+    this.deleteRecursive(id);
+    await this.deleteFromServer(path);
   }
 
   async readFile(path: string): Promise<string> {
@@ -436,10 +432,11 @@ export class DockerFileSystemAdapter implements IFileSystem {
   }
 
   private async deleteFromServer(path: string): Promise<void> {
-    try {
-      await fetch(`${apiBaseUrl}?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
-    } catch (error) {
-      console.warn(`[DockerFS] Failed to delete ${path}:`, error);
+    const response = await fetch(`${apiBaseUrl}?path=${encodeURIComponent(path)}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) {
+      throw new Error(`[DockerFS] Failed to delete ${path}: HTTP ${response.status}`);
     }
   }
 }

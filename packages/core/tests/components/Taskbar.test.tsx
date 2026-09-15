@@ -165,7 +165,6 @@ describe('Taskbar component', () => {
 
   it('should show the empty state when opened with no notifications', () => {
     // Arrange
-    useDesktopStore.setState({ notifications: [] });
     render(<Taskbar />, { wrapper });
 
     // Act
@@ -177,7 +176,7 @@ describe('Taskbar component', () => {
 
   it('should auto-open the panel and show Hide label when notifications are present on mount', async () => {
     // Arrange
-    useDesktopStore.setState({ notifications: [makeNotification({ title: 'Test notification' })] });
+    useDesktopStore.getState().addNotification(makeNotification({ title: 'Test notification' }));
 
     // Act
     render(<Taskbar />, { wrapper });
@@ -191,9 +190,9 @@ describe('Taskbar component', () => {
   it('should call the notification onClose and remove it when closed', () => {
     // Arrange
     const onCloseMock = vi.fn();
-    useDesktopStore.setState({
-      notifications: [makeNotification({ id: 'n1', title: 'Alert', onClose: onCloseMock })],
-    });
+    useDesktopStore
+      .getState()
+      .addNotification(makeNotification({ id: 'n1', title: 'Alert', onClose: onCloseMock }));
     render(<Taskbar />, { wrapper });
     // Panel auto-opens because notifications.length > 0
 

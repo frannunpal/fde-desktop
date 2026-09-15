@@ -99,41 +99,40 @@ export function useFileOperations(): UseFileOperationsReturn {
       }
 
       if (action === 'copy') {
-        if (node.type === 'folder') {
-          const existingFolder = findExistingNode(node.name, targetFolderId);
-          if (existingFolder && replaceExisting) {
-            await fileSystem.delete(existingFolder.id);
+        try {
+          if (node.type === 'folder') {
+            const existingFolder = findExistingNode(node.name, targetFolderId);
+            if (existingFolder && replaceExisting) {
+              await fileSystem.delete(existingFolder.id);
+            }
+            if (!existingFolder || replaceExisting) {
+              await copyFolderRecursive(node as FolderNode, targetFolderId);
+              setFsNodes(fileSystem.getAllNodes());
+              syncIcons();
+            }
+            return true;
           }
-          if (!existingFolder || replaceExisting) {
-            await copyFolderRecursive(node as FolderNode, targetFolderId);
-            setFsNodes(fileSystem.getAllNodes());
-            syncIcons();
-          }
-          return true;
-        }
 
-        if (node.type === 'file') {
-          const existingFile = findExistingNode(node.name, targetFolderId);
-          if (existingFile && replaceExisting) {
-            await fileSystem.delete(existingFile.id);
-          }
-          if (!existingFile || replaceExisting) {
-            try {
+          if (node.type === 'file') {
+            const existingFile = findExistingNode(node.name, targetFolderId);
+            if (existingFile && replaceExisting) {
+              await fileSystem.delete(existingFile.id);
+            }
+            if (!existingFile || replaceExisting) {
               const content = await resolveFileContent(node as FileNode, fileSystem);
               await fileSystem.createFile(node.name, content, targetFolderId);
               setFsNodes(fileSystem.getAllNodes());
               syncIcons();
-              return true;
-            } catch (error) {
-              addNotification({
-                id: `create-error-${Date.now()}`,
-                title: 'Copy Failed',
-                message: error instanceof Error ? error.message : 'Unknown error',
-                fcIcon: 'FcHighPriority',
-              });
-              return false;
             }
           }
+        } catch (error) {
+          addNotification({
+            id: `copy-error-${Date.now()}`,
+            title: 'Copy Failed',
+            message: error instanceof Error ? error.message : 'Unknown error',
+            fcIcon: 'FcHighPriority',
+          });
+          return false;
         }
       }
 

@@ -309,7 +309,7 @@ import { useDesktopStore } from '@fde-desktop/fde-core';
 | `clipboard`            | `ClipboardState`      | Copy/cut clipboard                     |
 | `filesCurrentFolderId` | `string \| null`      | Active folder in Files app             |
 | `contextMenu`          | `ContextMenuState`    | Context menu (position, items, target) |
-| `notifications`        | `NotificationItem[]`  | System notifications                   |
+| `notifications`        | `TrayNotification[]`  | System notifications                   |
 | `launcherFolders`      | `LauncherFolder[]`   | Launcher folders (predefined + custom) |
 
 #### Window Actions
@@ -566,6 +566,7 @@ import type {
   MenuBarComponentProps,
   DesktopState,
   NotificationItem,
+  TrayNotification,
   ClipboardState,
   CustomThemeColors,
 } from '@fde-desktop/fde-core';

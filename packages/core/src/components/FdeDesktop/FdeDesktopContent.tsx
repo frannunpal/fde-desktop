@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { DatePicker } from '@mantine/dates';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -64,6 +64,7 @@ function FdeDesktopContent({
   const multiUserEnvironment = useSettingsStore(state => state.multiUserEnvironment);
   const [userDismissed, setUserDismissed] = useState(false);
   const [calendarValue, setCalendarValue] = useState<string | null>(null);
+  const welcomeOpenedRef = useRef(false);
   const { showDropMenu: showDesktopDropMenu, DropMenuElement: DesktopDropMenuElement } =
     useDropMenu({ desktopMode: true });
   const { showDropMenu: showFilesDropMenu, DropMenuElement: FilesDropMenuElement } = useDropMenu();
@@ -106,6 +107,9 @@ function FdeDesktopContent({
     return () => clearTimeout(timer);
   }, [prefetchLoaders]);
 
+  // Deps are the active user only, never `openApp`: that callback's identity changes
+  // whenever the custom-app list changes, and re-running this effect would re-initialize
+  // the filesystem, invalidating the node ids the UI is holding.
   useEffect(() => {
     migrateStorage().finally(() => {
       // In single-user mode (multiUserEnvironment: false), don't pass userId
@@ -113,14 +117,48 @@ function FdeDesktopContent({
       // In multi-user mode, pass the userId for user-scoped storage.
       const userId = multiUserEnvironment ? useUserStore.getState().currentUser?.id : undefined;
       initFs(userId);
-      const appToOpen = initialApp ?? APP_IDS.WELCOME;
-      const { firstLaunchCompleted, setFirstLaunchCompleted } = useSettingsStore.getState();
-      if (!firstLaunchCompleted) {
-        openApp(appToOpen);
-        setFirstLaunchCompleted();
-      }
     });
-  }, [initFs, openApp, initialApp, multiUserEnvironment]);
+  }, [initFs, multiUserEnvironment, currentUser?.id]);
+
+  // First-launch welcome window. Lives outside the init effect so an `openApp` identity
+  // change cannot re-initialize the filesystem; still waits for the fs to be ready.
+  useEffect(() => {
+    if (!isFsReady || welcomeOpenedRef.current) return;
+    const { firstLaunchCompleted, setFirstLaunchCompleted } = useSettingsStore.getState();
+    if (firstLaunchCompleted) return;
+    welcomeOpenedRef.current = true;
+    openApp(initialApp ?? APP_IDS.WELCOME);
+    setFirstLaunchCompleted();
+  }, [isFsReady, openApp, initialApp]);
+
+  // Auto-login for test / single-user modes. Kept out of the render phase:
+  // writing to the store while rendering triggers React's
+  // "Cannot update a component while rendering a different component" warning.
+  useEffect(() => {
+    if (currentUser || multiUserEnvironment) return;
+
+    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SKIP_LOGIN === 'true') {
+      // Test mode: auto-create a test admin user
+      const key = 'fde-desktop:user-accounts';
+      if (!localStorage.getItem(key)) {
+        const testUser = {
+          id: 'test-user',
+          name: 'Test',
+          isAdmin: true,
+          rememberSession: true,
+          autoLogin: true,
+          createdAt: 0,
+        };
+        localStorage.setItem(key, JSON.stringify({ version: 1, users: [testUser] }));
+        localStorage.setItem('fde-desktop:current-user-id', 'test-user');
+      }
+      useUserStore.getState().loadUsers();
+      return;
+    }
+
+    // Single-user mode: auto-login with virtual DEFAULT_USER (separate from multi-user accounts)
+    useUserStore.getState().setCurrentUser(DEFAULT_USER);
+  }, [currentUser, multiUserEnvironment]);
 
   const handleDesktopContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -236,30 +274,10 @@ function FdeDesktopContent({
     return null;
   }
 
-  // Show login screen if no user is selected
-  if (!currentUser) {
-    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SKIP_LOGIN === 'true') {
-      // Test mode: auto-create a test admin user
-      const key = 'fde-desktop:user-accounts';
-      if (!localStorage.getItem(key)) {
-        const testUser = {
-          id: 'test-user',
-          name: 'Test',
-          isAdmin: true,
-          rememberSession: true,
-          autoLogin: true,
-          createdAt: 0,
-        };
-        localStorage.setItem(key, JSON.stringify({ version: 1, users: [testUser] }));
-        localStorage.setItem('fde-desktop:current-user-id', 'test-user');
-      }
-      useUserStore.getState().loadUsers();
-    } else if (!multiUserEnvironment) {
-      // Single-user mode: auto-login with virtual DEFAULT_USER (separate from multi-user accounts)
-      useUserStore.getState().setCurrentUser(DEFAULT_USER);
-    } else {
-      return <UserLoginScreen />;
-    }
+  // Multi-user mode with no selected user → login screen. Test / single-user
+  // auto-login is handled by the effect above (never during render).
+  if (!currentUser && multiUserEnvironment) {
+    return <UserLoginScreen />;
   }
 
   return (

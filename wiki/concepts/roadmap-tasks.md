@@ -1,7 +1,7 @@
 ---
 title: FDE Desktop Roadmap — Tasks & Delegation
 created: 2026-06-29
-updated: 2026-06-29
+updated: 2026-09-10
 type: concept
 tags: [roadmap, planning, tasks, delegation]
 ---
@@ -15,6 +15,7 @@ tags: [roadmap, planning, tasks, delegation]
 - Testing: unit (Vitest), visual (Playwright), E2E, integración, a11y, Docker
 - Steam: NO integrado aún
 - Deploy: Docker funcional, Tauri funcional, web (Vite) funcional
+- Fase 2 iniciada (2026-09-10): F2.1, F2.5, F2.6 y F2.19 completadas
 
 ## Fase 1: Fundación Sólida (Julio - Agosto 2026)
 
@@ -53,12 +54,12 @@ Objetivo: Pulir la experiencia de escritorio y expandir ciudades.
 
 | ID | Tarea | Owner | Est | Prioridad |
 |----|-------|-------|-----|-----------|
-| F2.1 | Multi-window snapping (aero snap) | Founding Eng | ⚪ | P1 |
+| F2.1 | Multi-window snapping (aero snap) | Founding Eng | 🟢 | P1 |
 | F2.2 | Virtual desktops (espacios de trabajo) | Founding Eng | ⚪ | P2 |
 | F2.3 | Drag & drop entre ventanas | Founding Eng | ⚪ | P2 |
 | F2.4 | Animaciones de ventana (minimize, maximize, close) | Founding Eng | ⚪ | P2 |
-| F2.5 | System tray / notification center | Founding Eng | ⚪ | P2 |
-| F2.6 | Live wallpapers (WebGL shader backgrounds) | Fran | ⚪ | P2 |
+| F2.5 | System tray / notification center | Founding Eng | 🟢 | P2 |
+| F2.6 | Live wallpapers (WebGL shader backgrounds) | Fran | 🟢 | P2 |
 | F2.7 | Widget system (reloj, clima, notas sticky) | Founding Eng | ⚪ | P3 |
 | F2.8 | Mejorar accesibilidad (keyboard nav, screen reader) | Founding Eng | ⚪ | P1 |
 
@@ -81,7 +82,7 @@ Objetivo: Pulir la experiencia de escritorio y expandir ciudades.
 |----|-------|-------|-----|-----------|
 | F2.17 | Terminal: soporte para comandos locales (no solo Docker) | Founding Eng | ⚪ | P2 |
 | F2.18 | Settings App: reorganizar con tabs consistentes | Founding Eng | ⚪ | P2 |
-| F2.19 | Files App: vista en grid + thumbnails | Founding Eng | ⚪ | P2 |
+| F2.19 | Files App: vista en grid + thumbnails | Founding Eng | 🟢 | P2 |
 | F2.20 | Image Viewer: zoom con wheel + pan | Founding Eng | ⚪ | P2 |
 | F2.21 | Notepad: autosave + version history | Founding Eng | ⚪ | P3 |
 | F2.22 | App Store interno para custom apps | Founding Eng | ⚪ | P3 |

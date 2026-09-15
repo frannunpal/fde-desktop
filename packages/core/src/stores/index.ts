@@ -16,3 +16,4 @@ export {
   resetTourCompleted,
 } from './onboardingStore';
 export { usePickSelectorStore } from './pickSelectorStore';
+export { useUserStore } from './userStore';

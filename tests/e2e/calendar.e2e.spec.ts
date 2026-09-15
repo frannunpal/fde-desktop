@@ -7,7 +7,9 @@ test.describe('Calendar App E2E', () => {
   });
 
   async function openCalendar(page: import('@playwright/test').Page) {
-    const launcherButton = page.locator('[aria-label="Launcher"]');
+    const launcherButton = page.locator(
+      'button[aria-label="App launcher"], button[aria-label="Launcher"]',
+    );
     await launcherButton.click();
     await page.waitForSelector('[role="menu"]', { timeout: 5000 });
 

@@ -802,7 +802,7 @@ export const SceneGraphProperties: FC = () => {
                   <SectionTitle title="Shadow" />
                   <PropNumber
                     label="Bias"
-                    value={obj.shadow.bias ?? 0.005}
+                    value={obj.shadow.bias ?? -0.007}
                     min={-0.01}
                     max={0.01}
                     step={0.001}
@@ -1256,7 +1256,7 @@ const SHADOW_MAP_TYPES: { value: string; label: string }[] = [
 const ConfigEditorShadow: FC = () => {
   const enabled = useSchemaNodeProp<boolean>('shadow-settings', 'enabled', true);
   const mapSize = useSchemaNodeProp<number>('shadow-settings', 'mapSize', 2048);
-  const bias = useSchemaNodeProp<number>('shadow-settings', 'bias', 0.005);
+  const bias = useSchemaNodeProp<number>('shadow-settings', 'bias', -0.007);
   const radius = useSchemaNodeProp<number>('shadow-settings', 'pcfRadius', 3);
   const shadowMapType = useCitiesStore(s => s.shadowMapType);
   const normalBias = useCitiesStore(s => s.shadowNormalBias);
