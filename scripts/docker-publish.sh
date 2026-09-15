@@ -15,7 +15,6 @@
 set -e
 
 IMAGE_FDE="ghcr.io/frannunpal/fde-desktop"
-IMAGE_PAGES="ghcr.io/frannunpal/frannunpal.github.io"
 IMAGE="$IMAGE_FDE"
 GH_USER="frannunpal"
 AMD="linux/amd64"
@@ -202,7 +201,6 @@ echo "Step 3: Build and push image"
 echo "-----------------------------------------"
 echo "Images:"
 echo "  $IMAGE_FDE:$TAG"
-echo "  $IMAGE_PAGES:$TAG"
 echo "Platforms: $PLATFORMS"
 echo ""
 
@@ -213,7 +211,6 @@ docker buildx build \
   --target production \
   -f docker/Dockerfile \
   -t "$IMAGE_FDE:$TAG" \
-  -t "$IMAGE_PAGES:$TAG" \
   --provenance=false \
   --sbom=false \
   --push \
@@ -230,14 +227,11 @@ echo "  Successfully published!"
 echo "============================================"
 echo ""
 echo "  $IMAGE_FDE:$TAG"
-echo "  $IMAGE_PAGES:$TAG"
 echo "  Platforms: $PLATFORMS"
 echo ""
 echo "Pull with:"
 echo "  docker pull $IMAGE_FDE:$TAG"
-echo "  docker pull $IMAGE_PAGES:$TAG"
 echo ""
 echo "View at:"
 echo "  https://github.com/frannunpal/fde-desktop/pkgs/container/fde-desktop"
-echo "  https://github.com/users/frannunpal/packages/container/package/frannunpal.github.io"
 echo ""

@@ -97,7 +97,7 @@ Seguir la arquitectura hexagonal documentada en `programming_rules.md`. El `inde
     "typescript": "~5.9.3",
     "vite": "^6.0.0",
     "vite-plugin-dts": "^4.0.0",
-    "vitest": "^3.0.0"
+    "vitest": "^4.1.11"
   }
 }
 ```

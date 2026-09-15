@@ -160,7 +160,7 @@
     "@types/react-dom": "^19.2.3",
     "@types/uuid": "^11.0.0",
     "@vitejs/plugin-react": "^6.0.4",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.11",
     "cities": "^2.0.0",
     "eslint": "^10.7.0",
     "eslint-config-prettier": "^10.1.8",
