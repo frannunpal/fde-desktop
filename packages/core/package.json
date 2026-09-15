@@ -1,6 +1,6 @@
 {
   "name": "@fde-desktop/fde-core",
-  "version": "0.7.8",
+  "version": "0.7.9",
   "type": "module",
   "description": "Core library for building FDE Desktop environments",
   "author": "Francisco Núñez Palomares (frannunpal@gmail.com)",
